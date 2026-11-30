@@ -176,7 +176,7 @@ function findShow(q, box) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'findhit'; b.setAttribute('role', 'listitem');
     b.dataset.nb = r.nb.id; b.dataset.pid = r.pid; b.dataset.item = r.item;
     b.innerHTML = '<span class="findpg"><span></span><span class="nbname"></span></span><span class="findtx nbname">' + r.html + '</span>';
-    b.querySelector('.findpg > span').textContent = 'หน้า ' + r.n;
+    { const t = typeof tpNo === 'function' ? tpNo(r.nb, r.pid) : 0; b.querySelector('.findpg > span').textContent = t ? 'หน้า\u00a0' + t + ' ของครู' : 'หน้า ' + r.n; } /* task 2.19 */
     if (r.head) b.querySelector('.findpg > .nbname').textContent = ' ' + r.head;
     if (r.ink) { const k = document.createElement('small'); k.className = 'findink'; k.textContent = 'ลายมือ'; b.querySelector('.findpg').appendChild(k); }
     b.onclick = () => findGo(r.nb.id, r.pid, r.item);
