@@ -487,6 +487,9 @@ body.tv .toast { bottom: 112px; }
 .ptabs { display: flex; margin: 0 12px 6px; }
 .ptabs[hidden] { display: none; }
 .ptabs button { flex: 1 1 0; min-height: 36px; }
+.pthumb .tpl { white-space: nowrap; padding: 1px 7px; border-radius: 999px; background: rgba(47, 75, 184, 0.12); color: var(--accent); font-weight: 600; } /* task 2.19: the teacher's number of a page */
+.pthumb .tpl.me { background: transparent; color: var(--muted); font-weight: 400; }
+.pthumb .tpl.gone { background: transparent; color: var(--muted); font-weight: 400; font-style: italic; }
 .pthumb .pc .pmark { position: absolute; top: 0; right: 8px; width: 14px; height: 20px; background: #D1453B; -webkit-clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
 .tocbox { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tocbox[hidden] { display: none; }
@@ -669,6 +672,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; margin: 0 2px; bo
 .gest { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; font-size: 13px; line-height: 1.5; }
 .gest b { font-weight: 600; }
 .row2 { display: flex; flex-wrap: wrap; gap: 8px; }
+.tplead { align-items: center; } /* task 2.19 */
 body.focus .tabrow, body.present .tabrow, body.focus .top, body.focus #pages { display: none !important; }
 .fonly { display: none; }
 body.focus .fonly { display: inline-flex; }
@@ -2467,7 +2471,7 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
       <div class="toast no-ink" id="toast" hidden></div>
       <div class="peekcard no-ink" id="peekCard" hidden></div>
       <div class="tinkpill no-ink" id="tinkPill" hidden><button id="tinkShow" type="button">ซ่อนลายมือครูอยู่ แตะเพื่อแสดง</button><button id="tinkCmp" type="button">เทียบข้างกัน</button></div>
-      <div class="livepill no-ink mini" id="livePill" hidden><button id="lpDot" class="lpdot" type="button" aria-expanded="false" aria-label="แสดงคำสั่งห้องเรียน"><i></i><span id="lpMsg"></span></button><button id="lpFollow" aria-pressed="false">ตามผู้สอน</button><button id="lpTInk" aria-pressed="true" hidden></button><button id="lpQuiz">แบบฝึก</button><button id="lpHw" hidden>การบ้าน</button><button id="lpPull">ดึงทุกหน้า</button><button id="lpLeave">ออก</button></div>
+      <div class="livepill no-ink mini" id="livePill" hidden><button id="lpDot" class="lpdot" type="button" aria-expanded="false" aria-label="แสดงคำสั่งห้องเรียน"><i></i><span id="lpMsg"></span></button><button id="lpFollow" aria-pressed="false">ตามผู้สอน</button><button id="lpTPage" hidden>ไปหน้าที่ครูอยู่</button><button id="lpTInk" aria-pressed="true" hidden></button><button id="lpQuiz">แบบฝึก</button><button id="lpHw" hidden>การบ้าน</button><button id="lpPull">ดึงทุกหน้า</button><button id="lpLeave">ออก</button></div>
       <input type="file" id="fImg" accept="image/*" hidden>
       <input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
       <input type="file" id="fBoard" accept="image/*" hidden>
@@ -7977,6 +7981,7 @@ function pageFlip(pid) {
 function openPage(pid) {
   if (LIVE.role === 'teacher') { if (pid !== S.pid) setTimeout(() => liveSendPageNow(), 30); else setTimeout(liveSendPage, 400); } /* a new page goes to the room at once */
   if (pid === S.pid) return;
+  if (LIVE.role === 'student') setTimeout(tpSeen, 0); else if (LIVE.role === 'teacher' && !$('#liveSheet').hidden) setTimeout(liveRender, 60); /* task 2.19: who is on which page */
   pageFlip(pid);
   saveMine.flush(); savePage.flush();
   if (editing) commitEdit();
@@ -9978,8 +9983,10 @@ function renderTitle() {
   $('#tTitle').textContent = (S.nb && S.nb.title) || 'สมุด';
   const pages = (S.nb && S.nb.pages) || [];
   const i = pages.indexOf(S.pid);
-  $('#tSub').textContent = (i >= 0 ? 'หน้า ' + (i + 1) + ' จาก ' + pages.length : '') + (S.nb && S.nb.level ? ' : ' + levelName(fitLevel(curSubj()[0], S.nb.level)) : '') + (S.nb && S.nb.subject && S.nb.subject !== 'phys' ? ' : ' + subjName(S.nb.subject, S.nb) : '');
-  $('#pgNum').textContent = (i >= 0 ? i + 1 : 1) + ' / ' + Math.max(1, pages.length);
+  const tn = i >= 0 ? tpNo(S.nb, S.pid) : 0; /* task 2.19: the teacher's number of this page */
+  $('#tSub').textContent = (i >= 0 ? 'หน้า ' + (i + 1) + ' จาก ' + pages.length + (tn ? ' ตรงกับหน้า\u00a0' + tn + ' ของครู' : '') : '') + (S.nb && S.nb.level ? ' : ' + levelName(fitLevel(curSubj()[0], S.nb.level)) : '') + (S.nb && S.nb.subject && S.nb.subject !== 'phys' ? ' : ' + subjName(S.nb.subject, S.nb) : '');
+  $('#pgNum').textContent = tn ? 'ครู\u00a0' + tn : (i >= 0 ? i + 1 : 1) + ' / ' + Math.max(1, pages.length);
+  $('#pgNum').classList.toggle('tpn', !!tn); $('#pgNum').setAttribute('aria-label', tn ? 'หน้า ' + (i + 1) + ' จาก ' + pages.length + ' หน้า ' + tn + ' ของครู ดูทุกหน้า' : 'ดูทุกหน้า');
   $('#pgPrev').disabled = i <= 0;
   const last = i >= pages.length - 1;
   const nx = $('#pgNext');
@@ -10077,7 +10084,7 @@ function renderPageList() {
   /* a save of the notebook, or its pages arriving from the cloud, call this many times: when the list itself is the same,
      only the current page is marked again and nothing is rebuilt or scrolled (fix 25 Nov 2026: the drawer jumped back
      while being scrolled) */
-  const sig = JSON.stringify([S.nid, pages, PSEL.on ? [...PSEL.set] : 0, marks ? Object.keys(marks).sort() : 0]);
+  const sig = JSON.stringify([S.nid, pages, PSEL.on ? [...PSEL.set] : 0, marks ? Object.keys(marks).sort() : 0, tpOn() && S.nb ? S.nb.tpn || 0 : 0]);
   const turned = PL.pid !== S.pid || PL.nid !== S.nid;
   if (sig === PL.sig && el.children.length) {
     if (turned) {
@@ -10097,6 +10104,7 @@ function renderPageList() {
     b.setAttribute('aria-current', pid === S.pid ? 'true' : 'false');
     b.setAttribute('aria-label', 'หน้า ' + (i + 1));
     b.innerHTML = '<span class="pc"><canvas></canvas></span><span>' + (i + 1) + '</span>';
+    { const tl = tpLabel(S.nb, pid); if (tl) { const t = tpOf(S.nb, pid), sp = b.lastChild; sp.textContent = tl; sp.className = 'tpl' + (t.mine ? ' me' : t.gone ? ' gone' : ''); b.setAttribute('aria-label', 'หน้า ' + (i + 1) + ' ' + (t.n ? 'หน้า ' + t.n + ' ของครู' : t.gone ? 'หน้าที่ครูลบแล้ว' : 'หน้าของฉัน')); } } /* task 2.19 */
     if (marks && marks[pid]) { b.querySelector('.pc').insertAdjacentHTML('beforeend', '<i class="pmark" aria-hidden="true"></i>'); b.setAttribute('aria-label', 'หน้า ' + (i + 1) + ' มีที่คั่นหน้า'); }
     const cv = b.querySelector('canvas'); cv.dataset.pid = pid;
     { const ar = thumbAr(pid); if (ar) b.querySelector('.pc').style.aspectRatio = ar; }
@@ -10194,7 +10202,7 @@ async function movePage(d) {
   const pages = (S.nb.pages || []).slice(), i = pages.indexOf(S.pid), j = i + d;
   if (i < 0 || j < 0 || j >= pages.length) return;
   pages.splice(i, 1); pages.splice(j, 0, S.pid);
-  try { await S.store.update('notebooks/' + S.nid, { pages, updatedAt: now() }); S.nb = Object.assign({}, S.nb, { pages }); renderPageList(); renderTitle(); toast('ย้ายเป็นหน้า ' + (j + 1) + ' แล้ว', 1500); } catch (e) { onStoreError(e); }
+  try { await S.store.update('notebooks/' + S.nid, { pages, updatedAt: now() }); S.nb = Object.assign({}, S.nb, { pages }); renderPageList(); renderTitle(); tpOrderSent(); toast('ย้ายเป็นหน้า ' + (j + 1) + ' แล้ว', 1500); } catch (e) { onStoreError(e); }
 }
 /* a thumbnail dragged onto another (from and to among the thumbnails): the page, or every picked page when it is one of
    them, goes where that one is (after it when moved forward, before it when moved back), in the order they had */
@@ -10208,11 +10216,13 @@ async function pagesDrag(pid, from, to) {
   if (rest.join() === pages.join()) return;
   try {
     await S.store.update('notebooks/' + S.nid, { pages: rest, updatedAt: now() }); S.nb = Object.assign({}, S.nb, { pages: rest });
-    renderPageList(); renderTitle();
+    renderPageList(); renderTitle(); tpOrderSent();
     const n = rest.indexOf(pick[0]) + 1;
     toast(pick.length > 1 ? 'ย้าย ' + pick.length + ' หน้าไปเริ่มที่หน้า ' + n + ' แล้ว' : 'ย้ายเป็นหน้า ' + n + ' แล้ว', 1600);
   } catch (e) { onStoreError(e); }
 }
+/* the room hears a new order of the teacher's pages at once, so the teacher's numbers on the learners change with it (task 2.19) */
+function tpOrderSent() { if (LIVE.role === 'teacher' && LIVE.ready && flagOn('tpage')) liveSendPage(); }
 /* ---------- several pages at once: hold a thumbnail to start picking, then tap more ---------- */
 const PSEL = { on: false, set: new Set() };
 function pselStart(pid) { PSEL.on = true; PSEL.set = new Set(pid ? [pid] : []); $('#pselConfirm').hidden = true; renderPageList(); }
@@ -10244,7 +10254,7 @@ async function dupPages(pick) {
       for (const [lid, arr] of Object.entries(ls)) { if (!arr.length) continue; const parts = pid === S.pid ? chunkDocs(lid, clone(arr)) : { [lid]: clone(arr) }; for (const [id, part] of Object.entries(parts)) await S.store.set('pages/' + np + '/layers/' + id, { strokes: part, rev: now(), dev: lid.split('~')[0] }); }
       pages.splice(pages.indexOf(pid) + 1, 0, np); made++; dupPages.made.push(np);
     }
-    await S.store.update('notebooks/' + S.nid, { pages, updatedAt: now() }); S.nb = Object.assign({}, S.nb, { pages });
+    await S.store.update('notebooks/' + S.nid, { pages, updatedAt: now() }); S.nb = Object.assign({}, S.nb, { pages }); tpOrderSent();
     return made;
   } catch (e) { onStoreError(e); return null; }
 }
@@ -10254,7 +10264,7 @@ async function pselDel() {
   const old = S.nb.pages || [], idx = old.indexOf(S.pid), bin = trashOn();
   try {
     if (bin) await trashKeepPages(S.nid, S.nb, pick);
-    await S.store.update('notebooks/' + S.nid, { pages, updatedAt: now() }); S.nb = Object.assign({}, S.nb, { pages });
+    await S.store.update('notebooks/' + S.nid, { pages, updatedAt: now() }); S.nb = Object.assign({}, S.nb, { pages }); tpOrderSent();
     if (PSEL.set.has(S.pid)) { let j = idx; while (j >= 0 && PSEL.set.has(old[j])) j--; openPage(j >= 0 ? old[j] : pages[0]); }
     if (bin) { toast('ย้าย ' + pick.length + ' หน้าไปถังขยะแล้ว กู้คืนได้ภายใน ' + TRASH_DAYS + ' วัน ที่เมนู สมุดทั้งหมด', 3400); pselEnd(); renderTitle(); return; }
     for (const pid of pick) { const layers = await S.store.list('pages/' + pid + '/layers').catch(() => []); for (const l of layers) S.store.del('pages/' + pid + '/layers/' + l.id); S.store.del('pages/' + pid); }
@@ -19335,7 +19345,7 @@ $('#jCodeIn').addEventListener('input', () => { const v = $('#jCodeIn').value.to
 function leaveClass() {
   store_ls.del('tp-live-join'); roomSeatLeave();
   if (LIVE.ch && LIVE.role === 'student') { try { CLOUD.client.removeChannel(LIVE.ch); } catch (e) { /* closed */ } }
-  LIVE.ch = null; LIVE.ready = false; if (LIVE.role === 'student') LIVE.role = null; $('#livePill').hidden = true;
+  LIVE.ch = null; LIVE.ready = false; if (LIVE.role === 'student') LIVE.role = null; $('#livePill').hidden = true; LIVE.lead = null; LIVE.skew = null;
   toast('ออกจากห้องแล้ว สมุดที่จดยังอยู่ครบ', 2000);
 }
 /* teacher: send every page of the lecture when a student asks for it */
@@ -19557,7 +19567,7 @@ function liveSendDiff(tpid, add, del) {
 }
 /* the live room belongs to one notebook: while the teacher has another notebook open, nothing of it goes to the learners
    (its pages, writing, laser or view); they keep the shared notebook, and get it again the moment the teacher returns to it */
-const LIVE_CONTENT = new Set(['page', 'strokes', 'ink', 'laser', 'sadd', 'sdel', 'dig', 'view']);
+const LIVE_CONTENT = new Set(['page', 'strokes', 'ink', 'laser', 'sadd', 'sdel', 'dig', 'view', 'lead']);
 const liveOffNb = () => LIVE.role === 'teacher' && !!LIVE.nbId && S.nid !== LIVE.nbId;
 function liveSend(ev, data) {
   if (!LIVE.ch || !LIVE.ready) return;
@@ -19662,7 +19672,7 @@ async function liveOpen() {
   ch.on('broadcast', { event: 'need' }, (m) => liveGotNeed(rkStrip(m.payload)));
   ch.on('broadcast', { event: 'join' }, (m) => { rkJoin(m.payload); m = { payload: rkStrip(m.payload) }; liveSendRoster(m.payload); LIVE.forceFull = true; liveSendPage(); liveSendHw(); { const al = m.payload && liveNames()[m.payload.sid]; if (al && al !== m.payload.name) liveSend('rename', { sid: m.payload.sid, name: al }); } if (LIVE.set) liveSend('quiz', liveQuizPayload()); if (LIVE.revealed) liveSend('reveal', liveRevealPayload()); });
   ch.on('broadcast', { event: 'ans' }, (m) => { const p = m.payload; RK.vq = RK.vq.then(() => rkSoon(rkAnswer(p).catch(() => null), 2500, null)).then((r) => { if (r) liveGotAnswer(r.p); }).catch(() => {}); });
-  ch.on('presence', { event: 'sync' }, () => { const st = ch.presenceState(); const seen = LIVE.seen || (LIVE.seen = new Set()); let fresh = false; for (const k in st) if (!k.startsWith('teacher-') && !seen.has(k)) { seen.add(k); fresh = true; } if (fresh) { LIVE.forceFull = true; liveSendPage(); } LIVE.displays = 0; for (const k in st) { const m0 = (st[k] || []).slice(-1)[0] || {}; if (m0.role === 'display') LIVE.displays++; } if (LIVE.displays && !LIVE.dispWas) setTimeout(() => { lastView = 0; emitView(); }, 400); LIVE.dispWas = LIVE.displays; LIVE.peers = []; for (const k in st) { const m = (st[k] || []).slice(-1)[0] || {}; if (m.role === 'student') { const al = liveNames()[k]; LIVE.peers.push({ sid: k, name: al || m.name || 'ไม่ระบุชื่อ', orig: m.name || '', no: m.no || null, stu: m.stu || null, v: m.v === 2 ? 2 : 1 }); } } LIVE.peers.sort((x, y) => (x.no || 999) - (y.no || 999)); liveRender(); });
+  ch.on('presence', { event: 'sync' }, () => { const st = ch.presenceState(); const seen = LIVE.seen || (LIVE.seen = new Set()); let fresh = false; for (const k in st) if (!k.startsWith('teacher-') && !seen.has(k)) { seen.add(k); fresh = true; } if (fresh) { LIVE.forceFull = true; liveSendPage(); } LIVE.displays = 0; for (const k in st) { const m0 = (st[k] || []).slice(-1)[0] || {}; if (m0.role === 'display') LIVE.displays++; } if (LIVE.displays && !LIVE.dispWas) setTimeout(() => { lastView = 0; emitView(); }, 400); LIVE.dispWas = LIVE.displays; LIVE.peers = []; for (const k in st) { const m = (st[k] || []).slice(-1)[0] || {}; if (m.role === 'student') { const al = liveNames()[k]; LIVE.peers.push({ sid: k, name: al || m.name || 'ไม่ระบุชื่อ', orig: m.name || '', no: m.no || null, stu: m.stu || null, v: m.v === 2 ? 2 : 1, tp: m.tp ? 1 : 0, pg: typeof m.pg === 'string' ? m.pg : null }); } } LIVE.peers.sort((x, y) => (x.no || 999) - (y.no || 999)); liveRender(); });
   ch.subscribe((s) => { if (s === 'SUBSCRIBED') { LIVE.ready = true; ch.track({ role: 'teacher' }); LIVE.forceFull = true; liveSendPage(); liveSendRoster(); liveSendHw(true); liveRender(); } });
   clearInterval(V2.digT); V2.digT = setInterval(liveDigest, 2000); V2.sent.clear(); V2.full = null;
   LIVE.ch = ch; liveRender(); $('#bLive').classList.add('on');
@@ -19855,6 +19865,14 @@ function liveRender() {
       const nb = nbOf(LIVE.nbId), off = exEl('div', 'note', ''); off.textContent = 'ผู้เรียนยังเห็นสมุด ' + ((nb && nb.title) || 'ที่เปิดห้องไว้') + ' สมุดที่เปิดอยู่ตอนนี้ไม่ถูกส่งไปห้องเรียน ถ้าจะสอนสมุดนี้ ปิดห้องแล้วเปิดห้องใหม่จากสมุดนี้ ผู้เรียนใช้รหัสของสมุดนี้';
       box.appendChild(off);
       const back = exEl('button', 'btn solid', 'กลับไปสมุดที่ผู้เรียนเห็น'); back.onclick = () => { const id = LIVE.nbId; closeSheets(); openNotebook(id); }; box.appendChild(back);
+    }
+    /* task 2.19: bring every learner to this page, and how many are on it */
+    if (flagOn('tpage')) {
+      const off = liveOffNb(), lr = exEl('div', 'row2 tplead'), lb = exEl('button', 'btn solid', 'พาผู้เรียนมาหน้านี้'); lb.id = 'bTpLead';
+      lb.disabled = off || !S.pid; lb.onclick = tpLead; lr.appendChild(lb);
+      const c = tpHereCount(), no = ((S.nb && S.nb.pages) || []).indexOf(S.pid) + 1, info = exEl('span', 'note small tphere', '');
+      info.textContent = off ? 'ใช้ได้เมื่อกลับไปสมุดที่ผู้เรียนเห็น' : !c.all ? 'หน้า\u00a0' + no + ' ของครู ยังไม่มีผู้เรียนในห้อง' : 'อยู่หน้า\u00a0' + no + ' นี้แล้ว ' + c.here + ' จาก ' + c.all + '\u00a0คน' + (c.told < c.all ? ' (' + (c.all - c.told) + '\u00a0คนใช้แอปรุ่นก่อน ไม่รู้ว่าอยู่หน้าไหน)' : '');
+      lr.appendChild(info); box.appendChild(lr);
     }
     const row = exEl('div', 'row2');
     const cp = exEl('button', 'btn', 'คัดลอกลิงก์'); cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(link).then(() => toast('คัดลอกแล้ว', 1200)).catch(() => {}); }; row.appendChild(cp);
@@ -20096,7 +20114,10 @@ async function studentPutPage(nid, lpid, idx, d, strokes) {
   const nb = await S.store.get('notebooks/' + nid); if (!nb) return; const pages = (nb.pages || []).slice();
   const tid = (x) => 'T' + String(x).replace(/[^A-Za-z0-9]/g, '');
   const order = Array.isArray(d.order) ? d.order.map(tid) : null;
-  if (!pages.includes(lpid)) pages.push(lpid);
+  /* task 2.19: a page of the teacher the learner put in the bin stays there (the teacher's later copies update it); the
+     learner brings it back from the bin, or from the bar when the teacher leads the room to it */
+  const binned = tpOn() && !pages.includes(lpid) && !!(await Promise.resolve(S.store.get('trash/pg-' + lpid)).catch(() => null));
+  if (!pages.includes(lpid) && !binned) pages.push(lpid);
   let next = pages;
   if (order) {
     /* keep the teacher's pages in the teacher's order; a page the student added stays right after the teacher's page it followed */
@@ -20110,7 +20131,12 @@ async function studentPutPage(nid, lpid, idx, d, strokes) {
     for (let i = 0; i < pages.length - 1; i++) { const p = await S.store.get('pages/' + pages[i]); if (p && isFinite(p.tidx) && p.tidx > idx) { at = i; break; } }
     next = pages.slice(0, -1); next.splice(at, 0, lpid);
   }
-  if (next.join() !== (nb.pages || []).join()) await S.store.update('notebooks/' + nid, { pages: next, updatedAt: now(), title: nb.title });
+  const tpn = tpOn() ? tpNext(nb.tpn, d, lpid, idx) : null, tpnNew = tpn && JSON.stringify(tpn) !== JSON.stringify(nb.tpn || null);
+  if (next.join() !== (nb.pages || []).join() || tpnNew) {
+    const patch = { pages: next, updatedAt: now(), title: nb.title }; if (tpnNew) patch.tpn = tpn;
+    await S.store.update('notebooks/' + nid, patch);
+    if (tpnNew && S.nid === nid && S.nb) { S.nb = Object.assign({}, S.nb, { tpn }); renderTitle(); renderPageList(); }
+  }
 }
 /* the class display: a computer, a TV with a browser, or a meeting screen share opens the room's display link and shows
    what the learners see (no tools, no answer keys), turning and scrolling with the teacher; nothing can be written on it */
@@ -20160,7 +20186,7 @@ function roomSeatLeave() {
 }
 async function studentJoin(code) {
   if (joinHidden()[code]) joinHide(code, false); /* joined again: back on the list */
-  LIVE.code = code; LIVE.role = 'student'; LIVE.placed = false;
+  LIVE.code = code; LIVE.role = 'student'; LIVE.placed = false; LIVE.gotPage = false; /* no teacher's page yet in this room (task 2.19 button) */
   /* remembered for a few hours: reopening the app (or it reloading for an update) joins the same room again by itself */
   if (!S.student) store_ls.set('tp-live-join', JSON.stringify({ code, at: now() }));
   if (!LIVE.name) { openJoin(code); return; }
@@ -20185,15 +20211,17 @@ async function studentJoin(code) {
   rkOnTeacher(ch, 'ink', (m) => studentInk(m.payload));
   rkOnTeacher(ch, 'laser', (m) => studentLaser(m.payload));
   rkOnTeacher(ch, 'view', (m) => showView(m.payload));
+  rkOnTeacher(ch, 'lead', (m) => tpGotLead(m.payload)); /* task 2.19 */
   rkOnTeacher(ch, 'quiz', (m) => { if (!S.show) studentQuiz(m.payload); });
   rkOnTeacher(ch, 'reveal', (m) => studentReveal(m.payload));
   rkOnTeacher(ch, 'quizend', () => { $('#sqSheet').hidden = true; });
   rkOnTeacher(ch, 'pool', (m) => { if (!S.show) need('data').then(() => poolShow(m.payload), () => {}); });
   rkOnTeacher(ch, 'poolend', (m) => { if (poolEnd) poolEnd(m.payload); });
   rkOnTeacher(ch, 'roster', (m) => studentRoster(m.payload));
-  rkOnTeacher(ch, 'rename', (m) => { const d = m.payload; if (!d || d.sid !== LIVE.sid || typeof d.name !== 'string' || LIVE.stu) return; LIVE.name = d.name.slice(0, 60); store_ls.set('tp-sname', LIVE.name); try { ch.track({ role: 'student', name: LIVE.name, v: 2 }); } catch (e) { /* offline */ } toast('ผู้สอนตั้งชื่อของคุณในห้องนี้เป็น ' + LIVE.name, 3000); });
+  rkOnTeacher(ch, 'rename', (m) => { const d = m.payload; if (!d || d.sid !== LIVE.sid || typeof d.name !== 'string' || LIVE.stu) return; LIVE.name = d.name.slice(0, 60); store_ls.set('tp-sname', LIVE.name); try { ch.track(stuMeta(Object.assign({}, LIVE.meta || {}, { role: 'student', name: LIVE.name, v: 2 }))); } catch (e) { /* offline */ } toast('ผู้สอนตั้งชื่อของคุณในห้องนี้เป็น ' + LIVE.name, 3000); });
   rkOnTeacher(ch, 'hw', (m) => { const L = (m.payload && Array.isArray(m.payload.list)) ? m.payload.list.filter((a) => a && typeof a.id === 'string' && /^[a-z0-9]{6,20}$/.test(a.id)).slice(0, 12) : []; for (const a of L) if (typeof a.cls !== 'string' || !/^c[a-z0-9]{3,30}$/i.test(a.cls)) a.cls = null; LIVE.hwList = L; const b = $('#lpHw'); b.hidden = !L.length; b.textContent = 'การบ้าน ' + L.length; hwKeep(L); });
   rkOnTeacher(ch, 'end', () => {
+    LIVE.tpEnd = true; tpPillSync(); /* task 2.19: no teacher's page to go to */
     setTimeout(() => hwPoll(true), 8000); /* work held until the room closed opens now */
     /* homework does not close with the room: tell how much can still be handed in, and where */
     let n = 0; if (flagOn('liveauto')) { try { const sent = JSON.parse(store_ls.get('tp-sent') || '[]'), t = now(); n = (LIVE.hwList || []).filter((a) => !sent.includes(a.id) && (!a.due || Date.parse(a.due) > t)).length; } catch (e) { n = 0; } }
@@ -20209,7 +20237,7 @@ async function studentJoin(code) {
   clearInterval(LIVE.askT); let tries = 0;
   LIVE.askT = setInterval(() => { if (LIVE.gotPage || LIVE.ch !== ch || ++tries > 40) { clearInterval(LIVE.askT); return; } if (LIVE.ready) liveSend('join', { sid: LIVE.sid, name: LIVE.name }); if (tries === 3 && !teacherHere()) noTeacher(); }, 4000);
   ch.subscribe((s) => {
-    if (s === 'SUBSCRIBED') { LIVE.ready = true; ch.track({ role: S.show ? 'display' : 'student', name: LIVE.name, v: 2 }); liveSend('join', { sid: LIVE.sid, name: LIVE.name }); liveStudentPill('เชื่อมต่อแล้ว'); }
+    if (s === 'SUBSCRIBED') { LIVE.ready = true; ch.track(stuMeta({ role: S.show ? 'display' : 'student', name: LIVE.name, v: 2 })); LIVE.metaPg = undefined; tpPillSync(); liveSend('join', { sid: LIVE.sid, name: LIVE.name }); liveStudentPill('เชื่อมต่อแล้ว'); }
     else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') { LIVE.ready = false; liveStudentPill('หลุดการเชื่อมต่อ กำลังต่อใหม่'); }
   });
   LIVE.ch = ch;
@@ -20220,7 +20248,7 @@ async function studentRoster(R) {
   if (!R || !R.map || LIVE.asking || (LIVE.stu && LIVE.stuCls === R.id)) return;
   LIVE.asking = true; const who = await askIdentity(R); LIVE.asking = false;
   LIVE.stu = who.sid; LIVE.stuCls = R.id; LIVE.stuNo = who.no; LIVE.name = who.name;
-  if (LIVE.ch) { try { LIVE.ch.track({ role: 'student', name: who.name, no: who.no, stu: who.sid, v: 2 }); } catch (e) { /* offline */ } }
+  if (LIVE.ch) { try { LIVE.ch.track(stuMeta({ role: 'student', name: who.name, no: who.no, stu: who.sid, v: 2 })); } catch (e) { /* offline */ } }
   liveSend('join', { sid: LIVE.sid, name: who.name, stu: who.sid });
   liveStudentPill('เชื่อมต่อแล้ว ในนาม ' + who.no + '. ' + who.name);
 }
@@ -20318,7 +20346,7 @@ $('#bMyWork').onclick = () => { location.hash = 'mywork'; openMyWork(); };
 $('#bMyWorkTop').onclick = () => { location.hash = 'mywork'; openMyWork(); };
 hwEntryShow();
 function liveStudentPill(msg) {
-  tinkSync();
+  tinkSync(); tpPillSync();
   { const f = $('#lpFollow'); if (f) f.setAttribute('aria-pressed', LIVE.follow ? 'true' : 'false'); } $('#lpMsg').textContent = 'ห้อง ' + LIVE.code + (/^(เชื่อมต่อแล้ว|กำลังเชื่อมต่อ)$/.test(msg) ? '' : ' ' + msg); $('#lpDot').title = 'ห้อง ' + LIVE.code + ' ' + msg; $('#livePill').dataset.s = /เชื่อมต่อแล้ว/.test(msg) ? 'on' : 'wait'; $('#lpFollow').setAttribute('aria-pressed', LIVE.follow ? 'true' : 'false'); }
 /* ----- learner side of version 2 ----- */
 const lpidOf = (tpid) => 'T' + String(tpid || '').replace(/[^A-Za-z0-9]/g, '');
@@ -20397,6 +20425,10 @@ async function studentGotPage(d) {
   if (!d || typeof d.tpid !== 'string') return;
   if (S.show) $('#presentWait').hidden = true;
   if (!LIVE.gotPage) { LIVE.gotPage = true; liveStudentPill('เชื่อมต่อแล้ว'); }
+  /* how far the teacher's clock is from this one (the smallest gap seen is the clock gap plus the quickest delivery),
+     so a lead older than 30 s is known whatever the clocks say (task 2.19) */
+  if (isFinite(d.rev) && !d.bg) { const sk = Date.now() - d.rev; if (LIVE.skew == null || sk < LIVE.skew) LIVE.skew = sk; }
+  if (LIVE.tpEnd) { LIVE.tpEnd = false; tpPillSync(); }
   /* only the page's boxes and paper changed: its lines stay as they are */
   (LIVE.mrev || (LIVE.mrev = {}))[d.tpid] = d.rev;
   if (d.parts === -1) {
@@ -20462,8 +20494,146 @@ async function laNewBar(lpid) {
   LIVE.freshBar = lpid;
   const nb = LIVE.nid ? await Promise.resolve(S.store.get('notebooks/' + LIVE.nid)).catch(() => null) : null;
   if (LIVE.freshBar !== lpid || S.pid === lpid) return;
-  const n = ((nb && nb.pages) || (S.nb && S.nb.pages) || []).indexOf(lpid) + 1, no = n > 0 ? '\u00a0' + n : 'ใหม่';
+  const tn = tpNo(nb || S.nb, lpid), n = tn || ((nb && nb.pages) || (S.nb && S.nb.pages) || []).indexOf(lpid) + 1, no = n > 0 ? '\u00a0' + n : 'ใหม่'; /* the teacher's number (task 2.19) */
   laBar('ผู้สอนเพิ่มหน้า' + no + ' แล้ว', 'ไปหน้า' + no, () => { LIVE.freshBar = null; if (S.pid !== lpid) openPage(lpid); });
+}
+/* the teacher's page numbers on the learner's device (task 2.19, switch "tpage"): a learner who adds pages of their own
+   counts more pages than the teacher, so "page 7" from the teacher was another page here. The learner's class notebook
+   keeps the teacher's latest order of pages (field tpn: o the teacher's page ids in order, at most 400; x the place of a
+   page past those 400, kept only while the order is the same; all when the order is the whole notebook), so a page of the
+   teacher shows the teacher's number wherever it is in this notebook, a page the learner made shows ของฉัน, and a page
+   the teacher removed (but the learner kept) shows ครู (ลบแล้ว). Kept with the notebook, so the numbers stay after the room
+   closes. The teacher can bring every learner to the page on the teacher's screen (lead), and a learner can go there with
+   one tap. Not on the audience screen or the class display (they follow the teacher) */
+function tpOn() { return flagOn('tpage') && !S.show && !S.present; }
+function tpNext(prev, d, lpid, idx) {
+  prev = prev && typeof prev === 'object' ? prev : {};
+  const o0 = Array.isArray(prev.o) ? prev.o : [], tpn = { o: o0, x: Object.assign({}, prev.x || {}), all: !!prev.all };
+  if (Array.isArray(d.order)) {
+    const o = d.order.slice(0, 400).map(lpidOf);
+    if (o.join() !== o0.join()) tpn.x = {}; /* another order: a place kept for a page past the list may be wrong now */
+    tpn.o = o; tpn.all = d.order.length < 400 || (isFinite(d.n) && +d.n <= d.order.length);
+  }
+  if (!tpn.o.includes(lpid) && isFinite(idx) && idx >= 0 && !(tpn.all && Array.isArray(d.order))) tpn.x[lpid] = +idx;
+  if (Object.keys(tpn.x).length > 600) tpn.x = {};
+  return tpn;
+}
+/* what a page of this notebook is for the learner: { n } the teacher's page n, { gone } a page the teacher removed,
+   { mine } the learner's own, null nothing to say (switch off, not a class notebook, or a number not known) */
+function tpOf(nb, pid) {
+  if (!tpOn() || !nb || !nb.tpn || typeof pid !== 'string') return null;
+  if (pid[0] !== 'T') return { mine: true };
+  const t = nb.tpn, i = Array.isArray(t.o) ? t.o.indexOf(pid) : -1;
+  if (i >= 0) return { n: i + 1 };
+  if (t.x && isFinite(t.x[pid])) return { n: +t.x[pid] + 1 };
+  return t.all ? { gone: true } : null;
+}
+/* the short label: ครู 7 (the number never on a line of its own), ของฉัน, ครู (ลบแล้ว) */
+function tpLabel(nb, pid) { const t = tpOf(nb, pid); return !t ? '' : t.n ? 'ครู ' + t.n : t.gone ? 'ครู (ลบแล้ว)' : 'ของฉัน'; }
+function tpNo(nb, pid) { const t = tpOf(nb, pid); return t && t.n ? t.n : 0; }
+/* the room's notebook as stored (its tpn is written by studentPutPage), else the open one */
+async function tpNb() {
+  const nb = LIVE.nid ? await Promise.resolve(S.store.get('notebooks/' + LIVE.nid)).catch(() => null) : null;
+  return nb || (S.nid === LIVE.nid ? S.nb : null);
+}
+/* the page this learner is on, for the teacher's count of who is on the teacher's page (in the room's presence) */
+function stuMeta(m) {
+  LIVE.meta = m;
+  if (!tpOn() || m.role !== 'student') return m;
+  return Object.assign({}, m, { tp: 1, pg: S.nid === LIVE.nid && S.pid ? S.pid : null });
+}
+function tpSeen() { (tpSeen.d || (tpSeen.d = debounce(tpSeenNow, 500)))(); }
+function tpSeenNow() {
+  if (LIVE.role !== 'student' || !LIVE.ch || !LIVE.ready || !LIVE.meta || !tpOn()) return;
+  const m = stuMeta(LIVE.meta); if (m.pg === LIVE.metaPg) return; LIVE.metaPg = m.pg;
+  try { LIVE.ch.track(m); } catch (e) { /* offline */ }
+}
+/* the learner is busy here: writing, a selection, typing in a box, or another sheet open (homework, practice, sign in) */
+function tpBusy() {
+  if (penBusy() || now() - (S.lastPen || 0) < 4000 || editing || (S.sel && ((S.sel.strokes || []).length || (S.sel.items || []).length))) return true;
+  const ae = document.activeElement; if (ae && ae !== document.body && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return true;
+  return [...document.querySelectorAll('.sheet')].some((s) => !s.hidden && s.id !== 'liveSheet');
+}
+/* the teacher led the room to a page ('lead'): only the newest lead counts, and one older than 30 s (a device that was
+   cut off and came back) does nothing; a learner following the teacher is there already */
+function tpGotLead(d) {
+  if (!tpOn() || LIVE.role !== 'student' || !d || typeof d.tpid !== 'string' || !isFinite(d.k)) return;
+  if (LIVE.lead && +d.k <= LIVE.lead.k) return;
+  if (Date.now() - (+d.at || +d.k) - (LIVE.skew || 0) > 30000) return;
+  const lpid = lpidOf(d.tpid);
+  LIVE.lead = { k: +d.k, lpid, no: isFinite(d.no) && d.no > 0 ? +d.no : 0 };
+  if (LIVE.follow) return;
+  tpGo(lpid, { k: +d.k, lead: true });
+}
+const tpNoText = (n) => (n ? ' ' + n : 'ที่ครูอยู่');
+/* takes the learner to the teacher's page lpid: asks the teacher for it when it is not here yet, offers to bring it back
+   when the learner put it in the bin, waits with a bar while the learner is busy (a lead), and offers the way back when
+   the learner was in another notebook */
+async function tpGo(lpid, o) {
+  o = o || {};
+  const still = () => !o.k || (LIVE.lead && LIVE.lead.k === o.k), gen = (LIVE.tpGen = (LIVE.tpGen || 0) + 1), mine = () => LIVE.tpGen === gen && still();
+  let nb = await tpNb(); if (!nb || !mine()) return;
+  const num = () => tpNo(nb, lpid) || (LIVE.lead && LIVE.lead.lpid === lpid ? LIVE.lead.no : 0);
+  if (!(nb.pages || []).includes(lpid)) {
+    if (await Promise.resolve(S.store.get('trash/pg-' + lpid)).catch(() => null)) {
+      if (!mine()) return;
+      laBar('ครูอยู่หน้า' + tpNoText(num()) + ' ซึ่งคุณลบไว้', 'กู้คืนและไป', async () => {
+        try { await need('trash'); const e = await S.store.get('trash/pg-' + lpid); if (e) await trashRestore(Object.assign({}, e, { id: 'pg-' + lpid })); } catch (er) { toast('กู้คืนไม่ได้ ลองจากเมนู สมุดทั้งหมด ถังขยะ', 2600); return; }
+        tpGo(lpid, {});
+      });
+      return;
+    }
+    /* not here yet (joined late, or the page never arrived): the teacher sends it, then the learner goes */
+    if (!LIVE.ready) { laBar('ยังไม่ได้เชื่อมต่อห้อง หน้านี้ยังไม่อยู่ในสมุด'); return; }
+    if (LIVE.metaSig) delete LIVE.metaSig[lpid]; /* the boxes the teacher sends back are put in even when seen before */
+    liveSend('need', { sid: LIVE.sid, tpid: lpid.slice(1), have: [], items: true });
+    laBar('กำลังรับหน้า' + tpNoText(num()) + ' จากผู้สอน'); LIVE.tpWait = lpid;
+    const t0 = now();
+    while (now() - t0 < 20000) {
+      await new Promise((r) => setTimeout(r, 400));
+      if (!mine()) return;
+      nb = await tpNb(); if (nb && (nb.pages || []).includes(lpid)) break;
+    }
+    LIVE.tpWait = null;
+    if (!nb || !(nb.pages || []).includes(lpid)) { laBar('ยังไม่ได้รับหน้า' + tpNoText(num()) + ' จากผู้สอน', 'ลองอีกครั้ง', () => tpGo(lpid, {})); return; }
+    laBar(null);
+  }
+  if (!mine()) return;
+  const n = num();
+  if (S.nid === LIVE.nid && S.pid === lpid) { if (LIVE.tpBar) { LIVE.tpBar = null; laBar(null); } return; }
+  if (o.lead && tpBusy()) { LIVE.tpBar = lpid; laBar('ครูอยู่หน้า' + tpNoText(n), 'ไปหน้า' + tpNoText(n), () => { LIVE.tpBar = null; tpGo(lpid, {}); }); return; }
+  LIVE.tpBar = null; LIVE.freshBar = null;
+  if (S.nid !== LIVE.nid) {
+    const back = { nid: S.nid, pid: S.pid };
+    openNotebook(LIVE.nid, lpid);
+    setTimeout(() => laBar('ครูพามาหน้า' + tpNoText(n) + ' ของห้องเรียน', 'กลับไปที่เดิม', () => openNotebook(back.nid, back.pid)), 300);
+  } else { laBar(null); openPage(lpid); }
+  /* a page opens seen whole, the way a page is opened normally, not at the zoom of the page before */
+  setTimeout(() => { if (S.pid === lpid && (Math.abs(S.zoom - 1) > 0.01)) fit(); }, 120);
+}
+/* the learner's button "ไปหน้าที่ครูอยู่": the teacher's page as last heard in the room's notebook */
+function tpHere() {
+  if (!LIVE.cur) { toast('ยังไม่รู้ว่าครูอยู่หน้าไหน รอสักครู่', 1800); return; }
+  if (S.nid === LIVE.nid && S.pid === LIVE.cur) { toast('อยู่หน้าเดียวกับครูแล้ว', 1400); return; }
+  tpGo(LIVE.cur, {});
+}
+function tpPillSync() { const b = $('#lpTPage'); if (b) b.hidden = !(tpOn() && LIVE.role === 'student' && LIVE.ready && LIVE.gotPage && !LIVE.tpEnd && !S.show); } /* only once the teacher's pages came (not in a full room) */
+/* teacher: bring every learner to the page on this screen. The page goes first (so a learner without it can ask), then
+   the lead; the newest lead wins on every learner, from any of the teacher's devices */
+async function tpLead() {
+  if (LIVE.role !== 'teacher' || !LIVE.ready || !S.pid || !S.nb) return;
+  if (liveOffNb()) { toast('สมุดที่เปิดอยู่ไม่ใช่สมุดของห้อง กลับไปสมุดที่ผู้เรียนเห็นก่อน', 2600); return; }
+  await liveSendPageNow();
+  const k = Date.now(), no = (S.nb.pages || []).indexOf(S.pid) + 1;
+  LIVE.leadAt = { tpid: S.pid, k };
+  liveSend('lead', { tpid: S.pid, k, at: k, no });
+  toast('พาผู้เรียนมาหน้า ' + no + ' แล้ว คนที่กำลังเขียนได้ปุ่มไปหน้านี้แทน', 2400);
+  liveRender();
+}
+/* how many learners are on the teacher's page now (learners on an app before this task do not say, and are not counted) */
+function tpHereCount() {
+  const lp = lpidOf(S.pid), all = LIVE.peers.length, told = LIVE.peers.filter((p) => p.tp).length, here = LIVE.peers.filter((p) => p.tp && p.pg === lp).length;
+  return { all, told, here };
 }
 /* live ink is played back at the teacher's own pen speed, a fraction of a second behind, so it flows instead of jumping */
 const INK_LAG = 230; /* a little more delay absorbs uneven network timing, so the line flows instead of stuttering */
@@ -23430,7 +23600,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1796002673';
+const BUILD = '1796010210';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -23456,8 +23626,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261130-0f848216';
-const NEWS = [{"id": 45, "date": "2026-11-30", "items": ["นักเรียนซ่อนลายมือครูได้ เพื่อจดเองในสมุด โจทย์และสิ่งที่ครูเพิ่มยังขึ้นตามปกติ", "เปิดลายมือครูกลับมาได้ทุกเมื่อ ที่ลิ้นชักหน้า หัวข้อ ลายมือครู หรือแตะป้าย ซ่อนลายมือครูอยู่ แล้วเห็นทุกเส้นที่ครูเขียน รวมเส้นที่เขียนระหว่างซ่อน", "ลายมือครูทับกับที่จดไว้ แตะ เทียบข้างกัน แล้วลายมือครูกับโจทย์ไปอยู่ในหน้าต่างข้างหน้ากระดาษ ไม่ทับกันอีก"]}, {"id": 44, "date": "2026-11-29", "items": ["เลือกยางลบแล้ว แถบเครื่องมือมีขนาดยางลบห้าขนาดให้แตะได้ทันที ขนาดใหญ่ที่สุดลบกระดานได้ทีละบริเวณกว้าง", "แตะขนาดที่เลือกอยู่อีกครั้ง แล้วเลื่อนแถบเพื่อเลือกขนาดใดก็ได้ ระหว่างเลื่อนเห็นวงขนาดจริงบนจอ", "เลเซอร์บนเครื่องผู้สอนค้างอยู่จนยกปากกา"]}, {"id": 43, "date": "2026-11-29", "items": ["ห้องเรียนสด ผู้สอนเพิ่มหน้าแล้ว ผู้เรียนที่อยู่หน้าเดียวกับผู้สอนไปหน้าใหม่เอง แม้ไม่ได้กด ตามผู้สอน", "ผู้เรียนที่อยู่หน้าอื่นหรือกำลังเขียน เห็นแถบ ผู้สอนเพิ่มหน้าแล้ว พร้อมปุ่มไปหน้านั้น"]}, {"id": 42, "date": "2026-11-29", "items": ["โจทย์ที่ครูวางระหว่างห้องเรียนสด ไม่ทับลายมือที่นักเรียนเขียนไว้แล้ว บนเครื่องนักเรียน โจทย์เลื่อนลงไปที่ว่างถัดไปเอง ลายมือของนักเรียนอยู่ที่เดิม", "โจทย์ที่วางในหน้าเดิมเหลือที่เขียนใต้ข้อตามที่ตั้งไว้ ถ้าไม่พอ ขึ้นหน้าใหม่ต่อจากหน้านี้", "โจทย์ที่ดึงจากคลังทีละข้อ เลขข้อต่อจากข้อก่อนหน้าในสมุด"]}, {"id": 41, "date": "2026-11-27", "items": ["ในแอป BURIN บน iPad เปิด PDF รูป และไฟล์สำรอง .burin จาก Google Drive OneDrive Dropbox แอปไฟล์ อีเมล และ LINE ได้เลย แตะ แชร์ หรือ เปิดใน แล้วเลือก BURIN", "PDF ขึ้นแผ่นนำเข้า PDF แบบเดิม รูปแทรกในหน้าที่เปิดอยู่ หลายรูปเรียงกันและเลิกทำได้ในครั้งเดียว ไฟล์สำรองนำคืนเฉพาะส่วนที่ยังไม่มี"]}, {"id": 40, "date": "2026-11-27", "items": ["แถบ จอผู้ชม เหลือปุ่มเล็กที่มุมจอ แตะแล้วจึงมีคำสั่ง ทั้งหน้า พักจอ และ ปิด แล้วหุบเองใน 4 วินาที", "นิ้วหรือฝ่ามือที่วางบนแถบ จอผู้ชม ขณะเขียนด้วยปากกาไม่กดปุ่ม และปุ่ม ปิด ต้องแตะสองครั้ง"]}, {"id": 39, "date": "2026-11-26", "items": ["ย้ายหน้าได้ด้วยการลากภาพหน้าในลิ้นชักหน้า แตะค้างแล้วลากไปวางที่หน้าที่ต้องการ เมาส์ลากได้เลย", "เลือกหลายหน้าแล้วลากหน้าใดหน้าหนึ่ง หน้าที่เลือกทั้งหมดย้ายไปด้วยกัน ลากค้างไว้ชิดขอบล่างหรือขอบบน รายการเลื่อนตามเอง", "สร้าง PDF บอกว่ากำลังทำหน้าไหน มีแถบความคืบหน้าและปุ่ม หยุด ไม่นิ่งเงียบอีก", "ปุ่ม วิดีโอ ในแผ่นแทรกใส่ไฟล์วิดีโอได้แล้ว และปุ่ม วิเคราะห์วิดีโอ เปิดห้องวิเคราะห์ได้ตามชื่อ"]}, {"id": 38, "date": "2026-11-25", "items": ["สร้างบัญชีบนคลาวด์ BURIN ถามช่วงอายุ ผู้ใช้ที่อายุต่ำกว่า 20 ปี ต้องได้ความยินยอมจากผู้ปกครอง และกดยอมรับข้อตกลงการใช้กับนโยบายความเป็นส่วนตัว", "ก่อนใช้ AI ของผู้ให้บริการแต่ละรายครั้งแรก แอปบอกว่าส่งอะไรไปที่ไหน และให้เลือกได้ว่าจะใช้หรือยัง", "อ่านนโยบายความเป็นส่วนตัวและข้อตกลงการใช้ได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 37, "date": "2026-11-25", "items": ["ห้องเรียนสด เปิดสมุดวิชาอื่นแล้ว ผู้เรียนยังเห็นสมุดเดิม และรหัสห้องของแต่ละสมุดคงเดิมทุกคาบ", "ลิ้นชักหน้าของสมุดที่มีหลายร้อยหน้า เลื่อนดูได้นิ่ง ไม่เด้งกลับระหว่างที่หน้ายังโหลด", "ฝั่งนักเรียน การบ้านที่ส่งแล้ว มีปุ่ม แก้ไขการส่ง เปิดมาพร้อมคำตอบเดิม", "ฝั่งนักเรียน แอปเตือนเมื่อการบ้านเหลือไม่ถึงหนึ่งวัน และไม่ถึงหนึ่งชั่วโมง", "กด ออกจากระบบเครื่องนี้ แล้ว เครื่องอื่นของบัญชีไม่หลุดตาม"]}, {"id": 36, "date": "2026-11-24", "items": ["บนคอมพิวเตอร์ กดปุ่มรูปมือแล้ว ลากเมาส์เลื่อนหน้าได้ เมื่อใช้ปากกาหรือปากกาเน้นข้อความ กดอีกครั้งเมาส์กลับมาเขียน", "ช่องรหัสผ่านกับปุ่มเข้าสู่ระบบไม่ชิดกันแล้ว และเมนูไม่มีแถบเลื่อนแนวนอน"]}, {"id": 35, "date": "2026-11-24", "items": ["มอบหมายการบ้านตอนเตรียมสอนแล้วเลือกได้ว่าผู้เรียนเห็นงานเมื่อไร ทันที หลังปิดห้องเรียนสด หรือตั้งเวลา ผู้เรียนจึงไม่ทำก่อนเรียนหรือทำระหว่างเรียน ครูกด ให้ผู้เรียนเห็นตอนนี้ หรือเปลี่ยนเวลาได้ในหน้ารายละเอียดของงาน"]}, {"id": 34, "date": "2026-11-23", "items": ["ห้องที่เคยเข้า ในหน้าเข้าห้องเรียน แสดงชื่อวิชาครบทุกห้อง และมีปุ่ม ลบ ท้ายแต่ละห้อง เลือกเอาออกจากรายการโดยสมุดที่จดยังอยู่ หรือลบห้องพร้อมสมุดไปถังขยะ กู้คืนได้ภายใน 30 วัน", "การบ้านที่ครูมอบหมายตอนเตรียมสอน นักเรียนเห็นได้เลยโดยไม่ต้องรอครูเปิดห้องเรียนสด ตัวเลขบนปุ่ม งานของฉัน ขึ้นเองเมื่อเปิดแอปหรือกลับมาที่แอป พร้อมข้อความแจ้งว่ามีการบ้านใหม่"]}, {"id": 33, "date": "2026-11-23", "items": ["สตอรี่บอร์ด วงภาพร่างและข้อความด้วยบ่วงบาศก์ แล้วกด สตอรี่บอร์ด ในกลุ่ม เห็นภาพ ได้เรื่องเป็นช่องตามลำดับ แต่ละช่องมีภาพ คำบรรยาย บทพูด และมุมกล้อง แก้ ย้าย ลบ หรือเพิ่มช่องได้", "กด ต่อเป็นแอนิเมชัน แล้วช่องเล่นต่อกัน ไอลอย อากาศไหลตามลูกศร เทอร์โมมิเตอร์ลดลงตามเวลาที่แอปคำนวณเองตามกฎการเย็นตัวของนิวตัน วางเป็นหน้าใหม่แล้วกด เล่น หรือ แก้ไข ที่มุมกล่องได้ทุกเมื่อ", "ไม่มี AI ก็ทำได้ ข้อความที่พิมพ์แบ่งเป็นช่องให้ คำในเครื่องหมายคำพูดเป็นบทพูด และภาพที่วาดเป็นภาพของช่องแรก"]}, {"id": 32, "date": "2026-11-23", "items": ["เขียนเส้นทับตัวสัตว์ สัตว์ตกใจแล้วเดินพ้นเส้น ไม่ยืนติดอยู่บนเส้นที่เขียนทับ", "แมวย่องเข้าหานกแล้วกระโจนจับ นกบินหนี สัตว์ผู้ล่าหลายชนิดมีเหยื่อเพิ่มตามธรรมชาติ"]}, {"id": 31, "date": "2026-11-23", "items": ["ภาพถ่ายกระดาน ที่ปุ่ม แทรก ถ่ายกระดานไวท์บอร์ด กระดานดำ หรือจอฉาย แอปหามุมให้ ลากปรับมุมได้ ดึงภาพให้ตรง และล้างพื้นหลัง เงา และแสงสะท้อนในเครื่อง ได้หน้าใหม่ที่เขียนทับได้ทันที", "ให้ AI อ่านกระดานแล้ววางข้อความ สมการ ตาราง กราฟ และรูปที่ตัดจากภาพเป็นกล่องที่แก้ได้ในตำแหน่งเดิม ภาพกระดานจางอยู่ข้างหลังให้เทียบ เลือกดูชัด จาง ภาพถ่ายจริง หรือซ่อน ได้ที่แถบ หน้านี้ ในลิ้นชักหน้า"]}, {"id": 30, "date": "2026-11-23", "items": ["แก้การบ้านหลังมอบหมายแล้วได้ในแผงเดียว กด แก้ไขหรือลบ ที่งาน แล้วเลือก แก้ไขการบ้าน เปลี่ยนชื่อ ย้ายห้อง เลื่อนวันเวลาส่งออกหรือเข้า ขยายเวลาทั้งห้องหรือรายคน เพิ่มข้อหรือหน้าที่ต้องทำต่อท้าย และฝากข้อความถึงนักเรียน", "นักเรียนเห็นแถบ ครูแก้การบ้านนี้ ในรายการงานและในหน้างาน แล้วกด รับทราบ คนที่ส่งไปแล้วส่งเพิ่มเฉพาะข้อที่ครูเพิ่ม ครูดูได้ในหน้ารายละเอียดของงานว่าใครรับทราบแล้ว"]}, {"id": 29, "date": "2026-11-23", "items": ["แบบจำลองที่สร้างจากโจทย์ที่เขียนหรือจากภาพวาด เช่น ลูกบอลที่ขว้าง เริ่มแบบไม่มีกรอบ ลูกบอลออกจากกล่องไปตกบนเส้นที่วาดหรือบนกล่องบนหน้าได้ ถ้าใส่กรอบก็ยังเห็นทั้งลูกเมื่อเลยกรอบออกไป", "สั่งให้ภาพเคลื่อนไหวด้วยคำพูดก็รู้จักสัตว์บนหน้า เช่น นกบินโฉบไปที่วัว ภาพที่ไปตามทางรอเมื่อสัตว์ขวาง และเดินขึ้นกล่องเตี้ยระหว่างทางได้", "ทุกอย่างบนหน้าตอบสนองเหมือนจริง แตะนกที่วาดแล้วบินหนี แตะหมาที่วาดแล้วกระโดดถอยหรือวิ่งหนี แตะลูกบอลแล้วกลิ้งออกจากนิ้ว นกที่วาดบินหนีก่อนสิ่งที่เข้ามาใกล้จะถึงตัว และของที่ตกลงมาวางบนภาพวาดที่อยู่ข้างใต้ได้"]}, {"id": 28, "date": "2026-11-23", "items": ["ภาพวาดที่ทำให้มีชีวิต เช่น หมาที่วาด รถ นก ปลา และลูกบอล ออกไปได้ทั่วหน้าเหมือนสัตว์ ยืนและเดินบนเส้นที่วาดทีหลังและบนกล่องที่เตี้ย เจอกล่องที่สูงแล้วหันกลับ และเห็นเต็มตัวตลอดไม่ขาดที่ขอบ", "ภาพวาดเจอสัตว์แล้วทำตามจริง หมาที่วาดกระโดดถอยแล้วหันกลับ นกบินขึ้นหนี รถหยุดรอให้สัตว์ผ่าน ลูกบอลถูกสัตว์ที่เดินชนดันกลิ้งไป ภาพที่ยืนอยู่สะดุ้งเมื่อสัตว์เข้ามาใกล้", "ภาพที่ขยับตามหลักฟิสิกส์ตกลงบนเส้นที่วาดทีหลังและบนตัวหนังสือในกล่องข้อความ คนที่วาดเดินขึ้นกล่องเตี้ยได้ และขว้างสูงขึ้นไปก็ยังเห็นทั้งลูก"]}, {"id": 27, "date": "2026-11-22", "items": ["สัตว์แบบไม่มีกรอบออกมาเดินบนหน้ากระดาษได้ทั่วหน้า ยืนและเดินบนเส้นที่วาดหรือบนกล่อง ขึ้นลงเนินตามเส้น เจอด้านข้างของกล่อง รูป หรือเส้นชันแล้วหยุดและหันกลับ นกบินข้ามของเตี้ย ๆ ได้ สัตว์สองตัวเจอกันแล้วหยุดมองกันหรือตัวเล็กวิ่งหนี", "อยากให้สัตว์อยู่กับที่แบบเดิม แตะปุ่มสามจุดของสัตว์แล้วกด อยู่กับที่", "สัตว์เห็นเต็มตัวตลอด ส่วนที่เดินเลยกรอบออกไปไม่ขาดหาย นกที่บินหนีสูงและหมึกที่ปลาหมึกพ่นก็ไม่ขาด", "เขียนด้วยปากกาชิดสัตว์หรือรูปสามมิติที่ไม่มีกรอบได้เลย ปากกาหมุนรูปเฉพาะเมื่อแตะตรงตัวรูป", "สัตว์เจอกันแล้วทำตามธรรมชาติ ผู้ล่าย่องแล้ววิ่งไล่ เหยื่อหนีหรือหลบ จับได้ก็กินแล้วมีตัวใหม่เดินเข้ามา ช้างไล่สิงโต ฝูงเดินไปด้วยกัน ตัวที่หวงถิ่นขู่กัน อยู่คนละบรรทัดถ้ากระโดดถึงก็กระโดด ถ้าไม่ถึงก็แค่มอง และสัตว์ตอบสนองกับคน รถ และลูกบอลที่ขยับได้บนหน้าด้วย", "แต่ละชนิดมีท่าของตัวเอง เสือและแมวย่องแล้วกระโจนตะครุบ จระเข้และกบซุ่มนิ่งแล้วพุ่งงับ สุนัขเห่าก่อนวิ่งไล่ กวางยืนนิ่งมองก่อนกระโจนหนี ม้าลายเตะสู้ ฝูงควายวิ่งเข้าใส่ แพะชนหัวประลองกัน ตัวกินมดเดินไปเลียมด", "ยามว่างสัตว์แต่ละชนิดทำสิ่งที่ชอบกับของบนหน้า แมวกระโดดขึ้นไปนั่งบนกล่องข้อความ ลิงปีนสำรวจ สุนัขและหมูดมเส้นที่วาด หนูวิ่งไปหลบชิดขอบกล่อง จระเข้และเต่านอนอาบแดด ฝูงเดินไปรวมกัน สิงโตนอนพักรวมฝูง", "แต่ละชนิดทำหลายอย่างสลับกันไม่ซ้ำลำดับ นกบินไปเกาะที่อื่น ตกใจแล้วระแวงมองรอบตัวสักพัก ผู้ล่าไล่ไม่ทันก็หอบพัก กินอิ่มแล้วนอน"]}, {"id": 26, "date": "2026-11-22", "items": ["เขียนด้วยปากกาบนกล่องได้ทุกกล่อง ทั้งแบบจำลอง สัตว์ กราฟ วิดีโอ ข้อความ และรูป เส้นที่เขียนอยู่เหนือกล่องและติดไปกับกล่องเวลาย้าย ย่อขยาย ทำสำเนา หรือลบ นิ้วยังใช้หมุน ลาก และกดเล่นแบบเดิม", "ทุกกล่องใส่กรอบหรือเอากรอบออกได้ เลือกกล่องแล้วกด แสดงกรอบ หรือ ไม่มีกรอบ ในแถบที่ขึ้นมา"]}, {"id": 25, "date": "2026-11-21", "items": ["สัตว์ในหลักสูตร เป็นสามมิติแบบสีไม้ที่ใช้ชีวิตเองเป็นวง เช่น วัวเดินแล้วก้มกินหญ้า กบพองคอร้องแล้วกระโดด ผีเสื้อบินไปดูดน้ำหวาน งูดินมุดดิน แตะตัวสัตว์แล้วมันตอบสนองเหมือนตัวจริง เช่น วิ่งหนี บินหนี หดเข้าเปลือก พ่นหมึก ลากเพื่อหมุนดูรอบตัว", "เพิ่มสัตว์ที่ข้อสอบแข่งขันและสอบเข้าชอบถามอีก 20 ชนิด เช่น ฟองน้ำ ไฮดรา แมงกะพรุน พลานาเรีย ปลิง หมึกยักษ์ ดาวทะเล แมงมุม แมงป่อง ตะขาบ กิ้งกือ ฉลาม ม้าน้ำ โลมา ตุ่นปากเป็ด จิงโจ้ เพนกวิน งูเห่า ใต้ตัวสัตว์ทุกตัวมีบรรทัด จุดเด่น บอกลักษณะที่มักออกสอบ ค้นด้วยคำอย่าง ไม่ใช่แมลง หรือ ออกลูกเป็นไข่ ก็เจอ", "สัตว์ขยับลื่นขึ้น ใช้แรงเครื่องน้อยลงมาก", "เครื่องมือรูปทรงมีแท็บ สัตว์ เรียงตามกลุ่มสัตว์พร้อมภาพเล็กของแต่ละตัว และช่องค้นหา แตะสัตว์แล้วแตะหรือลากบนหน้าเพื่อวาง", "เพิ่มนกที่บินไม่ได้ (นกกระจอกเทศ นกอีมู นกคาสโซวารี นกกีวี) ตัวกินมด ตัวนิ่ม ตัวกินมดหนาม และสัตว์ที่พบบ่อยในสวนสัตว์ (ยีราฟ ม้าลาย สิงโต เสือโคร่ง หมี หมีแพนด้า ฮิปโปโปเตมัส แรด อูฐ กวาง ลิง อุรังอุตัง แมวน้ำ นกยูง นกฟลามิงโก นกแก้ว) รวมเป็น 87 ชนิด", "สัตว์เลี้ยงลูกด้วยน้ำนมและนกแยกเป็นกลุ่มย่อยตามที่เรียน เช่น ออกลูกเป็นไข่ มีกระเป๋าหน้าท้อง มีกีบ กินเนื้อ ไพรเมต นกที่บินไม่ได้", "เพิ่มอีก 16 ชนิด ได้แก่ ม้า หมู แพะ หนู จระเข้ กิ้งก่า วาฬ ปลาดุก ปลาตีน หนอนผีเสื้อ ลูกอ๊อด แมลงวัน ด้วงกว่าง ดอกไม้ทะเล เม่นทะเล นกฮูก", "หาสัตว์ด้วยชื่อไทยในแผ่นแบบจำลอง หมวดชีววิทยา ก็ได้ เลือกสีของสัตว์ได้ที่ปุ่มสามจุด"]}, {"id": 24, "date": "2026-11-21", "items": ["แถบคำสั่งหลังเลือกด้วยบ่วงบาศก์ ปุ่ม ขยับได้ เป็นปุ่มแรกทุกครั้งที่ใช้ได้ ตามด้วยคำสั่งที่ใช้บ่อยกับสิ่งที่เลือกสามปุ่มข้างหน้า ที่เหลืออยู่ในกลุ่ม แปลง เห็นภาพ ตรวจและแก้ จัดวาง แตะกลุ่มแล้วคำสั่งขึ้นในแถบเดิม บน iPad แถบเหลือแถวเดียว บนมือถือสองแถว", "ออร์บิทัล s p d และ sp³ ที่วาดด้วยเครื่องมือรูปทรง เป็นสามมิติแล้ว ลากเพื่อหมุนดูได้ทุกทิศ ใช้สองนิ้วย่อขยาย แตะสองครั้งกลับมุมเดิม", "รูปเวกเตอร์สามมิติ ย่อขยายด้วยสองนิ้วได้ และแตะสองครั้งกลับมุมเดิม", "วาดโครงสร้างเคมีแล้วต่อกันเอง แตะหรือลากจากปลายพันธะเดิมได้พันธะใหม่ที่ต่อกัน ไม่หยิบพันธะเดิมไปแล้ว พันธะที่เริ่มหรือจบใกล้อักษรอะตอมที่เขียนหรือพิมพ์ ต่อที่ขอบอักษรนั้น มุมพันธะเข้า 109.5 120 หรือ 180 องศาเมื่อลากใกล้ แตะกลางด้านของวงได้วงที่เชื่อมกัน ทั้งโมเลกุลย้ายไปด้วยกัน กด ไม่ต่อกัน ที่ขึ้นด้านล่างถ้าไม่ต้องการให้ต่อ", "ลายมือที่เคยแปลงเป็นตัวพิมพ์แล้ว สร้างรูปและตรวจหน่วยได้ทันที แอปคำนวณเองโดยไม่ต้องรอ AI ทั้งกราฟของฟังก์ชัน เวกเตอร์ และบรรทัดคำนวณ ใช้ได้แม้ยังไม่ได้เชื่อม AI", "เลือกสัญลักษณ์ธาตุ ไอออน หรือการเปลี่ยนระดับพลังงาน เช่น Fe3+ หรือ n = 3 ไป n = 2 แล้วกด สร้างรูป ได้การจัดเรียงอิเล็กตรอน กล่องออร์บิทัล เลขควอนตัม หรือแผนภาพระดับพลังงานพร้อมความยาวคลื่นทันที แอปคำนวณเองไม่ใช้ AI และตรวจการจัดเรียงที่เขียนได้", "แก้สมการแล้วกด แสดงวิธีทำ ได้ขั้นตอนทันทีโดยไม่ต้องรอ AI ทั้งสมการเชิงเส้น สมการกำลังสอง ระบบสมการสองและสามตัวแปร และอนุพันธ์กับปริพันธ์ของพหุนาม วางลงหน้าได้", "เลือกค่าที่ให้ของสามเหลี่ยม ตัวต้านทานที่ต่ออนุกรมหรือขนาน หรือแรงที่บอกขนาดและทิศ แล้วกด สร้างรูป ได้รูปตามมาตราส่วนพร้อมค่าที่คำนวณทันทีโดยไม่ใช้ AI", "เลือกชื่อสาร สูตร หรือสมการเคมี เช่น เอทานอล หรือ CH4 + 2O2 -> CO2 + 2H2O แล้วกด สร้างรูป ได้โครงสร้างโมเลกุลทันทีจากตารางสารในแอปโดยไม่ใช้ AI", "หน้าที่พิมพ์ชื่อหัวข้อในหลักสูตร กด หาสื่อ แล้วได้ภาพ GIF และวิดีโอของหัวข้อนั้นทันทีโดยไม่ต้องรอ AI", "พิมพ์โจทย์การเคลื่อนที่ เช่น ขว้างลูกบอล 20 m/s ทำมุม 30 องศา ในแผ่นแบบจำลอง ได้แบบจำลองที่ขยับได้ทันทีพร้อมเวลา ระยะ และจุดสูงสุดที่คำนวณแล้ว โดยไม่ใช้ AI", "ออร์บิทัลสามมิติแบบไม่มีกรอบ แตะปุ่มสามจุดแล้วเลือกคู่สีของสองเฟสได้ห้าแบบ และปุ่มย่อขยายจางหายเองเมื่อไม่ได้ใช้"]}, {"id": 20, "date": "2026-11-20", "items": ["ต่อสาย จอสะอาด แบบ ทั้งหน้า เห็นหน้าครบถึงขอบล่าง พอดีความสูงจอ และพื้นรอบหน้าเป็นสีดำ โปรเจกเตอร์จึงฉายแสงเฉพาะหน้ากระดาษ"]}, {"id": 19, "date": "2026-11-20", "items": ["ขยายหน้าจออยู่ มีปุ่ม หน้าใหม่ ข้างเลขหน้าที่มุมล่าง แตะครั้งเดียวได้หน้าใหม่ต่อจากหน้านี้ ขยายเท่าเดิม พร้อมเขียนที่มุมบนซ้าย"]}, {"id": 18, "date": "2026-11-19", "items": ["เขียนตอนขยายหน้าจอ เส้นไม่หดตรงมุมเมื่อยกปากกาแล้ว ตัวอักษรอยู่ตรงที่เขียนเหมือนตอนกำลังเขียน", "ขยายหน้าจอแล้วพักปากกาครู่หนึ่งขณะเขียน ตัวอักษรไม่ถูกเปลี่ยนเป็นรูปทรงอีก วาดค้างไว้ให้เป็นรูปทรงยังใช้ได้กับรูปที่ใหญ่กว่าลายมือบนหน้า", "ห้องเรียนสดที่ครูเปิด PDF แอปของนักเรียนไม่ปิดเองเพราะหน่วยความจำเต็มอีก"]}, {"id": 17, "date": "2026-11-18", "items": ["มอบหมายการบ้าน กดปุ่มแล้วขึ้น กำลังมอบหมาย และ มอบหมายแล้ว กดซ้ำไม่ได้ จึงไม่มีการบ้านซ้ำ ลิงก์กับ QR เลื่อนขึ้นมาให้เห็นทันที"]}, {"id": 16, "date": "2026-11-18", "items": ["ตั้งค่าคลาวด์ใหม่ ที่เมนู แท็บ บัญชี ซิงก์ และ AI ใช้คลาวด์ BURIN ได้ทันทีโดยไม่ต้องตั้งค่า", "ใช้ Supabase ของตัวเองได้ในหัวข้อ ขั้นสูง และสลับกลับมาคลาวด์ BURIN ได้ทุกเมื่อ สมุดทั้งสองที่ไม่หาย"]}, {"id": 15, "date": "2026-11-18", "items": ["ลืมรหัสผ่าน ตั้งรหัสใหม่ได้จากหน้าเข้าสู่ระบบ กด ลืมรหัสผ่าน แล้วทำตามอีเมลที่ได้รับ", "สมัครบัญชีใหม่แล้วยืนยันอีเมลได้ในแอป และกดส่งอีเมลยืนยันอีกครั้งได้"]}, {"id": 14, "date": "2026-11-18", "items": ["ห้องเรียนสดที่ลืมปิดปิดเอง เมื่อกลับมาที่แอปหลังห่างไปเกิน 1 ชั่วโมง ห้องไม่เปิดต่อเองและไม่ส่งสิ่งที่เขียนให้ผู้เรียน แตะ เปิดห้องเดิมอีกครั้ง ได้รหัสเดิม", "ห้องที่ไม่มีผู้เรียนและครูไม่ได้ใช้แอปนาน 30 นาทีปิดเอง มีแถบบอกก่อน 1 นาที ครูที่กำลังสอนห้องไม่ปิด แม้ผู้เรียนล็อกจอ", "ปิดห้องแล้วผู้เรียนยังส่งการบ้านได้ถึงเวลาที่กำหนด และเห็นปุ่มไปที่งานของฉัน"]}, {"id": 13, "date": "2026-11-17", "items": ["ข้อความที่พิมพ์ไม่ต้องรอ AI สมการที่พิมพ์ เช่น y = 2x + 1 สร้างกราฟได้ทันที ตารางที่พิมพ์เป็นข้อมูลได้ทันที และตรวจหน่วยของบรรทัดคำนวณที่พิมพ์ได้ทันที ใช้ได้แม้ไม่มีอินเทอร์เน็ต", "วาดใหม่ จัดเส้นตรง สี่เหลี่ยม วงกลม ในภาพร่างให้เรียบร้อยทันทีโดยไม่ใช้ AI ตัวอักษรยังเป็นลายมือเดิม ถ้าต้องการให้แก้ตามเนื้อหา กด ให้ AI วาดใหม่ตามเนื้อหา", "หลังทำแบบฝึก บทที่ยังอ่อนบอกชนิดข้อที่พลาด และความเข้าใจที่ควรแก้จากตัวเลือกที่ตอบ"]}, {"id": 12, "date": "2026-11-17", "items": ["ลายมือที่ AI อ่านแล้วไม่ต้องอ่านซ้ำ แปลงเป็นตัวพิมพ์ แก้สมการ สร้างรูป ตรวจหน่วย และสร้างโจทย์ จากลายมือเดิมใช้คำที่อ่านไว้ เร็วขึ้นและไม่ส่งภาพซ้ำ ถ้าอ่านผิด สั่งงานเดิมอีกครั้ง AI จะอ่านใหม่", "ค้นหาในทุกสมุดพบลายมือที่ AI เคยอ่านแล้วด้วย"]}, {"id": 11, "date": "2026-11-17", "items": ["ทดลองวางวัตถุสามมิติบนโต๊ะจริง (AR) ได้ที่ ปุ่ม สมุดทั้งหมด แท็บ ภาษา การเขียน และจอ หัวข้อ ลองดูในห้องจริง ใช้ได้บน iPad และ iPhone แอปสร้างไฟล์ในเครื่องเอง ไม่ใช้ AI"]}, {"id": 10, "date": "2026-11-17", "items": ["คอมที่ต่อจอที่สอง เลือก จอที่สอง ผู้ชมไม่เห็นแถบ ในเมนู นำเสนอ ครูใช้ได้ทุกคำสั่ง จอใหญ่เห็นแต่หน้ากระดาษ ไม่ต้องใช้อินเทอร์เน็ต", "ระหว่างเปิดจอผู้ชม ครูมีแถบเล็ก จอผู้ชม เลือกให้จอใหญ่เห็นทั้งหน้า พักจอ หรือปิด (ปุ่ม B บนคีย์บอร์ดหรือรีโมตก็พักจอได้)", "ต่อ iPad ออกทีวีด้วยสาย ใช้ ต่อสาย จอสะอาด ในเมนู นำเสนอ (ปุ่ม สอนและนำเสนอ)", "เริ่มแล้วจอเห็นแต่หน้ากระดาษ ไม่มีแถบหรือปุ่มใดขึ้นเลย ทั้งบน iPad และทีวี", "ก่อนเริ่ม เลือกปากกาให้แต่ละขอบจอ (สี ไฮไลต์ ยางลบ หรือเลเซอร์) ระหว่างนำเสนอ แตะขอบจอด้วยนิ้วเพื่อหยิบปากกาของขอบนั้น", "เลือกได้ว่าให้เห็นทั้งหน้า และเริ่มด้วยม่านบังครึ่งล่างที่ใช้นิ้วลากลงเพื่อเปิดทีละบรรทัด", "แตะค้างสามนิ้ว 1 วินาที เพื่อออก ใช้รีโมตนำเสนอเปลี่ยนหน้า ปุ่ม B พักจอ ปุ่ม Esc ออก", "เมนู นำเสนอ เหลือสามข้อ จอแสดงผลแบบนักเรียนบนอีกเครื่องและบนจอที่สองรวมเป็นข้อเดียว"]}, {"id": 9, "date": "2026-11-17", "items": ["แถบบนเหลือปุ่มน้อยลง ปุ่มที่ใช้นาน ๆ ครั้ง รวมอยู่ในสองกลุ่ม", "ปุ่ม ต่อยอดจากหน้า มี แปลงเป็นตัวพิมพ์ สร้างโจทย์ และ ชุดโจทย์", "ปุ่ม สอนและนำเสนอ มี ห้องสด นำเสนอ และ ห้องเรียนและโจทย์ (ฝั่งนักเรียนชื่อ ห้องเรียน มี สแกน QR และ เข้าห้องเรียน ด้วย)", "เลือกด้วยบ่วงแล้ว แถบเหนือส่วนที่เลือก แสดงคำสั่งที่ใช้บ่อยก่อน คำสั่งอื่นอยู่ที่ปุ่ม เพิ่มเติม", "หาคำสั่งไม่เจอ พิมพ์ชื่อในช่องค้นหาที่เมนู เช่น PDF หรือ สามมิติ แล้วแตะคำสั่งที่ขึ้นมา"]}, {"id": 8, "date": "2026-11-16", "items": ["สร้างโจทย์ด้วย AI จากกี่หน้าก็ได้ ทั้งเล่ม ตามบท หรือเป็นช่วงหน้า", "อยู่ที่ปุ่ม สร้างโจทย์ด้วย AI หัวข้อ หน้าที่ใช้สร้างโจทย์ แตะ ทั้งเล่ม หรือแตะชื่อบท หรือใส่ช่วงหน้า แล้วกด เลือกช่วงนี้", "หน้าที่ AI อ่านแล้ว เก็บไว้ในเครื่องนี้ ครั้งต่อไป ไม่ต้องอ่านซ้ำ จึงเร็วขึ้น และประหยัดค่า AI"]}, {"id": 7, "date": "2026-11-16", "items": ["ลบผิด หรือเขียนทับผิด ดึงหน้า เมื่อไม่กี่นาทีก่อน หรือเมื่อวาน กลับมาได้", "อยู่ที่ ลิ้นชักหน้า แตะแถบ หน้านี้ ด้านล่าง แล้วกดปุ่ม รุ่นก่อนของหน้านี้ เลือกรุ่น ดูภาพหน้าก่อน แล้วกด คืนหน้าเป็นรุ่นนี้", "หน้าก่อนคืน ถูกเก็บไว้ด้วย จึงย้อนกลับได้ แอปเก็บรุ่นก่อน ไว้ในเครื่องนี้ 30 วัน"]}, {"id": 6, "date": "2026-11-16", "items": ["บัญชีคลาวด์ ส่งออกข้อมูลทั้งบัญชี เป็นไฟล์เดียวได้ ทั้งสมุด หน้า หมึก รูป วิดีโอ เลคเชอร์ที่แชร์ การบ้าน และงานที่นักเรียนส่ง", "อยู่ที่ เมนู แท็บตั้งค่า หัวข้อ ข้อมูลทั้งบัญชี กดปุ่ม ส่งออกทั้งบัญชี", "นำเข้าไฟล์นี้ ในบัญชีอื่น หรือเครื่องใหม่ได้ การนำเข้า เพิ่มเฉพาะส่วนที่ยังไม่มี ไม่ทับ และไม่ลบ ของที่มีอยู่"]}, {"id": 5, "date": "2026-11-15", "items": ["ลบสมุด หรือลบหน้าแล้ว ยังกู้คืนได้ ภายใน 30 วัน สิ่งที่ลบ ไปอยู่ในถังขยะ ก่อนถูกลบจริง", "เปิดถังขยะ ได้ที่ เมนู สมุดทั้งหมด ปุ่มถังขยะ ใต้รายการสมุด กดกู้คืน แล้วสมุดกลับไป ที่เดิม หน้ากลับไป ตำแหน่งเดิม ในสมุด", "ลบถาวร ทีละรายการ หรือลบทั้งหมด ในถังขยะได้ ครบ 30 วัน แล้วแอปลบให้เอง"]}, {"id": 4, "date": "2026-11-15", "items": ["สำรองสมุด ทั้งหมดเป็นไฟล์เดียว ได้ที่ เมนู แท็บตั้งค่า หัวข้อ สมุดในเครื่องนี้ ไฟล์เก็บสมุดทุกเล่ม รูป และวิดีโอ ในเครื่องนี้", "นำสมุดคืน จากไฟล์สำรอง ได้ที่เดียวกัน การนำคืน เพิ่มเฉพาะส่วน ที่ยังไม่มีในเครื่อง ไม่ทับ และไม่ลบ ของที่มีอยู่", "แอปขอให้เบราว์เซอร์ เก็บสมุดในเครื่อง ไว้ถาวร และเตือนให้สำรองสมุด ที่หน้ารายการสมุด เมื่อสมุดเปลี่ยนไป ตั้งแต่สำรองครั้งล่าสุด", "บน iPad และ iPhone ใน Safari แอปชวนให้ เพิ่มลงหน้าจอโฮม เพื่อไม่ให้ Safari ลบสมุด ที่ไม่ได้เปิดนาน ให้สำรองสมุดก่อน แล้วนำคืน ในแอปบนหน้าจอโฮม"]}, {"id": 3, "date": "2026-11-14", "items": ["สารบัญ ของสมุด แตะปุ่มหน้าในสมุด ที่มุมซ้ายบน แล้วเลือก สารบัญ จะเห็นหัวเรื่อง ของทุกหน้า แตะหัวเรื่อง เพื่อไปที่หน้านั้น ได้ทันที", "หัวเรื่อง มาจากข้อความที่พิมพ์ไว้ บนสุดของหน้า หรือบรรทัด ที่ขึ้นต้นด้วย ## ลายมือที่ยังไม่ได้แปลง เป็นตัวพิมพ์ ไม่ขึ้นในสารบัญ", "ที่คั่นหน้า แตะ ปักที่คั่นหน้านี้ ในหน้าสารบัญ แล้วตั้งชื่อเองได้ หน้าที่มีที่คั่น จะมีริบบิ้นสีแดง ที่ภาพหน้า", "ที่คั่นหน้า อยู่กับสมุด ของเราเท่านั้น ผู้เรียนในห้องสด ไม่เห็นที่คั่นหน้า ของครู"]}, {"id": 2, "date": "2026-11-14", "items": ["ค้นหาข้อความ ในทุกสมุดได้แล้ว พิมพ์คำในช่องค้นหาที่เมนู แอปจะค้นทั้งชื่อสมุด ข้อความที่พิมพ์ ลายมือที่แปลงเป็นตัวพิมพ์แล้ว หัวเรื่องของหน้า และข้อความในกล่องต่าง ๆ", "แตะผลการค้นหา เพื่อไปที่หน้านั้น กล่องที่มีคำนั้นจะเรืองแสงสักครู่ ให้เห็นตำแหน่ง", "พิมพ์คำไทย ติดกันหรือเว้นวรรค ก็ค้นเจอเหมือนกัน การค้นหาอ่านสมุดอย่างเดียว ไม่แก้ไขอะไรในสมุด"]}, {"id": 1, "date": "2026-11-13", "items": ["ดูเวอร์ชันของแอปได้ที่เมนู แท็บตั้งค่า หัวข้อเกี่ยวกับแอป", "เมื่อมีเวอร์ชันใหม่ระหว่างใช้งาน แอปจะไม่รีโหลดเอง รวมถึงจอผู้ชม เวอร์ชันใหม่จะมีผล เมื่อเปิดแอปครั้งถัดไป หรือเมื่อแตะแถบ มีเวอร์ชันใหม่", "หน้าที่เปิดค้างไว้ ใช้ส่วนต่าง ๆ ของแอป จากเวอร์ชันเดียวกับตัวเองเสมอ ไม่ปนกับเวอร์ชันใหม่", "เมื่อแอปทำงานผิดพลาด แอปจะส่งรายงาน ให้ผู้พัฒนา โดยส่งเฉพาะ ข้อความแจ้งข้อผิดพลาด ตำแหน่งในโค้ด รุ่นเครื่อง และเวอร์ชันของแอป ไม่ส่งเนื้อหาสมุด ชื่อ หรืออีเมล"]}];
+const VERSION = '20261130-6501891b';
+const NEWS = [{"id": 46, "date": "2026-11-30", "items": ["ในห้องเรียนสด หน้าของครูบนเครื่องนักเรียนบอกเลขหน้าของครู เช่น ครู 7 แม้นักเรียนเพิ่มหน้าจดเอง หน้าที่นักเรียนเพิ่มบอกว่า ของฉัน", "ครูกด พาผู้เรียนมาหน้านี้ ในแผงห้องสด ผู้เรียนทุกคนไปหน้าที่ครูเปิด คนที่กำลังเขียนได้ปุ่มไปหน้านั้นแทน", "นักเรียนกด ไปหน้าที่ครูอยู่ ในแถบห้องเรียนได้ทุกเมื่อ"]}, {"id": 45, "date": "2026-11-30", "items": ["นักเรียนซ่อนลายมือครูได้ เพื่อจดเองในสมุด โจทย์และสิ่งที่ครูเพิ่มยังขึ้นตามปกติ", "เปิดลายมือครูกลับมาได้ทุกเมื่อ ที่ลิ้นชักหน้า หัวข้อ ลายมือครู หรือแตะป้าย ซ่อนลายมือครูอยู่ แล้วเห็นทุกเส้นที่ครูเขียน รวมเส้นที่เขียนระหว่างซ่อน", "ลายมือครูทับกับที่จดไว้ แตะ เทียบข้างกัน แล้วลายมือครูกับโจทย์ไปอยู่ในหน้าต่างข้างหน้ากระดาษ ไม่ทับกันอีก"]}, {"id": 44, "date": "2026-11-29", "items": ["เลือกยางลบแล้ว แถบเครื่องมือมีขนาดยางลบห้าขนาดให้แตะได้ทันที ขนาดใหญ่ที่สุดลบกระดานได้ทีละบริเวณกว้าง", "แตะขนาดที่เลือกอยู่อีกครั้ง แล้วเลื่อนแถบเพื่อเลือกขนาดใดก็ได้ ระหว่างเลื่อนเห็นวงขนาดจริงบนจอ", "เลเซอร์บนเครื่องผู้สอนค้างอยู่จนยกปากกา"]}, {"id": 43, "date": "2026-11-29", "items": ["ห้องเรียนสด ผู้สอนเพิ่มหน้าแล้ว ผู้เรียนที่อยู่หน้าเดียวกับผู้สอนไปหน้าใหม่เอง แม้ไม่ได้กด ตามผู้สอน", "ผู้เรียนที่อยู่หน้าอื่นหรือกำลังเขียน เห็นแถบ ผู้สอนเพิ่มหน้าแล้ว พร้อมปุ่มไปหน้านั้น"]}, {"id": 42, "date": "2026-11-29", "items": ["โจทย์ที่ครูวางระหว่างห้องเรียนสด ไม่ทับลายมือที่นักเรียนเขียนไว้แล้ว บนเครื่องนักเรียน โจทย์เลื่อนลงไปที่ว่างถัดไปเอง ลายมือของนักเรียนอยู่ที่เดิม", "โจทย์ที่วางในหน้าเดิมเหลือที่เขียนใต้ข้อตามที่ตั้งไว้ ถ้าไม่พอ ขึ้นหน้าใหม่ต่อจากหน้านี้", "โจทย์ที่ดึงจากคลังทีละข้อ เลขข้อต่อจากข้อก่อนหน้าในสมุด"]}, {"id": 41, "date": "2026-11-27", "items": ["ในแอป BURIN บน iPad เปิด PDF รูป และไฟล์สำรอง .burin จาก Google Drive OneDrive Dropbox แอปไฟล์ อีเมล และ LINE ได้เลย แตะ แชร์ หรือ เปิดใน แล้วเลือก BURIN", "PDF ขึ้นแผ่นนำเข้า PDF แบบเดิม รูปแทรกในหน้าที่เปิดอยู่ หลายรูปเรียงกันและเลิกทำได้ในครั้งเดียว ไฟล์สำรองนำคืนเฉพาะส่วนที่ยังไม่มี"]}, {"id": 40, "date": "2026-11-27", "items": ["แถบ จอผู้ชม เหลือปุ่มเล็กที่มุมจอ แตะแล้วจึงมีคำสั่ง ทั้งหน้า พักจอ และ ปิด แล้วหุบเองใน 4 วินาที", "นิ้วหรือฝ่ามือที่วางบนแถบ จอผู้ชม ขณะเขียนด้วยปากกาไม่กดปุ่ม และปุ่ม ปิด ต้องแตะสองครั้ง"]}, {"id": 39, "date": "2026-11-26", "items": ["ย้ายหน้าได้ด้วยการลากภาพหน้าในลิ้นชักหน้า แตะค้างแล้วลากไปวางที่หน้าที่ต้องการ เมาส์ลากได้เลย", "เลือกหลายหน้าแล้วลากหน้าใดหน้าหนึ่ง หน้าที่เลือกทั้งหมดย้ายไปด้วยกัน ลากค้างไว้ชิดขอบล่างหรือขอบบน รายการเลื่อนตามเอง", "สร้าง PDF บอกว่ากำลังทำหน้าไหน มีแถบความคืบหน้าและปุ่ม หยุด ไม่นิ่งเงียบอีก", "ปุ่ม วิดีโอ ในแผ่นแทรกใส่ไฟล์วิดีโอได้แล้ว และปุ่ม วิเคราะห์วิดีโอ เปิดห้องวิเคราะห์ได้ตามชื่อ"]}, {"id": 38, "date": "2026-11-25", "items": ["สร้างบัญชีบนคลาวด์ BURIN ถามช่วงอายุ ผู้ใช้ที่อายุต่ำกว่า 20 ปี ต้องได้ความยินยอมจากผู้ปกครอง และกดยอมรับข้อตกลงการใช้กับนโยบายความเป็นส่วนตัว", "ก่อนใช้ AI ของผู้ให้บริการแต่ละรายครั้งแรก แอปบอกว่าส่งอะไรไปที่ไหน และให้เลือกได้ว่าจะใช้หรือยัง", "อ่านนโยบายความเป็นส่วนตัวและข้อตกลงการใช้ได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 37, "date": "2026-11-25", "items": ["ห้องเรียนสด เปิดสมุดวิชาอื่นแล้ว ผู้เรียนยังเห็นสมุดเดิม และรหัสห้องของแต่ละสมุดคงเดิมทุกคาบ", "ลิ้นชักหน้าของสมุดที่มีหลายร้อยหน้า เลื่อนดูได้นิ่ง ไม่เด้งกลับระหว่างที่หน้ายังโหลด", "ฝั่งนักเรียน การบ้านที่ส่งแล้ว มีปุ่ม แก้ไขการส่ง เปิดมาพร้อมคำตอบเดิม", "ฝั่งนักเรียน แอปเตือนเมื่อการบ้านเหลือไม่ถึงหนึ่งวัน และไม่ถึงหนึ่งชั่วโมง", "กด ออกจากระบบเครื่องนี้ แล้ว เครื่องอื่นของบัญชีไม่หลุดตาม"]}, {"id": 36, "date": "2026-11-24", "items": ["บนคอมพิวเตอร์ กดปุ่มรูปมือแล้ว ลากเมาส์เลื่อนหน้าได้ เมื่อใช้ปากกาหรือปากกาเน้นข้อความ กดอีกครั้งเมาส์กลับมาเขียน", "ช่องรหัสผ่านกับปุ่มเข้าสู่ระบบไม่ชิดกันแล้ว และเมนูไม่มีแถบเลื่อนแนวนอน"]}, {"id": 35, "date": "2026-11-24", "items": ["มอบหมายการบ้านตอนเตรียมสอนแล้วเลือกได้ว่าผู้เรียนเห็นงานเมื่อไร ทันที หลังปิดห้องเรียนสด หรือตั้งเวลา ผู้เรียนจึงไม่ทำก่อนเรียนหรือทำระหว่างเรียน ครูกด ให้ผู้เรียนเห็นตอนนี้ หรือเปลี่ยนเวลาได้ในหน้ารายละเอียดของงาน"]}, {"id": 34, "date": "2026-11-23", "items": ["ห้องที่เคยเข้า ในหน้าเข้าห้องเรียน แสดงชื่อวิชาครบทุกห้อง และมีปุ่ม ลบ ท้ายแต่ละห้อง เลือกเอาออกจากรายการโดยสมุดที่จดยังอยู่ หรือลบห้องพร้อมสมุดไปถังขยะ กู้คืนได้ภายใน 30 วัน", "การบ้านที่ครูมอบหมายตอนเตรียมสอน นักเรียนเห็นได้เลยโดยไม่ต้องรอครูเปิดห้องเรียนสด ตัวเลขบนปุ่ม งานของฉัน ขึ้นเองเมื่อเปิดแอปหรือกลับมาที่แอป พร้อมข้อความแจ้งว่ามีการบ้านใหม่"]}, {"id": 33, "date": "2026-11-23", "items": ["สตอรี่บอร์ด วงภาพร่างและข้อความด้วยบ่วงบาศก์ แล้วกด สตอรี่บอร์ด ในกลุ่ม เห็นภาพ ได้เรื่องเป็นช่องตามลำดับ แต่ละช่องมีภาพ คำบรรยาย บทพูด และมุมกล้อง แก้ ย้าย ลบ หรือเพิ่มช่องได้", "กด ต่อเป็นแอนิเมชัน แล้วช่องเล่นต่อกัน ไอลอย อากาศไหลตามลูกศร เทอร์โมมิเตอร์ลดลงตามเวลาที่แอปคำนวณเองตามกฎการเย็นตัวของนิวตัน วางเป็นหน้าใหม่แล้วกด เล่น หรือ แก้ไข ที่มุมกล่องได้ทุกเมื่อ", "ไม่มี AI ก็ทำได้ ข้อความที่พิมพ์แบ่งเป็นช่องให้ คำในเครื่องหมายคำพูดเป็นบทพูด และภาพที่วาดเป็นภาพของช่องแรก"]}, {"id": 32, "date": "2026-11-23", "items": ["เขียนเส้นทับตัวสัตว์ สัตว์ตกใจแล้วเดินพ้นเส้น ไม่ยืนติดอยู่บนเส้นที่เขียนทับ", "แมวย่องเข้าหานกแล้วกระโจนจับ นกบินหนี สัตว์ผู้ล่าหลายชนิดมีเหยื่อเพิ่มตามธรรมชาติ"]}, {"id": 31, "date": "2026-11-23", "items": ["ภาพถ่ายกระดาน ที่ปุ่ม แทรก ถ่ายกระดานไวท์บอร์ด กระดานดำ หรือจอฉาย แอปหามุมให้ ลากปรับมุมได้ ดึงภาพให้ตรง และล้างพื้นหลัง เงา และแสงสะท้อนในเครื่อง ได้หน้าใหม่ที่เขียนทับได้ทันที", "ให้ AI อ่านกระดานแล้ววางข้อความ สมการ ตาราง กราฟ และรูปที่ตัดจากภาพเป็นกล่องที่แก้ได้ในตำแหน่งเดิม ภาพกระดานจางอยู่ข้างหลังให้เทียบ เลือกดูชัด จาง ภาพถ่ายจริง หรือซ่อน ได้ที่แถบ หน้านี้ ในลิ้นชักหน้า"]}, {"id": 30, "date": "2026-11-23", "items": ["แก้การบ้านหลังมอบหมายแล้วได้ในแผงเดียว กด แก้ไขหรือลบ ที่งาน แล้วเลือก แก้ไขการบ้าน เปลี่ยนชื่อ ย้ายห้อง เลื่อนวันเวลาส่งออกหรือเข้า ขยายเวลาทั้งห้องหรือรายคน เพิ่มข้อหรือหน้าที่ต้องทำต่อท้าย และฝากข้อความถึงนักเรียน", "นักเรียนเห็นแถบ ครูแก้การบ้านนี้ ในรายการงานและในหน้างาน แล้วกด รับทราบ คนที่ส่งไปแล้วส่งเพิ่มเฉพาะข้อที่ครูเพิ่ม ครูดูได้ในหน้ารายละเอียดของงานว่าใครรับทราบแล้ว"]}, {"id": 29, "date": "2026-11-23", "items": ["แบบจำลองที่สร้างจากโจทย์ที่เขียนหรือจากภาพวาด เช่น ลูกบอลที่ขว้าง เริ่มแบบไม่มีกรอบ ลูกบอลออกจากกล่องไปตกบนเส้นที่วาดหรือบนกล่องบนหน้าได้ ถ้าใส่กรอบก็ยังเห็นทั้งลูกเมื่อเลยกรอบออกไป", "สั่งให้ภาพเคลื่อนไหวด้วยคำพูดก็รู้จักสัตว์บนหน้า เช่น นกบินโฉบไปที่วัว ภาพที่ไปตามทางรอเมื่อสัตว์ขวาง และเดินขึ้นกล่องเตี้ยระหว่างทางได้", "ทุกอย่างบนหน้าตอบสนองเหมือนจริง แตะนกที่วาดแล้วบินหนี แตะหมาที่วาดแล้วกระโดดถอยหรือวิ่งหนี แตะลูกบอลแล้วกลิ้งออกจากนิ้ว นกที่วาดบินหนีก่อนสิ่งที่เข้ามาใกล้จะถึงตัว และของที่ตกลงมาวางบนภาพวาดที่อยู่ข้างใต้ได้"]}, {"id": 28, "date": "2026-11-23", "items": ["ภาพวาดที่ทำให้มีชีวิต เช่น หมาที่วาด รถ นก ปลา และลูกบอล ออกไปได้ทั่วหน้าเหมือนสัตว์ ยืนและเดินบนเส้นที่วาดทีหลังและบนกล่องที่เตี้ย เจอกล่องที่สูงแล้วหันกลับ และเห็นเต็มตัวตลอดไม่ขาดที่ขอบ", "ภาพวาดเจอสัตว์แล้วทำตามจริง หมาที่วาดกระโดดถอยแล้วหันกลับ นกบินขึ้นหนี รถหยุดรอให้สัตว์ผ่าน ลูกบอลถูกสัตว์ที่เดินชนดันกลิ้งไป ภาพที่ยืนอยู่สะดุ้งเมื่อสัตว์เข้ามาใกล้", "ภาพที่ขยับตามหลักฟิสิกส์ตกลงบนเส้นที่วาดทีหลังและบนตัวหนังสือในกล่องข้อความ คนที่วาดเดินขึ้นกล่องเตี้ยได้ และขว้างสูงขึ้นไปก็ยังเห็นทั้งลูก"]}, {"id": 27, "date": "2026-11-22", "items": ["สัตว์แบบไม่มีกรอบออกมาเดินบนหน้ากระดาษได้ทั่วหน้า ยืนและเดินบนเส้นที่วาดหรือบนกล่อง ขึ้นลงเนินตามเส้น เจอด้านข้างของกล่อง รูป หรือเส้นชันแล้วหยุดและหันกลับ นกบินข้ามของเตี้ย ๆ ได้ สัตว์สองตัวเจอกันแล้วหยุดมองกันหรือตัวเล็กวิ่งหนี", "อยากให้สัตว์อยู่กับที่แบบเดิม แตะปุ่มสามจุดของสัตว์แล้วกด อยู่กับที่", "สัตว์เห็นเต็มตัวตลอด ส่วนที่เดินเลยกรอบออกไปไม่ขาดหาย นกที่บินหนีสูงและหมึกที่ปลาหมึกพ่นก็ไม่ขาด", "เขียนด้วยปากกาชิดสัตว์หรือรูปสามมิติที่ไม่มีกรอบได้เลย ปากกาหมุนรูปเฉพาะเมื่อแตะตรงตัวรูป", "สัตว์เจอกันแล้วทำตามธรรมชาติ ผู้ล่าย่องแล้ววิ่งไล่ เหยื่อหนีหรือหลบ จับได้ก็กินแล้วมีตัวใหม่เดินเข้ามา ช้างไล่สิงโต ฝูงเดินไปด้วยกัน ตัวที่หวงถิ่นขู่กัน อยู่คนละบรรทัดถ้ากระโดดถึงก็กระโดด ถ้าไม่ถึงก็แค่มอง และสัตว์ตอบสนองกับคน รถ และลูกบอลที่ขยับได้บนหน้าด้วย", "แต่ละชนิดมีท่าของตัวเอง เสือและแมวย่องแล้วกระโจนตะครุบ จระเข้และกบซุ่มนิ่งแล้วพุ่งงับ สุนัขเห่าก่อนวิ่งไล่ กวางยืนนิ่งมองก่อนกระโจนหนี ม้าลายเตะสู้ ฝูงควายวิ่งเข้าใส่ แพะชนหัวประลองกัน ตัวกินมดเดินไปเลียมด", "ยามว่างสัตว์แต่ละชนิดทำสิ่งที่ชอบกับของบนหน้า แมวกระโดดขึ้นไปนั่งบนกล่องข้อความ ลิงปีนสำรวจ สุนัขและหมูดมเส้นที่วาด หนูวิ่งไปหลบชิดขอบกล่อง จระเข้และเต่านอนอาบแดด ฝูงเดินไปรวมกัน สิงโตนอนพักรวมฝูง", "แต่ละชนิดทำหลายอย่างสลับกันไม่ซ้ำลำดับ นกบินไปเกาะที่อื่น ตกใจแล้วระแวงมองรอบตัวสักพัก ผู้ล่าไล่ไม่ทันก็หอบพัก กินอิ่มแล้วนอน"]}, {"id": 26, "date": "2026-11-22", "items": ["เขียนด้วยปากกาบนกล่องได้ทุกกล่อง ทั้งแบบจำลอง สัตว์ กราฟ วิดีโอ ข้อความ และรูป เส้นที่เขียนอยู่เหนือกล่องและติดไปกับกล่องเวลาย้าย ย่อขยาย ทำสำเนา หรือลบ นิ้วยังใช้หมุน ลาก และกดเล่นแบบเดิม", "ทุกกล่องใส่กรอบหรือเอากรอบออกได้ เลือกกล่องแล้วกด แสดงกรอบ หรือ ไม่มีกรอบ ในแถบที่ขึ้นมา"]}, {"id": 25, "date": "2026-11-21", "items": ["สัตว์ในหลักสูตร เป็นสามมิติแบบสีไม้ที่ใช้ชีวิตเองเป็นวง เช่น วัวเดินแล้วก้มกินหญ้า กบพองคอร้องแล้วกระโดด ผีเสื้อบินไปดูดน้ำหวาน งูดินมุดดิน แตะตัวสัตว์แล้วมันตอบสนองเหมือนตัวจริง เช่น วิ่งหนี บินหนี หดเข้าเปลือก พ่นหมึก ลากเพื่อหมุนดูรอบตัว", "เพิ่มสัตว์ที่ข้อสอบแข่งขันและสอบเข้าชอบถามอีก 20 ชนิด เช่น ฟองน้ำ ไฮดรา แมงกะพรุน พลานาเรีย ปลิง หมึกยักษ์ ดาวทะเล แมงมุม แมงป่อง ตะขาบ กิ้งกือ ฉลาม ม้าน้ำ โลมา ตุ่นปากเป็ด จิงโจ้ เพนกวิน งูเห่า ใต้ตัวสัตว์ทุกตัวมีบรรทัด จุดเด่น บอกลักษณะที่มักออกสอบ ค้นด้วยคำอย่าง ไม่ใช่แมลง หรือ ออกลูกเป็นไข่ ก็เจอ", "สัตว์ขยับลื่นขึ้น ใช้แรงเครื่องน้อยลงมาก", "เครื่องมือรูปทรงมีแท็บ สัตว์ เรียงตามกลุ่มสัตว์พร้อมภาพเล็กของแต่ละตัว และช่องค้นหา แตะสัตว์แล้วแตะหรือลากบนหน้าเพื่อวาง", "เพิ่มนกที่บินไม่ได้ (นกกระจอกเทศ นกอีมู นกคาสโซวารี นกกีวี) ตัวกินมด ตัวนิ่ม ตัวกินมดหนาม และสัตว์ที่พบบ่อยในสวนสัตว์ (ยีราฟ ม้าลาย สิงโต เสือโคร่ง หมี หมีแพนด้า ฮิปโปโปเตมัส แรด อูฐ กวาง ลิง อุรังอุตัง แมวน้ำ นกยูง นกฟลามิงโก นกแก้ว) รวมเป็น 87 ชนิด", "สัตว์เลี้ยงลูกด้วยน้ำนมและนกแยกเป็นกลุ่มย่อยตามที่เรียน เช่น ออกลูกเป็นไข่ มีกระเป๋าหน้าท้อง มีกีบ กินเนื้อ ไพรเมต นกที่บินไม่ได้", "เพิ่มอีก 16 ชนิด ได้แก่ ม้า หมู แพะ หนู จระเข้ กิ้งก่า วาฬ ปลาดุก ปลาตีน หนอนผีเสื้อ ลูกอ๊อด แมลงวัน ด้วงกว่าง ดอกไม้ทะเล เม่นทะเล นกฮูก", "หาสัตว์ด้วยชื่อไทยในแผ่นแบบจำลอง หมวดชีววิทยา ก็ได้ เลือกสีของสัตว์ได้ที่ปุ่มสามจุด"]}, {"id": 24, "date": "2026-11-21", "items": ["แถบคำสั่งหลังเลือกด้วยบ่วงบาศก์ ปุ่ม ขยับได้ เป็นปุ่มแรกทุกครั้งที่ใช้ได้ ตามด้วยคำสั่งที่ใช้บ่อยกับสิ่งที่เลือกสามปุ่มข้างหน้า ที่เหลืออยู่ในกลุ่ม แปลง เห็นภาพ ตรวจและแก้ จัดวาง แตะกลุ่มแล้วคำสั่งขึ้นในแถบเดิม บน iPad แถบเหลือแถวเดียว บนมือถือสองแถว", "ออร์บิทัล s p d และ sp³ ที่วาดด้วยเครื่องมือรูปทรง เป็นสามมิติแล้ว ลากเพื่อหมุนดูได้ทุกทิศ ใช้สองนิ้วย่อขยาย แตะสองครั้งกลับมุมเดิม", "รูปเวกเตอร์สามมิติ ย่อขยายด้วยสองนิ้วได้ และแตะสองครั้งกลับมุมเดิม", "วาดโครงสร้างเคมีแล้วต่อกันเอง แตะหรือลากจากปลายพันธะเดิมได้พันธะใหม่ที่ต่อกัน ไม่หยิบพันธะเดิมไปแล้ว พันธะที่เริ่มหรือจบใกล้อักษรอะตอมที่เขียนหรือพิมพ์ ต่อที่ขอบอักษรนั้น มุมพันธะเข้า 109.5 120 หรือ 180 องศาเมื่อลากใกล้ แตะกลางด้านของวงได้วงที่เชื่อมกัน ทั้งโมเลกุลย้ายไปด้วยกัน กด ไม่ต่อกัน ที่ขึ้นด้านล่างถ้าไม่ต้องการให้ต่อ", "ลายมือที่เคยแปลงเป็นตัวพิมพ์แล้ว สร้างรูปและตรวจหน่วยได้ทันที แอปคำนวณเองโดยไม่ต้องรอ AI ทั้งกราฟของฟังก์ชัน เวกเตอร์ และบรรทัดคำนวณ ใช้ได้แม้ยังไม่ได้เชื่อม AI", "เลือกสัญลักษณ์ธาตุ ไอออน หรือการเปลี่ยนระดับพลังงาน เช่น Fe3+ หรือ n = 3 ไป n = 2 แล้วกด สร้างรูป ได้การจัดเรียงอิเล็กตรอน กล่องออร์บิทัล เลขควอนตัม หรือแผนภาพระดับพลังงานพร้อมความยาวคลื่นทันที แอปคำนวณเองไม่ใช้ AI และตรวจการจัดเรียงที่เขียนได้", "แก้สมการแล้วกด แสดงวิธีทำ ได้ขั้นตอนทันทีโดยไม่ต้องรอ AI ทั้งสมการเชิงเส้น สมการกำลังสอง ระบบสมการสองและสามตัวแปร และอนุพันธ์กับปริพันธ์ของพหุนาม วางลงหน้าได้", "เลือกค่าที่ให้ของสามเหลี่ยม ตัวต้านทานที่ต่ออนุกรมหรือขนาน หรือแรงที่บอกขนาดและทิศ แล้วกด สร้างรูป ได้รูปตามมาตราส่วนพร้อมค่าที่คำนวณทันทีโดยไม่ใช้ AI", "เลือกชื่อสาร สูตร หรือสมการเคมี เช่น เอทานอล หรือ CH4 + 2O2 -> CO2 + 2H2O แล้วกด สร้างรูป ได้โครงสร้างโมเลกุลทันทีจากตารางสารในแอปโดยไม่ใช้ AI", "หน้าที่พิมพ์ชื่อหัวข้อในหลักสูตร กด หาสื่อ แล้วได้ภาพ GIF และวิดีโอของหัวข้อนั้นทันทีโดยไม่ต้องรอ AI", "พิมพ์โจทย์การเคลื่อนที่ เช่น ขว้างลูกบอล 20 m/s ทำมุม 30 องศา ในแผ่นแบบจำลอง ได้แบบจำลองที่ขยับได้ทันทีพร้อมเวลา ระยะ และจุดสูงสุดที่คำนวณแล้ว โดยไม่ใช้ AI", "ออร์บิทัลสามมิติแบบไม่มีกรอบ แตะปุ่มสามจุดแล้วเลือกคู่สีของสองเฟสได้ห้าแบบ และปุ่มย่อขยายจางหายเองเมื่อไม่ได้ใช้"]}, {"id": 20, "date": "2026-11-20", "items": ["ต่อสาย จอสะอาด แบบ ทั้งหน้า เห็นหน้าครบถึงขอบล่าง พอดีความสูงจอ และพื้นรอบหน้าเป็นสีดำ โปรเจกเตอร์จึงฉายแสงเฉพาะหน้ากระดาษ"]}, {"id": 19, "date": "2026-11-20", "items": ["ขยายหน้าจออยู่ มีปุ่ม หน้าใหม่ ข้างเลขหน้าที่มุมล่าง แตะครั้งเดียวได้หน้าใหม่ต่อจากหน้านี้ ขยายเท่าเดิม พร้อมเขียนที่มุมบนซ้าย"]}, {"id": 18, "date": "2026-11-19", "items": ["เขียนตอนขยายหน้าจอ เส้นไม่หดตรงมุมเมื่อยกปากกาแล้ว ตัวอักษรอยู่ตรงที่เขียนเหมือนตอนกำลังเขียน", "ขยายหน้าจอแล้วพักปากกาครู่หนึ่งขณะเขียน ตัวอักษรไม่ถูกเปลี่ยนเป็นรูปทรงอีก วาดค้างไว้ให้เป็นรูปทรงยังใช้ได้กับรูปที่ใหญ่กว่าลายมือบนหน้า", "ห้องเรียนสดที่ครูเปิด PDF แอปของนักเรียนไม่ปิดเองเพราะหน่วยความจำเต็มอีก"]}, {"id": 17, "date": "2026-11-18", "items": ["มอบหมายการบ้าน กดปุ่มแล้วขึ้น กำลังมอบหมาย และ มอบหมายแล้ว กดซ้ำไม่ได้ จึงไม่มีการบ้านซ้ำ ลิงก์กับ QR เลื่อนขึ้นมาให้เห็นทันที"]}, {"id": 16, "date": "2026-11-18", "items": ["ตั้งค่าคลาวด์ใหม่ ที่เมนู แท็บ บัญชี ซิงก์ และ AI ใช้คลาวด์ BURIN ได้ทันทีโดยไม่ต้องตั้งค่า", "ใช้ Supabase ของตัวเองได้ในหัวข้อ ขั้นสูง และสลับกลับมาคลาวด์ BURIN ได้ทุกเมื่อ สมุดทั้งสองที่ไม่หาย"]}, {"id": 15, "date": "2026-11-18", "items": ["ลืมรหัสผ่าน ตั้งรหัสใหม่ได้จากหน้าเข้าสู่ระบบ กด ลืมรหัสผ่าน แล้วทำตามอีเมลที่ได้รับ", "สมัครบัญชีใหม่แล้วยืนยันอีเมลได้ในแอป และกดส่งอีเมลยืนยันอีกครั้งได้"]}, {"id": 14, "date": "2026-11-18", "items": ["ห้องเรียนสดที่ลืมปิดปิดเอง เมื่อกลับมาที่แอปหลังห่างไปเกิน 1 ชั่วโมง ห้องไม่เปิดต่อเองและไม่ส่งสิ่งที่เขียนให้ผู้เรียน แตะ เปิดห้องเดิมอีกครั้ง ได้รหัสเดิม", "ห้องที่ไม่มีผู้เรียนและครูไม่ได้ใช้แอปนาน 30 นาทีปิดเอง มีแถบบอกก่อน 1 นาที ครูที่กำลังสอนห้องไม่ปิด แม้ผู้เรียนล็อกจอ", "ปิดห้องแล้วผู้เรียนยังส่งการบ้านได้ถึงเวลาที่กำหนด และเห็นปุ่มไปที่งานของฉัน"]}, {"id": 13, "date": "2026-11-17", "items": ["ข้อความที่พิมพ์ไม่ต้องรอ AI สมการที่พิมพ์ เช่น y = 2x + 1 สร้างกราฟได้ทันที ตารางที่พิมพ์เป็นข้อมูลได้ทันที และตรวจหน่วยของบรรทัดคำนวณที่พิมพ์ได้ทันที ใช้ได้แม้ไม่มีอินเทอร์เน็ต", "วาดใหม่ จัดเส้นตรง สี่เหลี่ยม วงกลม ในภาพร่างให้เรียบร้อยทันทีโดยไม่ใช้ AI ตัวอักษรยังเป็นลายมือเดิม ถ้าต้องการให้แก้ตามเนื้อหา กด ให้ AI วาดใหม่ตามเนื้อหา", "หลังทำแบบฝึก บทที่ยังอ่อนบอกชนิดข้อที่พลาด และความเข้าใจที่ควรแก้จากตัวเลือกที่ตอบ"]}, {"id": 12, "date": "2026-11-17", "items": ["ลายมือที่ AI อ่านแล้วไม่ต้องอ่านซ้ำ แปลงเป็นตัวพิมพ์ แก้สมการ สร้างรูป ตรวจหน่วย และสร้างโจทย์ จากลายมือเดิมใช้คำที่อ่านไว้ เร็วขึ้นและไม่ส่งภาพซ้ำ ถ้าอ่านผิด สั่งงานเดิมอีกครั้ง AI จะอ่านใหม่", "ค้นหาในทุกสมุดพบลายมือที่ AI เคยอ่านแล้วด้วย"]}, {"id": 11, "date": "2026-11-17", "items": ["ทดลองวางวัตถุสามมิติบนโต๊ะจริง (AR) ได้ที่ ปุ่ม สมุดทั้งหมด แท็บ ภาษา การเขียน และจอ หัวข้อ ลองดูในห้องจริง ใช้ได้บน iPad และ iPhone แอปสร้างไฟล์ในเครื่องเอง ไม่ใช้ AI"]}, {"id": 10, "date": "2026-11-17", "items": ["คอมที่ต่อจอที่สอง เลือก จอที่สอง ผู้ชมไม่เห็นแถบ ในเมนู นำเสนอ ครูใช้ได้ทุกคำสั่ง จอใหญ่เห็นแต่หน้ากระดาษ ไม่ต้องใช้อินเทอร์เน็ต", "ระหว่างเปิดจอผู้ชม ครูมีแถบเล็ก จอผู้ชม เลือกให้จอใหญ่เห็นทั้งหน้า พักจอ หรือปิด (ปุ่ม B บนคีย์บอร์ดหรือรีโมตก็พักจอได้)", "ต่อ iPad ออกทีวีด้วยสาย ใช้ ต่อสาย จอสะอาด ในเมนู นำเสนอ (ปุ่ม สอนและนำเสนอ)", "เริ่มแล้วจอเห็นแต่หน้ากระดาษ ไม่มีแถบหรือปุ่มใดขึ้นเลย ทั้งบน iPad และทีวี", "ก่อนเริ่ม เลือกปากกาให้แต่ละขอบจอ (สี ไฮไลต์ ยางลบ หรือเลเซอร์) ระหว่างนำเสนอ แตะขอบจอด้วยนิ้วเพื่อหยิบปากกาของขอบนั้น", "เลือกได้ว่าให้เห็นทั้งหน้า และเริ่มด้วยม่านบังครึ่งล่างที่ใช้นิ้วลากลงเพื่อเปิดทีละบรรทัด", "แตะค้างสามนิ้ว 1 วินาที เพื่อออก ใช้รีโมตนำเสนอเปลี่ยนหน้า ปุ่ม B พักจอ ปุ่ม Esc ออก", "เมนู นำเสนอ เหลือสามข้อ จอแสดงผลแบบนักเรียนบนอีกเครื่องและบนจอที่สองรวมเป็นข้อเดียว"]}, {"id": 9, "date": "2026-11-17", "items": ["แถบบนเหลือปุ่มน้อยลง ปุ่มที่ใช้นาน ๆ ครั้ง รวมอยู่ในสองกลุ่ม", "ปุ่ม ต่อยอดจากหน้า มี แปลงเป็นตัวพิมพ์ สร้างโจทย์ และ ชุดโจทย์", "ปุ่ม สอนและนำเสนอ มี ห้องสด นำเสนอ และ ห้องเรียนและโจทย์ (ฝั่งนักเรียนชื่อ ห้องเรียน มี สแกน QR และ เข้าห้องเรียน ด้วย)", "เลือกด้วยบ่วงแล้ว แถบเหนือส่วนที่เลือก แสดงคำสั่งที่ใช้บ่อยก่อน คำสั่งอื่นอยู่ที่ปุ่ม เพิ่มเติม", "หาคำสั่งไม่เจอ พิมพ์ชื่อในช่องค้นหาที่เมนู เช่น PDF หรือ สามมิติ แล้วแตะคำสั่งที่ขึ้นมา"]}, {"id": 8, "date": "2026-11-16", "items": ["สร้างโจทย์ด้วย AI จากกี่หน้าก็ได้ ทั้งเล่ม ตามบท หรือเป็นช่วงหน้า", "อยู่ที่ปุ่ม สร้างโจทย์ด้วย AI หัวข้อ หน้าที่ใช้สร้างโจทย์ แตะ ทั้งเล่ม หรือแตะชื่อบท หรือใส่ช่วงหน้า แล้วกด เลือกช่วงนี้", "หน้าที่ AI อ่านแล้ว เก็บไว้ในเครื่องนี้ ครั้งต่อไป ไม่ต้องอ่านซ้ำ จึงเร็วขึ้น และประหยัดค่า AI"]}, {"id": 7, "date": "2026-11-16", "items": ["ลบผิด หรือเขียนทับผิด ดึงหน้า เมื่อไม่กี่นาทีก่อน หรือเมื่อวาน กลับมาได้", "อยู่ที่ ลิ้นชักหน้า แตะแถบ หน้านี้ ด้านล่าง แล้วกดปุ่ม รุ่นก่อนของหน้านี้ เลือกรุ่น ดูภาพหน้าก่อน แล้วกด คืนหน้าเป็นรุ่นนี้", "หน้าก่อนคืน ถูกเก็บไว้ด้วย จึงย้อนกลับได้ แอปเก็บรุ่นก่อน ไว้ในเครื่องนี้ 30 วัน"]}, {"id": 6, "date": "2026-11-16", "items": ["บัญชีคลาวด์ ส่งออกข้อมูลทั้งบัญชี เป็นไฟล์เดียวได้ ทั้งสมุด หน้า หมึก รูป วิดีโอ เลคเชอร์ที่แชร์ การบ้าน และงานที่นักเรียนส่ง", "อยู่ที่ เมนู แท็บตั้งค่า หัวข้อ ข้อมูลทั้งบัญชี กดปุ่ม ส่งออกทั้งบัญชี", "นำเข้าไฟล์นี้ ในบัญชีอื่น หรือเครื่องใหม่ได้ การนำเข้า เพิ่มเฉพาะส่วนที่ยังไม่มี ไม่ทับ และไม่ลบ ของที่มีอยู่"]}, {"id": 5, "date": "2026-11-15", "items": ["ลบสมุด หรือลบหน้าแล้ว ยังกู้คืนได้ ภายใน 30 วัน สิ่งที่ลบ ไปอยู่ในถังขยะ ก่อนถูกลบจริง", "เปิดถังขยะ ได้ที่ เมนู สมุดทั้งหมด ปุ่มถังขยะ ใต้รายการสมุด กดกู้คืน แล้วสมุดกลับไป ที่เดิม หน้ากลับไป ตำแหน่งเดิม ในสมุด", "ลบถาวร ทีละรายการ หรือลบทั้งหมด ในถังขยะได้ ครบ 30 วัน แล้วแอปลบให้เอง"]}, {"id": 4, "date": "2026-11-15", "items": ["สำรองสมุด ทั้งหมดเป็นไฟล์เดียว ได้ที่ เมนู แท็บตั้งค่า หัวข้อ สมุดในเครื่องนี้ ไฟล์เก็บสมุดทุกเล่ม รูป และวิดีโอ ในเครื่องนี้", "นำสมุดคืน จากไฟล์สำรอง ได้ที่เดียวกัน การนำคืน เพิ่มเฉพาะส่วน ที่ยังไม่มีในเครื่อง ไม่ทับ และไม่ลบ ของที่มีอยู่", "แอปขอให้เบราว์เซอร์ เก็บสมุดในเครื่อง ไว้ถาวร และเตือนให้สำรองสมุด ที่หน้ารายการสมุด เมื่อสมุดเปลี่ยนไป ตั้งแต่สำรองครั้งล่าสุด", "บน iPad และ iPhone ใน Safari แอปชวนให้ เพิ่มลงหน้าจอโฮม เพื่อไม่ให้ Safari ลบสมุด ที่ไม่ได้เปิดนาน ให้สำรองสมุดก่อน แล้วนำคืน ในแอปบนหน้าจอโฮม"]}, {"id": 3, "date": "2026-11-14", "items": ["สารบัญ ของสมุด แตะปุ่มหน้าในสมุด ที่มุมซ้ายบน แล้วเลือก สารบัญ จะเห็นหัวเรื่อง ของทุกหน้า แตะหัวเรื่อง เพื่อไปที่หน้านั้น ได้ทันที", "หัวเรื่อง มาจากข้อความที่พิมพ์ไว้ บนสุดของหน้า หรือบรรทัด ที่ขึ้นต้นด้วย ## ลายมือที่ยังไม่ได้แปลง เป็นตัวพิมพ์ ไม่ขึ้นในสารบัญ", "ที่คั่นหน้า แตะ ปักที่คั่นหน้านี้ ในหน้าสารบัญ แล้วตั้งชื่อเองได้ หน้าที่มีที่คั่น จะมีริบบิ้นสีแดง ที่ภาพหน้า", "ที่คั่นหน้า อยู่กับสมุด ของเราเท่านั้น ผู้เรียนในห้องสด ไม่เห็นที่คั่นหน้า ของครู"]}, {"id": 2, "date": "2026-11-14", "items": ["ค้นหาข้อความ ในทุกสมุดได้แล้ว พิมพ์คำในช่องค้นหาที่เมนู แอปจะค้นทั้งชื่อสมุด ข้อความที่พิมพ์ ลายมือที่แปลงเป็นตัวพิมพ์แล้ว หัวเรื่องของหน้า และข้อความในกล่องต่าง ๆ", "แตะผลการค้นหา เพื่อไปที่หน้านั้น กล่องที่มีคำนั้นจะเรืองแสงสักครู่ ให้เห็นตำแหน่ง", "พิมพ์คำไทย ติดกันหรือเว้นวรรค ก็ค้นเจอเหมือนกัน การค้นหาอ่านสมุดอย่างเดียว ไม่แก้ไขอะไรในสมุด"]}, {"id": 1, "date": "2026-11-13", "items": ["ดูเวอร์ชันของแอปได้ที่เมนู แท็บตั้งค่า หัวข้อเกี่ยวกับแอป", "เมื่อมีเวอร์ชันใหม่ระหว่างใช้งาน แอปจะไม่รีโหลดเอง รวมถึงจอผู้ชม เวอร์ชันใหม่จะมีผล เมื่อเปิดแอปครั้งถัดไป หรือเมื่อแตะแถบ มีเวอร์ชันใหม่", "หน้าที่เปิดค้างไว้ ใช้ส่วนต่าง ๆ ของแอป จากเวอร์ชันเดียวกับตัวเองเสมอ ไม่ปนกับเวอร์ชันใหม่", "เมื่อแอปทำงานผิดพลาด แอปจะส่งรายงาน ให้ผู้พัฒนา โดยส่งเฉพาะ ข้อความแจ้งข้อผิดพลาด ตำแหน่งในโค้ด รุ่นเครื่อง และเวอร์ชันของแอป ไม่ส่งเนื้อหาสมุด ชื่อ หรืออีเมล"]}];
 const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 function thDay(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? (+m[3]) + ' ' + TH_MON[+m[2] - 1] + ' ' + (+m[1] + 543) : ''; }
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
@@ -24264,6 +24434,7 @@ $('#fBoard').onchange = (e) => { const f = e.target.files && e.target.files[0]; 
 flagsReady().then(() => { if (!flagOn('board')) $('#iBoard').hidden = true; });
 $('#tinkSeg').onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) tinkSet(b.dataset.v === '1'); };
 $('#lpTInk').onclick = () => tinkSet(tinkHid());
+$('#lpTPage').onclick = () => { lpFold(true); tpHere(); }; /* task 2.19 */
 $('#tinkShow').onclick = () => tinkSet(true);
 $('#tinkCmp').onclick = () => tcOpen();
 $('#bTinkCmp').onclick = () => { if (window.innerWidth <= 900) togglePages(false); tcOpen(); };

@@ -101,6 +101,8 @@ const TOC_IC = {
   edit: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8z M11.5 5.5l3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   del: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8 M14 6l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
 };
+/* a page of the teacher in a learner's class notebook shows the teacher's number (task 2.19) */
+function tocNo(pid, k) { const t = typeof tpNo === 'function' ? tpNo(S.nb, pid) : 0; return t ? 'ครู\u00a0' + t : String(k + 1); }
 function tocRow(n, name, cls, cur, onGo) {
   const row = document.createElement('div'); row.className = 'tocrow' + (cls ? ' ' + cls : ''); row.setAttribute('role', 'listitem');
   if (cur) row.setAttribute('aria-current', 'true');
@@ -138,7 +140,7 @@ async function tocShow(box) {
   const ml = document.createElement('div'); ml.className = 'toclist tocmarks'; ml.setAttribute('role', 'list'); frag.appendChild(ml);
   pages.forEach((pid, k) => {
     if (!marks[pid]) return;
-    const row = tocRow(String(k + 1), nameOf(k) || 'หน้า ' + (k + 1), 'mark', pid === S.pid, () => tocGo(pid, ''));
+    const row = tocRow(tocNo(pid, k), nameOf(k) || 'หน้า ' + (k + 1), 'mark', pid === S.pid, () => tocGo(pid, ''));
     row.dataset.pid = pid;
     if (TOC.edit === pid) {
       const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 80; inp.value = marks[pid].t || nameOf(k); inp.setAttribute('aria-label', 'ชื่อที่คั่นหน้า หน้า ' + (k + 1));
@@ -171,7 +173,7 @@ async function tocShow(box) {
       const key = hd.lv + '|' + hd.t.replace(/\s+/g, '');
       if (key === last) continue;
       last = key;
-      const row = tocRow(String(k + 1), hd.t, hd.lv > 1 ? 'sub' : '', false, () => tocGo(pid, hd.item));
+      const row = tocRow(tocNo(pid, k), hd.t, hd.lv > 1 ? 'sub' : '', false, () => tocGo(pid, hd.item));
       row.dataset.pid = pid;
       if (k <= cur) curRow = row;
       tl.appendChild(row);
