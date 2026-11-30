@@ -1282,7 +1282,7 @@ async function motionPlan(text, sp, pieces) {
         + 'A drawn person, face, animal or any thing given a voice (a talking sun, a singing flower) can also show a feeling or make a sound: give "expr" one of shout, talk, laugh, happy, sad, cry, surprise, angry when the teacher asks for it or it clearly fits (shouting, calling out, cheering = shout; speaking, greeting, explaining, singing = talk), even when no mouth or eyes were drawn. The app then draws or redraws the mouth, eyes and eyebrows to match (on the face when there is one, at the front when there is not) and adds sound lines, tears or the like, so the face really changes; pick a body motion that suits it (breathe or wiggle when standing, a path when it goes somewhere). Put all pieces of one person in one group.\n'
         + 'Make every thing, whatever it is, believable with "fx": a list (at most 5) of what the real thing would show while doing what was asked, each {"type", "at", "text"}. type is one of ' + LIFE_FX.join(', ') + ' (sound = sound lines, say = the sound word written by it, mouth = its mouth opening and closing as it makes the sound, notes = music notes, zzz = sleeping, steam = hot steam, drops = dripping water, glow = light, shine = a glint, speed = speed lines, shake = trembling marks). at is front, back, top, bottom, center, mouth, or [u, v] in the piece box (0 to 1 from the drawn left and top, the way it was drawn). text is the Thai sound word for say, at most 8 letters (a dog barking: โฮ่ง!, a car horn: ปี๊น!, a cat: เหมียว, a rooster: เอ้กอี๊!, a bell: กริ๊ง). For example: a dog barking gets mouth at its head, sound and say; a kettle boiling gets steam at the spout; a sleeping cat gets zzz; a singing bird gets notes and mouth; a car racing gets speed and dust; a lamp turned on gets glow. Add nothing that the teacher would not expect.\n'
         + 'Also give "plan": one short Thai sentence saying what will happen, written for the teacher (mention anything you added to make it natural).\n'
-        + 'Reply with JSON only: {"plan":"...","pieces":[{"n":1,"group":1,"what":"ball","mode":"physics","k":"","face":"right","speed":1,"edge":"bounce","touch":true,"phys":{"vx":0,"vy":0,"bounce":0.6,"friction":0.3,"gravity":1,"round":true,"spin":0},"path":null}]}\nface is left or right, speed 0.3 to 3, edge is wrap, bounce, peek or stay, touch true when it should walk on or bump into other things.', { images: [blob], maxTokens: 2200 });
+        + 'Reply with JSON only: {"plan":"...","pieces":[{"n":1,"group":1,"what":"ball","mode":"physics","k":"","face":"right","speed":1,"edge":"bounce","touch":true,"phys":{"vx":0,"vy":0,"bounce":0.6,"friction":0.3,"gravity":1,"round":true,"spin":0},"path":null}]}\nface is left or right, speed 0.3 to 3, edge is wrap, bounce, peek or stay, touch true when it should walk on or bump into other things.', { images: [blob], maxTokens: 2200, signal: sp.sig });
       const j = JSON.parse(String(r.text || '').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
       if (j && typeof j.plan === 'string' && j.plan.trim()) MV_LAST.plan = j.plan.trim().slice(0, 200);
       if (j && Array.isArray(j.pieces) && j.pieces.length) return j.pieces.map((q) => {
@@ -1302,13 +1302,16 @@ async function motionPlan(text, sp, pieces) {
   { const tg = motionTargeted(text, pieces); if (tg) return tg; }
   const all = motionWords(text); return pieces.map((p) => Object.assign({ n: p.n, group: 1 }, all.k ? all : Object.assign({ k: 'auto' }, all)));
 }
-async function motionDo(text, sp, pieces) {
+async function motionDo(text, sp, pieces, W8) {
   const plan = await motionPlan(text, sp, pieces);
+  if (sp.stop && sp.stop()) return; /* task 2.17: stopped while AI read the words */
+  if (W8) W8.step(1);
   const groups = new Map(); for (const q of plan) { const p = pieces.find((x) => x.n === q.n); if (!p) continue; const g = groups.get(q.group) || { plan: q, refs: [], items: [], box: [1e9, 1e9, -1e9, -1e9] }; g.refs.push(...p.refs); g.items.push(...p.items); g.box = [Math.min(g.box[0], p.box[0]), Math.min(g.box[1], p.box[1]), Math.max(g.box[2], p.box[2]), Math.max(g.box[3], p.box[3])]; groups.set(q.group, g); }
   let made = 0;
   for (const g of groups.values()) {
     const q = g.plan; if (q.k === 'none') continue;
-    const sub = { refs: g.refs, items: g.items, box: g.box };
+    if (sp.stop && sp.stop()) break;
+    const sub = { refs: g.refs, items: g.items, box: g.box, stop: sp.stop, sig: sp.sig };
     let k = q.k, f = q.face || 0;
     const ex = Object.assign(q.expr ? { expr: q.expr } : {}, q.fx && q.fx.length ? { fx: q.fx } : {});
     if (k === 'phys' || k === 'path') { await placeLife(sub, k, 'stay', f, k === 'phys' ? Object.assign({ touch: 1 }, q.phys || {}, ex) : Object.assign({ path: q.path }, q.sub ? { sub: q.sub } : {}, ex)); made++; continue; }
@@ -1319,8 +1322,35 @@ async function motionDo(text, sp, pieces) {
     if (it && (q.sp && q.sp !== 1 || q.touch)) lifeSet(it, Object.assign({}, q.sp && q.sp !== 1 ? { sp: clamp(q.sp, 0.2, 3) } : {}, q.touch ? { touch: 1 } : {}));
     made++;
   }
+  if (sp.stop && sp.stop()) return;
   if (made && MV_LAST.plan) { toast(MV_LAST.plan, 5500); return; }
   toast(made ? 'ให้ภาพเคลื่อนไหวแล้ว ' + made + ' ชิ้น แตะปุ่มเล็กข้างภาพเพื่อปรับทีละชิ้น' : 'ไม่มีชิ้นไหนต้องขยับตามที่บอก', 3000);
+}
+/* task 2.17 (switch mvwait): the wait while the motion sheet makes a picture move. Work that asks AI shows the waiting card
+   at once, beside the picture; other work only when it takes longer than 0.4 s (as withMod). Stop ends it: what is still
+   to come is not placed and the drawing stays where it was. The card goes when the picture starts moving or the work fails.
+   Learners and audience screens never see it (rule 9) */
+function mvWait(sp, ai, title, steps) {
+  const W8 = { on: false, stopped: false, signal: undefined, step() {}, close() {} };
+  if (typeof flagOn === 'function' && !flagOn('mvwait')) return W8;
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : { abort() {}, signal: undefined };
+  const quiet = (typeof isStudentSide === 'function' && isStudentSide()) || S.present || S.show;
+  let B = null, over = false, cur = 0, t = 0;
+  const open = () => { if (B || over || quiet) return; B = floatWait(title, steps, () => { W8.stopped = true; over = true; ctl.abort(); }, sp.box); if (cur) B.step(cur); };
+  Object.assign(W8, { on: true, signal: ctl.signal,
+    step(i) { cur = i; if (B) B.step(i); },
+    close() { over = true; clearTimeout(t); if (B && !W8.stopped) B.close(); } });
+  sp.stop = () => W8.stopped; sp.sig = ctl.signal;
+  if (ai) open(); else t = setTimeout(open, 400);
+  return W8;
+}
+/* stopped after the drawing was taken off the page: it goes back, and so does the undo step that took it */
+function mvStopped(sp, removed, touched) {
+  if (!sp || !sp.stop || !sp.stop()) return false;
+  for (const x of removed) { const a = layerArr(x.layer); if (!a.some((s) => s.id === x.stroke.id)) a.push(x.stroke); }
+  for (let i = S.undo.length - 1; i >= 0; i--) if (S.undo[i].t === 'erase' && S.undo[i].removed === removed) { S.undo.splice(i, 1); updUndo(); break; }
+  if (removed.length) { saveLayers(touched); drawInk(); }
+  return true;
 }
 async function openMotionPick() {
   const sp = await spriteFromSel(); if (!sp) { toast('วงรอบภาพที่วาดหรือรูปที่แทรกก่อน'); return; }
@@ -1329,10 +1359,14 @@ async function openMotionPick() {
   const body = sh.querySelector('.mvbody'); body.innerHTML = '';
   const url = URL.createObjectURL(sp.blob), pieces = motionPieces(sp);
   const done = () => { sh.hidden = true; URL.revokeObjectURL(url); if (typeof selQuiet === 'function') selQuiet(); };
-  const go = async (make, person) => { done(); try { await placeMotion(sp, make, person); } catch (e) { toast('ทำให้ภาพเคลื่อนที่ไม่สำเร็จ ' + (e && e.code ? assetErr(e) : ''), 3500); } };
+  const go = async (make, person) => { done(); const w = make === 'ai' ? mvWait(sp, true, 'AI กำลังดูภาพ', ['อ่านภาพ', 'สร้างสถานการณ์ตามหลักวิชา', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังสร้างกล่องแบบจำลอง', ['เตรียมภาพ', 'วางลงหน้า']); try { await placeMotion(sp, make, person, w); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนที่ไม่สำเร็จ ' + (e && e.code ? assetErr(e) : ''), 3500); } };
   let edge = 'bounce'; try { edge = store_ls.get('tp-edge') || 'bounce'; } catch (e) { /* default */ }
-  const goHere = async (kind, act) => { done(); try { await placeInPlace(sp, kind, act, edge); } catch (e) { toast('ทำให้ภาพเคลื่อนที่ไม่สำเร็จ', 3000); } };
-  const goLife = async (k) => { done(); try { let f = 0; if (k === 'auto') { k = await lifeAuto(sp); if (Array.isArray(k)) { f = k[1]; k = k[0]; } } if (k === 'person') await placeInPlace(sp, null, edge === 'stay' ? 'idle' : 'walk', edge); else await placeLife(sp, k, edge, f); } catch (e) { toast('ทำให้ภาพมีชีวิตไม่สำเร็จ', 3000); } };
+  const goHere = async (kind, act) => { done(); const w = mvWait(sp, false, 'กำลังทำให้ภาพขยับได้', ['อ่านภาพที่วาด', 'วางลงหน้า']); try { await placeInPlace(sp, kind, act, edge); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนที่ไม่สำเร็จ', 3000); } };
+  const goLife = async (k) => {
+    done(); const ai = k === 'auto' && AI.ready('read');
+    const w = ai ? mvWait(sp, true, 'AI กำลังดูภาพ', ['ดูว่าเป็นภาพอะไร', 'ทำให้ภาพมีชีวิต', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังทำให้ภาพมีชีวิต', ['เตรียมภาพ', 'วางลงหน้า']);
+    try { let f = 0; if (k === 'auto') { k = await lifeAuto(sp); if (Array.isArray(k)) { f = k[1]; k = k[0]; } if (w.stopped) return; w.step(1); } if (k === 'person') await placeInPlace(sp, null, edge === 'stay' ? 'idle' : 'walk', edge); else await placeLife(sp, k, edge, f); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพมีชีวิตไม่สำเร็จ', 3000); }
+  };
   /* the picture with its pieces numbered, beside a box to say in words how it should move */
   const top = document.createElement('div'); top.className = 'mvtop';
   const fig = document.createElement('div'); fig.className = 'mvfig'; const img = document.createElement('img'); img.alt = 'ภาพที่เลือก'; img.src = url; fig.appendChild(img);
@@ -1342,7 +1376,7 @@ async function openMotionPick() {
   const ta = say.querySelector('textarea'); ta.placeholder = pieces.length > 1 ? 'เช่น ชิ้นที่ 1 รถวิ่งไปทางขวาเร็ว ๆ ชิ้นที่ 2 ต้นไม้ไหวตามลม' : 'เช่น วิ่งไปทางซ้ายช้า ๆ แล้วหันกลับที่ขอบ หรือ กระโดดข้ามสิ่งที่ขวาง';
   say.querySelector('.mvrow small').textContent = AI.ready('read') ? 'AI จะอ่านคำบอกและดูภาพให้' : 'ใช้คำง่าย ๆ เช่น เดิน วิ่ง บิน ว่าย กระโดด หมุน ไหว ลอย ซ้าย ขวา เร็ว ช้า ชน';
   ta.value = ''; /* a fresh request every time: the words written for the last picture never carry over */
-  say.querySelector('.btn').onclick = async () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } try { store_ls.set('tp-mv-say', t); } catch (e) { /* fine */ } done(); try { await motionDo(t, sp, pieces); } catch (e) { toast('ทำให้ภาพเคลื่อนไหวไม่สำเร็จ', 3000); } };
+  say.querySelector('.btn').onclick = async () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } try { store_ls.set('tp-mv-say', t); } catch (e) { /* fine */ } done(); const w = AI.ready('read') ? mvWait(sp, true, 'AI กำลังอ่านคำบอก', ['อ่านคำบอกและดูภาพ', 'ทำให้แต่ละชิ้นขยับ', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังทำให้ภาพขยับตามที่บอก', ['อ่านคำบอก', 'วางลงหน้า']); try { await motionDo(t, sp, pieces, w); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนไหวไม่สำเร็จ', 3000); } };
   top.append(fig, say); body.appendChild(top);
   /* or pick from ready-made choices, one group at a time */
   const tabs = document.createElement('div'); tabs.className = 'seg mvtabs'; tabs.setAttribute('role', 'tablist');
@@ -1378,7 +1412,7 @@ async function openMotionPick() {
   let t0 = 'life'; try { t0 = store_ls.get('tp-mv-tab') || 'life'; } catch (e) { /* default */ } show(panes[t0] ? t0 : 'life');
   sh.hidden = false;
 }
-async function placeMotion(sp, make, person) {
+async function placeMotion(sp, make, person, W8) {
   if (typeof planSimOk === 'function' && !planSimOk(null)) return; /* task 4.1 */
   let spec;
   if (person) {
@@ -1387,9 +1421,11 @@ async function placeMotion(sp, make, person) {
     const A = await getAssets(); if (!A) throw { code: 'no_assets' };
     const up = await A.upload(sp.blob, { type: 'image/png' }); blobUrls.set(up.id, URL.createObjectURL(sp.blob));
     if (make === 'ai') {
-      const B = floatWait('AI กำลังดูภาพ', ['อ่านภาพ', 'สร้างสถานการณ์ตามหลักวิชา', 'วางลงหน้า']);
+      /* task 2.17: the sheet's own wait card when it has one (it closes when the box is on the page), else the one from before */
+      const B = W8 && W8.on ? W8 : floatWait('AI กำลังดูภาพ', ['อ่านภาพ', 'สร้างสถานการณ์ตามหลักวิชา', 'วางลงหน้า']);
       const ink = await inkBlob(sp.refs).catch(() => null);
-      try { B.step(1); spec = await sceneFromAI('', (ink && ink.blob) || sp.blob); B.close(); } catch (e) { B.close(); throw e; }
+      try { B.step(1); spec = await sceneFromAI('', (ink && ink.blob) || sp.blob); if (B !== W8) B.close(); else B.step(2); } catch (e) { if (B !== W8) B.close(); throw e; }
+      if (sp.stop && sp.stop()) return;
       const b = spec.domain === 'phys' && spec.bodies.find((x) => !x.fixed && x.shape !== 'person');
       if (b) { const S0 = Math.max(b.w, b.h, b.r * 2); Object.assign(b, spriteBody(up.id, sp.ar, S0, { id: b.id, m: b.m, x: b.x, y: b.y, vx: b.vx, vy: b.vy, e: b.e, q: b.q })); b.shape = 'box'; }
     } else spec = make(up.id, sp.ar);
@@ -1404,6 +1440,7 @@ async function placeMotion(sp, make, person) {
   const item = { id: 'i' + uid(), by: DEV, type: 'scene', spec: scClean(spec), x, y, w, ink: sp.ink.slice(0, 400), pics: keepImgs.slice(0, 6) };
   if (scNoFrame(item.spec)) item.fr = 0;
   const extra = person ? [] : await mvApply(item, {}); delete item.under; if (item.orig) { item.ink = item.orig; delete item.orig; }
+  if (mvStopped(sp, removed, touched)) return; /* task 2.17 */
   setItems(before.filter((t) => !sp.items.includes(t.id)).concat([item], extra), before);
   clearSel();
   toast('ภาพเคลื่อนที่ได้แล้ว กดเล่น ปรับค่าด้วยแถบเลื่อน', 2600);
@@ -1734,6 +1771,7 @@ async function placeInPlace(sp, kind, act, edge) {
   const before = clone(S.page.items || []);
   const item = { id: 'i' + uid(), by: DEV, type: 'scene', spec: scClean(spec), x: 0, y: ry0, w: W, h: ry1 - ry0, ink: body.map((x) => x.s), hide: att ? [clone(att.r.s)] : [], pics: pics.map((q) => ({ asset: q.asset, x: q.x, y: q.y, w: q.w, h: q.h })), back: pics.map((q) => q.item), rig, ctl: [Math.round(clamp(B[0] - 20, 4, W - 380)), 0] };
   const extra = await mvApply(item, { person });
+  if (mvStopped(sp, removed, touched)) return; /* task 2.17 */
   setItems(before.filter((t) => !sp.items.includes(t.id)).concat([item], extra), before);
   clearSel();
   if (!animOn()) animSet(true, true);
@@ -2387,6 +2425,7 @@ async function placeLife(sp, kind, edge, face, extra) {
   const R0 = lifeRegion(B, beh), before = clone(S.page.items || []);
   const item = { id: 'i' + uid(), by: DEV, type: 'life', x: R0[0], y: R0[1], w: R0[2] - R0[0], h: R0[3] - R0[1], B, beh, wheels, ink: body.map((x) => x.s), pics: pics.map((q) => ({ asset: q.asset, x: q.x, y: q.y, w: q.w, h: q.h })), back: pics.map((q) => q.item) };
   const mvx = await mvApply(item, {});
+  if (mvStopped(sp, removed, touched)) return; /* task 2.17: stopped while it was being made */
   setItems(before.filter((t) => !sp.items.includes(t.id)).concat([item], mvx), before);
   clearSel(); toast('ภาพมีชีวิตแล้ว เล่นวนเองทุกครั้งที่เปิดหน้านี้ แตะปุ่มเล็กข้างภาพเพื่อปรับ', 3000);
 }
@@ -3186,7 +3225,7 @@ async function lifeAuto(sp) {
   const strokes = sp.refs.map((r) => findStroke(r)).filter(Boolean), keys = LIFE_KINDS.map((k) => k[0]);
   if (AI.ready('read')) {
     try {
-      const ask = AI.run('read', 'This is a small hand drawing on a notebook page. Pick how it should come alive, like a moving picture in a magic newspaper. Answer with exactly two words and nothing else: first one word from this list: person (a stick figure or human), ' + keys.join(', ') + '; then left or right, the way the head or front of the thing points. Guide: plants and trees sway, flags and cloth flutter, hearts beat, balloons and clouds bob, windmills spin, rabbits and frogs hop, birds and butterflies flap, fish swim, fire flickers, cars and trains drive, dogs cats horses and other four-legged animals walk4, rocks and balls and fruit roll, cute characters wiggle, a resting creature breathes. Example answer: walk4 left', { images: [sp.blob], maxTokens: 20, cache: false });
+      const ask = AI.run('read', 'This is a small hand drawing on a notebook page. Pick how it should come alive, like a moving picture in a magic newspaper. Answer with exactly two words and nothing else: first one word from this list: person (a stick figure or human), ' + keys.join(', ') + '; then left or right, the way the head or front of the thing points. Guide: plants and trees sway, flags and cloth flutter, hearts beat, balloons and clouds bob, windmills spin, rabbits and frogs hop, birds and butterflies flap, fish swim, fire flickers, cars and trains drive, dogs cats horses and other four-legged animals walk4, rocks and balls and fruit roll, cute characters wiggle, a resting creature breathes. Example answer: walk4 left', { images: [sp.blob], maxTokens: 20, cache: false, signal: sp.sig });
       const r = await Promise.race([ask, new Promise((res) => setTimeout(() => res(null), 9000))]);
       const w = r && String(r.text || '').toLowerCase().match(/[a-z0-9]+/g);
       const hit = w && w.find((x) => x === 'person' || keys.includes(x)), f = w && (w.includes('left') ? -1 : w.includes('right') ? 1 : 0);
