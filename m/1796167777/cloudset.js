@@ -73,6 +73,11 @@ function csUseFill(el) {
     for (const [t, v] of [['สมุดและหน้า', u.docs], ['รูปและวิดีโอ', u.files], ['งานที่นักเรียนส่ง', u.hw]]) { if (t === 'งานที่นักเรียนส่ง' && !v) continue; const s = document.createElement('span'); s.className = 'nw'; s.textContent = t + ' ' + csSize(v); parts.appendChild(s); }
     if (q) { const s = document.createElement('span'); s.className = 'nw'; s.textContent = full ? tr('พื้นที่เต็มแล้ว', 'The space is full') : tr('เหลืออีก ', 'Left: ') + csSize(q - u.used); parts.appendChild(s); }
     if (full || pc >= 90) el.appendChild(exEl('div', 'note ' + (full ? 'err' : 'warn'), esc(full ? QUOTA_MSG : 'พื้นที่ใกล้เต็มแล้ว ลบสมุด รูป หรือวิดีโอที่ไม่ใช้ แล้วลบถาวรในถังขยะ เพื่อให้มีที่ว่าง')));
+    /* bought once (task 4.4): more space a year, bought in the app; the button is in the account sheet */
+    if ((full || pc >= 90) && typeof buyOn === 'function' && buyOn() && planLife()) {
+      const n = exEl('div', 'note small', esc('บัญชีที่ซื้อขาดซื้อพื้นที่เพิ่ม 20\u00a0GB ต่อปีได้ ' + (window.BurinShell && window.BurinShell.storeBuy ? 'ที่แผ่นบัญชี ปุ่ม ซื้อพื้นที่เพิ่ม' : 'ในแอป BURIN บน iPad iPhone และ Android') + ' หมดปีแล้วไม่ต่อ ข้อมูลไม่หาย แต่เพิ่มงานใหม่ได้เมื่อมีที่ว่าง'));
+      n.id = 'csBuySpace'; el.appendChild(n);
+    }
   }).catch(() => { el.hidden = true; });
 }
 function csRender() {
