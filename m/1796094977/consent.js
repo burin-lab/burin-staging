@@ -15,7 +15,7 @@
    The texts of the terms and of the policy are here (PD_PRIV, PD_TERMS) and open in a sheet of their own (pdDoc). They
    are a draft for the owner and a lawyer to check: PD_VER changes when they change, and every account is asked again.
    Who runs the service and how to reach them come from config.js (privacyOwner, privacyContact) ---------- */
-const PD_VER = '20261125', PD_DATE = '25 พฤศจิกายน 2569';
+const PD_VER = '20261130', PD_DATE = '30 พฤศจิกายน 2569';
 const PD = { sign: null, form: null, keep: null };
 const pdCfg = () => window.BURIN_CONFIG || {};
 const pdOwner = () => String(pdCfg().privacyOwner || '').trim() || 'ผู้พัฒนา BURIN';
@@ -72,8 +72,9 @@ const PD_PRIV = () => [
   ['ครู นักเรียน และห้องเรียน', [
     'ข้อมูลของนักเรียนในห้องเรียนของครู เช่น รายชื่อ รหัสนักเรียน คะแนน และงานที่ส่ง ครูเป็นผู้ตัดสินใจเก็บและใช้ตามหน้าที่สอน BURIN เก็บและประมวลผลแทนครู ครูควรเก็บเท่าที่จำเป็น และใช้รหัสนักเรียนแทนข้อมูลที่ไม่จำเป็น',
     'นักเรียนที่เข้าห้องด้วยรหัสห้องหรือ QR ไม่ต้องมีบัญชี งานที่ส่งเห็นได้เฉพาะครูเจ้าของงานและนักเรียนคนนั้น ครูห้องอื่นและผู้ใช้คนอื่นเห็นไม่ได้']],
-  ['ผู้ใช้ที่อายุต่ำกว่า 20 ปี', [
-    'ผู้ที่อายุต่ำกว่า 20 ปีและยังไม่บรรลุนิติภาวะ ต้องให้ผู้ปกครองอ่านนโยบายนี้และยินยอมก่อนสร้างบัญชี ถ้าอายุต่ำกว่า 10 ปี ผู้ปกครองต้องเป็นผู้สมัครและยินยอมเอง ผู้ปกครองขอดู แก้ไข หรือลบข้อมูลของผู้เยาว์ได้ตามช่องทางติดต่อด้านล่าง',
+  ['อายุของผู้ใช้', [
+    'บัญชี BURIN สำหรับผู้ที่อายุ 13 ปีขึ้นไป เราไม่รับสมัครบัญชีของผู้ที่อายุต่ำกว่า 13 ปี ถ้าพบว่าบัญชีใดเป็นของผู้ที่อายุต่ำกว่า 13 ปี เราจะระงับและลบบัญชีนั้น',
+    'ผู้ที่อายุ 13 ปีขึ้นไปแต่ต่ำกว่า 20 ปีและยังไม่บรรลุนิติภาวะ ต้องให้ผู้ปกครองอ่านนโยบายนี้และยินยอมก่อนสร้างบัญชี ผู้ปกครองขอดู แก้ไข หรือลบข้อมูลของผู้เยาว์ได้ตามช่องทางติดต่อด้านล่าง',
     'เราไม่ได้ตรวจเอกสารยืนยันอายุ เราใช้คำตอบที่ผู้ใช้และผู้ปกครองให้ไว้ตอนสร้างบัญชี ถ้าพบว่าบัญชีของผู้เยาว์ไม่ได้รับความยินยอมจากผู้ปกครอง เราจะระงับและลบบัญชีนั้น',
     'นักเรียนที่ใช้ผ่านห้องเรียนของครูโดยไม่มีบัญชี โรงเรียนหรือครูเป็นผู้ดูแลการขอความยินยอมตามระเบียบของโรงเรียน']],
   ['เราเก็บไว้นานเท่าไร', [
@@ -93,7 +94,7 @@ const PD_TERMS = () => [
   ['การใช้ BURIN', [
     'BURIN เป็นสมุดสำหรับจด สอน และนำเสนอ ให้บริการโดย ' + pdOwner() + ' เมื่อสร้างบัญชีหรือใช้คลาวด์ BURIN คุณตกลงตามข้อตกลงนี้และนโยบายความเป็นส่วนตัว']],
   ['บัญชี', [
-    'ใช้อีเมลที่เป็นของคุณ เก็บรหัสผ่านไว้เอง และรับผิดชอบสิ่งที่ทำผ่านบัญชีของคุณ ผู้ที่อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครอง ผู้ปกครองที่ยินยอมถือว่ายอมรับข้อตกลงนี้แทนผู้เยาว์ และดูแลการใช้ของผู้เยาว์']],
+    'ใช้อีเมลที่เป็นของคุณ เก็บรหัสผ่านไว้เอง และรับผิดชอบสิ่งที่ทำผ่านบัญชีของคุณ บัญชีสำหรับผู้ที่อายุ 13 ปีขึ้นไป ผู้ที่อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครอง ผู้ปกครองที่ยินยอมถือว่ายอมรับข้อตกลงนี้แทนผู้เยาว์ และดูแลการใช้ของผู้เยาว์']],
   ['เนื้อหาของคุณ', [
     'สมุดและสิ่งที่คุณสร้างเป็นของคุณ คุณให้สิทธิ์เราเก็บ ซิงก์ แสดง และส่งต่อเนื้อหานั้นเท่าที่จำเป็นต่อบริการที่คุณใช้ เช่น ให้นักเรียนในห้องของคุณเห็น เราไม่นำเนื้อหาของคุณไปใช้อย่างอื่น',
     'คุณรับรองว่ามีสิทธิ์ใช้เนื้อหาที่ใส่ เช่น รูป PDF และวิดีโอ และไม่ละเมิดลิขสิทธิ์หรือสิทธิ์ของผู้อื่น']],
@@ -162,25 +163,26 @@ function pdDoc(kind) {
 /* ----- the questions: age band, the guardian for one under 20, agreement; ok() says when all is answered ----- */
 function pdForm(host, onChange) {
   host.innerHTML = '<div class="pdbox"><div class="note">' + pdPh('อายุของผู้ใช้บัญชีนี้') + '</div>'
-    + '<div class="seg" role="group" aria-label="อายุของผู้ใช้บัญชีนี้"><button type="button" aria-pressed="false" data-age="adult">' + pdPh('20 ปีขึ้นไป') + '</button><button type="button" aria-pressed="false" data-age="minor">' + pdPh('ต่ำกว่า 20 ปี') + '</button></div>'
-    + '<div class="pdminor" hidden><div class="note">' + pdPh('ผู้ที่อายุต่ำกว่า 20 ปี ต้องให้ผู้ปกครองอ่านนโยบายความเป็นส่วนตัวและยินยอมก่อน ถ้าอายุต่ำกว่า 10 ปี ผู้ปกครองต้องเป็นผู้กรอกและกดยินยอมเอง') + '</div>'
+    + '<div class="seg" role="group" aria-label="อายุของผู้ใช้บัญชีนี้"><button type="button" aria-pressed="false" data-age="adult">' + pdPh('20 ปีขึ้นไป') + '</button><button type="button" aria-pressed="false" data-age="minor">' + pdPh('13 ถึง 19 ปี') + '</button><button type="button" aria-pressed="false" data-age="child">' + pdPh('ต่ำกว่า 13 ปี') + '</button></div>'
+    + '<div class="pdchild note" hidden>' + pdPh('บัญชี BURIN สำหรับผู้ที่อายุ 13 ปีขึ้นไป นักเรียนที่อายุต่ำกว่า 13 ปีใช้ผ่านห้องเรียนของครูได้โดยไม่ต้องมีบัญชี ด้วยรหัสห้องหรือ QR ที่ครูให้') + '</div>'
+    + '<div class="pdminor" hidden><div class="note">' + pdPh('ผู้ที่อายุต่ำกว่า 20 ปี ต้องให้ผู้ปกครองอ่านนโยบายความเป็นส่วนตัวและยินยอมก่อน') + '</div>'
     + '<label class="field"><span>' + pdPh('ชื่อผู้ปกครอง') + '</span><input class="pdguard" type="text" maxlength="80" autocomplete="off"></label>'
     + '<label class="pdchk"><input type="checkbox" class="pdgok"><span>' + pdPh('ผู้ปกครองอ่านนโยบายความเป็นส่วนตัวแล้ว และยินยอมให้ใช้บัญชีนี้') + '</span></label></div>'
     + '<label class="pdchk"><input type="checkbox" class="pdok"><span>' + pdPh('ฉันอ่านและยอมรับ ข้อตกลงการใช้ และ นโยบายความเป็นส่วนตัว ของ\u00a0BURIN') + '</span></label>'
     + '<div class="pdlinks"><button class="btn" type="button" data-doc="terms">อ่านข้อตกลงการใช้</button><button class="btn" type="button" data-doc="privacy">อ่านนโยบายความเป็นส่วนตัว</button></div></div>';
-  const st = { age: '' }, minor = host.querySelector('.pdminor');
+  const st = { age: '' }, minor = host.querySelector('.pdminor'), child = host.querySelector('.pdchild');
   const g = host.querySelector('.pdguard'), gok = host.querySelector('.pdgok'), ok = host.querySelector('.pdok');
   const F = {
-    ok() { return !!st.age && ok.checked && (st.age === 'adult' || (gok.checked && g.value.trim().length >= 2)); },
+    ok() { return !!st.age && st.age !== 'child' && ok.checked && (st.age === 'adult' || (gok.checked && g.value.trim().length >= 2)); },
     rec(by) { const r = { v: PD_VER, at: new Date().toISOString(), age: st.age, by }; if (st.age === 'minor') r.guardian = g.value.trim().slice(0, 80); return r; },
-    why() { return !st.age ? 'เลือกอายุของผู้ใช้บัญชีนี้' : st.age === 'minor' && g.value.trim().length < 2 ? 'ใส่ชื่อผู้ปกครอง' : st.age === 'minor' && !gok.checked ? 'ผู้ปกครองต้องกดยินยอม' : !ok.checked ? 'กดยอมรับข้อตกลงการใช้และนโยบายความเป็นส่วนตัว' : ''; }
+    why() { return !st.age ? 'เลือกอายุของผู้ใช้บัญชีนี้' : st.age === 'child' ? 'บัญชีสำหรับผู้ที่อายุ 13 ปีขึ้นไป' : st.age === 'minor' && g.value.trim().length < 2 ? 'ใส่ชื่อผู้ปกครอง' : st.age === 'minor' && !gok.checked ? 'ผู้ปกครองต้องกดยินยอม' : !ok.checked ? 'กดยอมรับข้อตกลงการใช้และนโยบายความเป็นส่วนตัว' : ''; }
   };
   const fire = () => { if (onChange) onChange(F); };
   host.querySelectorAll('[data-age]').forEach((b) => {
     b.onclick = () => {
       st.age = b.dataset.age;
       host.querySelectorAll('[data-age]').forEach((x) => { const on = x === b; x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-      minor.hidden = st.age !== 'minor'; fire();
+      minor.hidden = st.age !== 'minor'; child.hidden = st.age !== 'child'; ok.closest('.pdchk').hidden = st.age === 'child'; fire();
     };
   });
   [g, gok, ok].forEach((x) => { x.addEventListener('input', fire); x.addEventListener('change', fire); });
