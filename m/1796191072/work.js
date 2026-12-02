@@ -227,11 +227,12 @@ async function hwStudentOpen(id, termCls, opt) {
      learner the class roster identified: work without a class cannot tell two learners of one shared iPad apart */
   const ckey = 'tp-hws-' + a.id, sc = hweSentCopyOn() && hsid && g && !part && !dr.answers && !dr.pages ? hwLS(ckey, null) : null;
   const edit = !!(sc && sc.w === hsid);
-  if (edit) dr = { answers: sc.answers || {}, pages: sc.pages || {} };
-  const st = { answers: dr.answers || {}, t0: now(), att: {} };
+  if (edit) dr = { answers: sc.answers || {}, pages: sc.pages || {}, text: sc.text || '' };
+  const st = { answers: dr.answers || {}, t0: now(), att: {}, text: dr.text || '' };
+  const TK = !!(A.task && hwTaskOn()); /* a report or other piece of work (hwtask.js) */
   for (const [k, l] of Object.entries(dr.pages || {})) st.att[k] = l.filter((x) => x && x.pid).map((x) => ({ kind: 'page', pid: x.pid, label: x.label || '' }));
   if (edit) b.appendChild(exEl('div', 'note advice hwedit1', '<b>แก้ไขการส่ง</b><br>' + esc('คำตอบที่ส่งไปขึ้นไว้ให้แล้ว แก้แล้วกด ส่งฉบับที่แก้ ครูใช้ฉบับล่าสุด' + (sc.files ? ' รูปหรือไฟล์ที่แนบครั้งก่อน ' + sc.files + ' รายการต้องแนบอีกครั้ง' : ''))));
-  const saveDraft = () => { const pages = {}; for (const [k, l] of Object.entries(st.att)) { const p = l.filter((x) => x.kind === 'page').map((x) => ({ pid: x.pid, label: x.label })); if (p.length) pages[k] = p; } store_ls.set(dkey, JSON.stringify({ answers: st.answers, pages, at: now() })); };
+  const saveDraft = () => { const pages = {}; for (const [k, l] of Object.entries(st.att)) { const p = l.filter((x) => x.kind === 'page').map((x) => ({ pid: x.pid, label: x.label })); if (p.length) pages[k] = p; } store_ls.set(dkey, JSON.stringify({ answers: st.answers, pages, text: st.text || undefined, at: now() })); };
   let nm = null;
   if (!stu) { const f = exEl('label', 'field', '<span>ชื่อ นามสกุล หรือ ชื่อเล่นกับเลขที่</span>'); nm = document.createElement('input'); nm.maxLength = 60; nm.value = store_ls.get('tp-sname') || ''; f.appendChild(nm); b.appendChild(f); }
   const mcOnline = A.ver === 2 || A.online;
@@ -241,9 +242,10 @@ async function hwStudentOpen(id, termCls, opt) {
     const pn = exEl('div', 'note advice hwpart', 'ครูเพิ่ม ' + view.length + ' ข้อหลังจากที่ส่งงานแล้ว ส่งเฉพาะข้อที่เพิ่มได้เลย ข้อเดิมครูใช้งานที่ส่งไว้');
     const fb = exEl('button', 'btn', 'ส่งใหม่ทั้งชุด'); fb.type = 'button'; fb.onclick = () => hwStudentOpen(id, termCls, { full: true }); pn.appendChild(fb); b.appendChild(pn);
   }
-  if (nWork) b.appendChild(exEl('div', 'note hwhow', '<b>ข้อที่มีป้าย "แสดงวิธีทำ"</b> ให้แนบวิธีทำของข้อนั้น เลือกหน้าจากสมุดในแอปนี้ ถ่ายรูปกระดาษ หรือแนบไฟล์ก็ได้ เขียนสูตร การแทนค่า และหน่วยให้ครบ' + (hwWt(A) ? ' ข้อแบบนี้คะแนนวิธีทำ ' + Math.round(hwWt(A) * 100) + '% และคำตอบ ' + Math.round((1 - hwWt(A)) * 100) + '%' : '')));
+  if (nWork && !(A.task && hwTaskOn())) b.appendChild(exEl('div', 'note hwhow', '<b>ข้อที่มีป้าย "แสดงวิธีทำ"</b> ให้แนบวิธีทำของข้อนั้น เลือกหน้าจากสมุดในแอปนี้ ถ่ายรูปกระดาษ หรือแนบไฟล์ก็ได้ เขียนสูตร การแทนค่า และหน่วยให้ครบ' + (hwWt(A) ? ' ข้อแบบนี้คะแนนวิธีทำ ' + Math.round(hwWt(A) * 100) + '% และคำตอบ ' + Math.round((1 - hwWt(A)) * 100) + '%' : '')));
   const cards = [];
-  const attachZone = (key, labelText) => {
+  const attachZone = (key, labelText, zo) => {
+    zo = zo || {}; const zmax = zo.max || 6;
     const z = exEl('div', 'hwatt'); z.appendChild(exEl('span', 'hwattl', labelText));
     const thumbs = exEl('div', 'hwthumbs'); z.appendChild(thumbs);
     const draw = () => {
@@ -252,6 +254,7 @@ async function hwStudentOpen(id, termCls, opt) {
         const t = exEl('div', 'hwthumb');
         if (x.kind === 'page') { t.innerHTML = '<canvas></canvas><small></small>'; t.querySelector('small').textContent = x.label || 'หน้าสมุด'; drawThumb(x.pid, t.querySelector('canvas')).catch(() => {}); }
         else if (/pdf/i.test(x.file.type)) t.innerHTML = '<span class="pdfchip">PDF</span><small>' + esc(x.file.name) + '</small>';
+        else if (TK && /^(docx?|pptx?)$/.test(hwtExt(x.file))) t.innerHTML = '<span class="pdfchip">' + (/^doc/.test(hwtExt(x.file)) ? 'Word' : 'PowerPoint') + '</span><small>' + esc(x.file.name) + '</small>';
         else { const im = document.createElement('img'); im.alt = 'รูปที่แนบ'; im.src = x.url || (x.url = URL.createObjectURL(x.file)); t.appendChild(im); t.appendChild(exEl('small', '', x.kind === 'photo' ? 'รูปถ่าย' : 'ไฟล์')); }
         const rm = exEl('button', 'hwrm', '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'); rm.type = 'button'; rm.setAttribute('aria-label', 'เอาออก');
         rm.onclick = () => { l.splice(i, 1); if (x.url) URL.revokeObjectURL(x.url); saveDraft(); draw(); prog(); };
@@ -259,16 +262,17 @@ async function hwStudentOpen(id, termCls, opt) {
       });
       z.classList.toggle('has', !!l.length);
     };
-    const add = (items) => { const l = st.att[key] || (st.att[key] = []); for (const x of items) { if (l.length >= 6) { toast('แนบได้สูงสุด 6 รายการต่อข้อ', 2000); break; } l.push(x); } saveDraft(); draw(); prog(); };
+    const add = (items) => { const l = st.att[key] || (st.att[key] = []); for (const x of items) { if (l.length >= zmax) { toast('แนบได้สูงสุด ' + zmax + ' รายการ' + (zo.max ? '' : 'ต่อข้อ'), 2000); break; } l.push(x); } saveDraft(); draw(); prog(); };
     const btns = exEl('div', 'hwattb');
-    if (S.store && (S.nbs || []).length) { const pb = exEl('button', 'btn', 'เลือกหน้าจากสมุด'); pb.type = 'button'; pb.onclick = async () => { const got = await hwPickPages(); if (got.length) add(got.map((p) => ({ kind: 'page', pid: p.pid, label: p.label }))); }; btns.appendChild(pb); }
+    if (zo.pages !== false && S.store && (S.nbs || []).length) { const pb = exEl('button', 'btn', 'เลือกหน้าจากสมุด'); pb.type = 'button'; pb.onclick = async () => { const got = await hwPickPages(); if (got.length) add(got.map((p) => ({ kind: 'page', pid: p.pid, label: p.label }))); }; btns.appendChild(pb); }
     const mk = (label, accept, capture, kind) => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = accept; fi.multiple = !capture; if (capture) fi.setAttribute('capture', 'environment'); fi.hidden = true;
       fi.onchange = () => { const ok = [...fi.files].filter((f) => f.size <= 10 * 1024 * 1024); if (ok.length < fi.files.length) toast('ไฟล์ที่ใหญ่เกิน 10 MB ไม่ได้แนบ', 2400); add(ok.map((f) => ({ kind, file: f }))); fi.value = ''; };
       const bt = exEl('button', 'btn', label); bt.type = 'button'; bt.onclick = () => fi.click(); btns.append(bt, fi); };
-    mk('ถ่ายรูป', 'image/*', true, 'photo'); mk('แนบไฟล์', 'image/*,application/pdf', false, 'file');
+    if (zo.photo !== false) mk('ถ่ายรูป', 'image/*', true, 'photo'); if (zo.files !== false || zo.pages !== false) mk('แนบไฟล์', zo.accept || 'image/*,application/pdf', false, 'file');
     z.appendChild(btns); draw(); return z;
   };
-  view.forEach((q) => {
+  if (TK) { const w = hwTaskStudent(A, st, attachZone, saveDraft, () => prog()); cards.push(w); b.appendChild(w); }
+  else view.forEach((q) => {
     const i = qs.indexOf(q), mode = hwQm(A, q), hasC = q.c && q.c.length >= 2;
     const w = exEl('div', 'sqq hwq' + (mode === 'work' ? ' work' : ''), '<div class="hwqh"><b>ข้อ ' + (i + 1) + '</b><em class="hwmode ' + mode + '">' + (mode === 'work' ? 'แสดงวิธีทำ' : 'เลือกตอบ') + '</em></div>' + figHtml(q, 360) + '<div class="exq">' + mdToHtml(q.q) + '</div>');
     if (hasC && mcOnline) {
@@ -280,17 +284,19 @@ async function hwStudentOpen(id, termCls, opt) {
     if (mode === 'work') w.appendChild(attachZone(q.id, 'วิธีทำข้อ ' + (i + 1)));
     cards.push(w); b.appendChild(w);
   });
-  if (A.files && !part && !(A.ver === 2 && nWork === qs.length)) { const h = exEl('div', 'sqq hwq'); h.appendChild(exEl('div', 'hwqh', '<b>' + (A.ver === 2 ? 'แนบงานทั้งชุด (ถ้ามี)' : 'แนบกระดาษคำตอบหรือไฟล์') + '</b>')); h.appendChild(exEl('div', 'note small', 'เช่น รูปกระดาษคำตอบที่ทำทั้งชุด ถ่ายให้เห็นทั้งหน้า แสงพอ ตัวหนังสือชัด')); h.appendChild(attachZone('_all', 'งานที่แนบ')); b.appendChild(h); }
+  if (!TK && A.files && !part && !(A.ver === 2 && nWork === qs.length)) { const h = exEl('div', 'sqq hwq'); h.appendChild(exEl('div', 'hwqh', '<b>' + (A.ver === 2 ? 'แนบงานทั้งชุด (ถ้ามี)' : 'แนบกระดาษคำตอบหรือไฟล์') + '</b>')); h.appendChild(exEl('div', 'note small', 'เช่น รูปกระดาษคำตอบที่ทำทั้งชุด ถ่ายให้เห็นทั้งหน้า แสงพอ ตัวหนังสือชัด')); h.appendChild(attachZone('_all', 'งานที่แนบ')); b.appendChild(h); }
   /* the bar that follows: how much is done, and hand in */
   const bar = exEl('div', 'hwbar'), pg = exEl('div', 'hwbp'), res = exEl('div', '');
   const go = exEl('button', 'btn solid', part ? 'ส่งข้อที่เพิ่ม' : g ? (hweSentCopyOn() ? 'ส่งฉบับที่แก้' : 'ส่งฉบับใหม่') : 'ส่งงาน'); go.type = 'button';
   bar.append(pg, go);
   const need = () => {
+    if (TK) return { noAns: [], noWork: hwTaskDone(A, st) ? [] : [1] };
     const noAns = [], noWork = [];
     view.forEach((q) => { const i = qs.indexOf(q), mode = hwQm(A, q), hasC = q.c && q.c.length >= 2; if (hasC && mcOnline && !st.answers[q.id]) noAns.push(i + 1); if (mode === 'work' && !(st.att[q.id] || []).length) noWork.push(i + 1); });
     return { noAns, noWork };
   };
   function prog() {
+    if (TK) { const ok = hwTaskDone(A, st), na = (st.att.task || []).length; pg.innerHTML = '<span>' + (ok ? 'พร้อมส่ง' + (na ? ' แนบ <b>' + na + '</b> รายการ' : '') : 'ยังไม่มีงาน') + '</span>' + (s.due ? '<span class="hwbt">' + (s.st === 'ext' ? 'ขยายถึง ' + esc(hwWhen(s.until)) : 'ส่งภายใน ' + esc(hwWhen(s.due))) + '</span>' : ''); cards.forEach((c) => c.classList.toggle('done', ok)); return; }
     const n = need(), nc = view.filter((q) => q.c && q.c.length >= 2 && mcOnline).length;
     const nWv = view.filter((q) => hwQm(A, q) === 'work').length;
     pg.innerHTML = (nc ? '<span>ตอบแล้ว <b>' + (nc - n.noAns.length) + '/' + nc + '</b></span>' : '') + (nWv ? '<span>วิธีทำ <b>' + (nWv - n.noWork.length) + '/' + nWv + '</b></span>' : '') + (s.due ? '<span class="hwbt">' + (s.st === 'ext' ? 'ขยายถึง ' + esc(hwWhen(s.until)) : 'ส่งภายใน ' + esc(hwWhen(s.due))) + '</span>' : '');
@@ -302,6 +308,7 @@ async function hwStudentOpen(id, termCls, opt) {
     const name = stu ? stu.name : nm.value.trim(); if (!name) { nm.focus(); toast('ใส่ชื่อก่อนส่ง', 1800); return; }
     const n = need(), anyAtt = Object.values(st.att).some((l) => l.length);
     if (A.ver !== 2 && A.files && !A.online && !anyAtt) { toast('แนบรูปหรือไฟล์งานก่อนส่ง', 2200); return; }
+    if (TK && n.noWork.length) { toast('พิมพ์งานหรือแนบไฟล์ก่อนส่ง', 2200); if (cards[0]) cards[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if ((n.noAns.length || n.noWork.length) && !go.dataset.sure) {
       confirmBox.innerHTML = '';
       const c = exEl('div', 'note advice', (n.noAns.length ? 'ยังไม่ได้เลือกคำตอบข้อ ' + n.noAns.join(', ') + '<br>' : '') + (n.noWork.length ? 'ยังไม่ได้แนบวิธีทำข้อ ' + n.noWork.join(', ') + ' ข้อเหล่านี้จะได้คะแนนเฉพาะส่วนคำตอบ<br>' : '') + 'จะส่งเลยหรือกลับไปทำต่อ');
@@ -319,19 +326,20 @@ async function hwStudentOpen(id, termCls, opt) {
       for (const [k, x] of items) {
         let blob = null, ext = 'jpg';
         if (x.kind === 'page') { const r = await hwPageImage(x.pid); if (!r) throw new Error('เปิดหน้าสมุดที่เลือกไม่ได้'); blob = r; }
-        else { blob = x.file; ext = /pdf/i.test(x.file.type) ? 'pdf' : 'jpg'; if (ext === 'jpg') { try { const p = await prepImage(x.file); blob = p.blob; ext = /png/.test(p.type) ? 'png' : 'jpg'; } catch (e) { /* as is */ } } }
+        else { blob = x.file; ext = /pdf/i.test(x.file.type) ? 'pdf' : 'jpg'; if (TK && hwtExt(x.file)) ext = hwtExt(x.file); if (ext === 'jpg') { try { const p = await prepImage(x.file); blob = p.blob; ext = /png/.test(p.type) ? 'png' : 'jpg'; } catch (e) { /* as is */ } } }
         const qi = qs.findIndex((q) => q.id === k), tag = qi >= 0 ? 'q' + (qi + 1) : 'g'; cnt[tag] = (cnt[tag] || 0) + 1;
         const path = a.id + '/' + sid + '/' + tag + '-' + cnt[tag] + '.' + ext;
-        const { error: ue } = await sb.storage.from('burin-sub').upload(path, blob, { contentType: ext === 'pdf' ? 'application/pdf' : (ext === 'png' ? 'image/png' : 'image/jpeg') });
+        const { error: ue } = await sb.storage.from('burin-sub').upload(path, blob, { contentType: HWT_TYPES[ext] || (ext === 'png' ? 'image/png' : 'image/jpeg') });
         if (ue) throw ue; paths.push(path); src[path] = x.kind; if (qi >= 0) (qf[k] = qf[k] || []).push(path);
       }
       W8.step(1);
       const row = { id: sid, assignment: a.id, name, data: { v: 2, answers: st.answers, files: paths, qf, src, at: now(), dev: LIVE.sid, stu: stu ? { sid: stu.sid, no: stu.no } : undefined } };
+      if (TK && String(st.text || '').trim()) row.data.text = String(st.text).slice(0, HWT_TEXT_MAX);
       if (part) { row.data.part = view.map((q) => q.id); const ans = {}; for (const q of view) if (st.answers[q.id]) ans[q.id] = st.answers[q.id]; row.data.answers = ans; } /* only the added questions: the teacher lays them over the earlier hand-in */
       if (eon && (A.chg || []).length) row.data.ack = A.chg.map((c) => c.id); /* handing in after the change has been shown counts as having read it */
       const { error: ie } = await sb.from('submissions').insert(row); if (ie) throw ie;
       W8.stop(); hwReceiptAdd(a.id, sid, stu); store_ls.del(dkey);
-      if (hweSentCopyOn() && hsid && !part) { const pages = {}; let files = 0; for (const [k, l] of Object.entries(st.att)) for (const x of l) { if (x.kind === 'page') (pages[k] = pages[k] || []).push({ pid: x.pid, label: x.label }); else files++; } store_ls.set(ckey, JSON.stringify({ w: hsid, answers: st.answers, pages, files, at: now() })); } if (row.data.ack) hweSeenAdd(a.id, row.data.ack, stu);
+      if (hweSentCopyOn() && hsid && !part) { const pages = {}; let files = 0; for (const [k, l] of Object.entries(st.att)) for (const x of l) { if (x.kind === 'page') (pages[k] = pages[k] || []).push({ pid: x.pid, label: x.label }); else files++; } store_ls.set(ckey, JSON.stringify({ w: hsid, answers: st.answers, pages, files, text: st.text || undefined, at: now() })); } if (row.data.ack) hweSeenAdd(a.id, row.data.ack, stu);
       for (const l of Object.values(st.att)) for (const x of l) if (x.url) URL.revokeObjectURL(x.url);
       hwDoneCard(sb, a, sid, name, paths.length, st, stu, termCls);
     } catch (e) { W8.stop(); go.disabled = false; res.innerHTML = '<div class="note err">' + esc(e && /หน้าสมุด/.test(e.message || '') ? e.message : hwErrText(e)) + '</div>'; }
@@ -346,7 +354,7 @@ async function hwDoneCard(sb, a, sid, name, nf, st, stu, termCls) {
   let at = now(); try { const { data } = await sb.rpc('hw_mine', { p_cls: null, p_sid: null, p_ids: [sid] }); if (data && data[0]) at = Date.parse(data[0].at) || at; } catch (e) { /* the device time */ }
   const c = exEl('div', 'hwdone');
   c.innerHTML = '<svg class="hwtick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 27l7 7 15-16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>ส่งงานเรียบร้อยแล้ว</h3>'
-    + '<dl><dt>งาน</dt><dd></dd><dt>ผู้ส่ง</dt><dd></dd><dt>ส่งเมื่อ</dt><dd>' + esc(new Date(at).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'medium' })) + '</dd><dt>คำตอบ</dt><dd>' + Object.keys(st.answers).length + ' ข้อ' + (nf ? ' แนบ ' + nf + ' รายการ' : '') + '</dd><dt>เลขที่ใบรับ</dt><dd class="mono">' + esc(sid.slice(-6).toUpperCase()) + '</dd></dl>';
+    + '<dl><dt>งาน</dt><dd></dd><dt>ผู้ส่ง</dt><dd></dd><dt>ส่งเมื่อ</dt><dd>' + esc(new Date(at).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'medium' })) + '</dd><dt>คำตอบ</dt><dd>' + (A.task ? (st.text ? esc(String(st.text).length) + ' ตัวอักษร' : 'งาน') : Object.keys(st.answers).length + ' ข้อ') + (nf ? ' แนบ ' + nf + ' รายการ' : '') + '</dd><dt>เลขที่ใบรับ</dt><dd class="mono">' + esc(sid.slice(-6).toUpperCase()) + '</dd></dl>';
   c.querySelectorAll('dd')[0].textContent = a.title; c.querySelectorAll('dd')[1].textContent = stu ? 'เลขที่ ' + stu.no + ' ' + name : name;
   b.appendChild(c);
   const r = exEl('div', 'row2');
@@ -435,6 +443,7 @@ function hwAssignOpen(set) {
   const f = exEl('div', 'exform');
   f.innerHTML = '<label class="field"><span>ชื่องาน</span><input id="hwTitle" maxlength="120"></label><label class="field"><span>กำหนดส่ง (ต้องระบุ เลยเวลานี้ระบบปิดรับเอง)</span><input id="hwDue" type="datetime-local" required></label>';
   b.appendChild(f); { const st = set.title.replace(/^ชุด /, ''), sj = (S.nb && subjName(curSubj()[0], S.nb)) || ''; $('#hwTitle').value = 'การบ้าน' + (sj && !st.includes(sj) ? sj + ' ' : ' ') + st; }
+  if (set.task) hwTaskFields(b, set); /* a report or other piece of work (hwtask.js) */
   const dueIn = $('#hwDue'), toLocal = (t) => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   const endOf = (days) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(23, 59, 0, 0); return d.getTime(); };
   dueIn.value = toLocal(endOf(7));
@@ -476,11 +485,12 @@ function hwAssignOpen(set) {
   const qm = {}; set.qs.forEach((q) => { qm[q.id] = q.c && q.c.length >= 2 ? 'mc' : 'work'; });
   const opt = { instant: false, files: false, paper: false, wt: 0.5 };
   HW.opt = opt; HW.qm = qm;
-  b.appendChild(exEl('h3', '', 'รูปแบบของแต่ละข้อ'));
-  const sum = exEl('div', 'note small'); b.appendChild(sum);
-  const bulk = exEl('div', 'row2'); const ba = exEl('button', 'btn', 'ทุกข้อเลือกตอบ'), bw = exEl('button', 'btn', 'ทุกข้อแสดงวิธีทำ'); bulk.append(ba, bw); b.appendChild(bulk);
-  const ql = exEl('div', 'hwqm'); b.appendChild(ql);
-  const wtBox = exEl('div', 'note small hwwt'); b.appendChild(wtBox);
+  const qb = set.task ? exEl('div', '') : b; /* work without questions: no kinds of question and no answer options */
+  qb.appendChild(exEl('h3', '', 'รูปแบบของแต่ละข้อ'));
+  const sum = exEl('div', 'note small'); qb.appendChild(sum);
+  const bulk = exEl('div', 'row2'); const ba = exEl('button', 'btn', 'ทุกข้อเลือกตอบ'), bw = exEl('button', 'btn', 'ทุกข้อแสดงวิธีทำ'); bulk.append(ba, bw); qb.appendChild(bulk);
+  const ql = exEl('div', 'hwqm'); qb.appendChild(ql);
+  const wtBox = exEl('div', 'note small hwwt'); qb.appendChild(wtBox);
   const drawQ = () => {
     ql.innerHTML = '';
     set.qs.forEach((q, i) => {
@@ -499,17 +509,19 @@ function hwAssignOpen(set) {
   ba.onclick = () => { set.qs.forEach((q) => { if (q.c && q.c.length >= 2) qm[q.id] = 'mc'; }); drawQ(); };
   bw.onclick = () => { set.qs.forEach((q) => { qm[q.id] = 'work'; }); drawQ(); };
   drawQ();
-  b.appendChild(exEl('h3', '', 'ตัวเลือกเพิ่มเติม'));
+  qb.appendChild(exEl('h3', '', 'ตัวเลือกเพิ่มเติม'));
   const OPTS = [['instant', 'ให้เห็นคะแนนและเฉลยข้อเลือกตอบทันทีหลังส่ง'], ['files', 'ให้แนบงานทั้งชุดได้ด้วย เช่น รูปกระดาษคำตอบ'], ['paper', 'มีผู้เรียนทำใส่กระดาษ ครูจะบันทึกให้เอง']];
-  const oc = exChips(b, OPTS, (v) => !!opt[v], (v) => { opt[v] = !opt[v]; oc.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', opt[OPTS[i][0]] ? 'true' : 'false')); });
-  b.appendChild(exEl('div', 'note small', 'เฉลยทันทีเหมาะกับแบบฝึก ไม่เหมาะกับการสอบ ข้อแสดงวิธีทำไม่เปิดเฉลยให้เห็น เพื่อไม่ให้ลอกเฉลยไปเขียนวิธีทำ'));
-  const go = exEl('button', 'btn solid', 'มอบหมายงาน ' + set.qs.length + ' ข้อ'); go.onclick = () => hwAssignCreate(dueIn, go); b.appendChild(go);
+  const oc = exChips(qb, OPTS, (v) => !!opt[v], (v) => { opt[v] = !opt[v]; oc.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', opt[OPTS[i][0]] ? 'true' : 'false')); });
+  qb.appendChild(exEl('div', 'note small', 'เฉลยทันทีเหมาะกับแบบฝึก ไม่เหมาะกับการสอบ ข้อแสดงวิธีทำไม่เปิดเฉลยให้เห็น เพื่อไม่ให้ลอกเฉลยไปเขียนวิธีทำ'));
+  const go = exEl('button', 'btn solid', set.task ? 'มอบหมายงาน' : 'มอบหมายงาน ' + set.qs.length + ' ข้อ'); go.onclick = () => hwAssignCreate(dueIn, go); b.appendChild(go);
   const out = exEl('div', ''); out.id = 'hwOut'; b.appendChild(out);
   typeset(b);
 }
 async function hwAssignCreate(dueIn, go) {
   const set = HW.set, o = HW.opt, qm = HW.qm, out = $('#hwOut');
   if (go && go.disabled) return; /* one press, one piece of work: a second press while the first is on its way does nothing */
+  let td = null;
+  if (set.task) { td = hwTaskData(set); if (td.err) { out.innerHTML = '<div class="note err">' + esc(td.err) + '</div>'; if (td.el) td.el.focus(); return; } }
   const t = Date.parse(dueIn.value);
   if (!isFinite(t) || t <= now()) { out.innerHTML = '<div class="note err">ตั้งกำหนดส่งเป็นเวลาในอนาคตก่อน ระบบใช้เวลานี้ปิดรับงานเอง</div>'; dueIn.focus(); return; }
   let show = null; const sh = HW.show;
@@ -520,10 +532,11 @@ async function hwAssignCreate(dueIn, go) {
   let sent = false;
   const id = Array.from({ length: 9 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('').toLowerCase();
   const due = new Date(t).toISOString();
-  const qs = set.qs.map((q) => { const x = { id: q.id, t: q.t, ch: q.ch, q: q.q, c: q.c, d: q.d, fig: q.fig }; if (o.instant && qm[q.id] === 'mc') { x.a = q.a || 0; x.e = q.e || ''; } return x; });
+  const qs = td ? [{ id: 'task', q: td.task.text }] : set.qs.map((q) => { const x = { id: q.id, t: q.t, ch: q.ch, q: q.q, c: q.c, d: q.d, fig: q.fig }; if (o.instant && qm[q.id] === 'mc') { x.a = q.a || 0; x.e = q.e || ''; } return x; });
   const anyWork = qs.some((q) => qm[q.id] === 'work');
   const data = { ver: 2, title: $('#hwTitle').value.trim() || set.title, setId: set.id, qs, qm: Object.assign({}, qm), online: true, files: !!o.files, instant: !!o.instant, paper: !!o.paper, work: anyWork, wt: anyWork ? o.wt : 0, ext: {}, teacher: (S.nb && S.nb.title) || '' };
   if (show) data.show = show;
+  if (td) Object.assign(data, { task: td.task, setId: null, qm: { task: 'work' }, files: false, instant: false, paper: false, work: true, wt: 1 });
   const cls = CLS.list.find((c) => c.id === ($('#hwCls') && $('#hwCls').value));
   if (S.nid && S.nb) data.nb = { id: S.nid, title: S.nb.title || '', room: liveRoomCode(S.nid, cls ? cls.id : null) };
   try {
@@ -535,7 +548,7 @@ async function hwAssignCreate(dueIn, go) {
     { const k = {}, m = {}; for (const q of set.qs) { if (q.c && q.c.length >= 2) k[q.id] = q.a || 0; const mm = [q.ans, q.e].filter(Boolean).join('\n'); if (mm) m[q.id] = mm.slice(0, 1500); } HW.keys[id] = k; HW.model[id] = m; Promise.resolve(S.store.set('hwkey/' + id, { k, m, at: now() })).catch(() => {}); } /* the keys and model answers stay with the teacher, not in the work learners can read */
     if (LIVE.role === 'teacher' && data.nb && data.nb.id === LIVE.nbId) setTimeout(() => liveSendHw(true), 500);
     if (cls && S.nid && S.nb && S.nb.hwCls !== cls.id) { S.nb = Object.assign({}, S.nb, { hwCls: cls.id }); try { nbPatch(S.nid, { hwCls: cls.id }); } catch (e) { /* kept for this session */ } }
-    if (cls && !(cls.items || []).some((it) => it.ref === id)) { const P = clsPlan(cls); cls.items = (cls.items || []).concat([{ id: 'k' + uid(), name: data.title.slice(0, 40), max: qs.length, kind: 'hw', ref: id, at: now(), due, cat: P.newCat || (P.cats[0] && P.cats[0].id) || null }]); await clsSave(cls); }
+    if (cls && !(cls.items || []).some((it) => it.ref === id)) { const P = clsPlan(cls); cls.items = (cls.items || []).concat([{ id: 'k' + uid(), name: data.title.slice(0, 40), max: td ? td.task.max : qs.length, kind: 'hw', ref: id, at: now(), due, cat: P.newCat || (P.cats[0] && P.cats[0].id) || null }]); await clsSave(cls); }
     out.innerHTML = '<div class="livetop"><div class="qr" id="hwQR"></div><div class="lcode"><span>ลิงก์การบ้าน ส่งในกลุ่มแชตของห้องได้เลย ' + (show ? 'ผู้เรียนเห็นงาน ' + esc(hwShowText({ data })) + ' ' : '') + 'ปิดรับ ' + esc(hwWhen(t)) + '</span><small>' + esc(hwLink(id)) + '</small></div></div>';
     const cp = exEl('button', 'btn', 'คัดลอกลิงก์'); cp.onclick = () => navigator.clipboard && navigator.clipboard.writeText(hwLink(id)).then(() => toast('คัดลอกแล้ว', 1200)).catch(() => {}); out.appendChild(cp);
     const see = exEl('button', 'btn', 'ดูว่าใครส่งแล้ว'); see.onclick = () => { $('#hwSheet').hidden = true; EX.tab = 'hw'; HW.cur = id; HWX.view = 'one'; openExam(); }; out.appendChild(see);
@@ -559,6 +572,7 @@ async function hwBoard(body) {
   if (HWX.sqlOk == null) { try { const r = await CLOUD.client.rpc('hw_mine', { p_cls: null, p_sid: null, p_ids: [] }); HWX.sqlOk = !r.error; } catch (e) { HWX.sqlOk = false; } }
   if (!HWX.sqlOk) body.appendChild(exEl('div', 'note advice', '<b>ปรับฐานข้อมูลอีกครั้งหนึ่ง</b> เพื่อให้ระบบปิดรับงานตามกำหนดส่ง นักเรียนดูได้ว่าส่งงานไหนแล้ว และกันการแก้เวลาส่งหรือใส่คะแนนเอง: เปิด Supabase เมนู SQL Editor วางไฟล์ setup.sql ทั้งไฟล์แล้วกด Run (รันซ้ำได้ ข้อมูลเดิมไม่หาย)'));
   body.appendChild(exEl('div', 'note', 'มอบหมายงานได้จากแท็บชุดโจทย์ กด "มอบหมายเป็นการบ้าน" ที่ชุดนั้น แตะงานเพื่อดูว่าใครส่งแล้ว'));
+  if (hwTaskOn()) { const tk = exEl('button', 'btn solid', 'มอบหมายรายงาน โครงงาน หรืองานอื่น'); tk.type = 'button'; tk.onclick = () => hwTaskOpen(); body.appendChild(tk); } /* not only questions (hwtask.js) */
   if (!list.length) { body.appendChild(exEl('div', 'note', 'ยังไม่มีงานที่มอบหมาย')); return; }
   /* how many handed in, per piece of work, in one request */
   const counts = {};
@@ -726,7 +740,7 @@ async function hwBoardOne(body, a) {
   if (hweOn()) { const ab = hweAckBox(a, rows); if (ab) body.appendChild(ab); }
   /* tools for the whole piece of work */
   const tools = exEl('div', 'row2');
-  const needAI = subs.filter((x) => (x.data.files || []).length && !x.data.ai);
+  const needAI = subs.filter((x) => ((x.data.files || []).length || (A.task && x.data.text)) && !x.data.ai);
   const chk = exEl('button', 'btn solid', 'ตรวจวิธีทำและรูปด้วย AI (' + needAI.length + ' คน)'); chk.disabled = !needAI.length; chk.onclick = () => hwCheckAll(a, needAI); tools.appendChild(chk);
   const imp = exEl('button', 'btn', 'นำคะแนนเข้าสมุดคะแนน'); imp.onclick = () => hwImport(a, subs); tools.appendChild(imp);
   if (c) { const gb = exEl('button', 'btn', 'อัปเดตคะแนนเข้าห้อง ' + c.name); gb.onclick = async () => { const k = await clsSync(c); toast('อัปเดตคะแนน ' + k + ' คน', 1800); }; tools.appendChild(gb); }
@@ -754,7 +768,7 @@ async function hwBoardOne(body, a) {
       const t = x.s ? tries(x.s).length : 0;
       const stc = !x.s ? (x.ext && x.ext > now() ? '<em class="hwc warn">ขยายถึง ' + esc(hwWhen(x.ext)) + '</em>' : s.ok ? '<em class="hwc">ยังไม่ส่ง</em>' : '<em class="hwc bad">ไม่ได้ส่ง</em>') : x.late ? '<em class="hwc warn">ส่งหลังกำหนด</em>' : '<em class="hwc ok">ส่งตรงเวลา</em>';
       const sc = x.sc, dots = sc ? sc.res.map((r, k) => '<i class="' + (r.ok == null ? 'na' : r.ok >= 1 ? 'y' : r.ok > 0 ? 'p' : 'n') + (hwQm(A, r.q) === 'work' ? ' w' : '') + '" title="ข้อ ' + (k + 1) + '"></i>').join('') : '';
-      h += '<tr data-i="' + i + '" class="' + (bsel.has(x.key) ? 'picked' : '') + '">' + (ms.on() ? '<td><span class="mtick" aria-hidden="true"></span></td>' : '') + '<td>' + esc((x.r.no ? x.r.no + '. ' : '') + x.r.name) + (x.extra ? ' <small>(ไม่อยู่ในรายชื่อ)</small>' : '') + '</td><td>' + stc + '</td><td>' + (x.s ? esc(new Date(x.s.created_at).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })) + (t > 1 ? '<br><small>ส่ง ' + t + ' ครั้ง</small>' : '') : '-') + '</td><td class="' + (!sc ? '' : sc.checked < sc.n ? 'na' : sc.got / sc.n < 0.5 ? 'lo' : sc.got / sc.n >= 0.8 ? 'hi' : '') + '">' + (!sc ? '-' : sc.checked ? +sc.got.toFixed(1) + '/' + sc.n + (sc.checked < sc.n ? '<br><small>รอตรวจ ' + (sc.n - sc.checked) + ' ข้อ</small>' : '') : 'รอตรวจ') + '</td><td><span class="hwdots">' + dots + '</span></td><td>' + (x.s ? '<button class="btn sm" data-v="' + i + '">ดูงาน</button>' : '') + '</td></tr>';
+      h += '<tr data-i="' + i + '" class="' + (bsel.has(x.key) ? 'picked' : '') + '">' + (ms.on() ? '<td><span class="mtick" aria-hidden="true"></span></td>' : '') + '<td>' + esc((x.r.no ? x.r.no + '. ' : '') + x.r.name) + (x.extra ? ' <small>(ไม่อยู่ในรายชื่อ)</small>' : '') + '</td><td>' + stc + '</td><td>' + (x.s ? esc(new Date(x.s.created_at).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })) + (t > 1 ? '<br><small>ส่ง ' + t + ' ครั้ง</small>' : '') : '-') + '</td><td class="' + (!sc ? '' : sc.checked < sc.n ? 'na' : sc.got / sc.n < 0.5 ? 'lo' : sc.got / sc.n >= 0.8 ? 'hi' : '') + '">' + (!sc ? '-' : sc.checked ? +sc.got.toFixed(1) + '/' + sc.n + (sc.checked < sc.n ? '<br><small>รอตรวจ' + (sc.task ? '' : ' ' + (sc.n - sc.checked) + ' ข้อ') + '</small>' : '') : 'รอตรวจ') + '</td><td><span class="hwdots">' + dots + '</span></td><td>' + (x.s ? '<button class="btn sm" data-v="' + i + '">ดูงาน</button>' : '') + '</td></tr>';
     });
     tb.innerHTML = h + '</tbody>';
     tb.querySelectorAll('tr[data-i]').forEach((tr) => { tr.onclick = (e) => { const x = list[+tr.dataset.i]; if (ms.on()) { ms.toggle(x.key); return; } if (e.target.closest('button[data-v]') && x.s) hwDetail(a, x.s, list.filter((y) => y.s).map((y) => y.s)); }; });
@@ -762,7 +776,7 @@ async function hwBoardOne(body, a) {
     ms.sync();
   }
   draw();
-  if (!subs.length) return;
+  if (!subs.length || A.task) return;
   /* each question across the class */
   const per = (A.qs || []).map((q) => { let k = 0, ok = 0; for (const s0 of subs) { const r = hwScore(a, s0).res.find((x) => x.q.id === q.id); if (r && r.ok != null) { k++; ok += r.ok; } } return { q, n: k, p: k ? ok / k : null }; });
   body.appendChild(exEl('h3', '', 'ภาพรวมรายข้อ'));
@@ -783,9 +797,10 @@ async function hwDetail(a, s, peers) {
   if (peers && peers.length > 1) { const pv = exEl('button', 'btn', 'คนก่อนหน้า'); pv.disabled = i <= 0; pv.onclick = () => hwDetail(a, peers[i - 1], peers); const nx = exEl('button', 'btn', 'คนถัดไป'); nx.disabled = i >= peers.length - 1; nx.onclick = () => hwDetail(a, peers[i + 1], peers); top.append(pv, nx); }
   box.appendChild(top);
   const sc = hwScore(a, s), due = a.due ? Date.parse(a.due) : null, late = due && Date.parse(s.created_at) > due;
-  box.appendChild(exEl('div', 'exscore', '<b>' + +sc.got.toFixed(1) + '<small> / ' + sc.n + '</small></b><span>' + esc((s.data.stu ? 'เลขที่ ' + s.data.stu.no + ' ' : '') + s.name) + ' ส่งเมื่อ ' + esc(new Date(s.created_at).toLocaleString(LOC)) + (late ? ' <em class="hwc warn">หลังกำหนด</em>' : '') + (sc.checked < sc.n ? ' <em class="hwc">รอตรวจ ' + (sc.n - sc.checked) + ' ข้อ</em>' : '') + '</span>'));
+  box.appendChild(exEl('div', 'exscore', '<b>' + +sc.got.toFixed(1) + '<small> / ' + sc.n + '</small></b><span>' + esc((s.data.stu ? 'เลขที่ ' + s.data.stu.no + ' ' : '') + s.name) + ' ส่งเมื่อ ' + esc(new Date(s.created_at).toLocaleString(LOC)) + (late ? ' <em class="hwc warn">หลังกำหนด</em>' : '') + (sc.checked < sc.n ? ' <em class="hwc">รอตรวจ' + (sc.task ? '' : ' ' + (sc.n - sc.checked) + ' ข้อ') + '</em>' : '') + '</span>'));
   const all = (HW.all[a.id] || []).filter((x) => hwWhoKey(x) === hwWhoKey(s));
   if (all.length > 1) { const v = exEl('div', 'row2'); v.appendChild(exEl('span', 'label', 'ฉบับที่ส่ง')); all.forEach((x, k) => { const bt = exEl('button', 'btn sm' + (x.id === s.id ? ' solid' : ''), (k + 1) + '. ' + new Date(x.created_at).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })); bt.onclick = () => hwDetail(a, x, peers); v.appendChild(bt); }); box.appendChild(v); }
+  if (A.task) { await hwTaskDetail(a, s, peers, box); typeset(box); return; } /* a report or other piece of work */
   if (s.data.ai && s.data.ai.summary) box.appendChild(exEl('div', 'note advice', '<b>ความเห็นจาก AI</b> ' + mdToHtml(s.data.ai.summary)));
   const files = s.data.files || [], qf = s.data.qf || {}, inQ = new Set([].concat(...Object.values(qf)));
   const urls = {}; for (const p of files) { try { const { data } = await CLOUD.client.storage.from('burin-sub').createSignedUrl(p, 3600); if (data) urls[p] = data.signedUrl; } catch (e) { /* not readable */ } }
@@ -1004,6 +1019,7 @@ async function hweOpen(a) {
   };
   drawAdd();
   if (!more) [hAdd, addL, addRow, pickHost].forEach((x) => { x.style.display = 'none'; });
+  if (A.task) [hAdd, addL, addRow, pickHost].forEach((x) => { x.style.display = 'none'; }); /* a report or other piece of work has no questions to add */
   /* a word to the learners */
   const hMsg = sec('ข้อความถึงนักเรียน (ไม่บังคับ)');
   const mg = document.createElement('textarea'); mg.rows = 2; mg.maxLength = 300; mg.id = 'hweMsg'; mg.className = 'hwedmsg'; mg.setAttribute('aria-label', 'ข้อความถึงนักเรียน'); mg.placeholder = 'เช่น เลื่อนส่งเพราะติดกิจกรรมโรงเรียน'; p.appendChild(mg);
@@ -1091,5 +1107,227 @@ function hweAckBox(a, rows) {
     box.appendChild(d);
   });
   return box;
+}
+
+/* ---------- a report or other piece of work as homework (owner 1 Dec 2026, switch hwtask, part "work") ----------
+   Besides a set of questions, the teacher sets work of its own: a report, a project, a poster, a talk or clip, or
+   anything named. The teacher writes what to do, chooses what learners can hand in (typed text, notebook pages and
+   photos, files: PDF Word PowerPoint), and the full score with or without criteria (each with its points; the full
+   score is then their sum). It is stored as homework with one question "task" shown as working (qs, qm), so the class,
+   the due time, when learners see it, extensions, editing (hwedit.js, no added questions), the receipt and the grade book
+   work as before, and an app from before this sees one question with the instructions and can attach pictures.
+   data.task = { kind, name, text, send: { text, pages, files }, max, rubric: [{ id, name, max }] }
+   The learner's typed text goes in the hand-in as data.text. The teacher marks per criterion (or one total): the share
+   of the full score is manual.task, the points per criterion manual['task:<id>'] and a note manual['task:note'];
+   the database refuses manual and ai from a learner (sql/003_marks.sql), so no new SQL. hwScore in the main file turns
+   manual.task into points out of the full score. AI (the teacher's own account) suggests points per criterion with a
+   short reason (ai.task, not counted until the teacher confirms; hwTaskCheck, also through hwCheckOne). */
+const HWT_KINDS = [['report', 'รายงาน'], ['project', 'โครงงาน'], ['poster', 'ชิ้นงานหรือโปสเตอร์'], ['present', 'การนำเสนอหรือคลิป'], ['other', 'งานอื่น']];
+const HWT_SEND = [['text', 'พิมพ์ข้อความ'], ['pages', 'หน้าสมุดและรูปถ่าย'], ['files', 'ไฟล์ PDF Word PowerPoint']];
+const HWT_ACCEPT = 'image/*,application/pdf,.doc,.docx,.ppt,.pptx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const HWT_TEXT_MAX = 60000;
+function hwTaskOn() { return flagOn('hwtask'); }
+function hwtPh(t) { return String(t).split(/ (?!ๆ)/).map((w) => '<span class="nowrap">' + esc(w) + '</span>').join(' '); }
+function hwtStyle() {
+  if ($('#hwtStyle')) return;
+  const s = document.createElement('style'); s.id = 'hwtStyle';
+  s.textContent = '.hwtask textarea, .hwttext { width: 100%; box-sizing: border-box; min-height: 120px; font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); resize: vertical; }\n'
+    + '.hwtrub { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }\n.hwtrow { display: flex; gap: 6px; align-items: center; }\n.hwtrow input[type=text] { flex: 1 1 auto; min-width: 0; }\n'
+    + '.hwtrow input[type=number] { width: 72px; flex: none; }\n.hwtrow input { min-height: 40px; font: inherit; font-size: 16px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }\n'
+    + '.hwtcard { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--surface); }\n.hwtcard .hwtkind { display: inline-block; width: auto; align-self: flex-start; max-width: 100%; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); margin-bottom: 6px; }\n'
+    + '.hwtcrit { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }\n.hwtcrit td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }\n.hwtcrit td:last-child { text-align: right; white-space: nowrap; }\n'
+    + '.hwtmark { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }\n.hwtmark .hwtrow span { flex: 1 1 auto; }\n.hwtai { font-size: 13px; color: var(--muted); }\n.hwtfile { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); margin: 4px 6px 4px 0; text-decoration: none; color: inherit; min-height: 44px; box-sizing: border-box; }';
+  document.head.appendChild(s);
+}
+/* the teacher: a new piece of work (from the homework tab), through the usual form of hwAssignOpen */
+function hwTaskOpen() {
+  if (CLOUD.state !== 'on') { toast('การมอบหมายงานต้องเข้าระบบคลาวด์ก่อน', 3000); return; }
+  hwAssignOpen({ id: 'task', title: 'รายงาน', qs: [{ id: 'task', q: '' }], task: { kind: 'report', name: 'รายงาน', text: '', send: { text: true, pages: true, files: true }, max: 10, rubric: [] } });
+}
+function hwtKindName(t) { const k = HWT_KINDS.find((x) => x[0] === t.kind); return t.kind === 'other' ? (t.name || 'งานอื่น') : k ? k[1] : 'งาน'; }
+/* the fields of the work, put in the form after the name of the work */
+function hwTaskFields(b, set) {
+  hwtStyle();
+  const T = set.task, box = exEl('div', 'hwtask');
+  const title = $('#hwTitle'); let titleSet = false;
+  if (title) { const sj = (S.nb && subjName(curSubj()[0], S.nb)) || ''; title.value = hwtKindName(T) + (sj ? ' ' + sj : ''); title.addEventListener('input', () => { titleSet = true; }); }
+  box.appendChild(exEl('h3', '', 'งานแบบไหน'));
+  const other = document.createElement('input'); other.maxLength = 40; other.id = 'hwtName'; other.placeholder = 'ชื่อแบบงาน เช่น ใบงาน การทดลอง'; other.className = 'hwttext'; other.style.minHeight = '44px';
+  const kc = exChips(box, HWT_KINDS, (v) => v === T.kind, (v) => {
+    T.kind = v; kc.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', HWT_KINDS[i][0] === v ? 'true' : 'false'));
+    other.hidden = v !== 'other'; T.name = v === 'other' ? other.value.trim() : ''; /* another kind is named by the teacher, never by the last choice */
+    if (title && !titleSet) { const sj = (S.nb && subjName(curSubj()[0], S.nb)) || ''; title.value = hwtKindName(T) + (sj ? ' ' + sj : ''); }
+  });
+  other.hidden = true; other.oninput = () => { T.name = other.value.trim(); if (title && !titleSet) title.value = hwtKindName(T); }; box.appendChild(other);
+  const tf = exEl('label', 'field', '<span>' + hwtPh('สิ่งที่ให้ผู้เรียนทำ (หัวข้อ ความยาว สิ่งที่ต้องมี วิธีส่ง)') + '</span>');
+  const ta = document.createElement('textarea'); ta.id = 'hwtText'; ta.maxLength = 4000; ta.rows = 5; ta.placeholder = 'เช่น ทำรายงานเรื่องพลังงานทดแทนในชุมชน ความยาว 3 ถึง 5 หน้า มีภาพประกอบและแหล่งอ้างอิงอย่างน้อย 3 แหล่ง';
+  ta.oninput = () => { T.text = ta.value; }; tf.appendChild(ta); box.appendChild(tf);
+  box.appendChild(exEl('h3', '', 'ผู้เรียนส่งอะไรได้บ้าง'));
+  const sc = exChips(box, HWT_SEND, (v) => !!T.send[v], (v) => {
+    const on = !T.send[v]; if (!on && Object.values(T.send).filter(Boolean).length <= 1) { toast('ต้องเลือกอย่างน้อยหนึ่งอย่าง', 1800); return; }
+    T.send[v] = on; sc.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', T.send[HWT_SEND[i][0]] ? 'true' : 'false'));
+  });
+  box.appendChild(exEl('h3', '', 'คะแนน'));
+  const mf = exEl('label', 'field', '<span>คะแนนเต็ม</span>'); const mx = document.createElement('input'); mx.type = 'number'; mx.min = '1'; mx.max = '1000'; mx.step = '0.5'; mx.id = 'hwtMax'; mx.value = String(T.max); mx.className = 'hwttext'; mx.style.minHeight = '44px';
+  mx.oninput = () => { T.max = +mx.value; }; mf.appendChild(mx); box.appendChild(mf);
+  const rub = exEl('div', 'hwtrub'), sumNote = exEl('div', 'note small');
+  const drawRub = () => {
+    rub.innerHTML = '';
+    T.rubric.forEach((c, i) => {
+      const row = exEl('div', 'hwtrow');
+      const nmI = document.createElement('input'); nmI.type = 'text'; nmI.maxLength = 60; nmI.value = c.name; nmI.placeholder = 'เกณฑ์ เช่น เนื้อหาถูกต้อง'; nmI.setAttribute('aria-label', 'ชื่อเกณฑ์ที่ ' + (i + 1));
+      const ptI = document.createElement('input'); ptI.type = 'number'; ptI.min = '0.5'; ptI.step = '0.5'; ptI.value = String(c.max); ptI.setAttribute('aria-label', 'คะแนนของเกณฑ์ที่ ' + (i + 1));
+      const rm = exEl('button', 'btn', 'ลบ'); rm.type = 'button';
+      nmI.oninput = () => { c.name = nmI.value; }; ptI.oninput = () => { c.max = +ptI.value; sumSay(); };
+      rm.onclick = () => { T.rubric.splice(i, 1); drawRub(); };
+      row.append(nmI, ptI, rm); rub.appendChild(row);
+    });
+    sumSay();
+  };
+  const sumSay = () => {
+    const sum = T.rubric.reduce((x, c) => x + (+c.max > 0 ? +c.max : 0), 0);
+    if (T.rubric.length) { T.max = sum; mx.value = String(sum); mx.disabled = true; sumNote.innerHTML = hwtPh('คะแนนเต็มคิดจากผลรวมของเกณฑ์ ' + sum + ' คะแนน ผู้เรียนเห็นเกณฑ์ตั้งแต่ตอนรับงาน'); }
+    else { mx.disabled = false; sumNote.innerHTML = hwtPh('ไม่ใส่เกณฑ์ก็ได้ ตอนตรวจครูให้คะแนนรวมครั้งเดียว'); }
+  };
+  const add = exEl('button', 'btn', 'เพิ่มเกณฑ์การให้คะแนน'); add.type = 'button';
+  add.onclick = () => { if (T.rubric.length >= 10) { toast('ใส่เกณฑ์ได้ไม่เกิน 10 ข้อ', 1800); return; } T.rubric.push({ id: 'c' + uid().slice(0, 6), name: '', max: T.rubric.length ? 2 : 5 }); drawRub(); const l = rub.querySelectorAll('input[type=text]'); if (l.length) l[l.length - 1].focus(); };
+  box.append(rub, add, sumNote); drawRub();
+  b.appendChild(box);
+}
+/* checked when the teacher presses the button: what goes into data.task, or what is missing */
+function hwTaskData(set) {
+  const T = set.task, text = String(T.text || '').trim();
+  if (!text) return { err: 'เขียนสิ่งที่ให้ผู้เรียนทำก่อน', el: $('#hwtText') };
+  if (T.kind === 'other' && !String(T.name || '').trim()) return { err: 'ใส่ชื่อแบบงาน', el: $('#hwtName') };
+  const rubric = T.rubric.map((c) => ({ id: c.id, name: String(c.name || '').trim().slice(0, 60), max: Math.round((+c.max || 0) * 2) / 2 })).filter((c) => c.name || c.max > 0);
+  if (rubric.some((c) => !c.name)) return { err: 'ใส่ชื่อของทุกเกณฑ์', el: $('.hwtrub input[type=text]') };
+  if (rubric.some((c) => !(c.max > 0))) return { err: 'คะแนนของแต่ละเกณฑ์ต้องมากกว่าศูนย์', el: $('.hwtrub input[type=number]') };
+  const max = rubric.length ? rubric.reduce((x, c) => x + c.max, 0) : Math.round((+T.max || 0) * 2) / 2;
+  if (!(max > 0) || max > 1000) return { err: 'ตั้งคะแนนเต็มระหว่าง 1 ถึง 1000', el: $('#hwtMax') };
+  const send = { text: !!T.send.text, pages: !!T.send.pages, files: !!T.send.files };
+  return { task: { kind: T.kind, name: hwtKindName(T).slice(0, 40), text: text.slice(0, 4000), send, max, rubric } };
+}
+/* the learner: what to do, the criteria, and the ways to hand in that the teacher allowed */
+function hwTaskStudent(A, st, attachZone, saveDraft, prog) {
+  hwtStyle();
+  const T = A.task, w = exEl('div', 'sqq hwq work hwtcard');
+  w.appendChild(exEl('span', 'hwtkind', esc(T.name || 'งาน')));
+  w.appendChild(exEl('div', 'exq', mdToHtml(T.text || '')));
+  if ((T.rubric || []).length) {
+    const tb = exEl('table', 'hwtcrit'); tb.innerHTML = '<tbody>' + T.rubric.map((c) => '<tr><td>' + esc(c.name) + '</td><td>' + esc(String(c.max)) + ' คะแนน</td></tr>').join('') + '<tr><td><b>รวม</b></td><td><b>' + esc(String(T.max)) + ' คะแนน</b></td></tr></tbody>';
+    w.appendChild(exEl('div', 'note small', 'เกณฑ์ที่ครูใช้ให้คะแนน')); w.appendChild(tb);
+  } else w.appendChild(exEl('div', 'note small', esc('คะแนนเต็ม ' + T.max + ' คะแนน')));
+  const send = T.send || { pages: true };
+  if (send.text) {
+    const f = exEl('label', 'field', '<span>พิมพ์งานของคุณ</span>'); const ta = document.createElement('textarea'); ta.className = 'hwttext'; ta.id = 'hwtAnswer'; ta.rows = 10; ta.maxLength = HWT_TEXT_MAX; ta.value = st.text || '';
+    const cnt = exEl('small', 'note small');
+    const say = () => { const n = (ta.value.match(/\S+/g) || []).length; cnt.textContent = ta.value.length ? ta.value.length + ' ตัวอักษร' : ''; return n; };
+    ta.oninput = () => { st.text = ta.value; say(); saveDraft(); prog(); }; say();
+    f.append(ta, cnt); w.appendChild(f);
+  }
+  if (send.pages || send.files) w.appendChild(attachZone('task', send.pages && send.files ? 'แนบหน้าสมุด รูปถ่าย หรือไฟล์' : send.files ? 'แนบไฟล์ PDF Word หรือ PowerPoint' : 'แนบหน้าสมุดหรือรูปถ่าย', { max: 10, pages: !!send.pages, photo: !!send.pages, files: !!send.files, accept: send.files ? HWT_ACCEPT : 'image/*' }));
+  return w;
+}
+function hwTaskDone(A, st) { return !!(String(st.text || '').trim() || (st.att.task || []).length); }
+/* a file handed in: its type for the upload and the name of the link for the teacher */
+function hwtExt(file) {
+  const n = String((file && file.name) || '').toLowerCase(), m = n.match(/\.([a-z0-9]{2,5})$/), t = String((file && file.type) || '');
+  if (/pdf/.test(t) || (m && m[1] === 'pdf')) return 'pdf';
+  if (m && ['doc', 'docx', 'ppt', 'pptx'].includes(m[1])) return m[1];
+  if (/wordprocessingml/.test(t)) return 'docx'; if (/presentationml/.test(t)) return 'pptx'; if (/msword/.test(t)) return 'doc'; if (/powerpoint/.test(t)) return 'ppt';
+  return '';
+}
+const HWT_TYPES = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
+function hwtFileName(p) { const e = (p.match(/\.([a-z0-9]+)$/i) || [])[1] || ''; return /^docx?$/i.test(e) ? 'เปิดไฟล์ Word' : /^pptx?$/i.test(e) ? 'เปิดไฟล์ PowerPoint' : /^pdf$/i.test(e) ? 'เปิดไฟล์ PDF' : 'เปิดไฟล์'; }
+/* the teacher: one learner's work, the marks per criterion (or one total), the AI's suggestion, a note */
+async function hwTaskDetail(a, s, peers, box) {
+  hwtStyle();
+  const A = a.data, T = A.task, man = s.data.manual || {}, ai = (s.data.ai && s.data.ai.task) || null;
+  const card = exEl('div', 'hwtcard'); card.appendChild(exEl('span', 'hwtkind', esc(T.name || 'งาน'))); card.appendChild(exEl('div', 'exq', mdToHtml(T.text || ''))); box.appendChild(card);
+  if (s.data.text) { box.appendChild(exEl('h3', '', 'ข้อความที่พิมพ์')); const t = exEl('div', 'hwtcard'); t.style.whiteSpace = 'pre-wrap'; t.textContent = s.data.text; box.appendChild(t); }
+  const files = s.data.files || [];
+  if (files.length) {
+    box.appendChild(exEl('h3', '', 'ไฟล์และรูปที่ส่ง'));
+    const g = exEl('div', 'hwfiles');
+    for (const p of files) {
+      let u = null; try { const { data } = await CLOUD.client.storage.from('burin-sub').createSignedUrl(p, 3600); if (data) u = data.signedUrl; } catch (e) { /* not readable */ }
+      if (!u) continue;
+      const pic = !/\.(pdf|docx?|pptx?)$/i.test(p), an = exEl('a', pic ? '' : 'hwtfile', pic ? '<img alt="งานที่ส่ง" src="' + esc(u) + '">' : esc(hwtFileName(p)));
+      an.href = u; an.target = '_blank'; an.rel = 'noopener'; g.appendChild(an);
+    }
+    box.appendChild(g);
+  }
+  if (!s.data.text && !files.length) box.appendChild(exEl('div', 'note', 'ผู้เรียนส่งโดยไม่มีข้อความหรือไฟล์'));
+  /* the AI's suggestion: never counted until the teacher confirms */
+  const aiRow = exEl('div', 'row2');
+  if (ai) box.appendChild(exEl('div', 'note advice', '<b>AI เสนอ ' + esc(String(ai.total)) + ' จาก ' + esc(String(T.max)) + ' คะแนน</b>' + (s.data.ai.summary ? '<br>' + mdToHtml(s.data.ai.summary) : '') + '<br><small>เป็นข้อเสนอ ครูแก้ได้ คะแนนนับเมื่อกด บันทึกคะแนน</small>'));
+  if (s.data.text || files.length) {
+    const b = exEl('button', 'btn', ai ? 'ให้ AI เสนอคะแนนใหม่' : 'ให้ AI เสนอคะแนนตามเกณฑ์'); b.type = 'button';
+    b.onclick = async () => { b.disabled = true; const wt = document.createElement('div'); b.after(wt); waitCard(wt, 'AI กำลังอ่านงานนี้', ['อ่านข้อความและไฟล์', 'เสนอคะแนนตามเกณฑ์'], { cancel: false }); try { await hwTaskCheck(a, s); wt.remove(); hwDetail(a, s, peers); } catch (e) { wt.remove(); b.disabled = false; toast(aiErr(e), 4000); } };
+    aiRow.appendChild(b); box.appendChild(aiRow);
+  }
+  /* the marks */
+  box.appendChild(exEl('h3', '', 'ให้คะแนน'));
+  const mk = exEl('div', 'hwtmark'), ins = {};
+  const num = (v, max) => { const x = document.createElement('input'); x.type = 'number'; x.min = '0'; x.max = String(max); x.step = '0.5'; if (v != null && v !== '') x.value = String(v); return x; };
+  const rub = T.rubric || [];
+  if (rub.length) for (const c of rub) {
+    const row = exEl('div', 'hwtrow'); row.appendChild(exEl('span', '', esc(c.name) + ' <small>(เต็ม ' + esc(String(c.max)) + ')</small>'));
+    const had = man['task:' + c.id], sug = ai && ai.c && ai.c[c.id];
+    const x = num(had != null ? had : sug != null ? sug : '', c.max); x.setAttribute('aria-label', c.name); ins[c.id] = x; row.appendChild(x);
+    if (had == null && sug != null) row.appendChild(exEl('small', 'hwtai', 'AI เสนอ'));
+    mk.appendChild(row);
+  } else {
+    const row = exEl('div', 'hwtrow'); row.appendChild(exEl('span', '', 'คะแนนรวม <small>(เต็ม ' + esc(String(T.max)) + ')</small>'));
+    const had = man.task != null ? Math.round(man.task * T.max * 100) / 100 : null;
+    const x = num(had != null ? had : ai ? ai.total : '', T.max); x.setAttribute('aria-label', 'คะแนนรวม'); ins._ = x; row.appendChild(x); mk.appendChild(row);
+  }
+  const nf = exEl('label', 'field', '<span>บันทึกของครู (ผู้เรียนไม่เห็น)</span>'); const note = document.createElement('textarea'); note.rows = 2; note.maxLength = 500; note.className = 'hwttext'; note.style.minHeight = '60px'; note.value = man['task:note'] || ''; nf.appendChild(note); mk.appendChild(nf);
+  const msg = exEl('div', 'note small');
+  const sv = exEl('button', 'btn solid', man.task != null ? 'บันทึกคะแนนที่แก้' : 'บันทึกคะแนน'); sv.type = 'button';
+  sv.onclick = async () => {
+    const m = Object.assign({}, s.data.manual || {}); let total = 0;
+    if (rub.length) { for (const c of rub) { const v = parseFloat(ins[c.id].value); if (!isFinite(v) || v < 0 || v > c.max) { msg.textContent = 'ใส่คะแนนของ ' + c.name + ' ระหว่าง 0 ถึง ' + c.max; ins[c.id].focus(); return; } m['task:' + c.id] = v; total += v; } }
+    else { const v = parseFloat(ins._.value); if (!isFinite(v) || v < 0 || v > T.max) { msg.textContent = 'ใส่คะแนนระหว่าง 0 ถึง ' + T.max; ins._.focus(); return; } total = v; }
+    m.task = Math.round(total / T.max * 10000) / 10000; const nt = note.value.trim(); if (nt) m['task:note'] = nt; else delete m['task:note'];
+    sv.disabled = true;
+    s.data = Object.assign({}, s.data, { manual: m });
+    const { error } = await CLOUD.client.from('submissions').update({ data: s.data }).eq('id', s.id);
+    if (error) { sv.disabled = false; msg.textContent = hwSqlHint(error); return; }
+    toast('บันทึกคะแนนแล้ว ' + total + ' จาก ' + T.max, 1800); hwDetail(a, s, peers);
+  };
+  mk.append(sv, msg); box.appendChild(mk);
+}
+/* AI suggests points per criterion from the typed text, the pictures and PDF pages (Word and PowerPoint it cannot read
+   here, and says so). Kept in ai.task: the teacher confirms it with the marks */
+async function hwTaskCheck(a, s) {
+  if (!AI.ready('read') && !AI.ready('gen')) throw { code: 'ai_off' };
+  const A = a.data, T = A.task, rub = T.rubric || [];
+  const files = s.data.files || [], seen = files.filter((p) => !/\.(docx?|pptx?)$/i.test(p)), office = files.length - seen.length;
+  let imgs = []; if (seen.length) { try { imgs = await hwFileBlobs(Object.assign({}, s, { data: Object.assign({}, s.data, { files: seen, qf: {} }) }), a); } catch (e) { imgs = []; } }
+  const text = String(s.data.text || '').slice(0, 12000);
+  if (!text && !imgs.length) throw { code: 'empty_text', why: office ? 'AI อ่านไฟล์ Word และ PowerPoint ไม่ได้ เปิดไฟล์อ่านแล้วให้คะแนนเอง' : 'เปิดงานที่ส่งมาไม่ได้' };
+  const crit = rub.length ? rub.map((c, i) => (i + 1) + ') ' + c.name + ' (max ' + c.max + ')').join('\n') : 'one overall score (max ' + T.max + ')';
+  const prompt = 'You help a Thai teacher mark a piece of work handed in by a student. The task (' + (T.name || 'work') + '):\n' + T.text + '\n\nMark it by these criteria:\n' + crit + '\n\n'
+    + (text ? 'The student typed:\n"""\n' + text + '\n"""\n' : '') + (imgs.length ? 'The images are the pages, photos and PDF pages the student handed in.\n' : '')
+    + (office ? 'The student also handed in ' + office + ' Word or PowerPoint file(s) you cannot see; do not mark them down for that.\n' : '')
+    + 'Be fair and concrete. Reply in exactly this format and nothing else:\n' + (rub.length ? rub.map((c, i) => '@@C ' + (i + 1) + '\nSCORE: number from 0 to ' + c.max + ' (steps of 0.5)\nNOTE: one short Thai sentence why').join('\n') + '\n' : '@@C 1\nSCORE: number from 0 to ' + T.max + ' (steps of 0.5)\nNOTE: one short Thai sentence why\n')
+    + '@@SUMMARY\n(2 to 3 short Thai sentences for the teacher: strengths and what to improve. No emoji, no arrows.)';
+  const ctl = new AbortController(), lim = setTimeout(() => ctl.abort(), 150000);
+  let r; try { r = await AI.run(imgs.length ? 'read' : (AI.ready('gen') ? 'gen' : 'read'), prompt, { images: imgs.slice(), signal: ctl.signal }); } finally { clearTimeout(lim); }
+  const c = {}, notes = []; let summary = '', total = 0;
+  for (const p of sections(r.text)) {
+    if (p.key === 'SUMMARY') { summary = (p.text || p.arg || '').trim(); continue; }
+    if (p.key !== 'C') continue;
+    const n = parseInt(p.arg, 10) - 1, g = (k) => { const m = (p.text || '').match(new RegExp('^\\s*' + k + '\\s*:\\s*(.*)$', 'mi')); return m ? m[1].trim() : ''; };
+    const cmax = rub.length ? (rub[n] && rub[n].max) : T.max; if (cmax == null) continue;
+    const v = Math.round(clamp(parseFloat(g('SCORE')) || 0, 0, cmax) * 2) / 2;
+    if (rub.length) c[rub[n].id] = v; total += v; const nt = g('NOTE'); if (nt) notes.push((rub.length ? rub[n].name + ': ' : '') + nt);
+  }
+  if (!summary && !notes.length) throw { code: 'empty_text', why: 'AI ตอบไม่ตรงรูปแบบ ลองอีกครั้ง' };
+  const ai = { task: { c, total: Math.round(total * 2) / 2, notes }, summary: summary + (notes.length ? '\n' + notes.map((x) => '- ' + x).join('\n') : ''), at: now() };
+  const data = Object.assign({}, s.data, { ai });
+  const { error } = await CLOUD.client.from('submissions').update({ data }).eq('id', s.id); if (error) throw error;
+  s.data = data; return ai;
 }
 
