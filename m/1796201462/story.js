@@ -538,6 +538,7 @@ async function sbPut() {
     const before = clone(S.page.items), items = clone(S.page.items), t = items.find((x) => x.id === SB.item);
     t.svg = svg; t.story = story; setItems(items, before); sbClose(); toast('บันทึกสตอรี่บอร์ดแล้ว', 2500); return;
   }
+  if (typeof planPageOk === 'function' && !planPageOk()) return; /* the free plan: no page added to a teacher's notebook */
   const it = { id: 'i' + uid(), by: DEV, type: 'svg', x: 20, y: 20, w: 960, svg, story };
   const pid = 'p' + uid();
   await S.store.set('pages/' + pid, { nb: S.nid, paper: 'blank', items: [it], rev: now() });
