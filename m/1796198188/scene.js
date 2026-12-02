@@ -585,6 +585,7 @@ function scTick(ts) {
   scnRaf = 0; const dtw = scnLast ? Math.min(0.05, (ts - scnLast) / 1000) : 0.016; scnLast = ts; let any = false;
   for (const [id, r] of SCN) {
     if (!r.playing) continue; const it = findItem(id); if (!it) { r.playing = false; continue; }
+    if (it.still) { r.playing = false; continue; } /* a still picture from a learner's notebook (planStill) */
     if (!r.cv || !r.cv.isConnected) continue;
     any = true; if (offView(r.cv)) continue; const sp = it.spec;
     if (sp.dim === 3) { if (sc3Tick(sp, r, dtw, it) !== false) scRender(it, r); continue; }
@@ -3379,7 +3380,7 @@ function pwTap(x, y) {
   const near = (q, m) => x >= q[0] - m && x <= q[2] + m && y >= q[1] - m && y <= q[3] + m;
   /* the bodies of models and the drawings moved by physics */
   for (const [id, r] of SCN) {
-    const it = findItem(id); if (!it || !it.spec || it.spec.dim === 3 || it.spec.domain !== 'phys' || !r.st || !r.map || !r.cv || !r.cv.isConnected) continue;
+    const it = findItem(id); if (!it || it.still || !it.spec || it.spec.dim === 3 || it.spec.domain !== 'phys' || !r.st || !r.map || !r.cv || !r.cv.isConnected) continue;
     const mp = r.map, m = r.mir || { s: 1, O: 0 }, org = r.org || [it.x || 0, it.y || 0];
     for (const b of r.st.bodies) {
       if (b.fixed) continue;
