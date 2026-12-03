@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-49QVfrswAspBti17l1HGsUroU4NcZwXE0JdFOPH5Aqw=' 'sha256-pWTI/Af4lCbqGWBE3apWwKS4ootOqo9NqA1bocUNckE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>สมุดจดและสอนบนจอเดียว | BURIN</title>
+<meta name="description" content="BURIN: a notebook for teaching and learning on iPad, computers and touch TVs. Try it without an account">
+<link rel="icon" href="favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #F4F6FA; --card: #FFFFFF; --ink: #1D2433; --soft: #4A5468; --line: #D9DEE8; --acc: #2F4BB8; }
+@media (prefers-color-scheme: dark) { :root { --bg: #12151C; --card: #1B1F29; --ink: #E7EAF1; --soft: #AAB2C3; --line: #2E3442; --acc: #8FA6FF; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans Thai', 'Sarabun', system-ui, sans-serif; font-size: 16px; line-height: 1.75; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 12px; }
+h1 { font-size: 26px; line-height: 1.35; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 22px 0 6px; }
+p, li { margin: 0 0 10px; overflow-wrap: break-word; word-break: normal; line-break: auto; }
+ol, ul { padding-left: 22px; margin: 0 0 10px; }
+.note { color: var(--soft); font-size: 14px; }
+.en { color: var(--soft); font-size: 15px; border-top: 1px solid var(--line); margin-top: 22px; padding-top: 12px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 0; font-size: 15px; }
+a { color: var(--acc); }
+.nowrap { white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: var(--soft); font-size: 15px; }
+.brand img { width: 36px; height: 36px; border-radius: 9px; }
+main.wide { max-width: 980px; }
+.card + .card { margin-top: 16px; }
+.toc { columns: 2 220px; column-gap: 24px; padding-left: 20px; margin: 8px 0 4px; }
+.toc li { margin: 0 0 6px; break-inside: avoid; }
+b.ui { font-weight: 600; white-space: nowrap; background: rgba(47, 75, 184, 0.08); border-radius: 6px; padding: 1px 6px; }
+@media (prefers-color-scheme: dark) { b.ui { background: rgba(143, 166, 255, 0.14); } }
+h2 { scroll-margin-top: 12px; }
+.lead { font-size: 18px; color: var(--soft); margin: 6px 0 16px; }
+.go { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 12px; background: var(--acc); color: #fff; font-weight: 600; text-decoration: none; font-size: 17px; }
+@media (prefers-color-scheme: dark) { .go { color: #10131A; } }
+.go.alt { background: transparent; color: var(--acc); border: 1px solid var(--line); }
+.gorow { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 4px; }
+.pad { position: relative; margin: 14px 0 6px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  background-color: #FFFFFF; background-image: linear-gradient(#E9EDF5 1px, transparent 1px), linear-gradient(90deg, #E9EDF5 1px, transparent 1px); background-size: 28px 28px; }
+.pad canvas { display: block; width: 100%; height: 300px; touch-action: none; cursor: crosshair; }
+.pad .hint { position: absolute; left: 14px; top: 10px; color: #8A93A3; font-size: 15px; pointer-events: none; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tools button { min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; padding: 0 12px; cursor: pointer; }
+.tools button[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc) inset; }
+.tools .dot { width: 22px; height: 22px; border-radius: 50%; display: inline-block; vertical-align: middle; }
+.shot { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+.feat { display: grid; grid-template-columns: 1fr; gap: 22px; }
+.feat h2 { margin-top: 4px; }
+@media (min-width: 760px) { .feat .row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; align-items: center; } }
+.points { display: grid; grid-template-columns: 1fr; gap: 12px 22px; }
+@media (min-width: 640px) { .points { grid-template-columns: 1fr 1fr; } }
+.points h2 { margin-top: 6px; }
+h3 { font-size: 16px; margin: 14px 0 4px; }
+.fields { display: grid; grid-template-columns: 1fr; gap: 4px 22px; }
+@media (min-width: 640px) { .fields { grid-template-columns: 1fr 1fr; } }
+.fields h3 { margin-top: 10px; }
+</style>
+</head>
+<body>
+<main class="wide">
+<div class="brand"><img src="icon-192.png" alt=""><span>BURIN</span></div>
+<div class="card">
+<h1><span class="nowrap">BURIN</span> สมุดจดและสอนบนจอเดียว</h1>
+<p class="lead"><span class="nowrap">สำหรับครู</span> <span class="nowrap">ติวเตอร์</span> <span class="nowrap">และผู้เรียน</span> <span class="nowrap">บน</span> <span class="nowrap">iPad</span> <span class="nowrap">คอมพิวเตอร์</span> <span class="nowrap">และจอทัชทีวี</span> <span class="nowrap">เริ่มจากฟิสิกส์</span> ตอนนี้รองรับวิทยาศาสตร์ทุกแขนง <span class="nowrap">คณิตศาสตร์</span> <span class="nowrap">สุขศึกษา</span> <span class="nowrap">และธุรกิจ</span></p>
+<div class="gorow"><a class="go" id="goApp" href="./"><span><span class="nowrap">เปิด</span> <span class="nowrap">BURIN</span> <span class="nowrap">ใช้ได้เลย</span></span></a><a class="go alt" href="help.html"><span><span class="nowrap">ดูวิธีใช้</span></span></a></div>
+<p class="note"><span class="nowrap">ไม่ต้องสมัคร</span> สมุดเก็บในเครื่องของคุณ สมัครเมื่ออยากใช้สมุดเดียวกันหลายเครื่อง</p>
+</div>
+<div class="card">
+<h2 style="margin-top:4px"><span class="nowrap">ลองเขียนตรงนี้</span></h2>
+<p class="note"><span class="nowrap">ใช้ปากกา</span> <span class="nowrap">นิ้ว</span> <span class="nowrap">หรือเมาส์</span> สิ่งที่เขียนตรงนี้ไม่ถูกเก็บและไม่ถูกส่งไปไหน</p>
+<div class="tools" role="group" aria-label="เครื่องมือ"><button type="button" data-c="#1F3A93" aria-pressed="true" aria-label="ปากกาสีน้ำเงิน"><span class="dot" style="background:#1F3A93"></span></button><button type="button" data-c="#1D2433" aria-pressed="false" aria-label="ปากกาสีดำ"><span class="dot" style="background:#1D2433"></span></button><button type="button" data-c="#C62828" aria-pressed="false" aria-label="ปากกาสีแดง"><span class="dot" style="background:#C62828"></span></button><button type="button" data-c="erase" aria-pressed="false">ยางลบ</button><button type="button" id="padClear">ล้างหน้า</button></div>
+<div class="pad"><canvas id="pad" aria-label="หน้าสำหรับลองเขียน"></canvas><span class="hint" id="padHint"><span class="nowrap">เขียนอะไรก็ได้</span> <span class="nowrap">เช่น</span> <span class="nowrap">ชื่อของคุณ</span></span></div>
+<p><span class="nowrap">ในแอปจริง</span> ลายมือเปลี่ยนเป็นตัวพิมพ์ <span class="nowrap">สมการ</span> <span class="nowrap">กราฟ</span> หรือแบบจำลองที่ขยับได้ และส่งถึงผู้เรียนทั้งห้องได้ทันที</p>
+<div class="gorow"><a class="go" href="./"><span>เปิดแอปแล้วเขียนต่อ</span></a></div>
+</div>
+<div class="card feat">
+<div class="row"><figure class="shot"><img src="intro-1.jpg" width="1200" height="750" loading="lazy" alt="หน้าสมุดฟิสิกส์ที่มีแบบจำลองโพรเจกไทล์"></figure><div><h2>จดและสอนบนหน้าเดียว</h2><p>เขียนด้วยปากกาหรือนิ้ว <span class="nowrap">แทรก</span> <span class="nowrap">PDF</span> <span class="nowrap">รูป</span> <span class="nowrap">และสมการ</span> แบบจำลองฟิสิกส์ที่เล่นได้อยู่ในหน้าเดียวกับโน้ต</p></div></div>
+<div class="row"><figure class="shot"><img src="intro-3.jpg" width="1200" height="750" loading="lazy" alt="แผงแก้สมการกำลังสองพร้อมวิธีทำ"></figure><div><h2>คิดเลขให้ในเครื่อง <span class="nowrap">ไม่ต้องรอ</span> <span class="nowrap">AI</span></h2><p>แก้สมการพร้อมวิธีทำทีละบรรทัด กราฟพร้อมแถบเลื่อน <span class="nowrap">รูปสามเหลี่ยม</span> <span class="nowrap">วงจร</span> <span class="nowrap">แรง</span> ทำงานได้แม้ไม่มีอินเทอร์เน็ต</p></div></div>
+<div class="row"><figure class="shot"><img src="intro-2.jpg" width="1200" height="750" loading="lazy" alt="สิงโต ม้าลาย และยีราฟสามมิติบนหน้าชีววิทยา"></figure><div><h2><span class="nowrap">ของในหน้าขยับได้</span></h2><p>สัตว์สามมิติ 87 ชนิดเดินบนหน้ากระดาษ <span class="nowrap">ล่าเหยื่อ</span> <span class="nowrap">หนี</span> และตอบสนองเมื่อแตะ ภาพที่วาดเองก็ขยับได้</p></div></div>
+<div class="row"><figure class="shot"><img src="intro-4.jpg" width="1200" height="750" loading="lazy" alt="สมการเคมีเอสเทอร์และการจัดเรียงอิเล็กตรอนของเหล็ก"></figure><div><h2>วิทยาศาสตร์ทุกแขนง</h2><p>โครงสร้างโมเลกุลจากชื่อสาร การจัดเรียงอิเล็กตรอน <span class="nowrap">ดุลสมการเคมี</span> <span class="nowrap">วัดบนรูป</span> และอ่านกราฟจากข้อมูล</p></div></div>
+</div>
+<div class="card">
+<h2 style="margin-top:4px"><span class="nowrap">ทุกศาสตร์</span> เลือกวิชาได้ 21 สาขา</h2>
+<p class="note">เลือกวิชาตอนสร้างสมุด <span class="nowrap">แอปใช้ศัพท์</span> <span class="nowrap">สัญลักษณ์</span> และแบบจำลองของสาขานั้น หรือพิมพ์ชื่อสาขาเอง</p>
+<div class="fields"><div><h3><span class="nowrap">วิทยาศาสตร์</span></h3><p><span class="nowrap">ฟิสิกส์</span> <span class="nowrap">เคมี</span> <span class="nowrap">ชีววิทยา</span> <span class="nowrap">โลก</span> <span class="nowrap">ดาราศาสตร์</span> <span class="nowrap">และอวกาศ</span> วิทยาศาสตร์ทั่วไป แบบจำลองที่เล่นได้ <span class="nowrap">โครงสร้างโมเลกุล</span> การจัดเรียงอิเล็กตรอน <span class="nowrap">สัตว์สามมิติ</span> <span class="nowrap">แผนภาพรังสี</span> และวิเคราะห์วิดีโอ</p></div><div><h3><span class="nowrap">คณิตศาสตร์</span> <span class="nowrap">ข้อมูล</span> <span class="nowrap">และเทคโนโลยี</span></h3><p><span class="nowrap">คณิตศาสตร์</span> สถิติและการวิเคราะห์ข้อมูล วิทยาการคอมพิวเตอร์ <span class="nowrap">วิศวกรรมศาสตร์</span> แก้สมการพร้อมวิธีทำ กราฟพร้อมแถบเลื่อน <span class="nowrap">เรขาคณิต</span> <span class="nowrap">และสถิติ</span></p></div><div><h3><span class="nowrap">สุขภาพ</span></h3><p><span class="nowrap">การแพทย์</span> <span class="nowrap">พยาบาลศาสตร์</span> <span class="nowrap">เภสัชศาสตร์</span> <span class="nowrap">สาธารณสุขศาสตร์</span> วิทยาศาสตร์การกีฬาและสุขภาพ <span class="nowrap">รวมถึงสุขศึกษา</span> <span class="nowrap">แบบจำลองการระบาด</span> <span class="nowrap">วัคซีน</span> <span class="nowrap">ระดับยาในเลือด</span> <span class="nowrap">และชีพจร</span></p></div><div><h3><span class="nowrap">ธุรกิจ</span></h3><p><span class="nowrap">การบัญชี</span> การเงินและการลงทุน <span class="nowrap">เศรษฐศาสตร์</span> <span class="nowrap">บริหารธุรกิจ</span> <span class="nowrap">การตลาด</span> <span class="nowrap">โลจิสติกส์</span> กฎหมายธุรกิจและภาษี <span class="nowrap">ตาราง</span> <span class="nowrap">เครื่องคิดเลข</span> <span class="nowrap">กราฟ</span> <span class="nowrap">และสถิติ</span></p></div></div>
+</div>
+<div class="card">
+<h2 style="margin-top:4px">เครื่องมือครบในแถบเดียว</h2>
+<ul><li><span class="nowrap">ปากกาตามแรงกด</span> <span class="nowrap">หัวปากกาหลายแบบ</span> <span class="nowrap">ไฮไลต์</span> <span class="nowrap">ยางลบห้าขนาด</span> <span class="nowrap">ถูเพื่อลบ</span> และเส้นที่กดค้างแล้วกลายเป็นรูปทรง</li><li><span class="nowrap">บ่วงเลือก</span> แล้วเปลี่ยนลายมือเป็นตัวพิมพ์ <span class="nowrap">สมการ</span> <span class="nowrap">กราฟ</span> แบบจำลองที่ขยับได้ <span class="nowrap">หรือสตอรี่บอร์ด</span></li><li>รูปทรงสองและสามมิติ <span class="nowrap">พิกัด</span> <span class="nowrap">เรขาคณิต</span> พันธะเคมีที่ต่อกันเอง <span class="nowrap">แผนภาพรังสี</span> <span class="nowrap">พันธุประวัติ</span> <span class="nowrap">และสัตว์สามมิติ</span></li><li><span class="nowrap">แทรก</span> <span class="nowrap">PDF</span> <span class="nowrap">รูป</span> <span class="nowrap">วิดีโอ</span> <span class="nowrap">ภาพถ่ายกระดาน</span> <span class="nowrap">เครื่องคิดเลข</span> <span class="nowrap">สถิติ</span> เครื่องมือวัดจากเซนเซอร์ <span class="nowrap">บันทึกการทดลอง</span> <span class="nowrap">และบรรณานุกรม</span></li><li><span class="nowrap">เลเซอร์ชี้</span> <span class="nowrap">ห้องเรียนสด</span> <span class="nowrap">จอใหญ่</span> <span class="nowrap">การบ้าน</span> <span class="nowrap">แบบฝึก</span> <span class="nowrap">และสมุดคะแนน</span></li></ul>
+</div>
+<div class="card">
+<div class="points"><div><h2>ห้องเรียนสดไม่ต้องมีบัญชี</h2><p><span class="nowrap">ผู้เรียนสแกน</span> <span class="nowrap">QR</span> แล้วเห็นสิ่งที่คุณเขียนทันทีบนเครื่องของตัวเอง <span class="nowrap">จดทับได้</span> และกลับมาดูได้หลังเลิกเรียน</p></div><div><h2>การบ้านและคะแนนในที่เดียว</h2><p>มอบหมายจากหน้าในสมุด <span class="nowrap">รับงานเป็นลายมือ</span> <span class="nowrap">รูปถ่าย</span> <span class="nowrap">หรือไฟล์</span> คะแนนเข้าสมุดคะแนนเอง</p></div><div><h2>ต่อจอใหญ่ได้ทันที</h2><p>จอทีวีหรือโปรเจกเตอร์เห็นหน้ากระดาษอย่างเดียว ส่วนเครื่องมืออยู่บนเครื่องของคุณ</p></div><div><h2><span class="nowrap">ข้อมูลเป็นของคุณ</span></h2><p>ใช้ได้โดยไม่สมัคร สมุดอยู่ในเครื่อง สำรองเป็นไฟล์ได้ทุกเมื่อ <span class="nowrap">AI</span> <span class="nowrap">ไม่จำเป็น</span> และถามก่อนส่งอะไรออกไปทุกครั้ง</p></div></div>
+<div class="gorow" style="margin-top:12px"><a class="go" href="./"><span><span class="nowrap">เริ่มใช้</span> <span class="nowrap">BURIN</span> <span class="nowrap">ฟรี</span></span></a></div>
+<p class="en" lang="en">BURIN is a notebook for teaching and learning on iPad, computers and touch TVs: handwriting, PDFs, live classes, homework, and maths and science the app works out by itself. It opens without an account. Run by <span data-pd="owner">Sarayut Pantian</span>.</p>
+</div>
+<nav><a href="help.html">ช่วยเหลือ</a><a href="privacy.html">นโยบายความเป็นส่วนตัว</a><a href="terms.html">ข้อตกลงการใช้</a><a href="delete-account.html">ลบบัญชีและข้อมูล</a><a href="./">เปิดแอป BURIN</a></nav>
+</main>
+<script src="config.js"></script>
+<script>
+(function () {
+  var c = window.BURIN_CONFIG || {}, o = String(c.privacyOwner || '').trim(), e = String(c.privacyContact || '').trim();
+  var i, n;
+  if (o) { n = document.querySelectorAll('[data-pd="owner"]'); for (i = 0; i < n.length; i++) n[i].textContent = o; }
+  if (e) { n = document.querySelectorAll('[data-pd="contact"]'); for (i = 0; i < n.length; i++) { n[i].textContent = e; n[i].setAttribute('href', 'mailto:' + e); } }
+})();
+</script>
+<script>(function () {
+  var cv = document.getElementById('pad'), hint = document.getElementById('padHint');
+  if (!cv || !cv.getContext) return;
+  var cx = cv.getContext('2d'), lines = [], cur = null, col = '#1F3A93', erase = false, ratio = 1;
+  function size() {
+    var r = cv.getBoundingClientRect(); ratio = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * ratio); cv.height = Math.round(r.height * ratio); draw();
+  }
+  function seg(l, i) {
+    var a = l.p[i - 1], b = l.p[i];
+    cx.lineWidth = l.e ? 26 : Math.max(1.2, 3.2 * (b[2] || 0.5) * 1.6);
+    cx.strokeStyle = l.c; cx.globalCompositeOperation = l.e ? 'destination-out' : 'source-over';
+    cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke();
+  }
+  function draw() {
+    cx.setTransform(ratio, 0, 0, ratio, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+    cx.lineCap = 'round'; cx.lineJoin = 'round';
+    for (var k = 0; k < lines.length; k++) for (var i = 1; i < lines[k].p.length; i++) seg(lines[k], i);
+    cx.globalCompositeOperation = 'source-over';
+  }
+  function at(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, e.pointerType === 'pen' && e.pressure ? e.pressure : 0.5]; }
+  cv.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return; e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* old browser */ }
+    cur = { c: col, e: erase, p: [at(e)], id: e.pointerId }; cur.p.push(cur.p[0]); lines.push(cur);
+    if (hint) hint.hidden = true;
+    cx.setTransform(ratio, 0, 0, ratio, 0, 0); cx.lineCap = 'round'; seg(cur, 1); cx.globalCompositeOperation = 'source-over';
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!cur || e.pointerId !== cur.id) return; e.preventDefault();
+    var list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; if (!list.length) list = [e];
+    cx.setTransform(ratio, 0, 0, ratio, 0, 0); cx.lineCap = 'round';
+    for (var i = 0; i < list.length; i++) { cur.p.push(at(list[i])); seg(cur, cur.p.length - 1); }
+    cx.globalCompositeOperation = 'source-over';
+  });
+  function up(e) { if (cur && e.pointerId === cur.id) cur = null; }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  var bs = document.querySelectorAll('.tools [data-c]');
+  function press(b) { for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i] === b ? 'true' : 'false'); }
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+    var c = this.getAttribute('data-c'); erase = c === 'erase'; if (!erase) col = c; press(this);
+  });
+  document.getElementById('padClear').addEventListener('click', function () { lines = []; draw(); if (hint) hint.hidden = false; });
+  window.addEventListener('resize', size); size();
+  window.__padLines = function () { return lines.length; };
+})();</script>
+</body>
+</html>
