@@ -211,16 +211,32 @@ function acDelSection(box) {
     $('#acDel').onclick = () => acDelAsk(box);
   });
 }
+/* a plan bought in a store: deleting the account does not cancel the subscription (only the store does), and a plan
+   bought once stays with this account only (owner 2 Dec 2026: every case of changing plans) */
+function acDelStore() {
+  const src = typeof PLAN !== 'undefined' ? PLAN.source : '';
+  if (src !== 'apple' && src !== 'google') return '';
+  const store = src === 'google' ? 'Google Play' : 'App Store';
+  const life = typeof planLife === 'function' && planLife();
+  const sh = window.BurinShell, here = sh && typeof sh.storeManage === 'function' && (sh.platform === 'android') === (src === 'google');
+  if (life) return '<div class="note warn small">แผนที่ซื้อขาดผูกกับบัญชีนี้ ลบบัญชีแล้วย้ายไปบัญชีใหม่ไม่ได้ และร้านไม่คืนเงินให้เอง</div>';
+  if (!PLAN.until || Date.parse(PLAN.until) <= now()) return '';
+  return '<div class="note warn small">การลบบัญชีไม่ได้ยกเลิกการสมัครใน <span class="nw">' + store + '</span> ร้านยังเก็บเงินต่อจนกว่าจะยกเลิกที่ร้าน ยกเลิกก่อนลบบัญชี'
+    + (here ? '<div class="row2"><button class="btn" type="button" id="acStoreGo">เปิดหน้าการสมัครของร้าน</button></div>' : (src === 'google' ? ' ในแอป <span class="nw">Google Play</span> หัวข้อ <span class="nw">การชำระเงินและ</span><span class="nw">การสมัครใช้บริการ</span>' : ' ในการตั้งค่าของ <span class="nw">iPad</span> หรือ <span class="nw">iPhone</span> แตะชื่อของคุณ แล้วเลือก <span class="nw">การสมัครสมาชิก</span>')) + '</div>';
+}
 function acDelAsk(box) {
   const em = (CLOUD.user && CLOUD.user.email) || '', d = box.querySelector('#acDelBox');
   box.querySelector('#acDel').hidden = true;
   d.innerHTML = '<div class="note warn"><b>ลบบัญชีแล้วสิ่งเหล่านี้หายถาวร กู้คืนไม่ได้</b><br>สมุดทุกเล่ม หน้า และเส้นหมึก รูปและวิดีโอ เลคเชอร์ที่แชร์ (ลิงก์ที่ส่งให้คนอื่นจะเปิดไม่ได้) การบ้านที่สั่ง งานที่นักเรียนส่ง และสมุดคะแนน การตั้งค่าและการเชื่อมต่อ AI ของบัญชี ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้จะออกจากระบบ</div>'
     + '<div class="note small">ถ้าอยากเก็บไว้ ส่งออกทั้งบัญชีเป็นไฟล์ก่อน แล้วนำเข้าในบัญชีใหม่หรือเครื่องอื่นได้ภายหลัง</div>'
+    + acDelStore()
     + '<div class="row2"><button class="btn" type="button" id="acExp">ส่งออกทั้งบัญชีก่อน</button><button class="btn danger" type="button" id="acNext">ไปต่อ</button><button class="btn solid" type="button" id="acNo">ไม่ลบ</button></div><div id="acDelMsg"></div>';
   const msg = d.querySelector('#acDelMsg');
   const say = (t, cls) => { msg.innerHTML = '<div class="note ' + (cls || '') + '"></div>'; msg.firstChild.textContent = t; return msg.firstChild; };
   const no = () => { d.innerHTML = ''; box.querySelector('#acDel').hidden = false; };
   d.querySelector('#acNo').onclick = no;
+  const mg = d.querySelector('#acStoreGo');
+  if (mg) mg.onclick = () => need('buy').then(() => buyManage('')).catch(() => {});
   const ex = d.querySelector('#acExp');
   if (!flagOn('export')) ex.hidden = true;
   ex.onclick = () => { ex.disabled = true; need('export').then(() => expSave(say)).catch(() => say('ส่งออกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 'err')).then(() => { ex.disabled = false; }); };
