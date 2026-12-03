@@ -389,6 +389,7 @@ async function bdPlace(ai) {
     let tb = []; try { tb = pdfInkBoxes(cvShow); } catch (e) { tb = []; }
     cvShow.width = cvShow.height = 1;
     const it = Object.assign({ id: 'i' + uid(), by: DEV, type: 'img', asset: up.id, x: Math.round((PW - w) / 2), y: 0, w, ar, lock: true, gbv: 1, bd: Object.assign({ v: 'clean' }, raw ? { raw } : {}) }, tb.length ? { tb } : {});
+    if (typeof planPageOk === 'function' && !planPageOk()) return; /* the free plan: no page added to a teacher's notebook */
     const pid = 'p' + uid();
     await S.store.set('pages/' + pid, Object.assign({ nb: S.nid, paper: 'blank', items: [it], rev: now() }, land ? { orient: 'land' } : {}));
     const pages = ((S.nb && S.nb.pages) || []).slice(), at = pages.indexOf(S.pid); pages.splice(at < 0 ? pages.length : at + 1, 0, pid);
