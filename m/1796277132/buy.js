@@ -1,0 +1,536 @@
+/* BURIN part: buy (loaded when first used) */
+/* ---------- buying a plan in the app (task 4.4) ----------
+   Only in the installed apps (BurinShell.storeBuy: StoreKit 2 on the iPad and iPhone, Play Billing on Android), signed in
+   to the cloud of the site, with plans on (config.js plans: true, switch "plans") and the switch "buy" on.
+   The store sells; the server function "store" (supabase/functions/store) asks the store itself and writes the plan of
+   the account; the page only carries what the store gave it to that function and then reads the plan again (planLoad).
+   The plan belongs to the account, so every device signed in with it has it, the website on a computer as well.
+   What a purchase gives is never decided here.
+   - buyStart(product): buy one product (the plans page of task 4.3 calls it)
+   - buySync(manual): send what the store says this person owns (restore purchases; quietly when the app opens and when
+     the store tells of a purchase that finished by itself, such as one paid later at a shop)
+   - buyCard(box): the lines under the plan in the account sheet: restore purchases, more space for those who bought once,
+     and on the website: where to buy */
+const BUY = { busy: false, info: null };
+const BUY_P = 'com.burinwebapp.burin.';
+const BUY_SPACE = BUY_P + 'space20.year';
+const buyShell = () => { const sh = window.BurinShell; return sh && typeof sh.storeBuy === 'function' && typeof sh.storeOwned === 'function' ? sh : null; };
+const buyKey = () => 'tp-buy-' + ((CLOUD.user && CLOUD.user.id) || '');
+/* bought once for real (not a test purchase, which has an end): the yearly space is for these */
+const buyLife = () => PLAN.paid === 'creator' && !PLAN.until && (PLAN.source === 'apple' || PLAN.source === 'google');
+
+async function buyToken() {
+  try { const r = await CLOUD.client.auth.getSession(); return (r && r.data && r.data.session && r.data.session.access_token) || ''; } catch (e) { return ''; }
+}
+/* to the server function; null when it cannot be reached */
+async function buySend(body) {
+  const tok = await buyToken(); if (!tok) return null;
+  const url = String(CLOUD.cfg.url || '').replace(/\/+$/, '') + '/functions/v1/store/verify';
+  try {
+    const r = await Promise.race([
+      fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok, apikey: CLOUD.cfg.key || '' }, body: JSON.stringify(body) }),
+      new Promise((res, rej) => setTimeout(() => rej(new Error('timeout')), 25000))
+    ]);
+    const j = await r.json().catch(() => null);
+    return r.ok && j && j.ok ? j : (j && j.error ? j : null);
+  } catch (e) { return null; }
+}
+/* what the store gave, in the shape the server function takes */
+function buyBody(r) {
+  if (!r) return null;
+  if (r.store === 'apple') { const tx = Array.isArray(r.tx) ? r.tx : (r.tx ? [r.tx] : []); return tx.length ? { store: 'apple', tx: tx.slice(0, 20) } : null; }
+  if (r.store === 'google') {
+    const items = Array.isArray(r.items) ? r.items : (r.token ? [{ product: r.product, token: r.token }] : []);
+    const ok = items.filter((x) => x && x.token && x.product && x.state !== 'pending').map((x) => ({ product: String(x.product), token: String(x.token) }));
+    return ok.length ? { store: 'google', items: ok.slice(0, 20) } : null;
+  }
+  return null;
+}
+/* the server has them: StoreKit may let the transactions go (Google: acknowledged by the server already) */
+function buyDone(body, ans) {
+  const sh = buyShell(); if (!sh || !body || !ans || !Array.isArray(ans.done)) return;
+  if (body.store === 'apple' && typeof sh.storeDone === 'function') {
+    /* a store error is sent again later; everything else is settled (owned by another account stays there for good) */
+    const ok = ans.done.every((d) => !d.error || d.error === 'owned' || d.error === 'bundle' || d.error === 'product');
+    if (ok) Promise.resolve(sh.storeDone(body.tx)).catch(() => {});
+  }
+}
+async function buyAfter() {
+  await planLoad(true).catch(() => {});
+  if (typeof ppSubs === 'function') await ppSubs().catch(() => {});
+  /* AI เสริม (task 3.3): what is left this month comes with the next look */
+  if (typeof baiLoad === 'function') await baiLoad(true);
+  if (PLAN.redraw) PLAN.redraw();
+  /* the plans page, when it is open (planpage.js, the same part) */
+  if (typeof ppRefresh === 'function') ppRefresh();
+}
+
+/* o: { replace: the plan subscription this one takes the place of, mode: 'now' or 'later' } (planpage.js decides).
+   App Store changes a plan in its subscription group by itself; Google Play needs to be told which one it replaces,
+   or it starts a second subscription and charges both */
+async function buyStart(product, o) {
+  const sh = buyShell();
+  if (!sh || !buyOn()) { toast('ซื้อแผนได้ในแอป BURIN บน iPad iPhone และ Android', 4000); return; }
+  if (BUY.busy) return; BUY.busy = true;
+  const FL = floatLine('กำลังเปิดหน้าซื้อของร้าน');
+  let r = null;
+  try { r = await sh.storeBuy({ product, account: CLOUD.user.id, replace: (o && o.replace) || '', mode: (o && o.mode) || '' }); } catch (e) { r = { state: 'failed' }; } finally { FL(); }
+  try {
+    const st = r && r.state;
+    if (st === 'cancelled') return;
+    if (st === 'other') { toast('การสมัครแผนเดิมไม่ได้อยู่ในบัญชี Google ที่เปิดอยู่ในเครื่องนี้ สลับเป็นบัญชี Google ที่ใช้ซื้อใน Google Play แล้วลองอีกครั้ง ร้านยังไม่ได้เก็บเงิน', 8000); return; }
+    if (st === 'pending') { toast('รอการชำระเงินจากร้าน เมื่อชำระแล้วแผนจะเปิดให้เอง', 6000); return; }
+    if (st === 'owned') { await buySync(true); return; }
+    const body = st === 'ok' ? buyBody(r) : null;
+    if (!body) { toast('ซื้อไม่สำเร็จ ร้านยังไม่ได้เก็บเงิน ลองอีกครั้ง', 5000); return; }
+    const W = floatLine('กำลังเปิดแผนให้บัญชีนี้');
+    let ans = null;
+    try { ans = await buySend(body); } finally { W(); }
+    buyTell(body, ans, true, product);
+  } finally { BUY.busy = false; }
+}
+/* say what happened, in plain Thai */
+function buyTell(body, ans, bought, product) {
+  if (!ans || !Array.isArray(ans.done)) {
+    toast(bought ? 'ร้านรับการซื้อแล้ว แต่ยังส่งถึงเซิร์ฟเวอร์ไม่ได้ แอปจะส่งให้เองเมื่อเปิดครั้งหน้า หรือกด กู้คืนการซื้อ ในแผ่นบัญชี' : 'ยังติดต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้งเมื่อต่ออินเทอร์เน็ต', 8000);
+    return false;
+  }
+  buyDone(body, ans);
+  const bad = ans.done.filter((d) => d.error), good = ans.done.filter((d) => !d.error);
+  if (bad.some((d) => d.error === 'owned')) toast('การซื้อนี้เป็นของบัญชี BURIN อื่นที่ใช้ Apple ID หรือบัญชี Google เดียวกัน เข้าระบบบัญชีนั้นเพื่อใช้แผน', 8000);
+  else if (good.length) {
+    buyAfter().then(() => {
+      if (/\.ai\.(month|year)$/.test(product || '')) { toast(BAI.st && BAI.st.paid ? 'บัญชีนี้มี AI เสริมแล้ว ใช้ AI ของ BURIN ได้มากขึ้นทุกเครื่องที่เข้าระบบด้วยบัญชีนี้' : 'ส่งการซื้อถึงเซิร์ฟเวอร์แล้ว AI เสริมจะใช้ได้เมื่อเซิร์ฟเวอร์ยืนยันกับร้าน', 6000); return; }
+      const p = planNow();
+      toast(p !== 'free' ? 'บัญชีนี้ได้แผน ' + PLAN_NAMES[p] + ' แล้ว ใช้ได้ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้ รวมเว็บบนคอม' : 'ส่งการซื้อถึงเซิร์ฟเวอร์แล้ว แต่ไม่มีแผนที่ยังใช้ได้ (หมดอายุหรือคืนเงินแล้ว)', 6000);
+    });
+  } else if (bad.length) toast('เซิร์ฟเวอร์ยังตรวจการซื้อกับร้านไม่ได้ ลองอีกครั้งภายหลัง', 6000);
+  return true;
+}
+/* what this person owns in the store, sent to the server: manual is the button (asks the store first, may ask for the
+   password); quietly at start only when something new is there or a day has passed */
+async function buySync(manual, fresh) {
+  const sh = buyShell(); if (!sh || !buyOn()) return;
+  let r = null;
+  try { r = await sh.storeOwned({ sync: !!manual }); } catch (e) { r = null; }
+  const body = buyBody(r);
+  if (!body) { if (manual) toast('ไม่พบการซื้อในบัญชีร้านนี้ ถ้าเคยซื้อด้วย Apple ID หรือบัญชี Google อื่น ให้เข้าระบบร้านด้วยบัญชีนั้นก่อน', 7000); return; }
+  const sig = JSON.stringify(body);
+  if (!manual && !fresh) {
+    let last = null; try { last = JSON.parse(store_ls.get(buyKey()) || 'null'); } catch (e) { last = null; }
+    if (last && last.sig === sig && now() - (+last.at || 0) < 864e5) return;
+  }
+  const FL = manual ? floatLine('กำลังกู้คืนการซื้อ') : () => {};
+  let ans = null;
+  try { ans = await buySend(body); } finally { FL(); }
+  if (ans && Array.isArray(ans.done)) store_ls.set(buyKey(), JSON.stringify({ sig, at: now() }));
+  if (manual) buyTell(body, ans, false);
+  else if (ans && Array.isArray(ans.done)) { buyDone(body, ans); if (ans.done.some((d) => !d.error)) buyAfter(); }
+}
+
+/* the subscriptions page of the store: only the store cancels a subscription, turns renewing back on or undoes a change
+   waiting for the next renewal. An app built before this answers nothing: say where it is */
+async function buyManage(product) {
+  const sh = buyShell(), and = sh && sh.platform === 'android';
+  const where = and ? 'เปิดแอป Google Play แตะรูปโปรไฟล์ แล้วเลือก การชำระเงินและการสมัครใช้บริการ แล้วเลือก การสมัครใช้บริการ' : 'เปิดการตั้งค่าของเครื่อง แตะชื่อของคุณ แล้วเลือก การสมัครสมาชิก';
+  if (!sh || typeof sh.storeManage !== 'function') { toast(where, 8000); return false; }
+  let r = null;
+  try { r = await sh.storeManage({ product: product || '' }); } catch (e) { r = null; }
+  if (!r || r.state !== 'shown') { toast(where, 8000); return false; }
+  /* back from the store: what changed there comes with the next look */
+  setTimeout(() => { buySync(false, true).catch(() => {}); }, 1500);
+  return true;
+}
+
+function buyStyle() {
+  if ($('#buyStyle')) return;
+  const s = document.createElement('style'); s.id = 'buyStyle';
+  s.textContent = '.buyrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }\n.buyrow .btn { min-height: 44px; }\n'
+    + '.buynote { font-size: 13px; color: var(--muted); line-height: 1.6; margin-top: 6px; }\n.buynote .nw { white-space: nowrap; }';
+  document.head.appendChild(s);
+}
+/* the lines under the plan in the account sheet */
+function buyCard(box) {
+  buyStyle();
+  const old = box.querySelector('.buyarea'); if (old) old.remove();
+  const a = document.createElement('div'); a.className = 'buyarea'; box.appendChild(a);
+  const sh = buyShell();
+  if (!sh) {
+    a.innerHTML = '<div class="buynote">ซื้อแผนได้ในแอป <span class="nw">BURIN</span> บน <span class="nw">iPad</span> <span class="nw">iPhone</span> และ <span class="nw">Android</span> แล้วเข้าระบบด้วยบัญชีนี้ แผนใช้ได้ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้ รวมเว็บบนคอม</div>';
+    return;
+  }
+  const row = document.createElement('div'); row.className = 'buyrow'; a.appendChild(row);
+  const btn = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t; b.onclick = f; row.appendChild(b); return b; };
+  if (buyLife()) {
+    const sp = btn('ซื้อพื้นที่เพิ่ม 20\u00a0GB ต่อปี', () => buyStart(BUY_SPACE));
+    sp.id = 'bBuySpace';
+    Promise.resolve(BUY.info || sh.storeInfo([BUY_SPACE])).then((l) => {
+      BUY.info = l; const p = (l || []).filter((x) => x.id === BUY_SPACE)[0];
+      if (p && p.price && sp.isConnected) sp.textContent = 'ซื้อพื้นที่เพิ่ม 20\u00a0GB ต่อปี ' + p.price;
+    }).catch(() => {});
+  }
+  btn('กู้คืนการซื้อ', () => buySync(true)).id = 'bBuyRestore';
+  const n = document.createElement('div'); n.className = 'buynote';
+  /* the names of menus and stores stay on one line */
+  n.innerHTML = sh.platform === 'android' ? 'ยกเลิกหรือจัดการการสมัครได้ใน <span class="nw">Google Play</span> หัวข้อ <span class="nw">การชำระเงินและ</span><span class="nw">การสมัครใช้บริการ</span>' : 'ยกเลิกหรือจัดการการสมัครได้ในการตั้งค่าของเครื่อง แตะชื่อของคุณ แล้วเลือก <span class="nw">การสมัครสมาชิก</span>';
+  a.appendChild(n);
+}
+
+/* ---------- the plans page (task 4.3, switch "planpage"; built after buy.js in the part "buy") ----------
+   The three plans side by side (free, presenter, creator) with what each gives, monthly or yearly, the plan of this
+   account marked. In the installed apps the prices come from the store (storeInfo, in the person's own currency and
+   with the free trial the store offers this person) and the buttons buy through buyStart (buy.js). On the website there
+   is no button and no link to a store (the stores do not allow pointing elsewhere to pay); it says to buy in the app and
+   that the plan then works here with the same account. The first-edition offer (bought once) shows while store_offer()
+   says some are left and the date has not passed. What the stores want next to a subscription: the price and period,
+   that it renews by itself until cancelled, how to cancel, the terms and the privacy policy.
+   Also here: a word before a plan given for a time ends (7 days and 1 day before, once each), so nobody is surprised;
+   a store subscription renews by itself, so it is not warned (the store tells its own people). */
+const PP_P = 'com.burinwebapp.burin.';
+/* the plans and what each gives (PLAN.md step 4, Plans and prices); the price in baht when the store does not say */
+const PP_PLANS = [
+  { id: 'free', name: 'เริ่มต้น', price: 'ฟรี', lead: 'สำหรับเรียนกับครู และจดบันทึกพื้นฐาน',
+    has: ['รับสมุดจากห้องเรียนของครูไม่จำกัด เขียนบนหน้าของครูได้', 'สมุดของตัวเอง 3\u00a0เล่ม เล่มละ 300\u00a0หน้า รวมหน้า PDF', 'ส่งการบ้าน ทำแบบฝึก เข้าห้องเรียนสด', 'ใช้ได้เครื่องเดียว', 'AI ที่เชื่อมเอง กราฟ ตาราง ตรวจหน่วย แก้สมการ', 'สอนห้องสดไม่เกิน 10\u00a0คน ครั้งละ 30\u00a0นาที', 'การบ้าน 1\u00a0ห้อง เปิดรับ 3\u00a0งาน', 'แบบจำลอง 3\u00a0แบบต่อสมุด สัตว์ 5\u00a0ชนิด'] },
+  { id: 'learner', name: 'ผู้เรียน', month: 49, year: 490, lead: 'สำหรับนักเรียนที่อยากเรียนเองและสร้างสรรค์เอง',
+    has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดของตัวเองไม่จำกัด ไม่จำกัดหน้า เพิ่มหน้าในสมุดของครูได้', 'ใช้ได้ 2\u00a0เครื่อง ซิงก์ 2\u00a0GB', 'วิธีทำ ระดับพลังงาน รูปจากตัวเลข และโครงสร้างสารที่แอปคำนวณเอง', 'แบบฝึกที่ทำให้ตัวเองจากคลังข้อสอบ ถ่ายกระดานให้ AI อ่าน', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด สัตว์เดินบนหน้า สตอรี่บอร์ด AR', 'งานที่สร้างขยับได้ในสมุดของตัวเอง ส่งให้คนอื่นเห็นเป็นภาพนิ่ง', 'เครื่องมือสอนเท่าแผนเริ่มต้น'] },
+  { id: 'presenter', name: 'ผู้นำเสนอ', month: 99, year: 890, lead: 'สำหรับครูที่สอนและให้งานทุกสัปดาห์',
+    has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดและหน้าไม่จำกัด ใช้ได้ 3\u00a0เครื่อง ซิงก์ 5\u00a0GB', 'จอผู้ชมและจอแสดงผลของห้อง', 'ห้องสดไม่จำกัดเวลา ห้องและงานไม่จำกัด', 'ชุดโจทย์ แบบฝึก คลังข้อสอบ ตรวจอัตโนมัติ', 'ตั้งเวลาเห็นงาน เพิ่มข้อหลังมอบงาน', 'สร้างโจทย์ทั้งเล่ม AI อ่านกระดาน', 'ระดับพลังงาน รูปจากตัวเลข ชื่อสารเป็นโครงสร้าง'] },
+  { id: 'creator', name: 'ผู้สร้างสื่อ', month: 199, year: 1790, lead: 'สำหรับคนที่ทำสื่อที่ขยับได้', trial: 30,
+    has: ['ทุกอย่างของแผนผู้นำเสนอ', 'ซิงก์ 20\u00a0GB', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด', 'สัตว์และภาพเดินบนหน้ากระดาษ', 'โจทย์การเคลื่อนที่ที่พิมพ์เป็นแบบจำลอง', 'สตอรี่บอร์ด คำค้นสื่อ ลองดูในห้องจริง (AR)'] }
+];
+/* the learner plan shows with its switch on (owner 2 Dec 2026) */
+const ppPlans = () => PP_PLANS.filter((p) => p.id !== 'learner' || flagOn('learner'));
+const PP_LIFE = { id: PP_P + 'lifetime', price: 2990 };
+/* AI เสริม (task 3.3, owner 2 Dec 2026): more of AI of BURIN each month, with any plan; its own subscription group */
+const PP_AI = { month: 39, year: 390 };
+const ppAIProd = (per) => PP_P + 'ai.' + per;
+const PP = { per: 'year', info: {}, offer: null, subs: null, own: null, acts: [], ask: null };
+/* ---- changing plans (owner 2 Dec 2026: every case closed) ----
+   PP.subs: the purchases of the account as the server knows them (my_store, 012_change.sql): which subscription runs,
+   whether it renews, what it changes to at its next renewal. PP.own: the products the store account of this device
+   holds (storeOwned), so a plan bought with another Apple ID or Google account is not bought a second time here.
+   Every card says what pressing it does: buy, upgrade now, change at the end of the period paid, switch monthly and
+   yearly, cancel or resubscribe (only the store does those, buyManage opens its page), or nothing with the reason */
+const ppPer = (prod) => (/\.year$/.test(String(prod || '')) ? 'year' : 'month');
+const ppWhen = (t) => { const d = Date.parse(t || ''); return isFinite(d) ? ppNw(new Date(d).toLocaleDateString(LOC, { dateStyle: 'long' })) : ''; };
+const ppStoreName = (st) => (st === 'google' ? 'Google Play' : 'App Store');
+/* devices and space of each plan, as the plan cards say (docs/cloud_setup.md part 3.1) */
+const PP_LIM = { free: 'ใช้ได้เครื่องเดียว', learner: 'ใช้ได้ 2\u00a0เครื่อง ซิงก์ 2\u00a0GB', presenter: 'ใช้ได้ 3\u00a0เครื่อง ซิงก์ 5\u00a0GB', creator: 'ใช้ได้ 3\u00a0เครื่อง ซิงก์ 20\u00a0GB' };
+async function ppSubs() {
+  if (!(CLOUD.client && planCloud())) { PP.subs = []; return; }
+  try {
+    const r = await Promise.race([Promise.resolve(CLOUD.client.rpc('my_store')), new Promise((res) => setTimeout(() => res(null), 6000))]);
+    PP.subs = r && !r.error && Array.isArray(r.data) ? r.data : null;
+  } catch (e) { PP.subs = null; }
+  ppRefresh();
+}
+async function ppOwn() {
+  PP.own = null;
+  const sh = buyShell(); if (!sh || !buyOn()) return;
+  try {
+    const r = await Promise.race([Promise.resolve(sh.storeOwned({ sync: false })), new Promise((res) => setTimeout(() => res(null), 6000))]);
+    /* an app built before this gives ids only: then it cannot be told, and nothing is blocked for it */
+    if (r && Array.isArray(r.items)) PP.own = r.items.map((x) => String((x && x.product) || ''));
+  } catch (e) { PP.own = null; }
+}
+/* what the account has now, for every card */
+function ppCtx() {
+  const sh = buyShell(), app = !!(sh && buyOn()), mine = sh && sh.platform === 'android' ? 'google' : 'apple';
+  const subs = PP.subs || [];
+  const live = subs.filter((x) => x.kind === 'plan' && x.live).sort((a, b) => (PLAN_RANK[b.plan] || 0) - (PLAN_RANK[a.plan] || 0));
+  const cur = live[0] || null;
+  const c = { app, mine, cur, plan: planNow(), life: planLife(), pending: subs.some((x) => x.state === 'pending'), block: '', why: '' };
+  c.storePlan = PLAN.source === 'apple' || PLAN.source === 'google';
+  c.grantUntil = !c.storePlan && c.plan !== 'free' && PLAN.until ? PLAN.until : null;
+  c.renewing = live.filter((x) => x.renews !== false);
+  if (!app) return c;
+  if (PP.subs === null && c.storePlan) c.block = 'unknown';
+  else if (c.life) c.block = 'life';
+  else if (c.pending) c.block = 'pending';
+  else if (cur && cur.store !== mine) c.block = 'store';
+  else if (cur && PP.own && PP.own.indexOf(cur.product) < 0) c.block = 'account';
+  return c;
+}
+/* what is lost going from one plan to another: the things of PLAN_NEED, in plain words */
+function ppLost(from, to) {
+  const out = [];
+  Object.keys(PLAN_NEED).forEach((k) => { if (planHas(from, k) && !planHas(to, k)) { const t = PLAN_NEED[k][1]; if (out.indexOf(t) < 0) out.push(t); } });
+  return out;
+}
+/* what pressing a card does; null: no button */
+function ppAct(p, c) {
+  if (!c.app || c.block) return null;
+  const cur = c.cur, ios = c.mine === 'apple', name = p.name, pr = PLAN_RANK[p.id] || 0;
+  if (cur) {
+    const cr = PLAN_RANK[cur.plan] || 0, end = ppWhen(cur.until);
+    if (p.id === 'free') return { label: 'ยกเลิกการสมัคร', manage: cur.product, ask: { from: cur.plan, to: 'free', end, cancel: true } };
+    if (!p.month) return null;
+    const prod = ppProd(p.id, PP.per);
+    if (cur.next_product && cur.next_product === prod) {
+      return ios ? { label: 'ยกเลิกการเปลี่ยนแผน', prod: cur.product, o: {}, note: 'ตอนนี้จะเปลี่ยนเป็นแผนนี้เมื่อ ' + end + ' กดเพื่อใช้แผนเดิมต่อ' }
+        : { label: 'ยกเลิกการเปลี่ยนแผนใน Google Play', manage: cur.product, note: 'ตอนนี้จะเปลี่ยนเป็นแผนนี้เมื่อ ' + end };
+    }
+    if (p.id === cur.plan) {
+      if (PP.per === ppPer(cur.product)) {
+        if (cur.renews !== false) return null;
+        return ios ? { label: 'สมัครต่อ', prod: cur.product, o: {}, note: 'ยกเลิกไว้แล้ว ใช้ได้ถึง ' + end + ' กดเพื่อให้ต่ออายุเหมือนเดิม' }
+          : { label: 'สมัครต่อใน Google Play', manage: cur.product, note: 'ยกเลิกไว้แล้ว ใช้ได้ถึง ' + end };
+      }
+      const toYear = PP.per === 'year', soon = toYear && !ios;
+      return { label: toYear ? 'เปลี่ยนเป็นรายปี' : 'เปลี่ยนเป็นรายเดือน', prod, o: { replace: cur.product, mode: soon ? 'now' : 'later' },
+        note: soon ? 'มีผลทันที ร้านหักส่วนที่เหลือของรอบเดิมให้' : 'มีผลเมื่อครบรอบ ' + end };
+    }
+    if (pr > cr) {
+      const lost = ppLost(cur.plan, p.id);
+      return { label: 'อัปเกรดเป็นแผน' + name, prod, o: { replace: cur.product, mode: 'now' }, note: 'มีผลทันที ร้านหักส่วนที่เหลือของรอบเดิมให้',
+        ask: lost.length ? { from: cur.plan, to: p.id, end, now: true } : null };
+    }
+    return { label: 'เปลี่ยนเป็นแผน' + name, prod, o: { replace: cur.product, mode: 'later' }, note: 'มีผลเมื่อครบรอบ ' + end + ' ใช้แผนเดิมได้จนถึงวันนั้น',
+      ask: { from: cur.plan, to: p.id, end } };
+  }
+  if (!p.month) return null;
+  const prod = ppProd(p.id, PP.per), nr = PLAN_RANK[c.plan] || 0, lost = ppLost(c.plan, p.id);
+  if (pr > nr) return { label: 'เลือกแผน' + name, prod, o: {}, ask: lost.length ? { from: c.plan, to: p.id, now: true } : null };
+  /* a plan given for a time: the store plan to go on with once it ends (charged from the day it is bought) */
+  if (c.grantUntil) {
+    return { label: 'ซื้อไว้ใช้ต่อ', prod, o: {}, note: 'แผนที่ได้รับใช้ได้ถึง ' + ppWhen(c.grantUntil) + ' ร้านเริ่มเก็บเงินวันที่ซื้อ',
+      ask: { from: c.plan, to: p.id, grant: ppWhen(c.grantUntil) } };
+  }
+  return null;
+}
+/* the line above the cards when something stops the buttons, or needs doing */
+function ppBanner(c) {
+  const cur = c.cur, sh = buyShell(), manage = (prod, t) => (c.app && (!cur || cur.store === c.mine) ? '<button type="button" class="btn ppmanage" data-prod="' + esc(prod || '') + '">' + esc(t || 'เปิดหน้าการสมัครของร้าน') + '</button>' : '');
+  const box = (t, b) => '<div class="ppnote" role="status"><div>' + t + '</div>' + (b || '') + '</div>';
+  let h = '';
+  if (c.life && c.renewing.length) {
+    const r = c.renewing[0];
+    h += box('บัญชีนี้ซื้อขาดแล้ว ได้แผนผู้สร้างสื่อตลอดไป แต่การสมัครแผน' + esc(PLAN_NAMES[r.plan] || '') + ' ใน ' + ppNw(ppStoreName(r.store)) + ' ยังต่ออายุอยู่ ยกเลิกการสมัครนั้นเพื่อไม่ให้ถูกเก็บเงินซ้ำ', r.store === c.mine ? manage(r.product, 'ยกเลิกการสมัครเดิม') : '');
+  }
+  if (c.app && c.block === 'store' && cur) h += box('แผน' + esc(PLAN_NAMES[cur.plan] || '') + 'ของบัญชีนี้ซื้อผ่าน ' + ppNw(ppStoreName(cur.store)) + ' เปลี่ยนหรือยกเลิกได้ในแอปบนเครื่องที่ใช้ซื้อ ไม่ต้องซื้อซ้ำที่นี่ แผนใช้ได้ทุกเครื่องอยู่แล้ว');
+  if (c.app && c.block === 'account' && cur) h += box('แผน' + esc(PLAN_NAMES[cur.plan] || '') + 'ของบัญชีนี้ซื้อด้วย' + (c.mine === 'google' ? 'บัญชี Google อื่น' : ' Apple ID อื่น') + ' เปลี่ยนแผนได้เมื่อเครื่องนี้เข้าบัญชีร้านนั้น ซื้อซ้ำที่นี่จะถูกเก็บเงินสองรายการ', '<button type="button" class="btn" id="bPpRestore2">กู้คืนการซื้อ</button>');
+  if (c.app && c.block === 'pending') h += box('มีการซื้อที่รอชำระเงินอยู่ เมื่อชำระแล้วแผนจะเปิดให้เอง ระหว่างนี้ยังซื้อหรือเปลี่ยนแผนไม่ได้ เพื่อไม่ให้ถูกเก็บเงินซ้ำ');
+  if (c.app && c.block === 'unknown') h += box('ยังอ่านการสมัครของบัญชีนี้ไม่ได้ ต่ออินเทอร์เน็ตแล้วเปิดหน้านี้อีกครั้งเพื่อเปลี่ยนแผน');
+  if (cur && cur.state === 'grace') h += box('ร้านเก็บเงินรอบนี้ไม่สำเร็จ ยังใช้แผนได้ระหว่างที่ร้านลองเก็บอีกครั้ง ตรวจวิธีชำระเงินใน ' + ppNw(ppStoreName(cur.store)), cur.store === c.mine ? manage(cur.product, 'ตรวจวิธีชำระเงิน') : '');
+  if (!c.app && cur) h += box('แผนนี้ซื้อผ่าน ' + ppNw(ppStoreName(cur.store)) + ' เปลี่ยนหรือยกเลิกได้ในแอปบนเครื่องที่ใช้ซื้อ');
+  return h;
+}
+/* the state of the plan now, on its card */
+function ppStatus(c) {
+  const cur = c.cur;
+  if (c.life) return 'ซื้อขาดแล้ว ไม่มีวันหมดอายุ';
+  if (cur) {
+    const end = ppWhen(cur.until);
+    if (cur.next_plan) return 'จะเปลี่ยนเป็นแผน' + esc(PLAN_NAMES[cur.next_plan] || '') + ' เมื่อ ' + end;
+    if (cur.renews === false) return 'ยกเลิกแล้ว ใช้ได้ถึง ' + end + ' แล้วเป็นแผนเริ่มต้น';
+    return 'ต่ออายุอัตโนมัติ ' + end;
+  }
+  return PLAN.until ? 'ใช้ได้ถึง ' + ppWhen(PLAN.until) : 'ไม่มีวันหมดอายุ';
+}
+/* asked before a change that takes something away, or costs twice for a while */
+function ppAskBox(a) {
+  const from = PLAN_NAMES[a.from] || '', to = PLAN_NAMES[a.to] || '', lost = ppLost(a.from, a.to);
+  let t = a.cancel ? '<b>ยกเลิกการสมัครแผน' + esc(from) + '</b><br>ยกเลิกได้ในหน้าการสมัครของร้าน ใช้แผน' + esc(from) + 'ได้ถึง ' + a.end + ' แล้วเป็นแผนเริ่มต้น'
+    : '<b>' + (a.grant ? 'ซื้อแผน' + esc(to) : 'เปลี่ยนจากแผน' + esc(from) + ' เป็นแผน' + esc(to)) + '</b><br>'
+      + (a.grant ? 'แผน' + esc(from) + 'ที่ได้รับใช้ได้ถึง ' + a.grant + ' ร้านเริ่มเก็บเงินวันที่ซื้อ แผนที่ซื้อเริ่มใช้เมื่อแผนที่ได้รับหมด' : a.now ? 'มีผลทันที' : 'มีผลเมื่อครบรอบ ' + a.end);
+  if (lost.length) t += '<br>แผน' + esc(a.cancel ? 'เริ่มต้น' : to) + 'ไม่มี<ul>' + lost.map((x) => '<li>' + ppPh(x) + '</li>').join('') + '</ul>';
+  t += '<br>' + ppPh((PP_LIM[a.to] || '') + ' สมุดและงานทั้งหมดยังอยู่ ส่วนที่เกินแผนใหม่เปิดและแก้ได้ แต่เพิ่มใหม่ไม่ได้');
+  if (a.from === 'learner' && a.to === 'presenter') t += '<br>' + ppPh('อยากได้ทั้งเครื่องมือสอนและแบบจำลอง สัตว์ สตอรี่บอร์ด ให้เลือกแผนผู้สร้างสื่อ');
+  return '<div class="ppask" id="ppAsk" role="alertdialog"><div>' + t + '</div><div class="pprow"><button type="button" class="btn solid" id="bPpYes">' + (a.cancel ? 'เปิดหน้าการสมัครของร้าน' : 'ยืนยัน') + '</button><button type="button" class="btn" id="bPpNo">ไม่เปลี่ยน</button></div></div>';
+}
+function ppGo(act) {
+  PP.ask = null;
+  const after = () => { if ($('#ppSheet') && !$('#ppSheet').hidden) ppRender(); };
+  if (act.manage != null) return buyManage(act.manage).then(after);
+  return buyStart(act.prod, act.o).then(after);
+}
+const ppProd = (plan, per) => PP_P + plan + '.' + per;
+const ppBaht = (n) => n.toLocaleString('th-TH') + ' บาท';
+/* phrases kept whole on one line, so Thai never breaks inside a name or a number with its unit */
+const ppNw = (t) => '<span class="nw">' + esc(t) + '</span>';
+/* Thai text that breaks only at its spaces (each phrase whole, as in the start sheet) */
+const ppPh = (t) => String(t).split(' ').map((w) => (w.length <= 22 ? ppNw(w) : esc(w))).join(' ');
+function ppOn() { return flagOn('planpage') && plansOn() && !S.student && !S.present && !S.show && !isStudentSide(); }
+
+function ppStyle() {
+  if ($('#ppStyle')) return;
+  const s = document.createElement('style'); s.id = 'ppStyle';
+  s.textContent = '#ppSheet .panel { width: 980px; max-width: calc(100vw - 32px); box-sizing: border-box; }\n'
+    + '#ppSheet .pplead { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0 0 10px; }\n'
+    + '#ppSheet .nw { white-space: nowrap; }\n'
+    + '#ppSheet .ppper { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; margin: 2px 0 12px; }\n'
+    + '#ppSheet .ppper button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; }\n'
+    + '#ppSheet .ppper button.on { background: var(--accent); color: #fff; }\n'
+    + '#ppSheet .ppgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }\n'
+    + '#ppSheet .ppgrid.pp4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }\n'
+    + '@media (max-width: 1000px) { #ppSheet .ppgrid.pp4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }\n'
+    + '@media (max-width: 760px) { #ppSheet .ppgrid, #ppSheet .ppgrid.pp4 { grid-template-columns: 1fr; } }\n'
+    + '#ppSheet .ppcard { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }\n'
+    + '#ppSheet .ppcard.now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }\n'
+    + '#ppSheet .ppcard h3 { margin: 0; font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n'
+    + '#ppSheet .ppcard h3 small { font-size: 12px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px; }\n'
+    + '#ppSheet .ppprice { font-size: 20px; font-weight: 700; }\n#ppSheet .ppprice small { font-size: 13px; font-weight: 400; color: var(--muted); }\n'
+    + '#ppSheet .ppsub { font-size: 13px; color: var(--muted); line-height: 1.5; min-height: 20px; }\n'
+    + '#ppSheet .ppcard ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.6; flex: 1; }\n'
+    + '#ppSheet .ppcard .btn { min-height: 44px; margin-top: 6px; }\n'
+    + '#ppSheet .pplife { margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }\n'
+    + '#ppSheet .pplife div { flex: 1 1 260px; font-size: 14px; line-height: 1.6; }\n#ppSheet .pplife .btn { min-height: 44px; }\n'
+    + '#ppSheet .ppfoot { margin-top: 12px; font-size: 12.5px; color: var(--muted); line-height: 1.7; }\n'
+    + '#ppSheet .pprow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }\n#ppSheet .pprow .btn { min-height: 44px; }\n'
+    + '#ppSheet .ppnote, #ppSheet .ppask { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.65; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }\n'
+    + '#ppSheet .ppnote { border: 1px solid var(--line); background: var(--surface); }\n#ppSheet .ppnote div { flex: 1 1 260px; }\n#ppSheet .ppnote .btn { min-height: 44px; }\n'
+    + '#ppSheet .ppask { border: 2px solid var(--accent); background: var(--surface); display: block; }\n#ppSheet .ppask ul { margin: 4px 0; padding-left: 20px; }\n'
+    + '#ppSheet .ppstate { color: var(--ink); font-weight: 600; }\n'
+    + '#ppSheet .ppai { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }\n'
+    + '#ppSheet .ppai div { flex: 1 1 260px; font-size: 14px; line-height: 1.6; }\n#ppSheet .ppai .btn { min-height: 44px; }\n#ppSheet .ppai .ppstate { display: block; margin-top: 2px; }';
+  document.head.appendChild(s);
+}
+function ppSheet() {
+  let sh = $('#ppSheet'); if (sh) return sh;
+  ppStyle();
+  sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'ppSheet'; sh.hidden = true;
+  sh.innerHTML = '<div class="panel" role="dialog" aria-label="แผนและราคา"><div class="histtop"><h2>แผนและราคา</h2><button class="btn" id="bPpClose" type="button">ปิด</button></div><div id="ppBody"></div></div>';
+  document.body.appendChild(sh);
+  sh.addEventListener('click', (e) => { if (e.target === sh) ppClose(); });
+  $('#bPpClose').onclick = ppClose;
+  return sh;
+}
+function ppRefresh() { const sh = $('#ppSheet'); if (sh && !sh.hidden) ppRender(); }
+function ppClose() { const sh = $('#ppSheet'); if (sh) sh.hidden = true; }
+
+/* prices as the store shows them to this person (in the app); the baht prices otherwise */
+async function ppPrices() {
+  const sh = buyShell(); if (!sh || typeof sh.storeInfo !== 'function') return;
+  const ids = []; ppPlans().forEach((p) => { if (p.month) { ids.push(ppProd(p.id, 'month'), ppProd(p.id, 'year')); } }); ids.push(PP_LIFE.id);
+  try { const l = await sh.storeInfo(ids); (l || []).forEach((x) => { if (x && x.id) PP.info[x.id] = x; }); } catch (e) { /* the baht prices */ }
+}
+/* the prices of AI เสริม, asked once AI of BURIN is known to be open here */
+async function ppAIPrices() {
+  const sh = buyShell(); if (!sh || typeof sh.storeInfo !== 'function' || !ppAIOn() || PP.info[ppAIProd('month')]) return;
+  try { const l = await sh.storeInfo([ppAIProd('month'), ppAIProd('year')]); (l || []).forEach((x) => { if (x && x.id) PP.info[x.id] = x; }); } catch (e) { /* the baht prices */ }
+}
+/* whether the first-edition offer is still sold */
+async function ppOffer() {
+  PP.offer = null;
+  if (!(CLOUD.client && planCloud())) return;
+  try {
+    const r = await Promise.race([Promise.resolve(CLOUD.client.rpc('store_offer')), new Promise((res) => setTimeout(() => res(null), 6000))]);
+    const row = r && !r.error ? (Array.isArray(r.data) ? r.data[0] : r.data) : null;
+    if (!row) return;
+    const until = row.life_until ? Date.parse(row.life_until) : NaN, sn = Date.parse(row.server_now || '') || now();
+    PP.offer = { left: row.life_left == null ? null : +row.life_left, open: (row.life_left == null || +row.life_left > 0) && !(isFinite(until) && until <= sn), until };
+  } catch (e) { PP.offer = null; }
+}
+function ppPriceOf(p) {
+  if (!p.month) return { main: esc(p.price), sub: '' };
+  const x = PP.info[ppProd(p.id, PP.per)], base = PP.per === 'year' ? p.year : p.month;
+  const main = (x && x.price ? esc(x.price) : ppBaht(base)) + ' <small>ต่อ' + (PP.per === 'year' ? 'ปี' : 'เดือน') + '</small>';
+  let sub = '';
+  if (PP.per === 'year') sub = 'เท่ากับ ' + ppNw('เดือนละ ' + Math.round(p.year / 12) + ' บาท') + ' ' + ppNw('ประหยัด ' + Math.round((1 - p.year / (p.month * 12)) * 100) + '%') + ' ' + ppNw('จากรายเดือน');
+  const trial = x ? +x.trial || 0 : (buyShell() ? 0 : p.trial || 0);
+  if (trial > 0) sub += (sub ? ' ' : '') + ppNw('ทดลองฟรี ' + trial + ' วัน') + ' ' + (buyShell() ? ppPh('ร้านจะเก็บเงินเมื่อครบวันทดลอง ยกเลิกก่อนครบได้') : '');
+  return { main, sub };
+}
+function ppRender() {
+  const box = $('#ppBody'); if (!box) return;
+  const now0 = planNow(), app = buyShell() && buyOn(), cloud = planCloud(), L = ppPlans();
+  let h = '<p class="pplead">' + (app ? 'เลือกแผนแล้วซื้อผ่าน ' + ppNw(buyShell().platform === 'android' ? 'Google Play' : 'App Store') + ' แผนผูกกับบัญชีนี้ ใช้ได้ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้ รวมเว็บบนคอม'
+    : 'ซื้อแผนได้ในแอป ' + ppNw('BURIN') + ' บน ' + ppNw('iPad') + ' ' + ppNw('iPhone') + ' และ ' + ppNw('Android') + ' แล้วเข้าระบบด้วยบัญชีเดียวกัน แผนจะใช้ได้ที่นี่ทันที') + '</p>';
+  if (!cloud) h += '<p class="pplead">ตอนนี้ยังไม่ได้เข้าระบบบัญชีคลาวด์ของ ' + ppNw('BURIN') + ' แผนใช้ได้เมื่อเข้าระบบบัญชีที่มีแผนนั้น</p>';
+  h += '<div class="ppper" role="radiogroup" aria-label="รอบการจ่าย"><button type="button" data-per="month" role="radio" aria-checked="' + (PP.per === 'month') + '" class="' + (PP.per === 'month' ? 'on' : '') + '">รายเดือน</button>'
+    + '<button type="button" data-per="year" role="radio" aria-checked="' + (PP.per === 'year') + '" class="' + (PP.per === 'year' ? 'on' : '') + '">รายปี ' + ppNw('ประหยัดถึง 25%') + '</button></div>';
+  const C = ppCtx(); PP.acts = [];
+  if (PP.ask) h += ppAskBox(PP.ask.ask);
+  h += ppBanner(C);
+  h += '<div class="ppgrid' + (L.length > 3 ? ' pp4' : '') + '">';
+  for (const p of L) {
+    const pr = ppPriceOf(p), mine = cloud && now0 === p.id, act = ppAct(p, C);
+    h += '<div class="ppcard' + (mine ? ' now' : '') + '" data-plan="' + p.id + '"><h3>' + esc(p.name) + (mine ? ' <small>แผนตอนนี้</small>' : '') + '</h3>'
+      + '<div class="ppprice">' + pr.main + '</div><div class="ppsub">' + pr.sub + '</div><div class="ppsub">' + ppPh(p.lead) + '</div>'
+      + '<ul>' + p.has.map((t) => '<li>' + ppPh(t) + '</li>').join('') + '</ul>';
+    if (mine && cloud && p.id !== 'free') h += '<div class="ppsub ppstate">' + ppStatus(C) + '</div>';
+    if (act) {
+      PP.acts.push(act);
+      h += '<button type="button" class="btn ' + (act.manage != null ? '' : 'solid ') + 'ppbuy" data-i="' + (PP.acts.length - 1) + '" data-prod="' + esc(act.prod || act.manage || '') + '">' + esc(act.label) + '</button>'
+        + (act.note ? '<div class="ppsub ppnote2">' + act.note + '</div>' : '');
+    }
+    h += '</div>';
+  }
+  h += '</div>';
+  if (ppAIOn()) h += ppAIHtml(app, C);
+  if (app && PP.offer && PP.offer.open && !(planLife()) && !C.block) {
+    const x = PP.info[PP_LIFE.id];
+    h += '<div class="pplife" id="ppLife"><div><b>ข้อเสนอรุ่นแรก ซื้อครั้งเดียว ' + (x && x.price ? esc(x.price) : ppBaht(PP_LIFE.price)) + '</b><br>ได้เท่าแผนผู้สร้างสื่อตลอดไป พื้นที่ ' + ppNw('5 GB') + ' ซื้อพื้นที่เพิ่มรายปีได้'
+      + (PP.offer.left != null ? ' เหลือ ' + ppNw(PP.offer.left + ' สิทธิ์') : '') + (isFinite(PP.offer.until) ? ' ถึง ' + ppNw(new Date(PP.offer.until).toLocaleDateString(LOC, { dateStyle: 'long' })) : '')
+      + ' ความสามารถใหม่ที่มีค่าบริการรายเดือนไม่รวม' + (C.cur ? ' ' + ppPh('ซื้อแล้วยกเลิกการสมัครแผน' + (PLAN_NAMES[C.cur.plan] || '') + 'เดิมในร้านด้วย ไม่งั้นร้านยังเก็บเงินต่อ') : '') + '</div><button type="button" class="btn solid ppbuy" data-prod="' + PP_LIFE.id + '">ซื้อครั้งเดียว</button></div>';
+  }
+  h += '<div class="ppfoot">' + (app ? 'การสมัครรายเดือนและรายปีต่ออายุอัตโนมัติ ร้านเก็บเงินจากบัญชีร้านของคุณทุกรอบจนกว่าจะยกเลิก ยกเลิกได้ทุกเมื่ออย่างน้อย ' + ppNw('24 ชั่วโมง') + ' ก่อนสิ้นรอบ '
+      + (buyShell().platform === 'android' ? 'ใน ' + ppNw('Google Play') + ' หัวข้อ ' + ppNw('การชำระเงินและการสมัครใช้บริการ') : 'ในการตั้งค่าของเครื่อง แตะชื่อของคุณ แล้วเลือก ' + ppNw('การสมัครสมาชิก')) + ' ' : '')
+    + 'หยุดจ่ายหรือแผนหมดอายุแล้ว สมุดและงานทั้งหมดยังอยู่ เปิดอ่านและส่งออกได้เสมอ ผู้เรียนและผู้ชมใช้ฟรีโดยไม่ต้องมีบัญชี</div>'
+    + '<div class="pprow">' + (app ? '<button type="button" class="btn" id="bPpRestore">กู้คืนการซื้อ</button>' : '')
+    + '<button type="button" class="btn" id="bPpTerms">ข้อตกลงการใช้</button><button type="button" class="btn" id="bPpPriv">นโยบายความเป็นส่วนตัว</button></div>';
+  box.innerHTML = h;
+  box.querySelectorAll('.ppper button').forEach((b) => { b.onclick = () => { PP.per = b.dataset.per; try { store_ls.set('tp-ppper', PP.per); } catch (e) { /* only a choice */ } ppRender(); }; });
+  box.querySelectorAll('.ppbuy').forEach((b) => {
+    b.onclick = () => {
+      const act = b.dataset.i != null ? PP.acts[+b.dataset.i] : { prod: b.dataset.prod, o: {} };
+      if (!act) return;
+      if (act.ask) { PP.ask = act; ppRender(); const a = $('#ppAsk'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' }); return; }
+      ppGo(act);
+    };
+  });
+  if ($('#bPpYes')) $('#bPpYes').onclick = () => { const act = PP.ask; if (act) ppGo(act); };
+  if ($('#bPpNo')) $('#bPpNo').onclick = () => { PP.ask = null; ppRender(); };
+  box.querySelectorAll('.ppmanage').forEach((b) => { b.onclick = () => buyManage(b.dataset.prod).then(() => ppRender()); });
+  if ($('#bPpRestore2')) $('#bPpRestore2').onclick = () => buySync(true).then(() => ppOwn()).then(() => ppRender());
+  if ($('#bPpRestore')) $('#bPpRestore').onclick = () => buySync(true).then(() => ppRender());
+  $('#bPpTerms').onclick = () => ppDoc('terms'); $('#bPpPriv').onclick = () => ppDoc('privacy');
+}
+/* the terms and the privacy policy: the sheet of the app, else the public page of the site */
+function ppDoc(kind) {
+  const web = () => { try { window.open(siteBase() + (kind === 'terms' ? 'terms.html' : 'privacy.html'), '_blank', 'noopener'); } catch (e) { /* none */ } };
+  if (flagOn('consent') && window.BURIN_CONFIG && window.BURIN_CONFIG.consent) need('consent').then(() => pdDoc(kind)).catch(web); else web();
+}
+async function planPageOpen(at) {
+  const sh = ppSheet(); closeSheets();
+  const per = store_ls.get('tp-ppper'); if (per === 'month' || per === 'year') PP.per = per;
+  ppRender(); sh.hidden = false;
+  PP.ask = null;
+  const go = () => { const a = at === 'ai' && $('#ppAI'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'center' }); };
+  go();
+  await Promise.all([ppPrices(), ppOffer(), planLoad(true).catch(() => {}), ppSubs(), ppOwn(), baiLoad(true).then(() => ppAIPrices())]);
+  if (!sh.hidden) { ppRender(); go(); }
+}
+/* AI เสริม on the plans page: shown when AI of BURIN is open on this server (my_ai answered, a price is set) */
+function ppAIOn() { return flagOn('burinai') && typeof baiThere === 'function' && baiThere(); }
+function ppAIHtml(app, c) {
+  const x = PP.info[ppAIProd(PP.per)], base = PP.per === 'year' ? PP_AI.year : PP_AI.month;
+  const price = (x && x.price ? esc(x.price) : ppBaht(base)) + ' ต่อ' + (PP.per === 'year' ? 'ปี' : 'เดือน');
+  const sub = (PP.subs || []).filter((s) => s.kind === 'ai' && s.live)[0] || null, st = BAI.st || {};
+  let h = '<div class="ppai" id="ppAI"><div><b>AI เสริม ' + ppNw(price) + '</b><br>'
+    + ppPh('ใช้ AI ของ BURIN ได้มากขึ้นทุกเดือน อ่านลายมือด้วย AI ที่แม่นยำกว่า สร้างโจทย์ ตรวจงาน โดยไม่ต้องสมัครหรือเชื่อมต่อ AI เอง ซื้อเพิ่มได้กับทุกแผน รวมแผนเริ่มต้น')
+    + ' ' + ppPh('แผนเริ่มต้นใช้ได้เดือนละ ' + (st.free || 10) + ' ครั้งเมื่อยืนยันอีเมลแล้ว');
+  if (st.paid) h += '<span class="ppsub ppstate">' + ppPh('บัญชีนี้มี AI เสริมแล้ว' + (st.left != null ? ' งบของเดือนนี้เหลือ ' + st.left + '%' : '') + (st.sleft != null ? (st.strong ? ' อ่านลายมือแบบแม่นยำสูงเหลือ ' + st.sleft + '%' : ' เดือนนี้อ่านลายมือแบบแม่นยำสูงครบแล้ว ใช้แบบมาตรฐานต่อได้ถึงสิ้นเดือน') : '')) + (sub && sub.renews === false ? ' ' + ppPh('ยกเลิกแล้ว ใช้ได้ถึง ') + ppWhen(sub.until) : '') + '</span>';
+  else if (!st.ok && st.why) h += '<span class="ppsub ppstate">' + ppPh(baiWhy(st)) + '</span>';
+  h += '</div>';
+  if (!app) return h + '</div>';
+  if (st.paid && sub && sub.store === c.mine) h += '<button type="button" class="btn ppmanage" data-prod="' + esc(sub.product) + '">จัดการ AI เสริม</button>';
+  else if (st.paid && sub) h += '<span class="ppsub">' + ppPh('ซื้อไว้ใน ' + ppStoreName(sub.store) + ' จัดการได้ที่ร้านนั้น') + '</span>';
+  else if (!st.paid) h += '<button type="button" class="btn solid ppbuy" data-prod="' + esc(ppAIProd(PP.per)) + '">ซื้อ AI เสริม</button>';
+  return h + '</div>';
+}
+/* a plan given for a time (not a store subscription, which renews by itself): told 7 days and 1 day before it ends */
+function planWarn() {
+  if (!ppOn() || !planCloud() || !PLAN.until) return;
+  if (PLAN.source === 'apple' || PLAN.source === 'google') return;
+  const p = planNow(); if (p === 'free') return;
+  const end = Date.parse(PLAN.until), left = end - (now() + PLAN.skew);
+  if (!isFinite(end) || left <= 0) return;
+  const lvl = left <= 864e5 ? 1 : (left <= 7 * 864e5 ? 7 : 0); if (!lvl) return;
+  const key = 'tp-planwarn-' + CLOUD.user.id, seen = store_ls.get(key) || '';
+  if (seen === PLAN.until + '|' + lvl || (lvl === 7 && seen === PLAN.until + '|1')) return;
+  store_ls.set(key, PLAN.until + '|' + lvl);
+  const when = new Date(end).toLocaleDateString(LOC, { dateStyle: 'long' });
+  toast('แผน ' + PLAN_NAMES[p] + ' ของบัญชีนี้ใช้ได้ถึง ' + when.replace(/ /g, ' ') + ' หลังจากนั้นเป็นแผนเริ่มต้น สมุดและงานทั้งหมดยังอยู่ ดูแผนต่อได้ที่แผ่นบัญชี', 8000);
+}
+
