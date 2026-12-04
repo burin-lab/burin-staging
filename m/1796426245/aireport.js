@@ -34,6 +34,7 @@ function arpSheet() {
     + '<div class="arpwhy" id="arpWhy" role="radiogroup" aria-label="เหตุที่แจ้ง">' + ARP_WHY.map((w) => '<label><input type="radio" name="arpWhy" value="' + w[0] + '"> <span>' + arpPh(w[1]) + '</span></label>').join('') + '</div>'
     + '<label class="field"><span>' + arpPh('รายละเอียดเพิ่มเติม (ไม่ต้องใส่ชื่อหรือข้อมูลส่วนตัว)') + '</span><textarea id="arpNote" maxlength="160"></textarea></label>'
     + '<div id="arpExBox"><label class="arpchk"><input type="checkbox" id="arpEx"> <span>' + arpPh('แนบข้อความของกล่องที่เลือกไม่เกิน 120\u00a0ตัวอักษร') + '</span></label><div class="arpex" id="arpExText"></div></div>'
+    + '<div class="note" id="arpKeep">' + arpPh('ผู้พัฒนาใช้เรื่องที่แจ้งเพื่อแก้ปัญหาและตอบกลับเท่านั้น ไม่ผูกกับบัญชี และลบเองเมื่อเก่าเกิน 90\u00a0วัน') + '</div>'
     + '<div class="note" id="arpMsg" role="status"></div>'
     + '<div class="arprow"><button class="btn" id="bArpCancel" type="button">ยกเลิก</button><button class="btn solid" id="bArpSend" type="button">ส่งรายงาน</button></div></div>';
   document.body.appendChild(sh);
