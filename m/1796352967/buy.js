@@ -58,6 +58,8 @@ function buyDone(body, ans) {
 async function buyAfter() {
   await planLoad(true).catch(() => {});
   if (typeof ppSubs === 'function') await ppSubs().catch(() => {});
+  /* AI เสริม (task 3.3): what is left this month comes with the next look */
+  if (typeof baiLoad === 'function') await baiLoad(true);
   if (PLAN.redraw) PLAN.redraw();
   /* the plans page, when it is open (planpage.js, the same part) */
   if (typeof ppRefresh === 'function') ppRefresh();
@@ -84,11 +86,11 @@ async function buyStart(product, o) {
     const W = floatLine('กำลังเปิดแผนให้บัญชีนี้');
     let ans = null;
     try { ans = await buySend(body); } finally { W(); }
-    buyTell(body, ans, true);
+    buyTell(body, ans, true, product);
   } finally { BUY.busy = false; }
 }
 /* say what happened, in plain Thai */
-function buyTell(body, ans, bought) {
+function buyTell(body, ans, bought, product) {
   if (!ans || !Array.isArray(ans.done)) {
     toast(bought ? 'ร้านรับการซื้อแล้ว แต่ยังส่งถึงเซิร์ฟเวอร์ไม่ได้ แอปจะส่งให้เองเมื่อเปิดครั้งหน้า หรือกด กู้คืนการซื้อ ในแผ่นบัญชี' : 'ยังติดต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้งเมื่อต่ออินเทอร์เน็ต', 8000);
     return false;
@@ -98,6 +100,7 @@ function buyTell(body, ans, bought) {
   if (bad.some((d) => d.error === 'owned')) toast('การซื้อนี้เป็นของบัญชี BURIN อื่นที่ใช้ Apple ID หรือบัญชี Google เดียวกัน เข้าระบบบัญชีนั้นเพื่อใช้แผน', 8000);
   else if (good.length) {
     buyAfter().then(() => {
+      if (/\.ai\.(month|year)$/.test(product || '')) { toast(BAI.st && BAI.st.paid ? 'บัญชีนี้มี AI เสริมแล้ว ใช้ AI ของ BURIN ได้มากขึ้นทุกเครื่องที่เข้าระบบด้วยบัญชีนี้' : 'ส่งการซื้อถึงเซิร์ฟเวอร์แล้ว AI เสริมจะใช้ได้เมื่อเซิร์ฟเวอร์ยืนยันกับร้าน', 6000); return; }
       const p = planNow();
       toast(p !== 'free' ? 'บัญชีนี้ได้แผน ' + PLAN_NAMES[p] + ' แล้ว ใช้ได้ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้ รวมเว็บบนคอม' : 'ส่งการซื้อถึงเซิร์ฟเวอร์แล้ว แต่ไม่มีแผนที่ยังใช้ได้ (หมดอายุหรือคืนเงินแล้ว)', 6000);
     });
@@ -187,17 +190,20 @@ const PP_P = 'com.burinwebapp.burin.';
 /* the plans and what each gives (PLAN.md step 4, Plans and prices); the price in baht when the store does not say */
 const PP_PLANS = [
   { id: 'free', name: 'เริ่มต้น', price: 'ฟรี', lead: 'สำหรับเรียนกับครู และจดบันทึกพื้นฐาน',
-    has: ['รับสมุดจากห้องเรียนของครูไม่จำกัด เขียนบนหน้าของครูได้', 'สมุดของตัวเอง 3\u00a0เล่ม เพิ่มหน้าได้ไม่จำกัด', 'ส่งการบ้าน ทำแบบฝึก เข้าห้องเรียนสด', 'ใช้ได้เครื่องเดียว', 'AI ที่เชื่อมเอง กราฟ ตาราง ตรวจหน่วย แก้สมการ', 'สอนห้องสดไม่เกิน 10\u00a0คน ครั้งละ 30\u00a0นาที', 'การบ้าน 1\u00a0ห้อง เปิดรับ 3\u00a0งาน', 'แบบจำลอง 3\u00a0แบบต่อสมุด สัตว์ 5\u00a0ชนิด'] },
+    has: ['รับสมุดจากห้องเรียนของครูไม่จำกัด เขียนบนหน้าของครูได้', 'สมุดของตัวเอง 3\u00a0เล่ม เล่มละ 300\u00a0หน้า รวมหน้า PDF', 'ส่งการบ้าน ทำแบบฝึก เข้าห้องเรียนสด', 'ใช้ได้เครื่องเดียว', 'AI ที่เชื่อมเอง กราฟ ตาราง ตรวจหน่วย แก้สมการ', 'สอนห้องสดไม่เกิน 10\u00a0คน ครั้งละ 30\u00a0นาที', 'การบ้าน 1\u00a0ห้อง เปิดรับ 3\u00a0งาน', 'แบบจำลอง 3\u00a0แบบต่อสมุด สัตว์ 5\u00a0ชนิด'] },
   { id: 'learner', name: 'ผู้เรียน', month: 49, year: 490, lead: 'สำหรับนักเรียนที่อยากเรียนเองและสร้างสรรค์เอง',
-    has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดของตัวเองไม่จำกัด เพิ่มหน้าในสมุดของครูได้', 'ใช้ได้ 2\u00a0เครื่อง ซิงก์ 2\u00a0GB', 'วิธีทำ ระดับพลังงาน รูปจากตัวเลข และโครงสร้างสารที่แอปคำนวณเอง', 'แบบฝึกที่ทำให้ตัวเองจากคลังข้อสอบ ถ่ายกระดานให้ AI อ่าน', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด สัตว์เดินบนหน้า สตอรี่บอร์ด AR', 'งานที่สร้างขยับได้ในสมุดของตัวเอง ส่งให้คนอื่นเห็นเป็นภาพนิ่ง', 'เครื่องมือสอนเท่าแผนเริ่มต้น'] },
+    has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดของตัวเองไม่จำกัด ไม่จำกัดหน้า เพิ่มหน้าในสมุดของครูได้', 'ใช้ได้ 2\u00a0เครื่อง ซิงก์ 2\u00a0GB', 'วิธีทำ ระดับพลังงาน รูปจากตัวเลข และโครงสร้างสารที่แอปคำนวณเอง', 'แบบฝึกที่ทำให้ตัวเองจากคลังข้อสอบ ถ่ายกระดานให้ AI อ่าน', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด สัตว์เดินบนหน้า สตอรี่บอร์ด AR', 'งานที่สร้างขยับได้ในสมุดของตัวเอง ส่งให้คนอื่นเห็นเป็นภาพนิ่ง', 'เครื่องมือสอนเท่าแผนเริ่มต้น'] },
   { id: 'presenter', name: 'ผู้นำเสนอ', month: 99, year: 890, lead: 'สำหรับครูที่สอนและให้งานทุกสัปดาห์',
-    has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดไม่จำกัด ใช้ได้ 3\u00a0เครื่อง ซิงก์ 5\u00a0GB', 'จอผู้ชมและจอแสดงผลของห้อง', 'ห้องสดไม่จำกัดเวลา ห้องและงานไม่จำกัด', 'ชุดโจทย์ แบบฝึก คลังข้อสอบ ตรวจอัตโนมัติ', 'ตั้งเวลาเห็นงาน เพิ่มข้อหลังมอบงาน', 'สร้างโจทย์ทั้งเล่ม AI อ่านกระดาน', 'ระดับพลังงาน รูปจากตัวเลข ชื่อสารเป็นโครงสร้าง'] },
+    has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดและหน้าไม่จำกัด ใช้ได้ 3\u00a0เครื่อง ซิงก์ 5\u00a0GB', 'จอผู้ชมและจอแสดงผลของห้อง', 'ห้องสดไม่จำกัดเวลา ห้องและงานไม่จำกัด', 'ชุดโจทย์ แบบฝึก คลังข้อสอบ ตรวจอัตโนมัติ', 'ตั้งเวลาเห็นงาน เพิ่มข้อหลังมอบงาน', 'สร้างโจทย์ทั้งเล่ม AI อ่านกระดาน', 'ระดับพลังงาน รูปจากตัวเลข ชื่อสารเป็นโครงสร้าง'] },
   { id: 'creator', name: 'ผู้สร้างสื่อ', month: 199, year: 1790, lead: 'สำหรับคนที่ทำสื่อที่ขยับได้', trial: 30,
     has: ['ทุกอย่างของแผนผู้นำเสนอ', 'ซิงก์ 20\u00a0GB', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด', 'สัตว์และภาพเดินบนหน้ากระดาษ', 'โจทย์การเคลื่อนที่ที่พิมพ์เป็นแบบจำลอง', 'สตอรี่บอร์ด คำค้นสื่อ ลองดูในห้องจริง (AR)'] }
 ];
 /* the learner plan shows with its switch on (owner 2 Dec 2026) */
 const ppPlans = () => PP_PLANS.filter((p) => p.id !== 'learner' || flagOn('learner'));
 const PP_LIFE = { id: PP_P + 'lifetime', price: 2990 };
+/* AI เสริม (task 3.3, owner 2 Dec 2026): more of AI of BURIN each month, with any plan; its own subscription group */
+const PP_AI = { month: 39, year: 390 };
+const ppAIProd = (per) => PP_P + 'ai.' + per;
 const PP = { per: 'year', info: {}, offer: null, subs: null, own: null, acts: [], ask: null };
 /* ---- changing plans (owner 2 Dec 2026: every case closed) ----
    PP.subs: the purchases of the account as the server knows them (my_store, 012_change.sql): which subscription runs,
@@ -374,7 +380,9 @@ function ppStyle() {
     + '#ppSheet .ppnote, #ppSheet .ppask { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.65; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }\n'
     + '#ppSheet .ppnote { border: 1px solid var(--line); background: var(--surface); }\n#ppSheet .ppnote div { flex: 1 1 260px; }\n#ppSheet .ppnote .btn { min-height: 44px; }\n'
     + '#ppSheet .ppask { border: 2px solid var(--accent); background: var(--surface); display: block; }\n#ppSheet .ppask ul { margin: 4px 0; padding-left: 20px; }\n'
-    + '#ppSheet .ppstate { color: var(--ink); font-weight: 600; }';
+    + '#ppSheet .ppstate { color: var(--ink); font-weight: 600; }\n'
+    + '#ppSheet .ppai { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }\n'
+    + '#ppSheet .ppai div { flex: 1 1 260px; font-size: 14px; line-height: 1.6; }\n#ppSheet .ppai .btn { min-height: 44px; }\n#ppSheet .ppai .ppstate { display: block; margin-top: 2px; }';
   document.head.appendChild(s);
 }
 function ppSheet() {
@@ -395,6 +403,11 @@ async function ppPrices() {
   const sh = buyShell(); if (!sh || typeof sh.storeInfo !== 'function') return;
   const ids = []; ppPlans().forEach((p) => { if (p.month) { ids.push(ppProd(p.id, 'month'), ppProd(p.id, 'year')); } }); ids.push(PP_LIFE.id);
   try { const l = await sh.storeInfo(ids); (l || []).forEach((x) => { if (x && x.id) PP.info[x.id] = x; }); } catch (e) { /* the baht prices */ }
+}
+/* the prices of AI เสริม, asked once AI of BURIN is known to be open here */
+async function ppAIPrices() {
+  const sh = buyShell(); if (!sh || typeof sh.storeInfo !== 'function' || !ppAIOn() || PP.info[ppAIProd('month')]) return;
+  try { const l = await sh.storeInfo([ppAIProd('month'), ppAIProd('year')]); (l || []).forEach((x) => { if (x && x.id) PP.info[x.id] = x; }); } catch (e) { /* the baht prices */ }
 }
 /* whether the first-edition offer is still sold */
 async function ppOffer() {
@@ -444,6 +457,7 @@ function ppRender() {
     h += '</div>';
   }
   h += '</div>';
+  if (ppAIOn()) h += ppAIHtml(app, C);
   if (app && PP.offer && PP.offer.open && !(planLife()) && !C.block) {
     const x = PP.info[PP_LIFE.id];
     h += '<div class="pplife" id="ppLife"><div><b>ข้อเสนอรุ่นแรก ซื้อครั้งเดียว ' + (x && x.price ? esc(x.price) : ppBaht(PP_LIFE.price)) + '</b><br>ได้เท่าแผนผู้สร้างสื่อตลอดไป พื้นที่ ' + ppNw('5 GB') + ' ซื้อพื้นที่เพิ่มรายปีได้'
@@ -474,16 +488,36 @@ function ppRender() {
 }
 /* the terms and the privacy policy: the sheet of the app, else the public page of the site */
 function ppDoc(kind) {
-  const web = () => { try { window.open(siteBase() + (kind === 'terms' ? 'terms.html' : 'privacy.html'), '_blank', 'noopener'); } catch (e) { /* none */ } };
+  const web = () => { try { window.open(siteBase().replace(/[^/]*$/, '') + (kind === 'terms' ? 'terms.html' : 'privacy.html'), '_blank', 'noopener'); } catch (e) { /* none */ } };
   if (flagOn('consent') && window.BURIN_CONFIG && window.BURIN_CONFIG.consent) need('consent').then(() => pdDoc(kind)).catch(web); else web();
 }
-async function planPageOpen() {
+async function planPageOpen(at) {
   const sh = ppSheet(); closeSheets();
   const per = store_ls.get('tp-ppper'); if (per === 'month' || per === 'year') PP.per = per;
   ppRender(); sh.hidden = false;
   PP.ask = null;
-  await Promise.all([ppPrices(), ppOffer(), planLoad(true).catch(() => {}), ppSubs(), ppOwn()]);
-  if (!sh.hidden) ppRender();
+  const go = () => { const a = at === 'ai' && $('#ppAI'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'center' }); };
+  go();
+  await Promise.all([ppPrices(), ppOffer(), planLoad(true).catch(() => {}), ppSubs(), ppOwn(), baiLoad(true).then(() => ppAIPrices())]);
+  if (!sh.hidden) { ppRender(); go(); }
+}
+/* AI เสริม on the plans page: shown when AI of BURIN is open on this server (my_ai answered, a price is set) */
+function ppAIOn() { return flagOn('burinai') && typeof baiThere === 'function' && baiThere(); }
+function ppAIHtml(app, c) {
+  const x = PP.info[ppAIProd(PP.per)], base = PP.per === 'year' ? PP_AI.year : PP_AI.month;
+  const price = (x && x.price ? esc(x.price) : ppBaht(base)) + ' ต่อ' + (PP.per === 'year' ? 'ปี' : 'เดือน');
+  const sub = (PP.subs || []).filter((s) => s.kind === 'ai' && s.live)[0] || null, st = BAI.st || {};
+  let h = '<div class="ppai" id="ppAI"><div><b>AI เสริม ' + ppNw(price) + '</b><br>'
+    + ppPh('ใช้ AI ของ BURIN ได้มากขึ้นทุกเดือน อ่านลายมือด้วย AI ที่แม่นยำกว่า สร้างโจทย์ ตรวจงาน โดยไม่ต้องสมัครหรือเชื่อมต่อ AI เอง ซื้อเพิ่มได้กับทุกแผน รวมแผนเริ่มต้น')
+    + ' ' + ppPh('แผนเริ่มต้นใช้ได้เดือนละ ' + (st.free || 10) + ' ครั้งเมื่อยืนยันอีเมลแล้ว');
+  if (st.paid) h += '<span class="ppsub ppstate">' + ppPh('บัญชีนี้มี AI เสริมแล้ว' + (st.left != null ? ' งบของเดือนนี้เหลือ ' + st.left + '%' : '') + (st.sleft != null ? (st.strong ? ' อ่านลายมือแบบแม่นยำสูงเหลือ ' + st.sleft + '%' : ' เดือนนี้อ่านลายมือแบบแม่นยำสูงครบแล้ว ใช้แบบมาตรฐานต่อได้ถึงสิ้นเดือน') : '')) + (sub && sub.renews === false ? ' ' + ppPh('ยกเลิกแล้ว ใช้ได้ถึง ') + ppWhen(sub.until) : '') + '</span>';
+  else if (!st.ok && st.why) h += '<span class="ppsub ppstate">' + ppPh(baiWhy(st)) + '</span>';
+  h += '</div>';
+  if (!app) return h + '</div>';
+  if (st.paid && sub && sub.store === c.mine) h += '<button type="button" class="btn ppmanage" data-prod="' + esc(sub.product) + '">จัดการ AI เสริม</button>';
+  else if (st.paid && sub) h += '<span class="ppsub">' + ppPh('ซื้อไว้ใน ' + ppStoreName(sub.store) + ' จัดการได้ที่ร้านนั้น') + '</span>';
+  else if (!st.paid) h += '<button type="button" class="btn solid ppbuy" data-prod="' + esc(ppAIProd(PP.per)) + '">ซื้อ AI เสริม</button>';
+  return h + '</div>';
 }
 /* a plan given for a time (not a store subscription, which renews by itself): told 7 days and 1 day before it ends */
 function planWarn() {
