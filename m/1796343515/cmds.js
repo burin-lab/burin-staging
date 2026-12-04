@@ -32,7 +32,10 @@ const CMD_WORDS = {
   lasso: 'เลือก select',
   text: 'พิมพ์ กล่องข้อความ text',
   keepSet: 'สำรอง นำคืน ไฟล์สำรอง backup restore',
-  expSet: 'สำรอง ส่งออกทั้งบัญชี นำเข้า ย้ายเครื่อง backup export import'
+  expSet: 'สำรอง ส่งออกทั้งบัญชี นำเข้า ย้ายเครื่อง backup export import',
+  bReport: 'แจ้งปัญหา รายงานปัญหา บั๊ก ข้อผิดพลาด ผิดปกติ ติดต่อ ช่วยเหลือ ข้อเสนอแนะ แนะนำ bug report problem feedback help support contact',
+  bHelpPage: 'คู่มือ วิธีใช้ ช่วยเหลือ คำถามที่พบบ่อย สอนใช้ ใช้ยังไง manual help guide faq how to',
+  bSample: 'สมุดตัวอย่าง ตัวอย่าง สอนใช้ เริ่มต้น วิธีใช้ แนะนำ ช่วยเหลือ sample tour help start'
 };
 /* parts of the settings that are filled in only when the settings are opened: whether they will be there */
 const CMD_LATER = {
@@ -87,6 +90,8 @@ function cmdList() {
     if (off) continue;
     add('h-' + (part || h.textContent), h.textContent, '', 'เมนู', () => { menuTab(pane.dataset.mp); setTimeout(() => { if (h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 30); }, part);
   }
+  /* step 5: reporting a problem and the sample notebook run straight away from the search */
+  for (const id of ['bHelpPage', 'bReport', 'bSample']) { const b = $('#' + id); if (b && !b.hidden && !$('#helpSet').hidden) add(id, b.textContent, b.title || '', 'เมนู', () => b.click()); }
   return out;
 }
 /* the commands that have every word typed, the ones whose name starts with it first */
