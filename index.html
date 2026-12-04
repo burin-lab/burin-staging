@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-9V2kiPqNkkDqq1l9LAW1MfRZRNgEyLBFsbsVAX4uFcs=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-jfPYGaY78++5QVwe/Yx0ySw7XIqzftBzPndsAZnDDvA=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -3199,6 +3199,38 @@ function bcOpen(name) {
   if (sh && typeof sh.channel === 'function') { try { const c = sh.channel(name); if (c) return c; } catch (e) { /* the browser's own below */ } }
   return 'BroadcastChannel' in window ? new BroadcastChannel(name) : null;
 }
+/* the second screen of the installed app (owner 4 Dec 2026, switch "screen2"): the app carries every message between its
+   two screens as text that the other screen runs as a script, so a whole layer of handwriting sent after every line
+   (up to 120 kB) made the big screen fall behind the more the page held. Between the two screens of the app a saved
+   layer that only grew goes as the lines added, with a check of what the other screen already holds; when that does
+   not match, the other screen asks for the whole layer once. Both screens run the same files, so nothing older reads it */
+function nearOk() { const sh = window.BurinShell; return !!(sh && typeof sh.channel === 'function') && flagOn('screen2'); }
+const NEAR_LAYER = /^pages\/[^/]+\/layers\/[^/]+$/;
+const NEARH = new WeakMap();
+function nearHash(st) {
+  if (!st || typeof st !== 'object') return 0;
+  let h = NEARH.get(st); if (h != null) return h;
+  h = 7; const p = Array.isArray(st.p) ? st.p : [];
+  for (let i = 0; i < p.length; i++) h = (Math.imul(h, 31) + (Math.round(+p[i] * 4) | 0)) | 0;
+  const ks = Object.keys(st).filter((k) => k !== 'p').sort();
+  let s = ''; for (const k of ks) s += k + '=' + JSON.stringify(st[k]) + ';';
+  for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  NEARH.set(st, h); return h;
+}
+function nearSum(arr, n) { let h = n; for (let i = 0; i < n; i++) h = (Math.imul(h, 1000003) ^ nearHash(arr[i])) | 0; return h; }
+/* the message for a layer that only grew, or null when it changed otherwise (rubbed out, moved, recoloured) */
+function nearDelta(k, old, v) {
+  if (!old || !v || !Array.isArray(old.strokes) || !Array.isArray(v.strokes)) return null;
+  const a = old.strokes, b = v.strokes, n = a.length; if (b.length < n) return null;
+  for (let i = 0; i < n; i++) if (!b[i] || nearHash(a[i]) !== nearHash(b[i])) return null;
+  const f = {}; for (const x of Object.keys(v)) if (x !== 'strokes') f[x] = v[x];
+  return { dk: k, n, h: nearSum(a, n), add: b.slice(n), f };
+}
+/* the layer with the lines added, or null when this screen does not hold what the other one started from */
+function nearApply(cur, m) {
+  if (!cur || !Array.isArray(cur.strokes) || !Array.isArray(m.add) || cur.strokes.length !== m.n || nearSum(cur.strokes, m.n) !== m.h) return null;
+  return Object.assign({}, m.f || {}, { strokes: cur.strokes.concat(m.add) });
+}
 /* links that other people open (a class, homework, a lecture, a room's screen, the sign-in e-mails): inside the installed
    app the page's own address (capacitor://localhost) works only on that device, so the app gives the site's address */
 function siteBase() {
@@ -3215,13 +3247,21 @@ async function makeLocalStore() {
   const subs = new Set();
   const persistLs = debounce(() => store_ls.set('tp-local', JSON.stringify(data)), 500);
   const notify = () => subs.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
-  const bc = bcOpen('burin-docs');
-  if (bc) bc.onmessage = (e) => { const m = e.data; if (!m || typeof m.k !== 'string') return; if (m.v == null) delete data[m.k]; else data[m.k] = m.v; notify(); };
+  const bc = bcOpen('burin-docs'), wrote = new Set();
+  const post = (m) => { try { bc.postMessage(m); } catch (e) { /* ignore */ } };
+  if (bc) bc.onmessage = (e) => {
+    const m = e.data; if (!m) return;
+    /* the second screen of the app: lines added to a layer, or a request for the whole layer when they do not fit */
+    if (typeof m.dk === 'string') { const r = nearApply(data[m.dk], m); if (r) { data[m.dk] = r; notify(); } else post({ need: m.dk }); return; }
+    if (typeof m.need === 'string') { if (wrote.has(m.need) && data[m.need] != null) post({ k: m.need, v: data[m.need] }); return; }
+    if (typeof m.k !== 'string') return; if (m.v == null) delete data[m.k]; else data[m.k] = m.v; notify();
+  };
   const write = (k, v) => {
+    const old = data[k];
     if (v == null) delete data[k]; else data[k] = v;
     if (useIdb) (v == null ? IDB.del('docs', k) : IDB.put('docs', k, v)).catch(() => { useIdb = false; persistLs(); });
     else persistLs();
-    if (bc) { try { bc.postMessage({ k, v: v == null ? null : v }); } catch (e) { /* ignore */ } }
+    if (bc) { wrote.add(k); post((v != null && NEAR_LAYER.test(k) && nearOk() && nearDelta(k, old, v)) || { k, v: v == null ? null : v }); }
     setTimeout(notify, 0);
   };
   const parent = (p) => p.split('/').slice(0, -1).join('/');
@@ -3269,9 +3309,9 @@ function setAssetSrc(el, id) {
   }).catch(() => { if (++tries < 5) setTimeout(attempt, 4000); });
   attempt();
 }
-function makeLocalRoom() {
+function makeLocalRoom(id) {
   const bc = bcOpen('burin-room'); if (!bc) return null;
-  const me = 't' + uid();
+  const me = id || 't' + uid();
   const topics = {}, peers = new Map(), peerCbs = [];
   let pres = null;
   const list = () => [...peers.values()].map((p) => ({ id: p.id, presence: p.presence, sameTab: false }));
@@ -3279,7 +3319,7 @@ function makeLocalRoom() {
   const post = (m) => { try { bc.postMessage(Object.assign({ from: me }, m)); } catch (e) { /* ignore */ } };
   bc.onmessage = (e) => {
     const m = e.data; if (!m || m.from === me) return;
-    if (m.t === 'msg') { (topics[m.topic] || []).forEach((f) => f({ data: m.data, sameTab: false, from: m.from })); return; }
+    if (m.t === 'msg') { const near = roomNearOk(); (topics[m.topic] || []).forEach((f) => f({ data: m.data, sameTab: false, from: m.from, near })); return; }
     if (m.t === 'bye') { const p = peers.get(m.from); if (p) { peers.delete(m.from); fire([], [], [p]); } return; }
     if (m.t === 'hb' || m.t === 'pres') {
       const ex = peers.get(m.from), p = { id: m.from, presence: m.presence || null, seen: now() };
@@ -3300,6 +3340,49 @@ function makeLocalRoom() {
     on(topic, cb) { (topics[topic] || (topics[topic] = [])).push(cb); return () => { topics[topic] = topics[topic].filter((f) => f !== cb); }; },
     presence(p) { pres = p; post({ t: 'pres', presence: pres }); return Promise.resolve(); },
     onPeers(cb) { peerCbs.push(cb); setTimeout(() => cb({ peers: list(), joined: [], updated: [], left: [] }), 0); return () => {}; }
+  };
+}
+/* the second screen of the installed app (switch "screen2"): the two screens are on the same device, so the writing,
+   the laser, the page and the view go between them through the app itself, more often and with less waiting than over
+   a network. Signed in to a cloud, the account's room goes over the internet (other devices of the account hear it)
+   and the screens of this device also hear each other through the app: each message once, from the nearer way */
+function roomNearOk() { const sh = window.BurinShell; return !!(sh && typeof sh.channel === 'function') && flagOn('screen2'); }
+function roomLane(room) {
+  const sh = window.BurinShell;
+  if (!room || !sh || typeof sh.channel !== 'function') return room;
+  if (room.kind === 'local') { room.near = true; return room; }
+  const lane = makeLocalRoom(TAB); if (!lane) return room;
+  let A = [], B = [], tabs = new Set(); const cbs = [], buf = new Map(); let ft = 0;
+  const merged = (ch) => {
+    const seen = new Set(), peers = [];
+    for (const p of A.concat(roomNearOk() ? B : [])) if (p && !seen.has(p.id)) { seen.add(p.id); peers.push(p); }
+    cbs.forEach((f) => { try { f({ peers, joined: ch.joined || [], updated: ch.updated || [], left: (ch.left || []).filter((p) => !seen.has(p.id)) }); } catch (e) { console.error(e); } });
+  };
+  room.onPeers((ch) => { A = ch.peers || []; merged(ch); }, () => {});
+  lane.onPeers((ch) => { B = ch.peers || []; tabs = new Set(B.map((p) => p.id)); merged(ch); }, () => {});
+  /* the pieces of a line come every 30 ms between the screens; the internet gets them joined, as often as before */
+  const flush = () => { ft = 0; for (const m of buf.values()) room.emit('ink', m).catch(() => {}); buf.clear(); };
+  return {
+    kind: room.kind, near: true,
+    emit(topic, data) {
+      if (!roomNearOk()) return room.emit(topic, data);
+      const d = Object.assign({ tb: TAB }, data);
+      lane.emit(topic, d);
+      if (topic === 'inksv') return Promise.resolve(); /* between the screens of this device only */
+      if (topic !== 'ink' || !Array.isArray(d.p)) return room.emit(topic, d);
+      const o = buf.get(d.id);
+      if (o && !d.replace && !d.whole && o.p.length + d.p.length <= 1500) { o.p = o.p.concat(d.p); o.ms = d.ms; if (d.done) o.done = true; if (d.ly) { o.ly = d.ly; o.dt = d.dt; } }
+      else { if (o) flush(); buf.set(d.id, Object.assign({}, d, { p: d.p.slice() })); }
+      if (d.done) { clearTimeout(ft); flush(); } else if (!ft) ft = setTimeout(flush, liveGap(80, 300));
+      return Promise.resolve();
+    },
+    on(topic, cb) {
+      room.on(topic, (m) => { if (roomNearOk() && m && m.data && tabs.has(m.data.tb)) return; cb(m); }, () => {});
+      lane.on(topic, (m) => { if (roomNearOk()) cb(m); }, () => {});
+      return () => {};
+    },
+    presence(p) { lane.presence(p); return room.presence(p); },
+    onPeers(cb) { cbs.push(cb); setTimeout(() => merged({}), 0); return () => {}; }
   };
 }
 async function saveFile(name, blob) {
@@ -3558,10 +3641,26 @@ async function makeCloudStore(sb, user) {
     }
   }
   const flushLater = debounce(flush, 300);
+  /* the second screen of the installed app (switch "screen2"): the lines saved on one screen reach the other through the
+     app at once, not after a trip to the cloud and back (nor never, offline). Only in memory: the cloud copy that comes
+     back later is the same, and an older one coming back late is left aside by the time of this one (stamp) */
+  const sh = window.BurinShell, near = sh && typeof sh.channel === 'function' ? bcOpen('burin-near') : null, wrote = new Set();
+  const nearPost = (m) => { try { near.postMessage(m); } catch (e) { /* ignore */ } };
+  if (near) near.onmessage = (e) => {
+    const m = e.data; if (!m) return;
+    if (typeof m.need === 'string') { if (wrote.has(m.need) && data[m.need] != null) nearPost({ k: m.need, v: data[m.need], t: stamp[m.need] || now() }); return; }
+    const k = typeof m.dk === 'string' ? m.dk : m.k; if (typeof k !== 'string' || !NEAR_LAYER.test(k) || pending[k]) return;
+    if (typeof m.dk === 'string') { const r = nearApply(data[k], m); if (!r) { nearPost({ need: k }); return; } data[k] = r; }
+    else if (m.v == null) delete data[k]; else data[k] = m.v;
+    if (isFinite(m.t)) stamp[k] = Math.max(stamp[k] || 0, +m.t);
+    notify();
+  };
   const write = (k, v) => {
+    const old = data[k];
     stamp[k] = now(); cacheSet(k, v);
     pending[k] = { op: v == null ? 'del' : 'set', n: ((pending[k] && pending[k].n) || 0) + 1 };
     savePending(); flushLater(); notify();
+    if (near && NEAR_LAYER.test(k) && nearOk()) { wrote.add(k); nearPost(Object.assign((v != null && nearDelta(k, old, v)) || { k, v: v == null ? null : v }, { t: stamp[k] })); }
   };
   async function pull() {
     if (wait) return;
@@ -5436,7 +5535,7 @@ function drawInkSoon() {
     if (i < order.length) { requestAnimationFrame(step); return; }
     if (buf && inkSig() !== sig) { buf.width = buf.height = 1; drawInk(); return; } /* a line written or rubbed out meanwhile: the page is drawn whole as it is now */
     if (buf) { c0.setTransform(1, 0, 0, 1, 0, 0); c0.clearRect(0, 0, cInk.width, cInk.height); c0.drawImage(buf, 0, 0); buf.width = buf.height = 1; } /* the spare canvas gives its memory back at once (iPad) */
-    S.inkSigDrawn = sig; if (typeof refreshCurThumb === 'function') refreshCurThumb();
+    S.inkSigDrawn = sig; if (typeof refreshCurThumb === 'function') refreshCurThumb(); if (PVH && PVH.ids.size) pvHoldNow();
     if (cSharp && (!cSharp.hidden || S.zoom > 1.2)) drawSharp();
   };
   requestAnimationFrame(step);
@@ -5448,7 +5547,7 @@ function drawInk() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cInk.width, cInk.height);
   c.setTransform(S.res, 0, 0, S.res, 0, 0);
   drawInto(c, inkSplit(shownStrokes())[0], selGlow());
-  S.inkSigDrawn = inkSig();
+  S.inkSigDrawn = inkSig(); if (PVH && PVH.ids.size) pvHoldNow();
   if (cSharp && (!cSharp.hidden || S.zoom > 1.2)) drawSharp();
   topDraw();
 }
@@ -6683,6 +6782,9 @@ const saveMine = debounce(async () => {
   setSync(S.store.kind === 'local' ? 'local' : 'saving');
   try {
     await saveChunks(pid, DEV, strokes, S.myRev);
+    /* the second screen of the app: this layer is saved as it is now, so a live line it no longer holds (taken back
+       before it was ever saved, the layer then unchanged) leaves the big screen */
+    if (inkNear() && (S.watchers || S.peersAny)) S.room.emit('inksv', { pid, ly: DEV, rev: S.myRev }).catch(() => {});
     if (LIVE.role === 'teacher') { const sig = liveSig(), old = LIVE.sig || ''; const fresh = strokes.filter((x) => !old.includes(x.id + ':')); if (!(old && sig.startsWith(old) && fresh.every((x) => LIVE.streamed.has(x.id)))) liveSendPage(); else LIVE.sig = sig; }
     setSync(S.store.kind === 'local' ? 'local' : 'saved');
   } catch (e) { onStoreError(e); }
@@ -8474,7 +8576,7 @@ function openPage(pid) {
     if (pid !== S.pid) return;
     const others = {}, upToDate = !S.inkRaf && S.ownLoaded && inkSig() === S.inkSigDrawn, mine0 = S.mine, others0 = S.others;
     /* pieces of one writer's layer (id, id~1, id~2 ...) are joined back into one list */
-    { const by = new Map(); for (const d of list) { const [base, k] = String(d.id).split('~'); const ck = k ? +k || 0 : 0; for (const st of d.strokes || []) if (st.ck == null) st.ck = ck; const known = CHUNKS.docs.get(pid + '/' + base) || new Set([base]); known.add(d.id); CHUNKS.docs.set(pid + '/' + base, known); CHUNKS.sig.set(pid + '/' + d.id, chunkSig(d.strokes || [])); if (!by.has(base)) by.set(base, { id: base, strokes: [], rev: 0, dev: base }); const m = by.get(base); m.strokes = m.strokes.concat(d.strokes || []); m.rev = Math.max(m.rev, d.rev || 0); } list = [...by.values()]; }
+    { const by = new Map(); for (const d of list) { const [base, k] = String(d.id).split('~'); const ck = k ? +k || 0 : 0; for (const st of d.strokes || []) if (st.ck == null) st.ck = ck; const known = CHUNKS.docs.get(pid + '/' + base) || new Set([base]); known.add(d.id); CHUNKS.docs.set(pid + '/' + base, known); CHUNKS.sig.set(pid + '/' + d.id, chunkSig(d.strokes || [])); if (!by.has(base)) by.set(base, { id: base, strokes: [], rev: 0, dev: base }); const m = by.get(base); m.strokes = m.strokes.concat(d.strokes || []); m.rev = Math.max(m.rev, d.rev || 0); } list = [...by.values()]; S.lrev = {}; for (const d of list) S.lrev[d.id] = d.rev || 0; }
     for (const d of list) {
       if (d.id === DEV) {
         const rev = d.rev || 0;
@@ -8499,8 +8601,11 @@ function openPage(pid) {
     const isig = inkSig(); if (isig === S.inkSigDrawn) return;
     /* another screen of this account (or the teacher) added lines: only those are painted, not the whole page again
        (a full repaint of a page of handwriting after every line made the audience screen freeze) */
-    const added = upToDate && S.mine === mine0 && !S.sel ? (tinkHid() ? linesAdded(Object.assign({}, others0, { teacher: [] }), Object.assign({}, S.others, { teacher: [] })) : linesAdded(others0, S.others)) : null;
-    if (added) { const c = cInk.getContext('2d'); c.setTransform(S.res, 0, 0, S.res, 0, 0); for (const st of added) drawStroke(c, st); S.inkSigDrawn = isig; if (typeof refreshCurThumb === 'function') refreshCurThumb(); sharpAdd(added); return; }
+    /* the audience screen writes nothing: the layer of this device (the same as the writing screen's in the installed
+       app and in a window of the same browser) that grew is painted the same way (switch "screen2") */
+    const mineToo = S.present && S.mine !== mine0 && roomNearOk() && Array.isArray(mine0);
+    const added = upToDate && (S.mine === mine0 || mineToo) && !S.sel ? (tinkHid() ? linesAdded(Object.assign({}, others0, { teacher: [] }), Object.assign({}, S.others, { teacher: [] })) : mineToo ? linesAdded(Object.assign({}, others0, { ['#me']: mine0 }), Object.assign({}, S.others, { ['#me']: S.mine })) : linesAdded(others0, S.others)) : null;
+    if (added) { const c = cInk.getContext('2d'); c.setTransform(S.res, 0, 0, S.res, 0, 0); for (const st of added) drawStroke(c, st); S.inkSigDrawn = isig; if (typeof refreshCurThumb === 'function') refreshCurThumb(); sharpAdd(added); if (PVH.ids.size) pvHoldNow(); return; }
     if (!S.inkRaf) S.inkRaf = requestAnimationFrame(() => { S.inkRaf = 0; drawInkSoon(); });
   });
   histPoke('open');
@@ -21157,7 +21262,7 @@ function tpHereCount() {
 }
 /* live ink is played back at the teacher's own pen speed, a fraction of a second behind, so it flows instead of jumping */
 const INK_LAG = 230; /* a little more delay absorbs uneven network timing, so the line flows instead of stuttering */
-function inkFeed(d, onDone) {
+function inkFeed(d, onDone, lag) {
   const tn = performance.now();
   let s = PV.ink[d.id];
   if (!s) s = PV.ink[d.id] = { k: d.k === 'h' ? 'h' : 'p', c: okHex(d.c) ? d.c : '#14181F', w: clamp(+d.w || 3, 1, 40), t: typeof d.t === 'string' ? d.t : undefined, o: isFinite(d.o) ? clamp(+d.o, 0.1, 1) : undefined, p: [], q: [], base: null, last: 0 };
@@ -21173,7 +21278,7 @@ function inkFeed(d, onDone) {
   else if (!isFinite(d.ms)) { for (let i = 0; i < n * 3; i++) if (isFinite(v[i])) s.p.push(v[i]); }
   else {
     const ms = +d.ms;
-    if (s.base == null || s.base + ms < tn - 250) s.base = tn - ms + INK_LAG; /* first piece, or catching up after a network hiccup */
+    if (s.base == null || s.base + ms < tn - 250) s.base = tn - ms + (lag == null ? INK_LAG : lag); /* first piece, or catching up after a network hiccup */
     for (let i = 0; i < n; i++) { if (!isFinite(v[i * 3]) || !isFinite(v[i * 3 + 1])) continue; s.q.push([v[i * 3], v[i * 3 + 1], isFinite(v[i * 3 + 2]) ? v[i * 3 + 2] : 5, s.base + s.last + (ms - s.last) * (i + 1) / n]); }
     s.last = Math.max(s.last, ms);
   }
@@ -24154,7 +24259,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1796352967';
+const BUILD = '1796361228';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -24180,7 +24285,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261204-0f7c8bee';
+const VERSION = '20261204-755ecb92';
 const NEWS = [{"id": 57, "date": "2026-12-04", "items": ["มือถือแนวนอน แถบแท็บกับแถบบนอยู่แถวเดียวกัน หน้ากระดาษจึงเห็นมากขึ้น", "มือถือ แผงปรับภาพเคลื่อนไหว ตัวหนังสือและปุ่มขนาดเท่าจอ กดง่ายขึ้น"]}, {"id": 56, "date": "2026-12-03", "items": ["คู่มือการใช้ เปิดได้จากหัวข้อ ช่วยเหลือ ในแท็บตั้งค่า ชื่อปุ่มในคู่มือตรงกับในแอป"]}, {"id": 55, "date": "2026-12-03", "items": ["แจ้งปัญหา หรือบอกสิ่งที่อยากให้มี ได้ในแอป ที่เมนู แท็บตั้งค่า หัวข้อ ช่วยเหลือ แนบภาพหน้าที่เปิดอยู่ได้ถ้าต้องการ", "เครื่องใหม่ได้สมุดตัวอย่างสี่หน้า ที่พาลองใช้ภายในหนึ่งนาที เปิดอีกครั้งได้ที่ หัวข้อ ช่วยเหลือ"]}, {"id": 54, "date": "2026-12-01", "items": ["ครูมอบหมายรายงาน โครงงาน ชิ้นงาน หรืองานอื่นเป็นการบ้านได้ ตั้งเกณฑ์ให้คะแนน นักเรียนพิมพ์งานหรือแนบไฟล์ Word PowerPoint PDF และ AI ช่วยเสนอคะแนนตามเกณฑ์ให้ครูยืนยัน ที่แท็บการบ้าน"]}, {"id": 53, "date": "2026-11-30", "items": ["บัญชี BURIN สำหรับผู้ที่อายุ 13 ปีขึ้นไป นักเรียนที่อายุน้อยกว่านั้นใช้ผ่านห้องเรียนของครูได้โดยไม่ต้องมีบัญชี", "ในแอปที่ติดตั้ง ลิงก์ห้องเรียนและการบ้านเปิดในแอปได้เลย และบน iPad แชร์รูปจากแอปรูปภาพมาที่ BURIN ได้"]}, {"id": 52, "date": "2026-11-30", "items": ["แจ้งผู้พัฒนาได้ในแอปเมื่อสิ่งที่ AI สร้างไม่เหมาะสม เลือกกล่องแล้วแตะ แจ้งเนื้อหา AI ในกลุ่ม ตรวจและแก้ หรือที่หัวข้อ ผู้ช่วย AI ในเมนู"]}, {"id": 51, "date": "2026-11-30", "items": ["กดปุ่มข้างปากกาหรือใช้หางยางลบของปากกา (S Pen Surface Wacom) แตะหน้าแล้วลบได้ทันที ไม่ต้องเปลี่ยนเครื่องมือ"]}, {"id": 50, "date": "2026-11-30", "items": ["ขยี้ทับลายมือด้วยปากกาหรือดินสอเพื่อลบ แบบ GoodNotes ถูไปมาทางไหนก็ได้หรือวนถู แตะสองนิ้วเพื่อย้อนกลับ"]}, {"id": 49, "date": "2026-11-30", "items": ["เครื่องที่มี AI มาในตัว เช่น Chrome รุ่นใหม่ ใช้ AI ได้โดยไม่ต้องสมัครหรือเสียเงิน ข้อมูลไม่ออกนอกเครื่อง ดูได้ที่เมนู แท็บบัญชี หัวข้อผู้ช่วย AI"]}, {"id": 48, "date": "2026-11-30", "items": ["สมุดตอบได้เห็นทุกอย่างในหน้าก่อนตอบ ทั้งโจทย์ รูป กราฟ และหน้า PDF เขียนว่า เฉลยข้อนี้ หรือ วาดรูปจากโจทย์นี้ ได้เลย"]}, {"id": 47, "date": "2026-11-30", "items": ["ระหว่างรอให้ภาพที่วาดขยับได้ มีรูปยิ้มบอกว่ากำลังทำอยู่ข้างภาพ แตะดูขั้นที่ทำอยู่ และกด ยกเลิก ได้ ภาพที่วาดยังอยู่ที่เดิม"]}, {"id": 46, "date": "2026-11-30", "items": ["ในห้องเรียนสด หน้าของครูบนเครื่องนักเรียนบอกเลขหน้าของครู เช่น ครู 7 แม้นักเรียนเพิ่มหน้าจดเอง หน้าที่นักเรียนเพิ่มบอกว่า ของฉัน", "ครูกด พาผู้เรียนมาหน้านี้ ในแผงห้องสด ผู้เรียนทุกคนไปหน้าที่ครูเปิด คนที่กำลังเขียนได้ปุ่มไปหน้านั้นแทน", "นักเรียนกด ไปหน้าที่ครูอยู่ ในแถบห้องเรียนได้ทุกเมื่อ"]}, {"id": 45, "date": "2026-11-30", "items": ["นักเรียนซ่อนลายมือครูได้ เพื่อจดเองในสมุด โจทย์และสิ่งที่ครูเพิ่มยังขึ้นตามปกติ", "เปิดลายมือครูกลับมาได้ทุกเมื่อ ที่ลิ้นชักหน้า หัวข้อ ลายมือครู หรือแตะป้าย ซ่อนลายมือครูอยู่ แล้วเห็นทุกเส้นที่ครูเขียน รวมเส้นที่เขียนระหว่างซ่อน", "ลายมือครูทับกับที่จดไว้ แตะ เทียบข้างกัน แล้วลายมือครูกับโจทย์ไปอยู่ในหน้าต่างข้างหน้ากระดาษ ไม่ทับกันอีก"]}, {"id": 44, "date": "2026-11-29", "items": ["เลือกยางลบแล้ว แถบเครื่องมือมีขนาดยางลบห้าขนาดให้แตะได้ทันที ขนาดใหญ่ที่สุดลบกระดานได้ทีละบริเวณกว้าง", "แตะขนาดที่เลือกอยู่อีกครั้ง แล้วเลื่อนแถบเพื่อเลือกขนาดใดก็ได้ ระหว่างเลื่อนเห็นวงขนาดจริงบนจอ", "เลเซอร์บนเครื่องผู้สอนค้างอยู่จนยกปากกา"]}, {"id": 43, "date": "2026-11-29", "items": ["ห้องเรียนสด ผู้สอนเพิ่มหน้าแล้ว ผู้เรียนที่อยู่หน้าเดียวกับผู้สอนไปหน้าใหม่เอง แม้ไม่ได้กด ตามผู้สอน", "ผู้เรียนที่อยู่หน้าอื่นหรือกำลังเขียน เห็นแถบ ผู้สอนเพิ่มหน้าแล้ว พร้อมปุ่มไปหน้านั้น"]}, {"id": 42, "date": "2026-11-29", "items": ["โจทย์ที่ครูวางระหว่างห้องเรียนสด ไม่ทับลายมือที่นักเรียนเขียนไว้แล้ว บนเครื่องนักเรียน โจทย์เลื่อนลงไปที่ว่างถัดไปเอง ลายมือของนักเรียนอยู่ที่เดิม", "โจทย์ที่วางในหน้าเดิมเหลือที่เขียนใต้ข้อตามที่ตั้งไว้ ถ้าไม่พอ ขึ้นหน้าใหม่ต่อจากหน้านี้", "โจทย์ที่ดึงจากคลังทีละข้อ เลขข้อต่อจากข้อก่อนหน้าในสมุด"]}, {"id": 41, "date": "2026-11-27", "items": ["ในแอป BURIN บน iPad เปิด PDF รูป และไฟล์สำรอง .burin จาก Google Drive OneDrive Dropbox แอปไฟล์ อีเมล และ LINE ได้เลย แตะ แชร์ หรือ เปิดใน แล้วเลือก BURIN", "PDF ขึ้นแผ่นนำเข้า PDF แบบเดิม รูปแทรกในหน้าที่เปิดอยู่ หลายรูปเรียงกันและเลิกทำได้ในครั้งเดียว ไฟล์สำรองนำคืนเฉพาะส่วนที่ยังไม่มี"]}, {"id": 40, "date": "2026-11-27", "items": ["แถบ จอผู้ชม เหลือปุ่มเล็กที่มุมจอ แตะแล้วจึงมีคำสั่ง ทั้งหน้า พักจอ และ ปิด แล้วหุบเองใน 4 วินาที", "นิ้วหรือฝ่ามือที่วางบนแถบ จอผู้ชม ขณะเขียนด้วยปากกาไม่กดปุ่ม และปุ่ม ปิด ต้องแตะสองครั้ง"]}, {"id": 39, "date": "2026-11-26", "items": ["ย้ายหน้าได้ด้วยการลากภาพหน้าในลิ้นชักหน้า แตะค้างแล้วลากไปวางที่หน้าที่ต้องการ เมาส์ลากได้เลย", "เลือกหลายหน้าแล้วลากหน้าใดหน้าหนึ่ง หน้าที่เลือกทั้งหมดย้ายไปด้วยกัน ลากค้างไว้ชิดขอบล่างหรือขอบบน รายการเลื่อนตามเอง", "สร้าง PDF บอกว่ากำลังทำหน้าไหน มีแถบความคืบหน้าและปุ่ม หยุด ไม่นิ่งเงียบอีก", "ปุ่ม วิดีโอ ในแผ่นแทรกใส่ไฟล์วิดีโอได้แล้ว และปุ่ม วิเคราะห์วิดีโอ เปิดห้องวิเคราะห์ได้ตามชื่อ"]}, {"id": 38, "date": "2026-11-25", "items": ["สร้างบัญชีบนคลาวด์ BURIN ถามช่วงอายุ ผู้ใช้ที่อายุต่ำกว่า 20 ปี ต้องได้ความยินยอมจากผู้ปกครอง และกดยอมรับข้อตกลงการใช้กับนโยบายความเป็นส่วนตัว", "ก่อนใช้ AI ของผู้ให้บริการแต่ละรายครั้งแรก แอปบอกว่าส่งอะไรไปที่ไหน และให้เลือกได้ว่าจะใช้หรือยัง", "อ่านนโยบายความเป็นส่วนตัวและข้อตกลงการใช้ได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 37, "date": "2026-11-25", "items": ["ห้องเรียนสด เปิดสมุดวิชาอื่นแล้ว ผู้เรียนยังเห็นสมุดเดิม และรหัสห้องของแต่ละสมุดคงเดิมทุกคาบ", "ลิ้นชักหน้าของสมุดที่มีหลายร้อยหน้า เลื่อนดูได้นิ่ง ไม่เด้งกลับระหว่างที่หน้ายังโหลด", "ฝั่งนักเรียน การบ้านที่ส่งแล้ว มีปุ่ม แก้ไขการส่ง เปิดมาพร้อมคำตอบเดิม", "ฝั่งนักเรียน แอปเตือนเมื่อการบ้านเหลือไม่ถึงหนึ่งวัน และไม่ถึงหนึ่งชั่วโมง", "กด ออกจากระบบเครื่องนี้ แล้ว เครื่องอื่นของบัญชีไม่หลุดตาม"]}, {"id": 36, "date": "2026-11-24", "items": ["บนคอมพิวเตอร์ กดปุ่มรูปมือแล้ว ลากเมาส์เลื่อนหน้าได้ เมื่อใช้ปากกาหรือปากกาเน้นข้อความ กดอีกครั้งเมาส์กลับมาเขียน", "ช่องรหัสผ่านกับปุ่มเข้าสู่ระบบไม่ชิดกันแล้ว และเมนูไม่มีแถบเลื่อนแนวนอน"]}, {"id": 35, "date": "2026-11-24", "items": ["มอบหมายการบ้านตอนเตรียมสอนแล้วเลือกได้ว่าผู้เรียนเห็นงานเมื่อไร ทันที หลังปิดห้องเรียนสด หรือตั้งเวลา ผู้เรียนจึงไม่ทำก่อนเรียนหรือทำระหว่างเรียน ครูกด ให้ผู้เรียนเห็นตอนนี้ หรือเปลี่ยนเวลาได้ในหน้ารายละเอียดของงาน"]}, {"id": 34, "date": "2026-11-23", "items": ["ห้องที่เคยเข้า ในหน้าเข้าห้องเรียน แสดงชื่อวิชาครบทุกห้อง และมีปุ่ม ลบ ท้ายแต่ละห้อง เลือกเอาออกจากรายการโดยสมุดที่จดยังอยู่ หรือลบห้องพร้อมสมุดไปถังขยะ กู้คืนได้ภายใน 30 วัน", "การบ้านที่ครูมอบหมายตอนเตรียมสอน นักเรียนเห็นได้เลยโดยไม่ต้องรอครูเปิดห้องเรียนสด ตัวเลขบนปุ่ม งานของฉัน ขึ้นเองเมื่อเปิดแอปหรือกลับมาที่แอป พร้อมข้อความแจ้งว่ามีการบ้านใหม่"]}, {"id": 33, "date": "2026-11-23", "items": ["สตอรี่บอร์ด วงภาพร่างและข้อความด้วยบ่วงบาศก์ แล้วกด สตอรี่บอร์ด ในกลุ่ม เห็นภาพ ได้เรื่องเป็นช่องตามลำดับ แต่ละช่องมีภาพ คำบรรยาย บทพูด และมุมกล้อง แก้ ย้าย ลบ หรือเพิ่มช่องได้", "กด ต่อเป็นแอนิเมชัน แล้วช่องเล่นต่อกัน ไอลอย อากาศไหลตามลูกศร เทอร์โมมิเตอร์ลดลงตามเวลาที่แอปคำนวณเองตามกฎการเย็นตัวของนิวตัน วางเป็นหน้าใหม่แล้วกด เล่น หรือ แก้ไข ที่มุมกล่องได้ทุกเมื่อ", "ไม่มี AI ก็ทำได้ ข้อความที่พิมพ์แบ่งเป็นช่องให้ คำในเครื่องหมายคำพูดเป็นบทพูด และภาพที่วาดเป็นภาพของช่องแรก"]}, {"id": 32, "date": "2026-11-23", "items": ["เขียนเส้นทับตัวสัตว์ สัตว์ตกใจแล้วเดินพ้นเส้น ไม่ยืนติดอยู่บนเส้นที่เขียนทับ", "แมวย่องเข้าหานกแล้วกระโจนจับ นกบินหนี สัตว์ผู้ล่าหลายชนิดมีเหยื่อเพิ่มตามธรรมชาติ"]}, {"id": 31, "date": "2026-11-23", "items": ["ภาพถ่ายกระดาน ที่ปุ่ม แทรก ถ่ายกระดานไวท์บอร์ด กระดานดำ หรือจอฉาย แอปหามุมให้ ลากปรับมุมได้ ดึงภาพให้ตรง และล้างพื้นหลัง เงา และแสงสะท้อนในเครื่อง ได้หน้าใหม่ที่เขียนทับได้ทันที", "ให้ AI อ่านกระดานแล้ววางข้อความ สมการ ตาราง กราฟ และรูปที่ตัดจากภาพเป็นกล่องที่แก้ได้ในตำแหน่งเดิม ภาพกระดานจางอยู่ข้างหลังให้เทียบ เลือกดูชัด จาง ภาพถ่ายจริง หรือซ่อน ได้ที่แถบ หน้านี้ ในลิ้นชักหน้า"]}, {"id": 30, "date": "2026-11-23", "items": ["แก้การบ้านหลังมอบหมายแล้วได้ในแผงเดียว กด แก้ไขหรือลบ ที่งาน แล้วเลือก แก้ไขการบ้าน เปลี่ยนชื่อ ย้ายห้อง เลื่อนวันเวลาส่งออกหรือเข้า ขยายเวลาทั้งห้องหรือรายคน เพิ่มข้อหรือหน้าที่ต้องทำต่อท้าย และฝากข้อความถึงนักเรียน", "นักเรียนเห็นแถบ ครูแก้การบ้านนี้ ในรายการงานและในหน้างาน แล้วกด รับทราบ คนที่ส่งไปแล้วส่งเพิ่มเฉพาะข้อที่ครูเพิ่ม ครูดูได้ในหน้ารายละเอียดของงานว่าใครรับทราบแล้ว"]}, {"id": 29, "date": "2026-11-23", "items": ["แบบจำลองที่สร้างจากโจทย์ที่เขียนหรือจากภาพวาด เช่น ลูกบอลที่ขว้าง เริ่มแบบไม่มีกรอบ ลูกบอลออกจากกล่องไปตกบนเส้นที่วาดหรือบนกล่องบนหน้าได้ ถ้าใส่กรอบก็ยังเห็นทั้งลูกเมื่อเลยกรอบออกไป", "สั่งให้ภาพเคลื่อนไหวด้วยคำพูดก็รู้จักสัตว์บนหน้า เช่น นกบินโฉบไปที่วัว ภาพที่ไปตามทางรอเมื่อสัตว์ขวาง และเดินขึ้นกล่องเตี้ยระหว่างทางได้", "ทุกอย่างบนหน้าตอบสนองเหมือนจริง แตะนกที่วาดแล้วบินหนี แตะหมาที่วาดแล้วกระโดดถอยหรือวิ่งหนี แตะลูกบอลแล้วกลิ้งออกจากนิ้ว นกที่วาดบินหนีก่อนสิ่งที่เข้ามาใกล้จะถึงตัว และของที่ตกลงมาวางบนภาพวาดที่อยู่ข้างใต้ได้"]}, {"id": 28, "date": "2026-11-23", "items": ["ภาพวาดที่ทำให้มีชีวิต เช่น หมาที่วาด รถ นก ปลา และลูกบอล ออกไปได้ทั่วหน้าเหมือนสัตว์ ยืนและเดินบนเส้นที่วาดทีหลังและบนกล่องที่เตี้ย เจอกล่องที่สูงแล้วหันกลับ และเห็นเต็มตัวตลอดไม่ขาดที่ขอบ", "ภาพวาดเจอสัตว์แล้วทำตามจริง หมาที่วาดกระโดดถอยแล้วหันกลับ นกบินขึ้นหนี รถหยุดรอให้สัตว์ผ่าน ลูกบอลถูกสัตว์ที่เดินชนดันกลิ้งไป ภาพที่ยืนอยู่สะดุ้งเมื่อสัตว์เข้ามาใกล้", "ภาพที่ขยับตามหลักฟิสิกส์ตกลงบนเส้นที่วาดทีหลังและบนตัวหนังสือในกล่องข้อความ คนที่วาดเดินขึ้นกล่องเตี้ยได้ และขว้างสูงขึ้นไปก็ยังเห็นทั้งลูก"]}, {"id": 27, "date": "2026-11-22", "items": ["สัตว์แบบไม่มีกรอบออกมาเดินบนหน้ากระดาษได้ทั่วหน้า ยืนและเดินบนเส้นที่วาดหรือบนกล่อง ขึ้นลงเนินตามเส้น เจอด้านข้างของกล่อง รูป หรือเส้นชันแล้วหยุดและหันกลับ นกบินข้ามของเตี้ย ๆ ได้ สัตว์สองตัวเจอกันแล้วหยุดมองกันหรือตัวเล็กวิ่งหนี", "อยากให้สัตว์อยู่กับที่แบบเดิม แตะปุ่มสามจุดของสัตว์แล้วกด อยู่กับที่", "สัตว์เห็นเต็มตัวตลอด ส่วนที่เดินเลยกรอบออกไปไม่ขาดหาย นกที่บินหนีสูงและหมึกที่ปลาหมึกพ่นก็ไม่ขาด", "เขียนด้วยปากกาชิดสัตว์หรือรูปสามมิติที่ไม่มีกรอบได้เลย ปากกาหมุนรูปเฉพาะเมื่อแตะตรงตัวรูป", "สัตว์เจอกันแล้วทำตามธรรมชาติ ผู้ล่าย่องแล้ววิ่งไล่ เหยื่อหนีหรือหลบ จับได้ก็กินแล้วมีตัวใหม่เดินเข้ามา ช้างไล่สิงโต ฝูงเดินไปด้วยกัน ตัวที่หวงถิ่นขู่กัน อยู่คนละบรรทัดถ้ากระโดดถึงก็กระโดด ถ้าไม่ถึงก็แค่มอง และสัตว์ตอบสนองกับคน รถ และลูกบอลที่ขยับได้บนหน้าด้วย", "แต่ละชนิดมีท่าของตัวเอง เสือและแมวย่องแล้วกระโจนตะครุบ จระเข้และกบซุ่มนิ่งแล้วพุ่งงับ สุนัขเห่าก่อนวิ่งไล่ กวางยืนนิ่งมองก่อนกระโจนหนี ม้าลายเตะสู้ ฝูงควายวิ่งเข้าใส่ แพะชนหัวประลองกัน ตัวกินมดเดินไปเลียมด", "ยามว่างสัตว์แต่ละชนิดทำสิ่งที่ชอบกับของบนหน้า แมวกระโดดขึ้นไปนั่งบนกล่องข้อความ ลิงปีนสำรวจ สุนัขและหมูดมเส้นที่วาด หนูวิ่งไปหลบชิดขอบกล่อง จระเข้และเต่านอนอาบแดด ฝูงเดินไปรวมกัน สิงโตนอนพักรวมฝูง", "แต่ละชนิดทำหลายอย่างสลับกันไม่ซ้ำลำดับ นกบินไปเกาะที่อื่น ตกใจแล้วระแวงมองรอบตัวสักพัก ผู้ล่าไล่ไม่ทันก็หอบพัก กินอิ่มแล้วนอน"]}, {"id": 26, "date": "2026-11-22", "items": ["เขียนด้วยปากกาบนกล่องได้ทุกกล่อง ทั้งแบบจำลอง สัตว์ กราฟ วิดีโอ ข้อความ และรูป เส้นที่เขียนอยู่เหนือกล่องและติดไปกับกล่องเวลาย้าย ย่อขยาย ทำสำเนา หรือลบ นิ้วยังใช้หมุน ลาก และกดเล่นแบบเดิม", "ทุกกล่องใส่กรอบหรือเอากรอบออกได้ เลือกกล่องแล้วกด แสดงกรอบ หรือ ไม่มีกรอบ ในแถบที่ขึ้นมา"]}, {"id": 25, "date": "2026-11-21", "items": ["สัตว์ในหลักสูตร เป็นสามมิติแบบสีไม้ที่ใช้ชีวิตเองเป็นวง เช่น วัวเดินแล้วก้มกินหญ้า กบพองคอร้องแล้วกระโดด ผีเสื้อบินไปดูดน้ำหวาน งูดินมุดดิน แตะตัวสัตว์แล้วมันตอบสนองเหมือนตัวจริง เช่น วิ่งหนี บินหนี หดเข้าเปลือก พ่นหมึก ลากเพื่อหมุนดูรอบตัว", "เพิ่มสัตว์ที่ข้อสอบแข่งขันและสอบเข้าชอบถามอีก 20 ชนิด เช่น ฟองน้ำ ไฮดรา แมงกะพรุน พลานาเรีย ปลิง หมึกยักษ์ ดาวทะเล แมงมุม แมงป่อง ตะขาบ กิ้งกือ ฉลาม ม้าน้ำ โลมา ตุ่นปากเป็ด จิงโจ้ เพนกวิน งูเห่า ใต้ตัวสัตว์ทุกตัวมีบรรทัด จุดเด่น บอกลักษณะที่มักออกสอบ ค้นด้วยคำอย่าง ไม่ใช่แมลง หรือ ออกลูกเป็นไข่ ก็เจอ", "สัตว์ขยับลื่นขึ้น ใช้แรงเครื่องน้อยลงมาก", "เครื่องมือรูปทรงมีแท็บ สัตว์ เรียงตามกลุ่มสัตว์พร้อมภาพเล็กของแต่ละตัว และช่องค้นหา แตะสัตว์แล้วแตะหรือลากบนหน้าเพื่อวาง", "เพิ่มนกที่บินไม่ได้ (นกกระจอกเทศ นกอีมู นกคาสโซวารี นกกีวี) ตัวกินมด ตัวนิ่ม ตัวกินมดหนาม และสัตว์ที่พบบ่อยในสวนสัตว์ (ยีราฟ ม้าลาย สิงโต เสือโคร่ง หมี หมีแพนด้า ฮิปโปโปเตมัส แรด อูฐ กวาง ลิง อุรังอุตัง แมวน้ำ นกยูง นกฟลามิงโก นกแก้ว) รวมเป็น 87 ชนิด", "สัตว์เลี้ยงลูกด้วยน้ำนมและนกแยกเป็นกลุ่มย่อยตามที่เรียน เช่น ออกลูกเป็นไข่ มีกระเป๋าหน้าท้อง มีกีบ กินเนื้อ ไพรเมต นกที่บินไม่ได้", "เพิ่มอีก 16 ชนิด ได้แก่ ม้า หมู แพะ หนู จระเข้ กิ้งก่า วาฬ ปลาดุก ปลาตีน หนอนผีเสื้อ ลูกอ๊อด แมลงวัน ด้วงกว่าง ดอกไม้ทะเล เม่นทะเล นกฮูก", "หาสัตว์ด้วยชื่อไทยในแผ่นแบบจำลอง หมวดชีววิทยา ก็ได้ เลือกสีของสัตว์ได้ที่ปุ่มสามจุด"]}, {"id": 24, "date": "2026-11-21", "items": ["แถบคำสั่งหลังเลือกด้วยบ่วงบาศก์ ปุ่ม ขยับได้ เป็นปุ่มแรกทุกครั้งที่ใช้ได้ ตามด้วยคำสั่งที่ใช้บ่อยกับสิ่งที่เลือกสามปุ่มข้างหน้า ที่เหลืออยู่ในกลุ่ม แปลง เห็นภาพ ตรวจและแก้ จัดวาง แตะกลุ่มแล้วคำสั่งขึ้นในแถบเดิม บน iPad แถบเหลือแถวเดียว บนมือถือสองแถว", "ออร์บิทัล s p d และ sp³ ที่วาดด้วยเครื่องมือรูปทรง เป็นสามมิติแล้ว ลากเพื่อหมุนดูได้ทุกทิศ ใช้สองนิ้วย่อขยาย แตะสองครั้งกลับมุมเดิม", "รูปเวกเตอร์สามมิติ ย่อขยายด้วยสองนิ้วได้ และแตะสองครั้งกลับมุมเดิม", "วาดโครงสร้างเคมีแล้วต่อกันเอง แตะหรือลากจากปลายพันธะเดิมได้พันธะใหม่ที่ต่อกัน ไม่หยิบพันธะเดิมไปแล้ว พันธะที่เริ่มหรือจบใกล้อักษรอะตอมที่เขียนหรือพิมพ์ ต่อที่ขอบอักษรนั้น มุมพันธะเข้า 109.5 120 หรือ 180 องศาเมื่อลากใกล้ แตะกลางด้านของวงได้วงที่เชื่อมกัน ทั้งโมเลกุลย้ายไปด้วยกัน กด ไม่ต่อกัน ที่ขึ้นด้านล่างถ้าไม่ต้องการให้ต่อ", "ลายมือที่เคยแปลงเป็นตัวพิมพ์แล้ว สร้างรูปและตรวจหน่วยได้ทันที แอปคำนวณเองโดยไม่ต้องรอ AI ทั้งกราฟของฟังก์ชัน เวกเตอร์ และบรรทัดคำนวณ ใช้ได้แม้ยังไม่ได้เชื่อม AI", "เลือกสัญลักษณ์ธาตุ ไอออน หรือการเปลี่ยนระดับพลังงาน เช่น Fe3+ หรือ n = 3 ไป n = 2 แล้วกด สร้างรูป ได้การจัดเรียงอิเล็กตรอน กล่องออร์บิทัล เลขควอนตัม หรือแผนภาพระดับพลังงานพร้อมความยาวคลื่นทันที แอปคำนวณเองไม่ใช้ AI และตรวจการจัดเรียงที่เขียนได้", "แก้สมการแล้วกด แสดงวิธีทำ ได้ขั้นตอนทันทีโดยไม่ต้องรอ AI ทั้งสมการเชิงเส้น สมการกำลังสอง ระบบสมการสองและสามตัวแปร และอนุพันธ์กับปริพันธ์ของพหุนาม วางลงหน้าได้", "เลือกค่าที่ให้ของสามเหลี่ยม ตัวต้านทานที่ต่ออนุกรมหรือขนาน หรือแรงที่บอกขนาดและทิศ แล้วกด สร้างรูป ได้รูปตามมาตราส่วนพร้อมค่าที่คำนวณทันทีโดยไม่ใช้ AI", "เลือกชื่อสาร สูตร หรือสมการเคมี เช่น เอทานอล หรือ CH4 + 2O2 -> CO2 + 2H2O แล้วกด สร้างรูป ได้โครงสร้างโมเลกุลทันทีจากตารางสารในแอปโดยไม่ใช้ AI", "หน้าที่พิมพ์ชื่อหัวข้อในหลักสูตร กด หาสื่อ แล้วได้ภาพ GIF และวิดีโอของหัวข้อนั้นทันทีโดยไม่ต้องรอ AI", "พิมพ์โจทย์การเคลื่อนที่ เช่น ขว้างลูกบอล 20 m/s ทำมุม 30 องศา ในแผ่นแบบจำลอง ได้แบบจำลองที่ขยับได้ทันทีพร้อมเวลา ระยะ และจุดสูงสุดที่คำนวณแล้ว โดยไม่ใช้ AI", "ออร์บิทัลสามมิติแบบไม่มีกรอบ แตะปุ่มสามจุดแล้วเลือกคู่สีของสองเฟสได้ห้าแบบ และปุ่มย่อขยายจางหายเองเมื่อไม่ได้ใช้"]}, {"id": 20, "date": "2026-11-20", "items": ["ต่อสาย จอสะอาด แบบ ทั้งหน้า เห็นหน้าครบถึงขอบล่าง พอดีความสูงจอ และพื้นรอบหน้าเป็นสีดำ โปรเจกเตอร์จึงฉายแสงเฉพาะหน้ากระดาษ"]}, {"id": 19, "date": "2026-11-20", "items": ["ขยายหน้าจออยู่ มีปุ่ม หน้าใหม่ ข้างเลขหน้าที่มุมล่าง แตะครั้งเดียวได้หน้าใหม่ต่อจากหน้านี้ ขยายเท่าเดิม พร้อมเขียนที่มุมบนซ้าย"]}, {"id": 18, "date": "2026-11-19", "items": ["เขียนตอนขยายหน้าจอ เส้นไม่หดตรงมุมเมื่อยกปากกาแล้ว ตัวอักษรอยู่ตรงที่เขียนเหมือนตอนกำลังเขียน", "ขยายหน้าจอแล้วพักปากกาครู่หนึ่งขณะเขียน ตัวอักษรไม่ถูกเปลี่ยนเป็นรูปทรงอีก วาดค้างไว้ให้เป็นรูปทรงยังใช้ได้กับรูปที่ใหญ่กว่าลายมือบนหน้า", "ห้องเรียนสดที่ครูเปิด PDF แอปของนักเรียนไม่ปิดเองเพราะหน่วยความจำเต็มอีก"]}, {"id": 17, "date": "2026-11-18", "items": ["มอบหมายการบ้าน กดปุ่มแล้วขึ้น กำลังมอบหมาย และ มอบหมายแล้ว กดซ้ำไม่ได้ จึงไม่มีการบ้านซ้ำ ลิงก์กับ QR เลื่อนขึ้นมาให้เห็นทันที"]}, {"id": 16, "date": "2026-11-18", "items": ["ตั้งค่าคลาวด์ใหม่ ที่เมนู แท็บ บัญชี ซิงก์ และ AI ใช้คลาวด์ BURIN ได้ทันทีโดยไม่ต้องตั้งค่า", "ใช้ Supabase ของตัวเองได้ในหัวข้อ ขั้นสูง และสลับกลับมาคลาวด์ BURIN ได้ทุกเมื่อ สมุดทั้งสองที่ไม่หาย"]}, {"id": 15, "date": "2026-11-18", "items": ["ลืมรหัสผ่าน ตั้งรหัสใหม่ได้จากหน้าเข้าสู่ระบบ กด ลืมรหัสผ่าน แล้วทำตามอีเมลที่ได้รับ", "สมัครบัญชีใหม่แล้วยืนยันอีเมลได้ในแอป และกดส่งอีเมลยืนยันอีกครั้งได้"]}, {"id": 14, "date": "2026-11-18", "items": ["ห้องเรียนสดที่ลืมปิดปิดเอง เมื่อกลับมาที่แอปหลังห่างไปเกิน 1 ชั่วโมง ห้องไม่เปิดต่อเองและไม่ส่งสิ่งที่เขียนให้ผู้เรียน แตะ เปิดห้องเดิมอีกครั้ง ได้รหัสเดิม", "ห้องที่ไม่มีผู้เรียนและครูไม่ได้ใช้แอปนาน 30 นาทีปิดเอง มีแถบบอกก่อน 1 นาที ครูที่กำลังสอนห้องไม่ปิด แม้ผู้เรียนล็อกจอ", "ปิดห้องแล้วผู้เรียนยังส่งการบ้านได้ถึงเวลาที่กำหนด และเห็นปุ่มไปที่งานของฉัน"]}, {"id": 13, "date": "2026-11-17", "items": ["ข้อความที่พิมพ์ไม่ต้องรอ AI สมการที่พิมพ์ เช่น y = 2x + 1 สร้างกราฟได้ทันที ตารางที่พิมพ์เป็นข้อมูลได้ทันที และตรวจหน่วยของบรรทัดคำนวณที่พิมพ์ได้ทันที ใช้ได้แม้ไม่มีอินเทอร์เน็ต", "วาดใหม่ จัดเส้นตรง สี่เหลี่ยม วงกลม ในภาพร่างให้เรียบร้อยทันทีโดยไม่ใช้ AI ตัวอักษรยังเป็นลายมือเดิม ถ้าต้องการให้แก้ตามเนื้อหา กด ให้ AI วาดใหม่ตามเนื้อหา", "หลังทำแบบฝึก บทที่ยังอ่อนบอกชนิดข้อที่พลาด และความเข้าใจที่ควรแก้จากตัวเลือกที่ตอบ"]}, {"id": 12, "date": "2026-11-17", "items": ["ลายมือที่ AI อ่านแล้วไม่ต้องอ่านซ้ำ แปลงเป็นตัวพิมพ์ แก้สมการ สร้างรูป ตรวจหน่วย และสร้างโจทย์ จากลายมือเดิมใช้คำที่อ่านไว้ เร็วขึ้นและไม่ส่งภาพซ้ำ ถ้าอ่านผิด สั่งงานเดิมอีกครั้ง AI จะอ่านใหม่", "ค้นหาในทุกสมุดพบลายมือที่ AI เคยอ่านแล้วด้วย"]}, {"id": 11, "date": "2026-11-17", "items": ["ทดลองวางวัตถุสามมิติบนโต๊ะจริง (AR) ได้ที่ ปุ่ม สมุดทั้งหมด แท็บ ภาษา การเขียน และจอ หัวข้อ ลองดูในห้องจริง ใช้ได้บน iPad และ iPhone แอปสร้างไฟล์ในเครื่องเอง ไม่ใช้ AI"]}, {"id": 10, "date": "2026-11-17", "items": ["คอมที่ต่อจอที่สอง เลือก จอที่สอง ผู้ชมไม่เห็นแถบ ในเมนู นำเสนอ ครูใช้ได้ทุกคำสั่ง จอใหญ่เห็นแต่หน้ากระดาษ ไม่ต้องใช้อินเทอร์เน็ต", "ระหว่างเปิดจอผู้ชม ครูมีแถบเล็ก จอผู้ชม เลือกให้จอใหญ่เห็นทั้งหน้า พักจอ หรือปิด (ปุ่ม B บนคีย์บอร์ดหรือรีโมตก็พักจอได้)", "ต่อ iPad ออกทีวีด้วยสาย ใช้ ต่อสาย จอสะอาด ในเมนู นำเสนอ (ปุ่ม สอนและนำเสนอ)", "เริ่มแล้วจอเห็นแต่หน้ากระดาษ ไม่มีแถบหรือปุ่มใดขึ้นเลย ทั้งบน iPad และทีวี", "ก่อนเริ่ม เลือกปากกาให้แต่ละขอบจอ (สี ไฮไลต์ ยางลบ หรือเลเซอร์) ระหว่างนำเสนอ แตะขอบจอด้วยนิ้วเพื่อหยิบปากกาของขอบนั้น", "เลือกได้ว่าให้เห็นทั้งหน้า และเริ่มด้วยม่านบังครึ่งล่างที่ใช้นิ้วลากลงเพื่อเปิดทีละบรรทัด", "แตะค้างสามนิ้ว 1 วินาที เพื่อออก ใช้รีโมตนำเสนอเปลี่ยนหน้า ปุ่ม B พักจอ ปุ่ม Esc ออก", "เมนู นำเสนอ เหลือสามข้อ จอแสดงผลแบบนักเรียนบนอีกเครื่องและบนจอที่สองรวมเป็นข้อเดียว"]}, {"id": 9, "date": "2026-11-17", "items": ["แถบบนเหลือปุ่มน้อยลง ปุ่มที่ใช้นาน ๆ ครั้ง รวมอยู่ในสองกลุ่ม", "ปุ่ม ต่อยอดจากหน้า มี แปลงเป็นตัวพิมพ์ สร้างโจทย์ และ ชุดโจทย์", "ปุ่ม สอนและนำเสนอ มี ห้องสด นำเสนอ และ ห้องเรียนและโจทย์ (ฝั่งนักเรียนชื่อ ห้องเรียน มี สแกน QR และ เข้าห้องเรียน ด้วย)", "เลือกด้วยบ่วงแล้ว แถบเหนือส่วนที่เลือก แสดงคำสั่งที่ใช้บ่อยก่อน คำสั่งอื่นอยู่ที่ปุ่ม เพิ่มเติม", "หาคำสั่งไม่เจอ พิมพ์ชื่อในช่องค้นหาที่เมนู เช่น PDF หรือ สามมิติ แล้วแตะคำสั่งที่ขึ้นมา"]}, {"id": 8, "date": "2026-11-16", "items": ["สร้างโจทย์ด้วย AI จากกี่หน้าก็ได้ ทั้งเล่ม ตามบท หรือเป็นช่วงหน้า", "อยู่ที่ปุ่ม สร้างโจทย์ด้วย AI หัวข้อ หน้าที่ใช้สร้างโจทย์ แตะ ทั้งเล่ม หรือแตะชื่อบท หรือใส่ช่วงหน้า แล้วกด เลือกช่วงนี้", "หน้าที่ AI อ่านแล้ว เก็บไว้ในเครื่องนี้ ครั้งต่อไป ไม่ต้องอ่านซ้ำ จึงเร็วขึ้น และประหยัดค่า AI"]}, {"id": 7, "date": "2026-11-16", "items": ["ลบผิด หรือเขียนทับผิด ดึงหน้า เมื่อไม่กี่นาทีก่อน หรือเมื่อวาน กลับมาได้", "อยู่ที่ ลิ้นชักหน้า แตะแถบ หน้านี้ ด้านล่าง แล้วกดปุ่ม รุ่นก่อนของหน้านี้ เลือกรุ่น ดูภาพหน้าก่อน แล้วกด คืนหน้าเป็นรุ่นนี้", "หน้าก่อนคืน ถูกเก็บไว้ด้วย จึงย้อนกลับได้ แอปเก็บรุ่นก่อน ไว้ในเครื่องนี้ 30 วัน"]}, {"id": 6, "date": "2026-11-16", "items": ["บัญชีคลาวด์ ส่งออกข้อมูลทั้งบัญชี เป็นไฟล์เดียวได้ ทั้งสมุด หน้า หมึก รูป วิดีโอ เลคเชอร์ที่แชร์ การบ้าน และงานที่นักเรียนส่ง", "อยู่ที่ เมนู แท็บตั้งค่า หัวข้อ ข้อมูลทั้งบัญชี กดปุ่ม ส่งออกทั้งบัญชี", "นำเข้าไฟล์นี้ ในบัญชีอื่น หรือเครื่องใหม่ได้ การนำเข้า เพิ่มเฉพาะส่วนที่ยังไม่มี ไม่ทับ และไม่ลบ ของที่มีอยู่"]}, {"id": 5, "date": "2026-11-15", "items": ["ลบสมุด หรือลบหน้าแล้ว ยังกู้คืนได้ ภายใน 30 วัน สิ่งที่ลบ ไปอยู่ในถังขยะ ก่อนถูกลบจริง", "เปิดถังขยะ ได้ที่ เมนู สมุดทั้งหมด ปุ่มถังขยะ ใต้รายการสมุด กดกู้คืน แล้วสมุดกลับไป ที่เดิม หน้ากลับไป ตำแหน่งเดิม ในสมุด", "ลบถาวร ทีละรายการ หรือลบทั้งหมด ในถังขยะได้ ครบ 30 วัน แล้วแอปลบให้เอง"]}, {"id": 4, "date": "2026-11-15", "items": ["สำรองสมุด ทั้งหมดเป็นไฟล์เดียว ได้ที่ เมนู แท็บตั้งค่า หัวข้อ สมุดในเครื่องนี้ ไฟล์เก็บสมุดทุกเล่ม รูป และวิดีโอ ในเครื่องนี้", "นำสมุดคืน จากไฟล์สำรอง ได้ที่เดียวกัน การนำคืน เพิ่มเฉพาะส่วน ที่ยังไม่มีในเครื่อง ไม่ทับ และไม่ลบ ของที่มีอยู่", "แอปขอให้เบราว์เซอร์ เก็บสมุดในเครื่อง ไว้ถาวร และเตือนให้สำรองสมุด ที่หน้ารายการสมุด เมื่อสมุดเปลี่ยนไป ตั้งแต่สำรองครั้งล่าสุด", "บน iPad และ iPhone ใน Safari แอปชวนให้ เพิ่มลงหน้าจอโฮม เพื่อไม่ให้ Safari ลบสมุด ที่ไม่ได้เปิดนาน ให้สำรองสมุดก่อน แล้วนำคืน ในแอปบนหน้าจอโฮม"]}, {"id": 3, "date": "2026-11-14", "items": ["สารบัญ ของสมุด แตะปุ่มหน้าในสมุด ที่มุมซ้ายบน แล้วเลือก สารบัญ จะเห็นหัวเรื่อง ของทุกหน้า แตะหัวเรื่อง เพื่อไปที่หน้านั้น ได้ทันที", "หัวเรื่อง มาจากข้อความที่พิมพ์ไว้ บนสุดของหน้า หรือบรรทัด ที่ขึ้นต้นด้วย ## ลายมือที่ยังไม่ได้แปลง เป็นตัวพิมพ์ ไม่ขึ้นในสารบัญ", "ที่คั่นหน้า แตะ ปักที่คั่นหน้านี้ ในหน้าสารบัญ แล้วตั้งชื่อเองได้ หน้าที่มีที่คั่น จะมีริบบิ้นสีแดง ที่ภาพหน้า", "ที่คั่นหน้า อยู่กับสมุด ของเราเท่านั้น ผู้เรียนในห้องสด ไม่เห็นที่คั่นหน้า ของครู"]}, {"id": 2, "date": "2026-11-14", "items": ["ค้นหาข้อความ ในทุกสมุดได้แล้ว พิมพ์คำในช่องค้นหาที่เมนู แอปจะค้นทั้งชื่อสมุด ข้อความที่พิมพ์ ลายมือที่แปลงเป็นตัวพิมพ์แล้ว หัวเรื่องของหน้า และข้อความในกล่องต่าง ๆ", "แตะผลการค้นหา เพื่อไปที่หน้านั้น กล่องที่มีคำนั้นจะเรืองแสงสักครู่ ให้เห็นตำแหน่ง", "พิมพ์คำไทย ติดกันหรือเว้นวรรค ก็ค้นเจอเหมือนกัน การค้นหาอ่านสมุดอย่างเดียว ไม่แก้ไขอะไรในสมุด"]}, {"id": 1, "date": "2026-11-13", "items": ["ดูเวอร์ชันของแอปได้ที่เมนู แท็บตั้งค่า หัวข้อเกี่ยวกับแอป", "เมื่อมีเวอร์ชันใหม่ระหว่างใช้งาน แอปจะไม่รีโหลดเอง รวมถึงจอผู้ชม เวอร์ชันใหม่จะมีผล เมื่อเปิดแอปครั้งถัดไป หรือเมื่อแตะแถบ มีเวอร์ชันใหม่", "หน้าที่เปิดค้างไว้ ใช้ส่วนต่าง ๆ ของแอป จากเวอร์ชันเดียวกับตัวเองเสมอ ไม่ปนกับเวอร์ชันใหม่", "เมื่อแอปทำงานผิดพลาด แอปจะส่งรายงาน ให้ผู้พัฒนา โดยส่งเฉพาะ ข้อความแจ้งข้อผิดพลาด ตำแหน่งในโค้ด รุ่นเครื่อง และเวอร์ชันของแอป ไม่ส่งเนื้อหาสมุด ชื่อ หรืออีเมล"]}];
 const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 function thDay(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? (+m[3]) + ' ' + TH_MON[+m[2] - 1] + ' ' + (+m[1] + 543) : ''; }
@@ -25202,21 +25307,36 @@ function emitInkDelta(pt) {
   const s = pt.stroke, t = now();
   if (pt.snapped) return; /* a stroke turned into a shape is sent whole when the pen lifts */
   if (!pt.inkStart) pt.inkStart = t;
+  const toRoom = S.room && (S.watchers || S.peersAny), near = toRoom && inkNear();
+  /* the second screen of the app (switch "screen2"): pieces every 30 ms to the screens of this device, counted apart
+     from the pieces of a live class */
+  if (near && !(pt.rmT && t - pt.rmT < 30)) {
+    const from = pt.rmSent || 0, to = Math.min(s.p.length, from + 450);
+    if (to > from) { pt.rmT = t; pt.rmSent = to; S.room.emit('ink', { pid: S.pid, id: s.id, c: s.c, w: s.w, k: s.k, t: s.t, o: s.o, on: s.on || inkBoxOf(pt), ms: t - pt.inkStart, p: s.p.slice(from, to) }).catch(() => {}); }
+  }
+  if (near && !liveOn()) return;
   if (pt.inkT && t - pt.inkT < liveGap(80, 300)) return; pt.inkT = t;
   const from = pt.inkSent || 0, to = Math.min(s.p.length, from + 450);
   if (to <= from) return;
   pt.inkSent = to;
   const msg = { pid: S.pid, id: s.id, c: s.c, w: s.w, k: s.k, t: s.t, o: s.o, on: s.on || inkBoxOf(pt), ms: t - pt.inkStart, p: s.p.slice(from, to) };
-  if (S.room && (S.watchers || S.peersAny)) S.room.emit('ink', msg).catch(() => {});
+  if (toRoom && !near) S.room.emit('ink', msg).catch(() => {});
   if (liveOn() && !liveCrowd()) liveSend('ink', liveInkWire(msg, from));
 }
+function inkNear() { return !!(S.room && S.room.near) && roomNearOk(); }
 function emitInkDone(pt) {
   if (S.present || !((S.room && (S.watchers || S.peersAny)) || liveOn())) return;
   const s = pt.stroke, from = pt.snapped ? 0 : pt.inkSent || 0, t = now();
   const msg = { pid: S.pid, id: s.id, c: s.c, w: s.w, k: s.k, t: s.t, o: s.o, on: s.on || inkBoxOf(pt), ms: t - (pt.inkStart || t), p: s.p.slice(from, from + 1500), done: true };
   if (pt.snapped) msg.replace = true; /* the watcher drops the freehand part it already drew and shows the clean shape */
   if (liveOn()) LIVE.streamed.add(s.id);
-  if (S.room && (S.watchers || S.peersAny)) S.room.emit('ink', msg).catch(() => {});
+  if (S.room && (S.watchers || S.peersAny)) {
+    const rm = inkNear() && !pt.snapped ? Object.assign({}, msg, { p: s.p.slice(pt.rmSent || 0, (pt.rmSent || 0) + 1500) }) : Object.assign({}, msg);
+    /* the layer the line is saved in, and when (the writer's clock): a screen that then gets that layer saved later without
+       the line (taken back, rubbed out) lets the live copy go at once (switch "screen2") */
+    if (roomNearOk()) { rm.ly = DEV; rm.dt = t; }
+    S.room.emit('ink', rm).catch(() => {});
+  }
   if (liveOn()) liveSend('ink', liveCrowd() && !pt.snapped ? liveInkWire(Object.assign({}, msg, { p: s.p.slice(0, 6000), whole: 1 }), 0) : liveInkWire(msg, from));
   if (liveOn() && V2.sent.has(S.pid)) V2.sent.get(S.pid).set(s.id, stKey(s)); /* streamed: counted as sent; the summary repairs it if a piece was lost */
 }
@@ -25350,6 +25470,28 @@ function watchLiveDoc() {
     else if (d.pid && d.pid !== S.pid) presentTurn(d.pid);
   });
 }
+/* a finished live line stays until its saved copy is painted on the page, and goes in that same frame: no moment with
+   both (two lines side by side, as the saved line has fewer points) and no moment with neither (the line gone, then
+   back). It goes without waiting when the writer's layer was saved after the line without it (taken back, rubbed
+   out), and at the latest after a minute (switch "screen2"; before, after one second on the audience screen) */
+const INK_LAG_NEAR = 60;
+var PVH = { ids: new Map(), raf: 0, sig: '', saved: {} }; /* var: the page is painted (drawInk) before this line runs */
+function pvHold(id, d) {
+  PVH.ids.set(id, { t0: now(), ly: typeof d.ly === 'string' ? d.ly : '', dt: isFinite(d.dt) ? +d.dt : 0 });
+  PVH.sig = ''; if (!PVH.raf) PVH.raf = requestAnimationFrame(pvHoldTick);
+}
+function pvHoldTick() { PVH.raf = 0; pvHoldNow(); if (PVH.ids.size && !PVH.raf) PVH.raf = requestAnimationFrame(pvHoldTick); }
+/* called right where the page's lines were painted, so the live copy goes before that picture reaches the screen */
+function pvHoldNow() {
+  let changed = false; const t = now();
+  for (const [id, h] of PVH.ids) if (!PV.ink[id]) PVH.ids.delete(id);
+  if (S.inkSigDrawn && S.inkSigDrawn !== PVH.sig && S.inkSigDrawn === inkSig()) {
+    PVH.sig = S.inkSigDrawn; const have = new Set(allStrokes().map((r) => r.s.id)), rev = S.lrev || {};
+    for (const [id, h] of PVH.ids) if (have.has(id) || (h.ly && h.dt && Math.max(rev[h.ly] || 0, PVH.saved[S.pid + '|' + h.ly] || 0) > h.dt)) { delete PV.ink[id]; PVH.ids.delete(id); changed = true; }
+  }
+  for (const [id, h] of PVH.ids) if (t - h.t0 > (h.ly ? 60000 : S.present ? 8000 : 15000)) { delete PV.ink[id]; PVH.ids.delete(id); changed = true; }
+  if (changed) drawPresentLive();
+}
 function setupRoom(room) {
   S.room = room; if (!room) return;
   room.onPeers((ch) => {
@@ -25371,7 +25513,13 @@ function setupRoom(room) {
   room.on('ink', (m) => {
     if (m.sameTab || !m.data || m.data.pid !== S.pid) return;
     const d = m.data; if (typeof d.id !== 'string' || !Array.isArray(d.p)) return;
+    if (roomNearOk()) { inkFeed(d, (id) => pvHold(id, d), m.near ? INK_LAG_NEAR : undefined); return; }
     inkFeed(d, (id) => { const gone = () => { if (!PV.ink[id]) return; if (allStrokes().some((r) => r.s.id === id) || now() - t0 > (S.present ? 1000 : 15000)) { delete PV.ink[id]; drawPresentLive(); } else setTimeout(gone, 400); }; const t0 = now(); setTimeout(gone, 600); });
+  }, () => {});
+  room.on('inksv', (m) => {
+    const d = m.data; if (!d || d.pid !== S.pid || typeof d.ly !== 'string' || !isFinite(d.rev) || !roomNearOk()) return;
+    /* after the saved layer itself has reached the page (it comes first, through the notebook's own sync) */
+    setTimeout(() => { if (d.pid !== S.pid) return; const k = d.pid + '|' + d.ly; PVH.saved[k] = Math.max(PVH.saved[k] || 0, +d.rev); PVH.sig = ''; if (PVH.ids.size && !PVH.raf) PVH.raf = requestAnimationFrame(pvHoldTick); }, 120);
   }, () => {});
   /* the laser shows on every screen open on the same page: the presenting screen and any other device of the account */
   room.on('laser', (m) => {
@@ -26080,7 +26228,7 @@ async function boot() {
       if (sm) { try { AI.claudeLimits = await sm.limits(); } catch (e) { AI.claudeLimits = null; } }
       renderAIAvail();
     }).catch(() => { AI.claude = null; AI.claudeState = 'none'; renderAIAvail(); });
-  } else { AI.claudeState = 'none'; setupRoom(CLOUD.state === 'on' ? makeCloudRoom(CLOUD.client, CLOUD.user) : makeLocalRoom()); renderAIAvail(); }
+  } else { AI.claudeState = 'none'; setupRoom(roomLane(CLOUD.state === 'on' ? makeCloudRoom(CLOUD.client, CLOUD.user) : makeLocalRoom())); renderAIAvail(); }
   renderAISettings(); renderCloud();
   try {
     const qp = new URLSearchParams(location.search);
