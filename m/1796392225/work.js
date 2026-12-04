@@ -743,7 +743,7 @@ async function hwBoardOne(body, a) {
   const needAI = subs.filter((x) => ((x.data.files || []).length || (A.task && x.data.text)) && !x.data.ai);
   const chk = exEl('button', 'btn solid', 'ตรวจวิธีทำและรูปด้วย AI (' + needAI.length + ' คน)'); chk.disabled = !needAI.length; chk.onclick = () => hwCheckAll(a, needAI); tools.appendChild(chk);
   const imp = exEl('button', 'btn', 'นำคะแนนเข้าสมุดคะแนน'); imp.onclick = () => hwImport(a, subs); tools.appendChild(imp);
-  if (c) { const gb = exEl('button', 'btn', 'อัปเดตคะแนนเข้าห้อง ' + c.name); gb.onclick = async () => { const k = await clsSync(c); toast('อัปเดตคะแนน ' + k + ' คน', 1800); }; tools.appendChild(gb); }
+  if (c) { const gb = exEl('button', 'btn', 'อัปเดตคะแนนเข้าห้อง ' + esc(c.name)); gb.onclick = async () => { const k = await clsSync(c); toast('อัปเดตคะแนน ' + k + ' คน', 1800); }; tools.appendChild(gb); }
   const pr = exEl('button', 'btn', 'พิมพ์กระดาษคำตอบ'); pr.onclick = () => openAnswerSheet(a); tools.appendChild(pr);
   const pe = exEl('button', 'btn', 'บันทึกงานกระดาษแทนผู้เรียน'); pe.onclick = () => hwPaperEntry(a, subs); tools.appendChild(pe);
   const cp = exEl('button', 'btn', 'คัดลอกลิงก์'); cp.onclick = () => navigator.clipboard && navigator.clipboard.writeText(hwLink(a.id)).then(() => toast('คัดลอกแล้ว', 1200)).catch(() => {}); tools.appendChild(cp);
@@ -851,7 +851,7 @@ function hweChgHtml(c, A) {
   if (!p.length && c.text && !c.msg) p.push(esc(c.text));
   return '<span>' + p.join(' : ') + '</span>' + (c.msg ? '<span class="hwchgm">ครูฝากบอก ' + esc(c.msg) + '</span>' : '');
 }
-const hweChgText = (c, A) => { const d = document.createElement('div'); d.innerHTML = hweChgHtml(c, A); return d.textContent; };
+const hweChgText = (c, A) => { try { return new DOMParser().parseFromString(hweChgHtml(c, A), 'text/html').body.textContent || ''; } catch (e) { return ''; } };
 /* the questions added after this learner's last hand-in */
 function hweAddedSince(A, t) { const out = []; for (const c of A.chg || []) if (c.add && c.add.length && (!t || c.at > t)) for (const id of c.add) if ((A.qs || []).some((q) => q.id === id) && !out.includes(id)) out.push(id); return out; }
 

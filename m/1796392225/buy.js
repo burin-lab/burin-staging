@@ -488,7 +488,7 @@ function ppRender() {
 }
 /* the terms and the privacy policy: the sheet of the app, else the public page of the site */
 function ppDoc(kind) {
-  const web = () => { try { window.open(siteBase() + (kind === 'terms' ? 'terms.html' : 'privacy.html'), '_blank', 'noopener'); } catch (e) { /* none */ } };
+  const web = () => { try { window.open(siteBase().replace(/[^/]*$/, '') + (kind === 'terms' ? 'terms.html' : 'privacy.html'), '_blank', 'noopener'); } catch (e) { /* none */ } };
   if (flagOn('consent') && window.BURIN_CONFIG && window.BURIN_CONFIG.consent) need('consent').then(() => pdDoc(kind)).catch(web); else web();
 }
 async function planPageOpen(at) {
