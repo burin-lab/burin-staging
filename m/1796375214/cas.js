@@ -195,7 +195,7 @@ async function solveSelection() {
     const img = await inkBlob(refs); if (!img) return;
     const P = solvePanel(); waitCard(P.body, 'AI กำลังอ่านลายมือ', ['อ่านสมการ', 'คำนวณ'], { cancel: false });
     try {
-      const r = await AI.run('read', 'The image is handwritten math from a teacher\'s notebook: one equation, several equations (a system), or an expression to work out (derivative, integral, limit, factor and so on). Transcribe it exactly as written, do not solve it. Reply with LaTeX only, one equation per line, no $ signs and no words.', { images: [img.blob], maxTokens: 400 });
+      const r = await AI.run('read', 'The image is handwritten math from a teacher\'s notebook: one equation, several equations (a system), or an expression to work out (derivative, integral, limit, factor and so on). Transcribe it exactly as written, do not solve it. Reply with LaTeX only, one equation per line, no $ signs and no words.', { images: [img.blob], maxTokens: 400, ink: true });
       src = String(r.text || '').replace(/```[a-z]*|```/g, '').trim();
       if (src) inkPut(m, { solve: src });
     } catch (e) { P.body.innerHTML = '<div class="note err">อ่านลายมือไม่สำเร็จ ' + esc(aiErr(e)) + '</div>'; return; }

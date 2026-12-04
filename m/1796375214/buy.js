@@ -488,7 +488,7 @@ function ppRender() {
 }
 /* the terms and the privacy policy: the sheet of the app, else the public page of the site */
 function ppDoc(kind) {
-  const web = () => { try { window.open(siteBase() + (kind === 'terms' ? 'terms.html' : 'privacy.html'), '_blank', 'noopener'); } catch (e) { /* none */ } };
+  const web = () => { try { window.open(siteBase().replace(/[^/]*$/, '') + (kind === 'terms' ? 'terms.html' : 'privacy.html'), '_blank', 'noopener'); } catch (e) { /* none */ } };
   if (flagOn('consent') && window.BURIN_CONFIG && window.BURIN_CONFIG.consent) need('consent').then(() => pdDoc(kind)).catch(web); else web();
 }
 async function planPageOpen(at) {
@@ -508,9 +508,9 @@ function ppAIHtml(app, c) {
   const price = (x && x.price ? esc(x.price) : ppBaht(base)) + ' ต่อ' + (PP.per === 'year' ? 'ปี' : 'เดือน');
   const sub = (PP.subs || []).filter((s) => s.kind === 'ai' && s.live)[0] || null, st = BAI.st || {};
   let h = '<div class="ppai" id="ppAI"><div><b>AI เสริม ' + ppNw(price) + '</b><br>'
-    + ppPh('ใช้ AI ของ BURIN ได้มากขึ้นทุกเดือน อ่านลายมือ สร้างโจทย์ ตรวจงาน โดยไม่ต้องสมัครหรือเชื่อมต่อ AI เอง ซื้อเพิ่มได้กับทุกแผน รวมแผนเริ่มต้น')
+    + ppPh('ใช้ AI ของ BURIN ได้มากขึ้นทุกเดือน อ่านลายมือด้วย AI ที่แม่นยำกว่า สร้างโจทย์ ตรวจงาน โดยไม่ต้องสมัครหรือเชื่อมต่อ AI เอง ซื้อเพิ่มได้กับทุกแผน รวมแผนเริ่มต้น')
     + ' ' + ppPh('แผนเริ่มต้นใช้ได้เดือนละ ' + (st.free || 10) + ' ครั้งเมื่อยืนยันอีเมลแล้ว');
-  if (st.paid) h += '<span class="ppsub ppstate">' + ppPh('บัญชีนี้มี AI เสริมแล้ว' + (st.left != null ? ' งบของเดือนนี้เหลือ ' + st.left + '%' : '')) + (sub && sub.renews === false ? ' ' + ppPh('ยกเลิกแล้ว ใช้ได้ถึง ') + ppWhen(sub.until) : '') + '</span>';
+  if (st.paid) h += '<span class="ppsub ppstate">' + ppPh('บัญชีนี้มี AI เสริมแล้ว' + (st.left != null ? ' งบของเดือนนี้เหลือ ' + st.left + '%' : '') + (st.sleft != null ? (st.strong ? ' อ่านลายมือแบบแม่นยำสูงเหลือ ' + st.sleft + '%' : ' เดือนนี้อ่านลายมือแบบแม่นยำสูงครบแล้ว ใช้แบบมาตรฐานต่อได้ถึงสิ้นเดือน') : '')) + (sub && sub.renews === false ? ' ' + ppPh('ยกเลิกแล้ว ใช้ได้ถึง ') + ppWhen(sub.until) : '') + '</span>';
   else if (!st.ok && st.why) h += '<span class="ppsub ppstate">' + ppPh(baiWhy(st)) + '</span>';
   h += '</div>';
   if (!app) return h + '</div>';
