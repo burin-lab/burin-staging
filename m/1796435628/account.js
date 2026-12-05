@@ -177,6 +177,7 @@ async function acDropFiles(sb, me, say) {
 async function acForget(me, email, pics) {
   try { for (const [k] of await IDB.all('docs')) if (typeof k === 'string' && k.startsWith('cloud:' + me + ':')) await IDB.del('docs', k); } catch (e) { /* no cache */ }
   for (const id of pics || []) { try { await IDB.del('blobs', id); } catch (e) { /* not kept here */ } }
+  if (typeof tqForget === 'function') await tqForget('c' + me); /* its page thumbnails (task 2.22) */
   for (const k of ['tp-cq-' + me, 'tp-uq-' + me, 'tp-migrated-' + me]) store_ls.del(k);
   const l = acctList().filter((x) => x !== email); store_ls.set('tp-accts', JSON.stringify(l));
   if (AI.cfg && AI.cfg.owner === me) { AI.cfg.key = { vendor: 'gemini', url: '', model: '', key: '' }; AI.cfg.owner = ''; try { AI.save(true); } catch (e) { /* kept as it was */ } }

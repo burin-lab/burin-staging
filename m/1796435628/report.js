@@ -47,6 +47,7 @@ function rpSheet() {
     + '<div class="rpshot" id="rpShotBox"><label class="rpchk"><input type="checkbox" id="rpShot"> <span>' + rpPh('แนบภาพหน้าที่เปิดอยู่') + '</span></label><img id="rpShotImg" alt="ภาพหน้าที่จะแนบ" hidden></div>'
     + '<div class="note" id="rpShotNote"></div>'
     + '<details><summary>' + rpPh('ข้อมูลเครื่องที่แนบให้') + '</summary><div class="rpinfo" id="rpInfo"></div></details>'
+    + '<div class="note" id="rpKeep">' + rpPh('ผู้พัฒนาใช้เรื่องที่แจ้งเพื่อแก้ปัญหาและตอบกลับเท่านั้น ไม่ผูกกับบัญชี และลบเองเมื่อเก่าเกิน 90\u00a0วัน') + '</div>'
     + '<div class="note" id="rpMsg" role="status"></div>'
     + '<div class="rprow"><button class="btn" id="bRpCancel" type="button">ยกเลิก</button><button class="btn solid" id="bRpSend" type="button">ส่ง</button></div></div>';
   document.body.appendChild(sh);
