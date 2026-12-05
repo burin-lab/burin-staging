@@ -1135,7 +1135,7 @@ async function spriteFromSel() {
   if (!list.length && !imgs.length) return null;
   const sh = list.length ? mvShape(list.map((r) => r.s)) : null;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const r of list) { boxCache.delete(r.s); const b = sbox(r.s), pw = (r.s.w || 3) / 2 + 2; x0 = Math.min(x0, b[0] - pw); y0 = Math.min(y0, b[1] - pw); x1 = Math.max(x1, b[2] + pw); y1 = Math.max(y1, b[3] + pw); }
+  for (const r of list) { boxCache.delete(r.s); const b = sbox(r.s), pw = Math.max((r.s.w || 3) / 2 + 2, typeof inkReach === 'function' ? inkReach(r.s) + 1 : 0); x0 = Math.min(x0, b[0] - pw); y0 = Math.min(y0, b[1] - pw); x1 = Math.max(x1, b[2] + pw); y1 = Math.max(y1, b[3] + pw); }
   for (const it of imgs) { const b = itemBox(it); x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
   const w = Math.max(4, x1 - x0), h = Math.max(4, y1 - y0), k = clamp(Math.sqrt(500000 / (w * h)), 0.5, 3);
   const cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
@@ -2488,7 +2488,18 @@ function lifePanel(d, it, dot) {
   const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'btn danger'; dl.textContent = 'ลบ'; dl.onclick = () => { const before = clone(S.page.items || []); setItems(before.filter((x) => x.id !== it.id), before); LIFE.delete(it.id); lifeUp(); };
   const fo = document.createElement('button'); fo.type = 'button'; fo.className = 'btn'; fo.textContent = 'ย่อ'; fo.onclick = () => { p.remove(); lifeUp(); };
   row.append(pb, bk, dl, fo); p.appendChild(row); d.appendChild(p);
+  lifePanelScale(p);
   lifePanelFit(p, live, dot); lifeUp(); lifePanelScreen(p, dot);
+}
+/* a page shown smaller than its size (a phone: the page fits a 390 point screen) would shrink the panel with it, to letters a
+   third of their size and buttons far under a finger (task 2.4, switch "mobile"): the panel is drawn back at the size of
+   the screen (p.lpS is how much larger than the page it is drawn; narrowed to the page when the page is narrower), with finger-sized buttons (class lpk) */
+function lifePanelScale(p) {
+  p.lpS = 1; if (typeof flagOn === 'function' && !flagOn('mobile')) return;
+  const k = pageEl.getBoundingClientRect().width / (W || 1); if (!(k > 0) || k >= 0.95) return;
+  p.lpS = 1 / k; p.classList.add('lpk');
+  const room = ((W || 1) - 16) * k; if (p.offsetWidth > room) p.style.width = Math.max(200, Math.floor(room)) + 'px'; /* never wider than the page on the screen */
+  const fw = ((W || 1) - 16) / (p.offsetWidth || 1); if (fw < p.lpS) p.lpS = Math.max(1, fw); p.style.transformOrigin = '0 0'; p.style.transform = 'scale(' + p.lpS.toFixed(4) + ')';
 }
 /* while a panel is open its page sits above the pages before and after it, so a panel reaching past the page is never covered */
 function lifeUp() { pageEl.classList.toggle('lifeup', !!document.querySelector('#items .lifepanel')); }
@@ -2497,11 +2508,13 @@ function lifeUp() { pageEl.classList.toggle('lifeup', !!document.querySelector('
 function lifePanelScreen(p, dot) {
   const v = vp.getBoundingClientRect(), m = 8, dr = dot.getBoundingClientRect();
   if (dr.bottom < v.top || dr.top > v.bottom || dr.right < v.left || dr.left > v.right) return;
-  let r = p.getBoundingClientRect(); const k = r.height / (p.offsetHeight || 1) || 1;
+  let r = p.getBoundingClientRect(); const ks = r.height / (p.offsetHeight || 1) || 1, k = ks / (p.lpS || 1); /* ks screen points per panel point, k per page point */
   let top = v.top + m, bot = v.bottom - m;
   const dk = document.getElementById('dock'), kr = dk && dk.offsetParent ? dk.getBoundingClientRect() : null;
   if (kr && kr.height && kr.right > r.left && kr.left < r.right) { if (kr.top + kr.height / 2 < v.top + v.height / 2) top = Math.max(top, kr.bottom + m); else bot = Math.min(bot, kr.top - m); }
-  if (r.height > bot - top) { p.style.maxHeight = Math.max(80, (bot - top) / k) + 'px'; p.style.overflowY = 'auto'; r = p.getBoundingClientRect(); }
+  if ((p.lpS || 1) > 1) { const pr = pageEl.getBoundingClientRect(); top = Math.max(top, pr.top + m); bot = Math.min(bot, pr.bottom - m); const nv = document.querySelector('.pagenav'), nr = nv && nv.offsetParent ? nv.getBoundingClientRect() : null; if (nr && nr.height && nr.right > r.left && nr.left < r.right && nr.top > top + 120) bot = Math.min(bot, nr.top - m);
+    if (bot - top < 120) { top = v.top + m; bot = v.bottom - m; } } /* drawn at screen size: it stays on the paper and clear of the page number bar, and scrolls inside */
+  if (r.height > bot - top) { p.style.maxHeight = Math.max(80, (bot - top) / ks) + 'px'; p.style.overflowY = 'auto'; r = p.getBoundingClientRect(); }
   let dx = 0, dy = 0;
   if (r.bottom > bot) dy = bot - r.bottom;
   if (r.top + dy < top) dy = top - r.top;
@@ -2513,8 +2526,9 @@ function lifePanelScreen(p, dot) {
    and scrolling inside when the page is shorter than the panel (page units, like the item itself) */
 function lifePanelFit(p, it, dot) {
   const m = 8, ix = +it.x || 0, iy = +it.y || 0, dl = parseFloat(dot.style.left) || 0, dt = parseFloat(dot.style.top) || 0;
-  if (p.offsetHeight > H - 2 * m) { p.style.maxHeight = (H - 2 * m) + 'px'; p.style.overflowY = 'auto'; }
-  const ph = p.offsetHeight, pw = p.offsetWidth;
+  const sc = p.lpS || 1; /* the panel drawn larger than the page (lifePanelScale): its size on the page */
+  if (p.offsetHeight * sc > H - 2 * m) { p.style.maxHeight = ((H - 2 * m) / sc) + 'px'; p.style.overflowY = 'auto'; }
+  const ph = p.offsetHeight * sc, pw = p.offsetWidth * sc;
   let top = dt + 30; if (iy + top + ph > H - m) { const up = dt - 6 - ph; top = iy + up >= m ? up : H - m - ph - iy; }
   top = Math.max(m - iy, top);
   let left = dl; if (ix + left + pw > W - m) left = W - m - pw - ix; left = Math.max(m - ix, left);
