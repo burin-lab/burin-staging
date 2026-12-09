@@ -1135,7 +1135,7 @@ async function spriteFromSel() {
   if (!list.length && !imgs.length) return null;
   const sh = list.length ? mvShape(list.map((r) => r.s)) : null;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const r of list) { boxCache.delete(r.s); const b = sbox(r.s), pw = (r.s.w || 3) / 2 + 2; x0 = Math.min(x0, b[0] - pw); y0 = Math.min(y0, b[1] - pw); x1 = Math.max(x1, b[2] + pw); y1 = Math.max(y1, b[3] + pw); }
+  for (const r of list) { boxCache.delete(r.s); const b = sbox(r.s), pw = Math.max((r.s.w || 3) / 2 + 2, typeof inkReach === 'function' ? inkReach(r.s) + 1 : 0); x0 = Math.min(x0, b[0] - pw); y0 = Math.min(y0, b[1] - pw); x1 = Math.max(x1, b[2] + pw); y1 = Math.max(y1, b[3] + pw); }
   for (const it of imgs) { const b = itemBox(it); x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
   const w = Math.max(4, x1 - x0), h = Math.max(4, y1 - y0), k = clamp(Math.sqrt(500000 / (w * h)), 0.5, 3);
   const cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
