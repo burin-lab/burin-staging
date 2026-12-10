@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o2uLqql9+MAEHoNrQ4bV0zpbwEMjMwM+WZmcnGy4juQ=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ผู้ดูแล | BURIN</title>
+<link rel="manifest" href="admin.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BURIN ผู้ดูแล">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #F4F6FA; --card: #FFFFFF; --ink: #1D2433; --soft: #4A5468; --line: #D9DEE8; --acc: #2F4BB8; --warn: #B3261E; --warnbg: #FCEDEB; --ok: #1E7B45; --okbg: #E6F4EC; --bar: #8FA6FF; }
+@media (prefers-color-scheme: dark) { :root { --bg: #12151C; --card: #1B1F29; --ink: #E7EAF1; --soft: #AAB2C3; --line: #2E3442; --acc: #8FA6FF; --warn: #FF8A80; --warnbg: #3A1F1D; --ok: #7FD6A0; --okbg: #17301F; --bar: #4E64C8; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans Thai', 'Sarabun', system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
+main { max-width: 760px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
+.nw { white-space: nowrap; }
+.top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.top img { width: 32px; height: 32px; border-radius: 8px; }
+.top b { font-size: 18px; flex: 1; }
+button, .btn { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+button.pri { background: var(--acc); border-color: var(--acc); color: #fff; }
+button:disabled { opacity: .55; }
+@media (prefers-color-scheme: dark) { button.pri, .tabs button[aria-selected="true"] { color: #12151C !important; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+@media (min-width: 640px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; min-height: 92px; }
+.tile .n { font-size: 28px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tile .l { color: var(--soft); font-size: 14px; }
+.tile.hot { border-color: var(--warn); background: var(--warnbg); }
+.tile.hot .n { color: var(--warn); }
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+.tabs button { flex: 1 0 auto; }
+.tabs button[aria-selected="true"] { background: var(--acc); border-color: var(--acc); color: #fff; }
+.seg { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.seg button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); font-weight: 600; }
+.rep { border-left: 4px solid var(--line); }
+.rep.urgent { border-left-color: var(--warn); }
+.rep.done { opacity: .7; border-left-color: var(--ok); }
+.rep .head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 6px; }
+.rep .kind { font-weight: 600; }
+.rep .when { color: var(--soft); font-size: 14px; }
+.left { font-size: 14px; padding: 2px 8px; border-radius: 999px; background: var(--okbg); color: var(--ok); }
+.left.late { background: var(--warnbg); color: var(--warn); font-weight: 600; }
+.msg { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 6px; }
+.meta { color: var(--soft); font-size: 14px; overflow-wrap: anywhere; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.more { margin-top: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.more img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+h2 { font-size: 17px; margin: 0 0 8px; }
+.note { color: var(--soft); font-size: 14px; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.kv > span:nth-child(2n) { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bars { display: grid; gap: 4px; }
+.brow { display: grid; grid-template-columns: auto 1fr 40px; gap: 8px; align-items: center; font-size: 14px; }
+.brow span { white-space: nowrap; min-width: 48px; }
+.brow i { display: block; height: 12px; border-radius: 6px; background: var(--bar); min-width: 2px; }
+.brow b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.top1 { padding: 8px 0; border-top: 1px solid var(--line); }
+.top1:first-child { border-top: 0; }
+.top1 code { font-size: 13px; overflow-wrap: anywhere; }
+label.f { display: block; margin-bottom: 10px; }
+label.f span { display: block; font-size: 14px; color: var(--soft); }
+input[type=email], input[type=password] { width: 100%; font: inherit; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+#aCap { margin: 8px 0; min-height: 0; }
+.err { color: var(--warn); }
+.empty { text-align: center; color: var(--soft); padding: 24px 8px; }
+a { color: var(--acc); }
+</style>
+</head>
+<body>
+<main>
+<div class="top"><img src="icon-192.png" alt=""><b><span class="nw">BURIN</span> <span class="nw">ผู้ดูแล</span></b><button type="button" id="bRefresh" hidden><span class="nw">โหลดใหม่</span></button><button type="button" id="bOut" hidden><span class="nw">ออกจากระบบ</span></button></div>
+<p class="note" id="who"></p>
+<section id="signin" class="card" hidden>
+<h2><span class="nw">เข้าสู่ระบบด้วยบัญชี</span> <span class="nw">BURIN</span> <span class="nw">ของผู้ดูแล</span></h2>
+<form id="aForm" autocomplete="on">
+<label class="f"><span>อีเมล</span><input type="email" id="aEmail" autocomplete="username" required></label>
+<label class="f"><span>รหัสผ่าน</span><input type="password" id="aPass" autocomplete="current-password" required></label>
+<div id="aCap"></div>
+<button type="submit" class="pri" id="bSignIn"><span class="nw">เข้าสู่ระบบ</span></button>
+</form>
+<p id="aMsg"></p>
+<p class="note"><span class="nw">หน้านี้สำหรับผู้ดูแลเท่านั้น</span> <span class="nw">บัญชีอื่นเข้าได้แต่ไม่เห็นข้อมูลใด</span></p>
+</section>
+<section id="notOwner" class="card" hidden>
+<h2><span class="nw">บัญชีนี้ไม่ใช่ผู้ดูแล</span></h2>
+<p><span id="noWho" class="nw"></span></p>
+<p class="note"><span class="nw">เพิ่มบัญชีเป็นผู้ดูแลได้ใน</span> <span class="nw">SQL</span> <span class="nw">Editor</span> <span class="nw">ของโปรเจกต์</span> <span class="nw">ตามขั้นตอนใน</span> <span class="nw">docs/cloud_setup.md</span> <span class="nw">ภาค 3.4</span></p>
+<button type="button" id="bOut2"><span class="nw">ออกจากระบบ</span></button>
+</section>
+<section id="main" hidden>
+<div class="tiles" id="tiles"></div>
+<div class="tabs" role="tablist"><button type="button" role="tab" id="tabRep" aria-selected="true"><span class="nw">เรื่องร้องเรียน</span></button><button type="button" role="tab" id="tabErr" aria-selected="false"><span class="nw">ความเสถียร</span></button><button type="button" role="tab" id="tabUse" aria-selected="false"><span class="nw">การใช้งาน</span></button></div>
+<div id="pRep" role="tabpanel">
+<div class="seg" id="repSeg"><button type="button" data-v="open" aria-pressed="true"><span class="nw">ยังไม่ตอบ</span></button><button type="button" data-v="all" aria-pressed="false"><span class="nw">ทั้งหมด</span> <span class="nw">30</span> <span class="nw">วัน</span></button></div>
+<div id="repList"></div>
+</div>
+<div id="pErr" role="tabpanel" hidden>
+<div class="seg" id="errSeg"><button type="button" data-v="1" aria-pressed="false"><span class="nw">วันนี้</span></button><button type="button" data-v="7" aria-pressed="true"><span class="nw">7</span> <span class="nw">วัน</span></button><button type="button" data-v="30" aria-pressed="false"><span class="nw">30</span> <span class="nw">วัน</span></button></div>
+<div id="errBox"></div>
+</div>
+<div id="pUse" role="tabpanel" hidden><div id="useBox"></div></div>
+<p class="note" id="stamp"></p>
+</section>
+<div id="toast" class="card" role="status" hidden style="position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 736px; margin: 0 auto;"></div>
+</main>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.BURIN_CONFIG || {}, URL0 = String(C.supabaseUrl || '').replace(/\/+$/, ''), KEY = String(C.supabaseKey || ''), CAPK = String(C.turnstileKey || '').trim();
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  /* a number stays with the word after it (24 ชั่วโมง, 2 ครั้ง), a line breaks only at the other spaces; a date goes through tw() */
+  var ph = function (t) { return String(t).replace(/(\d[\d,.:]*) (?=\S)/g, '$1\u00a0').split(' ').map(function (w) { return w.length > 22 ? esc(w) : '<span class="nw">' + esc(w) + '</span>'; }).join(' '); };
+  var tw = function (iso) { return '<span class="nw">' + esc(when(iso)) + '</span>'; };
+  var num = function (n) { n = Number(n) || 0; return n.toLocaleString('th-TH'); };
+  var A = { sb: null, user: null, tab: 'rep', open: true, days: 7, skew: 0, sum: null, reps: [], timer: 0, busy: false, cap: null, capTok: '' };
+  window.__admin = A;
+  var KIND = { content: 'แจ้งเนื้อหาในห้องเรียน', ai: 'แจ้งเนื้อหาที่ AI สร้าง', bug: 'แจ้งปัญหา', idea: 'ข้อเสนอแนะ', other: 'เรื่องอื่น', short: 'แจ้งปัญหา (ข้อความอย่างเดียว)' };
+  var SHORTK = { bug: 'แจ้งปัญหา', idea: 'ข้อเสนอแนะ', other: 'เรื่องอื่น' };
+  var AIWHY = { bad: 'ไม่เหมาะสมหรือหยาบคาย', harm: 'อาจเป็นอันตราย', wrong: 'ผิดหรือทำให้เข้าใจผิด', other: 'อื่น ๆ' };
+  var ROOMWHY = { bad: 'ไม่เหมาะสม ลามก หรือรุนแรง', abuse: 'คุกคาม ข่มขู่ หรือกลั่นแกล้ง', spam: 'สแปมหรือหลอกลวง', other: 'อื่น ๆ' };
+  var WHERE = { own: 'สมุดของตัวเอง', student: 'ฝั่งผู้เรียน', 'live-student': 'ผู้เรียนในห้องสด', 'live-teacher': 'ผู้สอนในห้องสด', audience: 'จอผู้ชม', roomscreen: 'จอแสดงผลของห้อง', loading: 'กำลังเปิดแอป', hw: 'การบ้าน', class: 'ลิงก์ห้องเรียน', lecture: 'เลคเชอร์', term: 'ภาคเรียน', mywork: 'งานของฉัน' };
+  var PLAN = { free: 'ฟรี', learner: 'ผู้เรียน', presenter: 'ผู้นำเสนอ', creator: 'ผู้สร้างสื่อ' };
+  var show = function (id) { ['#signin', '#notOwner', '#main'].forEach(function (s) { $(s).hidden = s !== id; }); $('#bOut').hidden = id === '#signin'; $('#bRefresh').hidden = id !== '#main'; };
+  var say = function (el, t, bad) { el.innerHTML = t ? '<span class="' + (bad ? 'err' : 'note') + '">' + ph(t) + '</span>' : ''; };
+  var serverNow = function () { return Date.now() + A.skew; };
+  var when = function (iso) {
+    var d = new Date(iso); if (isNaN(d)) return '';
+    try { return new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d).replace(/ /g, '\u00a0'); } catch (e) { return d.toISOString().slice(0, 16).replace('T', '\u00a0'); }
+  };
+  var span = function (ms) {
+    var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60);
+    return h >= 1 ? h + '\u00a0ชั่วโมง' + (h < 10 && m % 60 ? ' ' + (m % 60) + '\u00a0นาที' : '') : m + '\u00a0นาที';
+  };
+  var problem = function (e) {
+    var m = String((e && (e.message || e.msg)) || e || '');
+    if (/BURIN_OWNER/.test(m)) return 'owner';
+    if (/PGRST202|could not find the function|owner_/i.test(m) && /function/i.test(m)) return 'sql';
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'net';
+    if (/JWT|expired|401/i.test(m)) return 'auth';
+    return 'other';
+  };
+  var PROB = { sql: 'ฐานข้อมูลยังไม่มีส่วนของหน้าผู้ดูแล ให้รัน sql/setup.sql ฉบับล่าสุด (มี 016_owner.sql) ใน SQL Editor', net: 'ยังไม่มีอินเทอร์เน็ต ลองอีกครั้งเมื่อต่อได้', auth: 'การเข้าระบบหมดอายุ เข้าสู่ระบบอีกครั้ง', other: 'อ่านข้อมูลไม่สำเร็จ ลองโหลดใหม่' };
+  function rpc(fn, args) {
+    return A.sb.rpc(fn, args || {}).then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+
+  /* ----- sign in ----- */
+  function capShow() {
+    if (!CAPK) return Promise.resolve();
+    if (A.cap) return A.cap;
+    A.cap = new Promise(function (res) {
+      var s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.onload = function () {
+        try { window.turnstile.render('#aCap', { sitekey: CAPK, language: 'th', theme: 'auto', callback: function (t) { A.capTok = t; }, 'expired-callback': function () { A.capTok = ''; }, 'error-callback': function () { A.capTok = ''; } }); } catch (e) { /* told below when signing in */ }
+        res();
+      };
+      s.onerror = function () { A.cap = null; res(); };
+      document.head.appendChild(s);
+    });
+    return A.cap;
+  }
+  function signinShow(t) { show('#signin'); say($('#aMsg'), t || '', !!t); capShow(); }
+  function signIn(ev) {
+    ev.preventDefault();
+    var email = $('#aEmail').value.trim(), pw = $('#aPass').value, b = $('#bSignIn');
+    if (!email || !pw) { say($('#aMsg'), 'ใส่อีเมลและรหัสผ่านของบัญชี BURIN', true); return; }
+    if (CAPK && !A.capTok) { say($('#aMsg'), 'รอให้ช่องตรวจว่าไม่ใช่บอตขึ้นเครื่องหมายถูกก่อน', true); return; }
+    b.disabled = true; say($('#aMsg'), 'กำลังเข้าสู่ระบบ');
+    var o = { email: email, password: pw }; if (CAPK) o.options = { captchaToken: A.capTok };
+    A.sb.auth.signInWithPassword(o).then(function (r) {
+      b.disabled = false; A.capTok = ''; try { if (CAPK && window.turnstile) window.turnstile.reset('#aCap'); } catch (e) { /* a new answer comes */ }
+      if (r.error) { var m = String(r.error.message || ''); say($('#aMsg'), /invalid login/i.test(m) ? 'อีเมลหรือรหัสผ่านไม่ถูก' : /confirm/i.test(m) ? 'บัญชีนี้ยังไม่ได้ยืนยันอีเมล' : /captcha/i.test(m) ? 'ตรวจว่าไม่ใช่บอตไม่ผ่าน ลองอีกครั้ง' : PROB[problem(r.error)], true); return; }
+      $('#aPass').value = ''; A.user = r.data.user; start();
+    }, function (e) { b.disabled = false; say($('#aMsg'), PROB[problem(e)], true); });
+  }
+  function signOut() {
+    clearInterval(A.timer);
+    A.sb.auth.signOut({ scope: 'local' }).then(function () { A.user = null; signinShow(''); }, function () { A.user = null; signinShow(''); });
+  }
+
+  /* ----- the four numbers ----- */
+  function tiles(s) {
+    var tl = function (n, l, hot, id) { return '<div class="tile' + (hot ? ' hot' : '') + '" id="' + id + '"><div class="n">' + n + '</div><div class="l">' + ph(l) + '</div></div>'; };
+    var baht = (Number(s.ai_month) || 0) / 100;
+    $('#tiles').innerHTML = tl(num(s.open), 'เรื่องที่ยังไม่ตอบ' + (s.late ? ' เลย 24 ชั่วโมง ' + num(s.late) + ' เรื่อง' : ''), s.late > 0, 'tOpen')
+      + tl(num(s.users_today), 'ผู้ใช้วันนี้ จาก ' + num(s.accounts) + ' บัญชี', false, 'tUsers')
+      + tl(s.revenue_month == null ? '-' : num(s.revenue_month), s.revenue_month == null ? 'รายรับเดือนนี้ (เปิดในรุ่นถัดไป)' : 'รายรับเดือนนี้ (บาท)', false, 'tIncome')
+      + tl(baht.toLocaleString('th-TH', { maximumFractionDigits: 2 }), 'ค่า AI เดือนนี้ (บาท) ' + num(s.ai_calls_month) + ' ครั้ง', false, 'tAI');
+  }
+
+  /* ----- reports ----- */
+  function parseAI(p) {
+    var g = function (k) { var m = new RegExp('(?:^| )' + k + '=(\\S*)').exec(p); return m ? m[1] : ''; };
+    var n = /(?:^| )n=(.*?)(?= t=|$)/.exec(p), t = /(?:^| )t=(.*)$/.exec(p);
+    return { why: AIWHY[g('r')] || g('r'), kinds: g('k'), ai: g('ai'), student: / student( |$)/.test(p), note: n ? n[1] : '', text: t ? t[1] : '' };
+  }
+  function repCard(r) {
+    var now = serverNow(), at = new Date(r.at).getTime(), due = at + 864e5, done = !!r.done_at, urgent = r.kind === 'content' || r.kind === 'ai';
+    var el = document.createElement('div'); el.className = 'card rep' + (urgent ? ' urgent' : '') + (done ? ' done' : ''); el.dataset.id = r.id;
+    var left = done ? '<span class="left">' + ph('จัดการแล้ว') + ' ' + tw(r.done_at) + '</span>'
+      : due > now ? '<span class="left">' + ph('เหลือ ' + span(due - now)) + '</span>' : '<span class="left late">' + ph('เลย 24 ชั่วโมงมา ' + span(now - due)) + '</span>';
+    var label = KIND[r.kind] || r.kind;
+    if (r.kind === 'short' && SHORTK[r.info]) label = SHORTK[r.info] + ' (ข้อความอย่างเดียว)';
+    el.innerHTML = '<div class="head"><span class="kind">' + ph(label) + '</span><span class="when">' + esc(when(r.at)) + '</span>' + left + '</div><p class="msg"></p><p class="meta"></p><div class="acts"></div><div class="more" hidden></div>';
+    var msg = r.message || '', meta = [];
+    if (r.kind === 'ai') {
+      var a = parseAI(msg); msg = a.note || a.text || '(ไม่มีรายละเอียด)';
+      meta.push('เหตุ: ' + a.why); if (a.kinds) meta.push('ชนิดกล่อง: ' + a.kinds); if (a.ai) meta.push('AI: ' + a.ai); if (a.student) meta.push('ฝั่งผู้เรียน');
+      if (a.note && a.text) msg += '\nข้อความที่ AI สร้าง: ' + a.text;
+    } else if (r.kind === 'content') {
+      var w = /why=(\S+)/.exec(r.info || ''); if (w) meta.push('เหตุ: ' + (ROOMWHY[w[1]] || w[1]));
+      if (/page=teacher/.test(r.info || '')) meta.push('หน้าของผู้สอน');
+    }
+    meta.push([r.device, r.version].filter(Boolean).join(' รุ่น '));
+    el.querySelector('.msg').textContent = msg;
+    meta.filter(Boolean).forEach(function (t) { var sp = document.createElement('span'); sp.textContent = t; el.querySelector('.meta').appendChild(sp); });
+    var acts = el.querySelector('.acts'), more = el.querySelector('.more');
+    var btn = function (t, f, pri) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = ph(t); if (pri) b.className = 'pri'; b.addEventListener('click', function () { f(b); }); acts.appendChild(b); return b; };
+    var reveal = function (what, b) {
+      b.disabled = true;
+      rpc('owner_report_more', { p_src: r.src, p_id: r.id, p_what: what }).then(function (v) {
+        b.hidden = true; more.hidden = false;
+        var d = document.createElement('div');
+        if (what === 'shot') { if (v) { var im = new Image(); im.alt = 'ภาพหน้าที่ผู้ใช้แนบ'; im.src = String(v); d.appendChild(im); } else d.textContent = 'ไม่มีภาพแล้ว'; }
+        else if (what === 'contact') { if (v) { d.innerHTML = ph('อีเมลตอบกลับ:') + ' '; var l = document.createElement('a'); l.href = 'mailto:' + v; l.textContent = v; d.appendChild(l); } else d.textContent = 'ไม่มีอีเมล'; }
+        else if (what === 'room') {
+          if (!v || !v.found) d.innerHTML = ph('ไม่พบเจ้าของห้อง ' + (v && v.room ? v.room : '') + ' (ห้องที่ไม่ได้จองรหัส)');
+          else {
+            d.innerHTML = ph('ผู้สอนของห้อง ' + v.room + ':') + ' <b class="em"></b><br>' + ph('แผน ' + (PLAN[v.plan] || v.plan) + ' สมัครเมื่อ') + ' ' + tw(v.since) + ' ' + ph('ถูกแจ้ง ' + num(v.reports) + ' ครั้ง')
+              + (v.banned_until && new Date(v.banned_until).getTime() > serverNow() ? '<br><span class="err">' + ph('ระงับอยู่ถึง') + ' ' + tw(v.banned_until) + '</span>' : '')
+              + '<br><span class="note">' + ph('ระงับบัญชีที่ทำผิดข้อตกลงตาม docs/cloud_setup.md ภาค\u00a03.3') + '</span>';
+            d.querySelector('.em').textContent = v.email || '';
+          }
+        }
+        more.appendChild(d);
+      }, function (e) { b.disabled = false; toast(PROB[problem(e)]); });
+    };
+    if (r.has_shot) btn('ดูภาพที่แนบ', function (b) { reveal('shot', b); });
+    if (r.has_contact) btn('ดูอีเมลตอบกลับ', function (b) { reveal('contact', b); });
+    if (r.kind === 'content') btn('ดูผู้สอนของห้อง', function (b) { reveal('room', b); });
+    btn(done ? 'ย้ายกลับไปยังไม่ตอบ' : 'จัดการแล้ว', function (b) {
+      b.disabled = true;
+      rpc('owner_report_done', { p_src: r.src, p_id: r.id, p_done: !done }).then(function () { load(); }, function (e) { b.disabled = false; toast(PROB[problem(e)]); });
+    }, !done);
+    return el;
+  }
+  function reports() {
+    var box = $('#repList'); box.textContent = '';
+    if (A.sum && !A.sum.reports_table) { var w = document.createElement('p'); w.className = 'note'; w.innerHTML = ph('โปรเจกต์นี้ยังไม่มีตาราง problem_reports รัน sql/problem_reports.sql ใน SQL Editor ก่อน เรื่องที่แจ้งตอนนี้มาเป็นข้อความอย่างเดียว'); box.appendChild(w); }
+    if (!A.reps.length) { var e = document.createElement('div'); e.className = 'empty'; e.innerHTML = ph(A.open ? 'ไม่มีเรื่องที่ยังไม่ตอบ' : 'ไม่มีเรื่องที่แจ้งใน 30 วันนี้'); box.appendChild(e); return; }
+    A.reps.forEach(function (r) { box.appendChild(repCard(r)); });
+  }
+
+  /* ----- steadiness ----- */
+  function bars(list, key, label) {
+    var max = 1; list.forEach(function (x) { max = Math.max(max, Number(x[key]) || 0); });
+    return '<div class="bars">' + list.map(function (x) { var n = Number(x[key]) || 0; return '<div class="brow"><span>' + esc(label(x)) + '</span><i style="width:' + Math.round(100 * n / max) + '%"></i><b>' + num(n) + '</b></div>'; }).join('') + '</div>';
+  }
+  var dayLabel = function (d) { var p = String(d).split('-'); return Number(p[2]) + '/' + Number(p[1]); };
+  function errors(e) {
+    var box = $('#errBox');
+    if (!e || !e.table) { box.innerHTML = '<div class="card note">' + ph('โปรเจกต์นี้ยังไม่มีตาราง client_errors รัน sql/client_errors.sql ใน SQL Editor ก่อน') + '</div>'; return; }
+    var h = '<div class="card"><div class="kv"><span>' + ph('ข้อผิดพลาด ' + e.days + ' วัน') + '</span><span id="eN">' + num(e.errors) + '</span><span>' + ph('เด้งออกจากแอป') + '</span><span id="eX">' + num(e.exits) + '</span></div></div>';
+    h += '<div class="card"><h2>' + ph('ข้อผิดพลาดที่เจอบ่อย') + '</h2>' + (e.top.length ? e.top.map(function (t) {
+      return '<div class="top1"><div><b>' + num(t.n) + '</b> ' + ph('ครั้ง ' + num(t.devices) + ' เครื่อง ล่าสุด') + ' ' + tw(t.last) + '</div><code></code><div class="note"></div></div>';
+    }).join('') : '<div class="empty">' + ph('ไม่มีข้อผิดพลาด') + '</div>') + '</div>';
+    h += '<div class="card"><h2>' + ph('แยกตามรุ่น') + '</h2>' + (e.by_version.length ? '<div class="kv">' + e.by_version.map(function (v) {
+      return '<span><code></code></span><span>' + num(v.errors) + ' / ' + num(v.exits) + '</span>';
+    }).join('') + '</div><p class="note">' + ph('ตัวเลขคือ ข้อผิดพลาด / เด้งออก') + '</p>' : '<div class="empty">-</div>') + '</div>';
+    h += '<div class="card"><h2>' + ph('เด้งออกตอนทำอะไร') + '</h2>' + (e.exit_where.length ? bars(e.exit_where, 'n', function (x) { return WHERE[x.w] || x.w; }) : '<div class="empty">' + ph('ไม่มีการเด้งออก') + '</div>') + '</div>';
+    if (e.by_day.length > 1) h += '<div class="card"><h2>' + ph('ข้อผิดพลาดรายวัน') + '</h2>' + bars(e.by_day, 'errors', function (x) { return dayLabel(x.day); }) + '</div>';
+    box.innerHTML = h;
+    var tops = box.querySelectorAll('.top1');
+    e.top.forEach(function (t, i) { if (!tops[i]) return; tops[i].querySelector('code').textContent = t.message; tops[i].querySelector('.note').textContent = (t.place ? t.place + '  ' : '') + 'รุ่น ' + t.versions; });
+    var vs = box.querySelectorAll('.kv code'); e.by_version.forEach(function (v, i) { if (vs[i]) vs[i].textContent = v.version || '-'; });
+  }
+
+  /* ----- use ----- */
+  function gb(b) { b = Number(b) || 0; return b >= 1e9 ? (b / 1e9).toFixed(2) + '\u00a0GB' : (b / 1e6).toFixed(1) + '\u00a0MB'; }
+  function usage(u) {
+    var kv = function (rows) { return '<div class="kv">' + rows.map(function (r) { return '<span>' + ph(r[0]) + '</span><span' + (r[2] ? ' id="' + r[2] + '"' : '') + '>' + r[1] + '</span>'; }).join('') + '</div>'; };
+    var plans = Object.keys(u.plans || {}).sort().map(function (k) { return [PLAN[k] || k, num(u.plans[k])]; });
+    var h = '<div class="card"><h2>' + ph('บัญชี') + '</h2>' + kv([['ทั้งหมด', num(u.accounts), 'uAcc'], ['ยืนยันอีเมลแล้ว', num(u.confirmed)], ['สมัครใหม่ 7 วัน', num(u.new_7), 'uNew7'], ['สมัครใหม่ 30 วัน', num(u.new_30)]]) + '</div>';
+    h += '<div class="card"><h2>' + ph('สมัครใหม่รายวัน') + '</h2>' + bars(u.new_by_day || [], 'n', function (x) { return dayLabel(x.day); }) + '</div>';
+    h += '<div class="card"><h2>' + ph('ผู้ใช้งาน') + '</h2>' + kv([['วันนี้', num(u.active_1), 'uAct1'], ['7 วัน', num(u.active_7)], ['30 วัน', num(u.active_30)]]) + '<p class="note">' + ph('นับบัญชีที่เข้าระบบอยู่หรือเขียนสมุดบนคลาวด์ ไม่นับผู้ใช้ที่ไม่มีบัญชี') + '</p></div>';
+    h += '<div class="card"><h2>' + ph('แผน') + '</h2>' + kv(plans.length ? plans : [['-', '-']]) + '</div>';
+    h += '<div class="card"><h2>' + ph('ห้องสด') + '</h2>' + kv([['ห้องที่มีผู้เรียนตอนนี้', num(u.rooms_now), 'uRooms'], ['ผู้เรียนในห้องตอนนี้', num(u.learners_now)], ['ห้องใหม่ 7 วัน', num(u.rooms_new_7)], ['ห้องทั้งหมด', num(u.rooms_all)]]) + '<p class="note">' + ph('ผู้เรียนตอนนี้นับได้เมื่อตั้งเพดานผู้ฟัง (listeners_free) แล้วเท่านั้น') + '</p></div>';
+    h += '<div class="card"><h2>' + ph('การบ้าน') + '</h2>' + kv([['มอบหมาย 7 วัน', num(u.hw_7), 'uHw7'], ['มอบหมาย 30 วัน', num(u.hw_30)], ['เปิดรับอยู่', num(u.hw_open)], ['งานที่ส่ง 7 วัน', num(u.subs_7)], ['ครูที่มอบหมาย 30 วัน', num(u.teachers_hw_30)]]) + '</div>';
+    h += '<div class="card"><h2>' + ph('พื้นที่') + '</h2>' + kv([['ใช้รวม', gb(u.bytes), 'uBytes'], ['เป็นไฟล์', gb(u.bytes_files)], ['บัญชีที่ใช้เกิน\u00a090%', num(u.near_full)], ['ใช้มากที่สุด 5 บัญชี', (u.bytes_top || []).map(gb).join(' ') || '-']]) + '</div>';
+    h += '<div class="card"><h2>' + ph('AI ของ BURIN') + '</h2>' + kv([['ครั้งที่ใช้ 7 วัน', num(u.ai_calls_7)], ['บัญชีที่ใช้ 7 วัน', num(u.ai_users_7)]]) + '</div>';
+    $('#useBox').innerHTML = h;
+  }
+
+  /* ----- loading ----- */
+  var toastT = 0;
+  function toast(t) { var el = $('#toast'); el.innerHTML = ph(t); el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 4000); }
+  function tab(t) {
+    A.tab = t;
+    [['rep', '#tabRep', '#pRep'], ['err', '#tabErr', '#pErr'], ['use', '#tabUse', '#pUse']].forEach(function (x) { $(x[1]).setAttribute('aria-selected', x[0] === t ? 'true' : 'false'); $(x[2]).hidden = x[0] !== t; });
+    load();
+  }
+  function load() {
+    if (A.busy || !A.user) return Promise.resolve();
+    A.busy = true; $('#bRefresh').disabled = true;
+    var t0 = Date.now();
+    var part = A.tab === 'rep' ? rpc('owner_reports', { p_open: A.open, p_limit: 200 }) : A.tab === 'err' ? rpc('owner_errors', { p_days: A.days }) : rpc('owner_usage');
+    return Promise.all([rpc('owner_summary'), part]).then(function (x) {
+      A.sum = x[0]; A.skew = new Date(x[0].server_now).getTime() - Math.round((t0 + Date.now()) / 2); if (isNaN(A.skew)) A.skew = 0;
+      tiles(A.sum);
+      if (A.tab === 'rep') { A.reps = x[1] || []; reports(); } else if (A.tab === 'err') errors(x[1]); else usage(x[1]);
+      $('#stamp').innerHTML = ph('ข้อมูลเมื่อ') + ' ' + tw(new Date().toISOString()) + ' ' + ph('โหลดใหม่เองทุก 2 นาที');
+      show('#main');
+    }, function (e) {
+      var p = problem(e);
+      if (p === 'owner') { show('#notOwner'); $('#noWho').textContent = (A.user && A.user.email) || ''; return; }
+      if (p === 'auth') { signinShow(PROB.auth); return; }
+      if ($('#main').hidden) { show('#main'); }
+      toast(PROB[p]);
+    }).then(function () { A.busy = false; $('#bRefresh').disabled = false; });
+  }
+  function start() {
+    show('#main'); $('#who').textContent = (A.user && A.user.email) || '';
+    clearInterval(A.timer); A.timer = setInterval(function () { if (!document.hidden) load(); }, 120000);
+    return load();
+  }
+
+  /* ----- wiring ----- */
+  $('#aForm').addEventListener('submit', signIn);
+  $('#bOut').addEventListener('click', signOut);
+  $('#bOut2').addEventListener('click', signOut);
+  $('#bRefresh').addEventListener('click', function () { load(); });
+  $('#tabRep').addEventListener('click', function () { tab('rep'); });
+  $('#tabErr').addEventListener('click', function () { tab('err'); });
+  $('#tabUse').addEventListener('click', function () { tab('use'); });
+  var seg = function (sel, on) { document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', on(b) ? 'true' : 'false'); }); };
+  document.querySelectorAll('#repSeg button').forEach(function (b) { b.addEventListener('click', function () { A.open = b.dataset.v === 'open'; seg('#repSeg button', function (x) { return (x.dataset.v === 'open') === A.open; }); load(); }); });
+  document.querySelectorAll('#errSeg button').forEach(function (b) { b.addEventListener('click', function () { A.days = Number(b.dataset.v); seg('#errSeg button', function (x) { return Number(x.dataset.v) === A.days; }); load(); }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && A.user) load(); });
+
+  if (!/^https:\/\/[^/]+$/.test(URL0) || !KEY || !window.supabase) {
+    show('#signin'); $('#aForm').hidden = true; say($('#aMsg'), 'เว็บนี้ไม่มีโปรเจกต์คลาวด์ใน config.js หน้าผู้ดูแลใช้ได้บนเว็บคลาวด์กลางเท่านั้น', true); return;
+  }
+  A.sb = window.supabase.createClient(URL0, KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'burin-auth' } });
+  A.sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT' && A.user) { A.user = null; clearInterval(A.timer); signinShow(''); } });
+  A.sb.auth.getSession().then(function (r) {
+    var s = r && r.data && r.data.session;
+    if (s && s.user) { A.user = s.user; start(); } else signinShow('');
+  }, function () { signinShow(''); });
+})();
+</script>
+</body>
+</html>

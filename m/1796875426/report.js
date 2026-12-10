@@ -33,6 +33,7 @@ function rpStyle() {
     + '#rpSheet details { margin-top: 8px; font-size: 14px; color: var(--muted); }\n#rpSheet details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }\n'
     + '#rpSheet .rpinfo { font-size: 13px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; white-space: pre-wrap; }\n'
     + '#rpSheet .note:empty { display: none; }\n#rpSheet .rprow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }\n#rpSheet .rprow .btn { min-height: 44px; }';
+  s.textContent += '\n' + s.textContent.replace(/#rpSheet/g, '#ugSheet'); /* the same look for the room report (ugSheet) */
   document.head.appendChild(s);
 }
 function rpSheet() {
@@ -160,5 +161,80 @@ async function rpFlush() {
   while (q.length) { const r = await rpPost(q[0]); if (r === 'offline') break; q.shift(); if (r === 'ok' || r === 'short') sent++; }
   if (q.length) store_ls.set('tp-rp-q', JSON.stringify(q)); else store_ls.del('tp-rp-q');
   return sent;
+}
+/* ---------- report or block a teacher's room (Guideline 1.2 of App Review, 6 Dec 2026, switch "ugcblock") ----------
+   The button แจ้งหรือบล็อก in the learner's room pill (#lpReport) and in Rooms joined opens #ugSheet: why (four reasons),
+   a few words if the learner wants, a picture of the page that is open (ticked when it is one of the teacher's pages, the
+   picture is shown before it goes) and "block this room on this device" (ticked). The report is one row of
+   problem_reports (kind other, the reason in the words, the room code in info so the owner finds the teacher's account
+   through shares 'room-<code>'), or of client_errors while that table is missing, the same way as แจ้งปัญหา. At most 10 a
+   day per device (tp-ug); offline the words wait in tp-rp-q. Blocking alone sends nothing (ugBlock in the main file). */
+const UG = { code: '', reason: '', shot: null };
+/* lines break at spaces; a run longer than 22 letters may break between Thai words (a phone is narrower than it) */
+function ugPh(t) { return String(t).split(/ (?!ๆ)/).map((w) => (w.length <= 22 ? '<span class="nowrap">' + esc(w) + '</span>' : esc(w))).join(' '); }
+const UG_WHY = [['bad', 'ไม่เหมาะสม ลามก หรือรุนแรง'], ['abuse', 'คุกคาม ข่มขู่ หรือกลั่นแกล้ง'], ['spam', 'สแปมหรือหลอกลวง'], ['other', 'อื่น ๆ']];
+function ugSheet() {
+  let sh = $('#ugSheet'); if (sh) return sh;
+  rpStyle();
+  sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'ugSheet'; sh.hidden = true;
+  sh.innerHTML = '<div class="panel" role="dialog" aria-labelledby="ugTitle"><div class="histtop"><h2 id="ugTitle"></h2><button class="btn" id="bUgClose" type="button">ปิด</button></div>'
+    + '<div class="note">' + ugPh('แจ้งผู้พัฒนาเมื่อเนื้อหาจากห้องนี้ไม่เหมาะสม ผู้พัฒนาจะตรวจภายใน 24\u00a0ชั่วโมง และระงับบัญชีของผู้สอนที่ทำผิดข้อตกลง ผู้สอนไม่เห็นว่าใครแจ้ง') + '</div>'
+    + '<div class="rpkind" id="ugWhy" role="radiogroup" aria-label="เหตุที่แจ้ง">' + UG_WHY.map((k) => '<label><input type="radio" name="ugWhy" value="' + k[0] + '"> <span>' + ugPh(k[1]) + '</span></label>').join('') + '</div>'
+    + '<label class="field"><span>' + ugPh('รายละเอียด (ไม่ใส่ก็ได้)') + '</span><textarea id="ugText" maxlength="500"></textarea></label>'
+    + '<div class="rpshot" id="ugShotBox"><label class="rpchk"><input type="checkbox" id="ugShot"> <span>' + ugPh('แนบภาพหน้าที่เปิดอยู่') + '</span></label><img id="ugShotImg" alt="ภาพหน้าที่จะแนบ" hidden></div>'
+    + '<label class="rpchk"><input type="checkbox" id="ugBlockChk"> <span>' + ugPh('บล็อกห้องนี้ในเครื่องนี้ ออกจากห้องและไม่รับอะไรจากห้องนี้อีก') + '</span></label>'
+    + '<div class="note">' + ugPh('สิ่งที่ส่ง: เหตุ รายละเอียด รหัสห้อง ภาพเมื่อเลือกแนบ ชนิดเครื่อง และรุ่นของแอป ไม่ผูกกับบัญชีของคุณ และลบเองเมื่อเก่าเกิน 90 วัน') + '</div>'
+    + '<div class="note" id="ugMsg" role="status"></div>'
+    + '<div class="rprow"><button class="btn" id="bUgOnly" type="button">บล็อกอย่างเดียว</button><button class="btn" id="bUgCancel" type="button">ยกเลิก</button><button class="btn solid" id="bUgSend" type="button">ส่งรายงาน</button></div></div>';
+  document.body.appendChild(sh);
+  sh.addEventListener('click', (e) => { if (e.target === sh) ugClose(); });
+  $('#bUgClose').onclick = ugClose; $('#bUgCancel').onclick = ugClose;
+  sh.querySelectorAll('input[name=ugWhy]').forEach((r) => { r.onchange = () => { UG.reason = r.value; }; });
+  $('#ugShot').onchange = ugShotShow;
+  $('#bUgOnly').onclick = () => { const c = UG.code; ugClose(); ugBlock(c); toast('บล็อกห้อง ' + c + ' แล้ว สมุดที่จดยังอยู่ ลบได้ที่ เข้าห้องเรียน ห้องที่เคยเข้า', 4000); };
+  $('#bUgSend').onclick = ugSend;
+  return sh;
+}
+function ugClose() { const sh = $('#ugSheet'); if (sh) sh.hidden = true; const im = $('#ugShotImg'); if (im) { im.removeAttribute('src'); im.hidden = true; } UG.shot = null; }
+function ugShotShow() { const on = $('#ugShot').checked, im = $('#ugShotImg'); im.hidden = !(on && UG.shot); if (on && UG.shot) im.src = UG.shot; }
+function ugOpen(code) {
+  code = String(code || '').toUpperCase(); if (!/^[A-Z2-9]{6}$/.test(code)) return;
+  const sh = ugSheet(); closeSheets();
+  UG.code = code; UG.reason = ''; UG.shot = null;
+  $('#ugTitle').textContent = 'แจ้งหรือบล็อกห้อง ' + code;
+  sh.querySelectorAll('input[name=ugWhy]').forEach((r) => { r.checked = false; });
+  $('#ugText').value = ''; $('#ugMsg').textContent = ''; $('#bUgSend').disabled = false; $('#ugBlockChk').checked = true;
+  /* the page open is this room's: one of the teacher's pages in the room's notebook */
+  const inRoom = !!(S.page && S.pid && S.nb && String(S.nb.from || '').indexOf('class-' + code) === 0);
+  const teach = inRoom && /^T/.test(S.pid);
+  $('#ugShotBox').hidden = !inRoom; $('#ugShot').checked = teach; $('#ugShotImg').hidden = true;
+  sh.hidden = false;
+  if (inRoom) rpMakeShot().then((u) => { if (sh.hidden || UG.code !== code) return; UG.shot = u; if (!u) { $('#ugShotBox').hidden = true; $('#ugShot').checked = false; } ugShotShow(); });
+}
+function ugDay() {
+  const day = new Date().toISOString().slice(0, 10); let d = null; try { d = JSON.parse(store_ls.get('tp-ug') || 'null'); } catch (e) { d = null; }
+  return d && d.d === day ? d : { d: day, n: 0 };
+}
+function ugRow() {
+  const why = (UG_WHY.find((k) => k[0] === UG.reason) || UG_WHY[3])[1];
+  const more = String($('#ugText').value || '').replace(/\r/g, '').trim().slice(0, 500);
+  const info = errClean('report=content room=' + UG.code + ' why=' + UG.reason + ' page=' + (/^T/.test(S.pid || '') ? 'teacher' : 'own') + ' side=' + (isStudentSide() ? 'student' : 'teacher') + ' lang=' + UI_LANG).slice(0, 800);
+  const row = { kind: 'other', message: ('เนื้อหาในห้อง ' + UG.code + ': ' + why + (more ? '\n' + more : '')).slice(0, 1000), contact: '', info, device: errDevice(), version: VERSION.slice(0, 40) };
+  if ($('#ugShot').checked && UG.shot && !$('#ugShotBox').hidden) row.shot = UG.shot;
+  return row;
+}
+async function ugSend() {
+  const msg = $('#ugMsg'), btn = $('#bUgSend');
+  if (!UG.reason) { msg.innerHTML = ugPh('เลือกเหตุที่แจ้งก่อน'); return; }
+  const block = $('#ugBlockChk').checked, code = UG.code;
+  const done = (t, ms) => { ugClose(); if (block) ugBlock(code); toast(t + (block ? ' และบล็อกห้อง ' + code + ' ในเครื่องนี้แล้ว' : ''), ms || 4000); };
+  if (!rpTarget()) { const c = (window.BURIN_CONFIG || {}).privacyContact; if (block) { done('เว็บนี้ไม่มีที่รับรายงานในแอป' + (c ? ' เขียนถึง ' + c : '')); return; } msg.innerHTML = ugPh(c ? 'เว็บนี้ไม่มีที่รับรายงานในแอป เขียนถึง ' + c : 'เว็บนี้ไม่มีที่รับรายงานในแอป แจ้งผู้ที่ให้คุณใช้ BURIN'); return; }
+  const d = ugDay(); if (d.n >= 10) { if (block) { done('วันนี้แจ้งจากเครื่องนี้ครบ 10 ครั้งแล้ว'); return; } msg.innerHTML = ugPh('วันนี้แจ้งจากเครื่องนี้ครบ 10 ครั้งแล้ว ลองอีกครั้งพรุ่งนี้'); return; }
+  const row = ugRow(); btn.disabled = true; msg.innerHTML = ugPh('กำลังส่ง');
+  const r = await rpPost(row);
+  if (r === 'ok' || r === 'short' || r === 'offline') { d.n++; store_ls.set('tp-ug', JSON.stringify(d)); }
+  if (r === 'ok' || r === 'short') { done('ส่งรายงานแล้ว ขอบคุณที่ช่วยบอก'); return; }
+  if (r === 'offline') { const q = rpQueue(); const k = Object.assign({}, row); delete k.shot; q.push(k); store_ls.set('tp-rp-q', JSON.stringify(q.slice(-3))); done('ยังไม่มีอินเทอร์เน็ต แอปจะส่งรายงานเองเมื่อเปิดครั้งถัดไป', 5000); return; }
+  btn.disabled = false; msg.innerHTML = ugPh('ส่งไม่สำเร็จ ลองอีกครั้งภายหลัง');
 }
 
