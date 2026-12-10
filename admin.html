@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o2uLqql9+MAEHoNrQ4bV0zpbwEMjMwM+WZmcnGy4juQ=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-b2KMZ/1KSnPUCJLioRG1VqBhFfC19k7s9xLxrfUHH0w=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ผู้ดูแล | BURIN</title>
@@ -38,8 +38,8 @@ button:disabled { opacity: .55; }
 .tile .l { color: var(--soft); font-size: 14px; }
 .tile.hot { border-color: var(--warn); background: var(--warnbg); }
 .tile.hot .n { color: var(--warn); }
-.tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
-.tabs button { flex: 1 0 auto; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+@media (min-width: 560px) { .tabs { grid-template-columns: repeat(4, 1fr); } }
 .tabs button[aria-selected="true"] { background: var(--acc); border-color: var(--acc); color: #fff; }
 .seg { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
 .seg button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); font-weight: 600; }
@@ -75,6 +75,25 @@ input[type=email], input[type=password] { width: 100%; font: inherit; min-height
 .err { color: var(--warn); }
 .empty { text-align: center; color: var(--soft); padding: 24px 8px; }
 a { color: var(--acc); }
+input[type=text], input[type=number], input[type=date], select { font: inherit; min-height: 44px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.form .wide { grid-column: 1 / -1; }
+.form label > span { display: block; font-size: 14px; color: var(--soft); }
+.neg { color: var(--warn); }
+.pos { color: var(--ok); }
+.mrow { display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; align-items: center; font-size: 14px; padding: 4px 0; }
+.mrow > span { white-space: nowrap; }
+.mrow b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mbar { display: grid; gap: 2px; }
+.mbar i { display: block; height: 9px; border-radius: 5px; min-width: 2px; }
+.mbar i.in { background: var(--ok); }
+.mbar i.out { background: var(--warn); opacity: .75; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--soft); margin-top: 6px; }
+.legend i { display: inline-block; width: 12px; height: 9px; border-radius: 4px; margin-right: 4px; }
+.cost { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.cost:first-child { border-top: 0; }
+.cost .cn { flex: 1 1 140px; overflow-wrap: anywhere; }
+.cost .ca { font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -100,7 +119,7 @@ a { color: var(--acc); }
 </section>
 <section id="main" hidden>
 <div class="tiles" id="tiles"></div>
-<div class="tabs" role="tablist"><button type="button" role="tab" id="tabRep" aria-selected="true"><span class="nw">เรื่องร้องเรียน</span></button><button type="button" role="tab" id="tabErr" aria-selected="false"><span class="nw">ความเสถียร</span></button><button type="button" role="tab" id="tabUse" aria-selected="false"><span class="nw">การใช้งาน</span></button></div>
+<div class="tabs" role="tablist"><button type="button" role="tab" id="tabRep" aria-selected="true"><span class="nw">เรื่องร้องเรียน</span></button><button type="button" role="tab" id="tabMon" aria-selected="false"><span class="nw">รายรับรายจ่าย</span></button><button type="button" role="tab" id="tabErr" aria-selected="false"><span class="nw">ความเสถียร</span></button><button type="button" role="tab" id="tabUse" aria-selected="false"><span class="nw">การใช้งาน</span></button></div>
 <div id="pRep" role="tabpanel">
 <div class="seg" id="repSeg"><button type="button" data-v="open" aria-pressed="true"><span class="nw">ยังไม่ตอบ</span></button><button type="button" data-v="all" aria-pressed="false"><span class="nw">ทั้งหมด</span> <span class="nw">30</span> <span class="nw">วัน</span></button></div>
 <div id="repList"></div>
@@ -109,6 +128,7 @@ a { color: var(--acc); }
 <div class="seg" id="errSeg"><button type="button" data-v="1" aria-pressed="false"><span class="nw">วันนี้</span></button><button type="button" data-v="7" aria-pressed="true"><span class="nw">7</span> <span class="nw">วัน</span></button><button type="button" data-v="30" aria-pressed="false"><span class="nw">30</span> <span class="nw">วัน</span></button></div>
 <div id="errBox"></div>
 </div>
+<div id="pMon" role="tabpanel" hidden><div id="monBox"></div></div>
 <div id="pUse" role="tabpanel" hidden><div id="useBox"></div></div>
 <p class="note" id="stamp"></p>
 </section>
@@ -126,7 +146,7 @@ a { color: var(--acc); }
   var ph = function (t) { return String(t).replace(/(\d[\d,.:]*) (?=\S)/g, '$1\u00a0').split(' ').map(function (w) { return w.length > 22 ? esc(w) : '<span class="nw">' + esc(w) + '</span>'; }).join(' '); };
   var tw = function (iso) { return '<span class="nw">' + esc(when(iso)) + '</span>'; };
   var num = function (n) { n = Number(n) || 0; return n.toLocaleString('th-TH'); };
-  var A = { sb: null, user: null, tab: 'rep', open: true, days: 7, skew: 0, sum: null, reps: [], timer: 0, busy: false, cap: null, capTok: '' };
+  var A = { sb: null, user: null, money: null, costEdit: '', tab: 'rep', open: true, days: 7, skew: 0, sum: null, reps: [], timer: 0, busy: false, cap: null, capTok: '' };
   window.__admin = A;
   var KIND = { content: 'แจ้งเนื้อหาในห้องเรียน', ai: 'แจ้งเนื้อหาที่ AI สร้าง', bug: 'แจ้งปัญหา', idea: 'ข้อเสนอแนะ', other: 'เรื่องอื่น', short: 'แจ้งปัญหา (ข้อความอย่างเดียว)' };
   var SHORTK = { bug: 'แจ้งปัญหา', idea: 'ข้อเสนอแนะ', other: 'เรื่องอื่น' };
@@ -198,7 +218,7 @@ a { color: var(--acc); }
     var baht = (Number(s.ai_month) || 0) / 100;
     $('#tiles').innerHTML = tl(num(s.open), 'เรื่องที่ยังไม่ตอบ' + (s.late ? ' เลย 24 ชั่วโมง ' + num(s.late) + ' เรื่อง' : ''), s.late > 0, 'tOpen')
       + tl(num(s.users_today), 'ผู้ใช้วันนี้ จาก ' + num(s.accounts) + ' บัญชี', false, 'tUsers')
-      + tl(s.revenue_month == null ? '-' : num(s.revenue_month), s.revenue_month == null ? 'รายรับเดือนนี้ (เปิดในรุ่นถัดไป)' : 'รายรับเดือนนี้ (บาท)', false, 'tIncome')
+      + tl(s.revenue_month == null ? '-' : bt(s.revenue_month), s.revenue_month == null ? 'รายรับเดือนนี้ (รัน 017_money.sql ก่อน)' : 'รายรับเดือนนี้ (บาท ประมาณ)', false, 'tIncome')
       + tl(baht.toLocaleString('th-TH', { maximumFractionDigits: 2 }), 'ค่า AI เดือนนี้ (บาท) ' + num(s.ai_calls_month) + ' ครั้ง', false, 'tAI');
   }
 
@@ -305,23 +325,105 @@ a { color: var(--acc); }
     $('#useBox').innerHTML = h;
   }
 
+  /* ----- money (session 2) ----- */
+  var MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  var bt = function (n) { return (Number(n) || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var mLabel = function (m) { var p = String(m).split('-'); return (MON[Number(p[1]) - 1] || p[1]) + '\u00a0' + String((Number(p[0]) + 543) % 100); };
+  var KINDP = { plan: '', ai: 'AI เสริม', space: 'พื้นที่เพิ่ม 20 GB', life: 'ซื้อขาด' };
+  var EVERY = { month: 'ต่อเดือน', year: 'ต่อปี', once: 'ครั้งเดียว' };
+  function money(m) {
+    var box = $('#monBox');
+    if (!m || m.missing) { box.innerHTML = '<div class="card note">' + ph('ฐานข้อมูลยังไม่มีส่วนรายรับรายจ่าย ให้รัน sql/setup.sql ฉบับล่าสุด (มี 017_money.sql) ใน SQL Editor') + '</div>'; return; }
+    var kv = function (rows) { return '<div class="kv">' + rows.map(function (r) { return '<span>' + ph(r[0]) + '</span><span' + (r[2] ? ' id="' + r[2] + '"' : '') + (r[3] ? ' class="' + r[3] + '"' : '') + '>' + r[1] + '</span>'; }).join('') + '</div>'; };
+    var ms = m.months || [], cur = ms[ms.length - 1] || {};
+    var pl = Number(cur.profit) || 0;
+    var h = '<div class="card"><h2>' + ph('เดือนนี้') + '</h2>' + kv([
+      ['รายรับหลังหักภาษีและส่วนแบ่งร้าน', bt(cur.net), 'mNet'], ['ยอดที่ผู้ใช้จ่าย', bt(cur.gross)], ['ค่า AI ของ BURIN', bt(cur.ai), 'mAI'],
+      ['รายจ่ายคงที่', bt(cur.fixed), 'mFixed'], [pl < 0 ? 'ขาดทุน' : 'กำไร', bt(Math.abs(pl)), 'mProfit', pl < 0 ? 'neg' : 'pos']]) + '<p class="note">' + ph('หน่วยเป็นบาท') + '</p></div>';
+    var max = 1; ms.forEach(function (x) { max = Math.max(max, Number(x.net) || 0, (Number(x.ai) || 0) + (Number(x.fixed) || 0)); });
+    h += '<div class="card"><h2>' + ph('รายเดือน') + '</h2><div id="mChart">' + ms.slice().reverse().map(function (x) {
+      var inc = Number(x.net) || 0, out = (Number(x.ai) || 0) + (Number(x.fixed) || 0), p = Number(x.profit) || 0;
+      return '<div class="mrow"><span>' + esc(mLabel(x.m)) + '</span><div class="mbar"><i class="in" style="width:' + (100 * inc / max).toFixed(1) + '%"></i><i class="out" style="width:' + (100 * out / max).toFixed(1) + '%"></i></div><b class="' + (p < 0 ? 'neg' : 'pos') + '">' + (p < 0 ? '-' : '') + bt(Math.abs(p)) + '</b></div>';
+    }).join('') + '</div><div class="legend"><span class="nw"><i style="background: var(--ok)"></i>' + esc('รายรับ') + '</span><span class="nw"><i style="background: var(--warn)"></i>' + esc('รายจ่าย') + '</span><span>' + ph('ตัวเลขท้ายแถวคือกำไรหรือขาดทุน') + '</span></div></div>';
+    var subs = (m.subs || []).map(function (x) {
+      var name = (x.kind === 'plan' ? (PLAN[x.plan] || x.plan) : (KINDP[x.kind] || x.kind)) + ' ' + (Number(x.months) === 12 ? 'รายปี' : 'รายเดือน');
+      var more = [];
+      if (Number(x.trials)) more.push('ทดลอง ' + num(x.trials));
+      if (Number(x.ending)) more.push('ไม่ต่ออายุ ' + num(x.ending));
+      if (Number(x.grace)) more.push('เก็บเงินไม่สำเร็จ ' + num(x.grace));
+      return [name + (more.length ? ' (' + more.join(' ') + ')' : ''), num(x.n)];
+    });
+    subs.push(['ซื้อขาด' + (Number(m.life_max) ? ' จาก ' + num(m.life_max) + ' สิทธิ์' : ''), num(m.life)]);
+    h += '<div class="card"><h2>' + ph('ผู้สมัครตอนนี้') + '</h2>' + kv(subs) + kv([['ผู้ที่จ่ายเงินอยู่', num(m.payers) + '\u00a0บัญชี', 'mPayers'], ['รายรับต่อเดือนจากการสมัคร', bt(m.mrr), 'mMrr']]) + '</div>';
+    h += '<div class="card"><h2>' + ph('ในร้านเดือนนี้') + '</h2>' + kv([['ซื้อใหม่', num(m.new_month), 'mNew'], ['เริ่มทดลองฟรี', num(m.trials_month)], ['ปิดการต่ออายุ', num(m.cancel_month)],
+      ['หมดอายุแล้ว', num(m.ended_month)], ['คืนเงิน', num(m.refunds_month) + (Number(m.refunds_month) ? ' (' + bt(m.refunds_baht) + ')' : ''), 'mRefund'], ['รอชำระ', num(m.pending)]])
+      + (Number(m.sandbox) ? '<p class="note">' + ph('ซื้อทดสอบ ' + num(m.sandbox) + ' รายการ ไม่นับเป็นรายรับ') + '</p>' : '') + '</div>';
+    var pool = Number(m.ai_pool) || 0, left = Math.max(0, pool - (Number(m.ai_free) || 0));
+    h += '<div class="card"><h2>' + ph('AI ของ BURIN เดือนนี้') + '</h2>' + kv([['ค่าใช้จ่ายรวม', bt((Number(m.ai_paid) || 0) + (Number(m.ai_free) || 0))], ['ของผู้ที่ซื้อ AI เสริม', bt(m.ai_paid)], ['ของแบบใช้ฟรี', bt(m.ai_free)],
+      ['ครั้งที่ใช้', num(m.ai_calls)], ['งบ AI ฟรีที่เหลือ', pool ? bt(left) + ' / ' + bt(pool) : '-', 'mPool']]) + '</div>';
+    h += '<div class="card"><h2>' + ph('รายจ่ายคงที่') + '</h2><div id="costList"></div>'
+      + '<form id="costForm" class="form" autocomplete="off"><label class="wide"><span>' + ph('ชื่อรายจ่าย เช่น Supabase โดเมน สมาชิกนักพัฒนา') + '</span><input type="text" id="cName" maxlength="80"></label>'
+      + '<label><span>' + esc('จำนวน') + '</span><input type="number" id="cAmount" min="0" step="0.01" inputmode="decimal"></label>'
+      + '<label><span>' + esc('สกุลเงิน') + '</span><select id="cCur"><option value="THB">' + esc('บาท') + '</option><option value="USD">' + esc('ดอลลาร์สหรัฐ') + '</option></select></label>'
+      + '<label><span>' + esc('จ่าย') + '</span><select id="cEvery"><option value="month">' + esc('ทุกเดือน') + '</option><option value="year">' + esc('ทุกปี') + '</option><option value="once">' + esc('ครั้งเดียว') + '</option></select></label>'
+      + '<label><span>' + esc('เริ่มเมื่อ') + '</span><input type="date" id="cSince"></label>'
+      + '<div class="wide acts"><button type="submit" class="pri" id="bCostSave">' + ph('เพิ่มรายจ่าย') + '</button><button type="button" id="bCostNew" hidden>' + ph('ยกเลิกการแก้') + '</button></div></form></div>';
+    h += '<p class="note">' + ph('รายรับเป็นค่าประมาณจากการซื้อที่ร้านแจ้ง ตามราคาของแต่ละแผนในวันที่ต่ออายุ หักภาษีมูลค่าเพิ่ม ' + m.vat + '% และส่วนแบ่งร้าน ' + m.cut + '% ไม่นับการซื้อทดสอบ ยอดเงินจริงจากรายงานของร้านเปิดในรุ่นถัดไป ดอลลาร์คิด ' + m.usd + ' บาท เปลี่ยนได้ใน burin_settings') + '</p>';
+    box.innerHTML = h;
+    var list = $('#costList'), costs = m.costs || [];
+    if (!costs.length) list.innerHTML = '<div class="empty">' + ph('ยังไม่มีรายจ่ายคงที่ เพิ่มได้ข้างล่าง') + '</div>';
+    costs.forEach(function (c) {
+      var row = document.createElement('div'); row.className = 'cost';
+      row.innerHTML = '<span class="cn"></span><span class="ca"></span><button type="button">' + ph('แก้') + '</button><button type="button">' + ph('ลบ') + '</button>';
+      row.querySelector('.cn').textContent = c.name;
+      row.querySelector('.ca').textContent = bt(c.amount) + ' ' + (c.cur === 'USD' ? 'ดอลลาร์' : 'บาท') + ' ' + (EVERY[c.every] || c.every) + (c.until ? ' ถึง ' + c.until : '');
+      var bs = row.querySelectorAll('button');
+      bs[0].addEventListener('click', function () {
+        A.costEdit = c.id; $('#cName').value = c.name; $('#cAmount').value = c.amount; $('#cCur').value = c.cur; $('#cEvery').value = c.every; $('#cSince').value = c.since || '';
+        $('#bCostSave').innerHTML = ph('บันทึกการแก้'); $('#bCostNew').hidden = false; $('#cName').focus();
+      });
+      bs[1].addEventListener('click', function () {
+        if (!bs[1].dataset.arm) { bs[1].dataset.arm = '1'; bs[1].innerHTML = ph('แตะอีกครั้งเพื่อลบ'); setTimeout(function () { if (bs[1].isConnected) { delete bs[1].dataset.arm; bs[1].innerHTML = ph('ลบ'); } }, 4000); return; }
+        bs[1].disabled = true;
+        rpc('owner_cost_del', { p_id: c.id }).then(function () { load(); }, function (e) { bs[1].disabled = false; toast(PROB[problem(e)]); });
+      });
+      list.appendChild(row);
+    });
+    A.costEdit = '';
+    $('#cSince').value = new Date(serverNow() + 7 * 36e5).toISOString().slice(0, 10);
+    $('#bCostNew').addEventListener('click', function () { money(A.money); });
+    $('#costForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var name = $('#cName').value.trim(), amt = Number($('#cAmount').value);
+      if (!name) { toast('ใส่ชื่อรายจ่าย'); return; }
+      if (!(amt >= 0) || $('#cAmount').value === '') { toast('ใส่จำนวนเงิน'); return; }
+      var b = $('#bCostSave'); b.disabled = true;
+      rpc('owner_cost_save', { p: { id: A.costEdit || '', name: name, amount: amt, cur: $('#cCur').value, every: $('#cEvery').value, since: $('#cSince').value } })
+        .then(function () { $('#cName').value = ''; $('#cAmount').value = ''; if (document.activeElement) document.activeElement.blur(); load(); }, function (e) { b.disabled = false; toast(/BURIN_COST/.test(String(e && e.message)) ? 'บันทึกรายจ่ายนี้ไม่ได้ ลองโหลดใหม่' : PROB[problem(e)]); });
+    });
+  }
+
+  /* the reload every 2 minutes leaves the cost form alone while something is typed in it */
+  function moneyBusy() { var n = $('#cName'), a = $('#cAmount'); return !!(n && ((n.value || a.value) || document.activeElement && $('#costForm') && $('#costForm').contains(document.activeElement))); }
+
   /* ----- loading ----- */
   var toastT = 0;
   function toast(t) { var el = $('#toast'); el.innerHTML = ph(t); el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 4000); }
   function tab(t) {
     A.tab = t;
-    [['rep', '#tabRep', '#pRep'], ['err', '#tabErr', '#pErr'], ['use', '#tabUse', '#pUse']].forEach(function (x) { $(x[1]).setAttribute('aria-selected', x[0] === t ? 'true' : 'false'); $(x[2]).hidden = x[0] !== t; });
+    [['rep', '#tabRep', '#pRep'], ['mon', '#tabMon', '#pMon'], ['err', '#tabErr', '#pErr'], ['use', '#tabUse', '#pUse']].forEach(function (x) { $(x[1]).setAttribute('aria-selected', x[0] === t ? 'true' : 'false'); $(x[2]).hidden = x[0] !== t; });
     load();
   }
   function load() {
     if (A.busy || !A.user) return Promise.resolve();
     A.busy = true; $('#bRefresh').disabled = true;
     var t0 = Date.now();
-    var part = A.tab === 'rep' ? rpc('owner_reports', { p_open: A.open, p_limit: 200 }) : A.tab === 'err' ? rpc('owner_errors', { p_days: A.days }) : rpc('owner_usage');
+    var part = A.tab === 'rep' ? rpc('owner_reports', { p_open: A.open, p_limit: 200 }) : A.tab === 'err' ? rpc('owner_errors', { p_days: A.days })
+      : A.tab === 'mon' ? rpc('owner_money', { p_months: 12 }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; }) : rpc('owner_usage');
     return Promise.all([rpc('owner_summary'), part]).then(function (x) {
       A.sum = x[0]; A.skew = new Date(x[0].server_now).getTime() - Math.round((t0 + Date.now()) / 2); if (isNaN(A.skew)) A.skew = 0;
       tiles(A.sum);
-      if (A.tab === 'rep') { A.reps = x[1] || []; reports(); } else if (A.tab === 'err') errors(x[1]); else usage(x[1]);
+      if (A.tab === 'rep') { A.reps = x[1] || []; reports(); } else if (A.tab === 'err') errors(x[1]); else if (A.tab === 'mon') { if (!(A.money && x[1] && !x[1].missing && moneyBusy())) { A.money = x[1]; money(x[1]); } } else usage(x[1]);
       $('#stamp').innerHTML = ph('ข้อมูลเมื่อ') + ' ' + tw(new Date().toISOString()) + ' ' + ph('โหลดใหม่เองทุก 2 นาที');
       show('#main');
     }, function (e) {
@@ -346,6 +448,7 @@ a { color: var(--acc); }
   $('#tabRep').addEventListener('click', function () { tab('rep'); });
   $('#tabErr').addEventListener('click', function () { tab('err'); });
   $('#tabUse').addEventListener('click', function () { tab('use'); });
+  $('#tabMon').addEventListener('click', function () { tab('mon'); });
   var seg = function (sel, on) { document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', on(b) ? 'true' : 'false'); }); };
   document.querySelectorAll('#repSeg button').forEach(function (b) { b.addEventListener('click', function () { A.open = b.dataset.v === 'open'; seg('#repSeg button', function (x) { return (x.dataset.v === 'open') === A.open; }); load(); }); });
   document.querySelectorAll('#errSeg button').forEach(function (b) { b.addEventListener('click', function () { A.days = Number(b.dataset.v); seg('#errSeg button', function (x) { return Number(x.dataset.v) === A.days; }); load(); }); });
