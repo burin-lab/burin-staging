@@ -175,9 +175,10 @@ async function acDropFiles(sb, me, say) {
 }
 /* what this device kept for the account: its copy of the notebooks, the queues, the pictures, the AI key */
 async function acForget(me, email, pics) {
-  try { for (const [k] of await IDB.all('docs')) if (typeof k === 'string' && k.startsWith('cloud:' + me + ':')) await IDB.del('docs', k); } catch (e) { /* no cache */ }
+  try { for (const [k] of await IDB.all('docs')) if (typeof k === 'string' && (k.startsWith('cloud:' + me + ':') || k.startsWith('cloud:cfb:' + me + ':') || k === 'cloud:cfs:' + me)) await IDB.del('docs', k); } catch (e) { /* no cache */ }
   for (const id of pics || []) { try { await IDB.del('blobs', id); } catch (e) { /* not kept here */ } }
   if (typeof tqForget === 'function') await tqForget('c' + me); /* its page thumbnails (task 2.22) */
+  if (typeof solForget === 'function') await solForget('c' + me); /* its copy of the solutions (task 2.30) */
   for (const k of ['tp-cq-' + me, 'tp-uq-' + me, 'tp-migrated-' + me]) store_ls.del(k);
   const l = acctList().filter((x) => x !== email); store_ls.set('tp-accts', JSON.stringify(l));
   if (AI.cfg && AI.cfg.owner === me) { AI.cfg.key = { vendor: 'gemini', url: '', model: '', key: '' }; AI.cfg.owner = ''; try { AI.save(true); } catch (e) { /* kept as it was */ } }

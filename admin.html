@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SoWTRFhVyEx+5hYjypXhTm0NrQW0XYbgaHMrAtlh00k=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NyMAHC1kHEqHF1fHyoymF+kTCb1q9G/KlbDlxYGSWos=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ผู้ดูแล | BURIN</title>
@@ -403,8 +403,9 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
     h += '<div class="card"><h2>' + ph('ต้นทุนต่อบัญชี') + '</h2>' + kv([
       ['พื้นที่ที่ใช้ทั้งหมด', size(sp.bytes), 'cSpace'], ['บัญชีที่มีข้อมูล', num(sp.users)], ['ครึ่งหนึ่งใช้ไม่เกิน', size(sp.b50)], ['9 ใน 10 ใช้ไม่เกิน', size(sp.b90)], ['มากที่สุด', size(sp.bmax)],
       ['บัญชีที่เปิดห้องสด', num(lv.users), 'cLive'], ['ข้อมูลที่ส่งในห้องสด', size((Number(lv.kb) || 0) * 1024)], ['ห้องสด 9 ใน 10 บัญชีไม่เกิน', size((Number(lv.kb90) || 0) * 1024)],
+      ['ข้อความที่ผู้เรียนได้รับในห้องสด', lv.rcv == null ? '-' : num(lv.rcv), 'cRcv'], ['ต่อบัญชี 9 ใน 10 ไม่เกิน', lv.rcv90 == null ? '-' : num(lv.rcv90)],
       ['ไฟล์ที่ส่งออก', num(ex.files) + ' (' + size((Number(ex.kb) || 0) * 1024) + ')', 'cExp'],
-      ['บัญชีที่ใช้ AI ของ BURIN', num(ai.users), 'cAI'], ['ค่า AI รวม (บาท)', baht(ai.cost), 'cAICost'], ['ค่า AI 9 ใน 10 บัญชีไม่เกิน (บาท)', baht(ai.cost90)]]) + '<p class="note">' + ph('พื้นที่นับจากฐานข้อมูลทุกบัญชี ณ ตอนนี้ ค่า AI นับจากการเรียกจริงในช่วงนี้ ห้องสดและไฟล์ที่ส่งออกนับจากบัญชีที่ส่งสถิติ') + '</p>';
+      ['บัญชีที่ใช้ AI ของ BURIN', num(ai.users), 'cAI'], ['ค่า AI รวม (บาท)', baht(ai.cost), 'cAICost'], ['ค่า AI 9 ใน 10 บัญชีไม่เกิน (บาท)', baht(ai.cost90)]]) + '<p class="note">' + ph('พื้นที่นับจากฐานข้อมูลทุกบัญชี ณ ตอนนี้ ค่า AI นับจากการเรียกจริงในช่วงนี้ ห้องสดและไฟล์ที่ส่งออกนับจากบัญชีที่ส่งสถิติ ข้อความที่ผู้เรียนได้รับคือจำนวนที่บริการห้องสดของ Supabase นับ (ข้อความหนึ่งนับหนึ่งครั้งต่อหนึ่งจอที่ได้รับ) โดยประมาณ ต้องใช้ 020_live.sql') + '</p>';
     var pl = Object.keys(sp.plans || {}).sort();
     if (pl.length) h += '<table class="tbl"><tr><th>' + esc('แผน') + '</th><th>' + esc('บัญชี') + '</th><th>' + esc('พื้นที่เฉลี่ย') + '</th></tr>' + pl.map(function (k) { var x = sp.plans[k] || {}; return '<tr><td>' + esc(PLAN[k] || k) + '</td><td>' + num(x.users) + '</td><td>' + size(x.avg) + '</td></tr>'; }).join('') + '</table>';
     return h + '</div>';
