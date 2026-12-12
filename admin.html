@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NyMAHC1kHEqHF1fHyoymF+kTCb1q9G/KlbDlxYGSWos=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yASNwJOTrNtdZeaUSqJWtS5+vZD9gI0dKICmIGVWrh4=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ผู้ดูแล | BURIN</title>
@@ -64,6 +64,7 @@ button:disabled { opacity: .55; }
 .more { margin-top: 8px; font-size: 15px; overflow-wrap: anywhere; }
 .more img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
 h2 { font-size: 17px; margin: 0 0 8px; }
+h2.sub { font-size: 15px; margin: 12px 0 0; }
 .note { color: var(--soft); font-size: 14px; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
 .kv > span:nth-child(2n) { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -101,6 +102,45 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
 .cost:first-child { border-top: 0; }
 .cost .cn { flex: 1 1 140px; overflow-wrap: anywhere; }
 .cost .ca { font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --neg: #ec4647; --mid: #d6d6d6; --q1: #84b9f3; --q2: #338ced; --q3: #1b64be; --q4: #0e3d7e; --gl: #e7e7e7; --axl: #c2c2c2; --trk: #e3edfb; }
+@media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --neg: #eb6263; --mid: #474747; --q1: #1757ac; --q2: #257de0; --q3: #6aabf1; --q4: #b6d5f8; --gl: #303030; --axl: #474747; --trk: #22324d; } }
+.insight { margin: 0 0 6px; }
+.chart { margin: 4px 0 2px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.chart svg { display: block; max-width: 100%; height: auto; }
+.chart .gl { stroke: var(--gl); stroke-width: 1; }
+.chart .ax, .chart .xh { stroke: var(--axl); stroke-width: 1; }
+.chart .tk { fill: var(--soft); font-size: 12px; font-family: inherit; font-variant-numeric: tabular-nums; }
+.chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .ln.s1 { stroke: var(--s1); } .chart .ln.s2 { stroke: var(--s2); }
+.chart path.s1, .chart .dot.s1 { fill: var(--s1); } .chart path.s2, .chart .dot.s2 { fill: var(--s2); } .chart path.neg { fill: var(--neg); }
+.chart .dot { stroke: var(--card); stroke-width: 2; }
+.chart .ref { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .rt { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.chart .hit { fill: transparent; cursor: crosshair; }
+.ks1 { background: var(--s1); } .ks2 { background: var(--s2); } .ks3 { background: var(--s3); } .ks4 { background: var(--s4); } .kneg { background: var(--neg); } .kmid { background: var(--mid); }
+.kq1 { background: var(--q1); } .kq2 { background: var(--q2); } .kq3 { background: var(--q3); } .kq4 { background: var(--q4); }
+.legend i.lk { height: 3px; border-radius: 2px; vertical-align: middle; }
+#tip { position: fixed; z-index: 30; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 14px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); max-width: 260px; }
+#tip .tt { color: var(--soft); }
+#tip .tr { display: flex; gap: 8px; align-items: center; }
+#tip .tr i { width: 12px; height: 3px; border-radius: 2px; flex: none; }
+#tip .tr b { font-variant-numeric: tabular-nums; }
+.seg2 { display: flex; gap: 2px; height: 28px; margin: 6px 0 2px; }
+.seg2 i { display: flex; align-items: center; padding-left: 6px; min-width: 3px; border-radius: 4px; font-style: normal; font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; cursor: default; }
+.seg2 .ks4, .seg2 .kq1, .seg2 .kmid { color: #0b0b0b; }
+@media (prefers-color-scheme: dark) { .seg2 .kq1, .seg2 .kmid { color: #fff; } .seg2 .kq3, .seg2 .kq4 { color: #0b0b0b; } }
+.inkrow { display: grid; grid-template-columns: minmax(0, 80px) 1fr; gap: 8px; align-items: center; font-size: 14px; }
+.inkrow > span { overflow-wrap: anywhere; line-height: 1.3; }
+.inkrow .seg2 { height: 20px; margin: 3px 0; }
+.meters { display: grid; gap: 6px; }
+.mt { display: grid; grid-template-columns: minmax(0, 42%) 1fr 44px; gap: 8px; align-items: center; font-size: 14px; }
+.mt b { text-align: right; font-variant-numeric: tabular-nums; }
+.track { height: 10px; border-radius: 5px; background: var(--trk); overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 5px; min-width: 2px; }
+details.tv { margin-top: 8px; }
+details.tv summary { color: var(--acc); cursor: pointer; font-size: 14px; padding: 6px 0; }
+details.tv[open] summary { margin-bottom: 4px; }
+.heat td.h { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -302,6 +342,118 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
     return '<div class="bars">' + list.map(function (x) { var n = Number(x[key]) || 0; return '<div class="brow"><span>' + esc(label(x)) + '</span><i style="width:' + Math.round(100 * n / max) + '%"></i><b>' + num(n) + '</b></div>'; }).join('') + '</div>';
   }
   var dayLabel = function (d) { var p = String(d).split('-'); return Number(p[2]) + '/' + Number(p[1]); };
+  /* ----- charts (owner 12 Dec 2026: the owner page shows its numbers as graphs). SVG drawn here, no library. Colours are
+     the validated reference palette (CSS --s1 --s2 --neg, the blue ramp --q1..--q4 and HEAT): blue and orange for two
+     series, blue and red for profit and loss, one blue for ranked bars and a light-to-dark blue for amounts. Every chart
+     has a hover or tap readout (#tip) and the same numbers in the table under it (ดูเป็นตาราง), so nothing rests on colour
+     alone. Drawn for the width of its card, again when the window changes size. ----- */
+  var dark = function () { return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); };
+  var HEAT = ['#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0', '#2370cd', '#1b64be', '#1757ac', '#0f4a96', '#0e3d7e'];
+  function heatCol(t) { var r = dark() ? HEAT.slice().reverse() : HEAT; return r[Math.max(0, Math.min(r.length - 1, Math.round(t * (r.length - 1))))]; }
+  function heatInk(t) { return (dark() ? t < 0.45 : t > 0.55) ? '#ffffff' : '#0b0b0b'; }
+  function tv(inner) { return '<details class="tv"><summary>' + ph('ดูเป็นตาราง') + '</summary>' + inner + '</details>'; }
+  function tipEl() { var t = $('#tip'); if (!t) { t = document.createElement('div'); t.id = 'tip'; t.setAttribute('role', 'status'); document.body.appendChild(t); } return t; }
+  /* rows: [[css class of the key or '', value text, name]] — values lead, names follow; all as text, never HTML */
+  function tipShow(x, y, title, rows) {
+    var t = tipEl(); t.textContent = '';
+    var h = document.createElement('div'); h.className = 'tt'; h.textContent = title; t.appendChild(h);
+    rows.forEach(function (r) { var d = document.createElement('div'); d.className = 'tr'; var k = document.createElement('i'); if (r[0]) k.className = r[0]; else k.style.visibility = 'hidden'; var v = document.createElement('b'); v.textContent = r[1]; var n = document.createElement('span'); n.textContent = r[2]; d.appendChild(k); d.appendChild(v); d.appendChild(n); t.appendChild(d); });
+    t.hidden = false;
+    var w = t.offsetWidth, hh = t.offsetHeight, left = Math.min(innerWidth - w - 8, Math.max(8, x - w / 2)), top = y - hh - 14;
+    if (top < 8) top = y + 18;
+    t.style.left = left + 'px'; t.style.top = top + 'px';
+  }
+  function tipHide() { var t = $('#tip'); if (t) t.hidden = true; }
+  function niceStep(v) { if (v <= 1) return 1; var p = Math.pow(10, Math.floor(Math.log(v) / Math.LN10)), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+  function tickFmt(v) { var a = Math.abs(v); return a >= 1e6 ? (v / 1e6) + 'M' : a >= 1e4 ? (v / 1e3) + 'K' : num(v); }
+  function rnd(x, y, w, h, r, down) { /* a bar with a rounded data end, square at the baseline */
+    r = Math.min(r, w / 2, h); if (h <= 0) return '';
+    if (down) return 'M' + x + ',' + y + 'H' + (x + w) + 'V' + (y + h - r) + 'Q' + (x + w) + ',' + (y + h) + ' ' + (x + w - r) + ',' + (y + h) + 'H' + (x + r) + 'Q' + x + ',' + (y + h) + ' ' + x + ',' + (y + h - r) + 'Z';
+    return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z';
+  }
+  /* one plot for line and column charts: xs labels, series [{ name, c: 's1', v: [] }], o { kind: 'line' | 'col', fmt, ref: { v, name }, signed } */
+  function plot(box, xs, series, o) {
+    if (!box) return;
+    var W = Math.max(260, Math.round(box.clientWidth || 300)), H = o.h || 190, n = xs.length;
+    var all = []; series.forEach(function (s) { s.v.forEach(function (v) { all.push(Number(v) || 0); }); });
+    if (o.ref) all.push(o.ref.v);
+    var vmax = Math.max.apply(null, all.concat([0])), vmin = o.signed ? Math.min.apply(null, all.concat([0])) : 0;
+    var step = niceStep((vmax - vmin) / 4), hi = Math.max(step, Math.ceil(vmax / step) * step), lo = Math.floor(vmin / step) * step;
+    var ticks = []; for (var tv0 = lo; tv0 <= hi + step / 2; tv0 += step) ticks.push(Math.round(tv0 * 100) / 100);
+    var fmt = o.fmt || num, lw = 8 + 7 * Math.max.apply(null, ticks.map(function (t) { return tickFmt(t).length; }));
+    var L = lw, R = 10, T = 10, B = 24, pw = W - L - R, phh = H - T - B;
+    var Y = function (v) { return T + phh * (hi - v) / (hi - lo || 1); };
+    var band = pw / Math.max(1, n), X = function (i) { return o.kind === 'line' ? L + (n > 1 ? pw * i / (n - 1) : pw / 2) : L + band * (i + 0.5); };
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label || '') + '">';
+    ticks.forEach(function (t) { var y = Math.round(Y(t)) + 0.5; s += '<line class="' + (t === 0 ? 'ax' : 'gl') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text class="tk" x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + esc(tickFmt(t)) + '</text>'; });
+    var every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(pw / 56))));
+    xs.forEach(function (x, i) { if (i % every && !(i === n - 1 && (n - 1) % every >= Math.ceil(every / 2))) return; var an = o.kind === 'line' && n > 1 ? (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') : 'middle'; s += '<text class="tk" x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + an + '">' + esc(x) + '</text>'; });
+    if (o.kind === 'col') {
+      var k = series.length, bw = Math.max(2, Math.min(24, (band * 0.72 - 2 * (k - 1)) / k)), z = Y(0);
+      xs.forEach(function (x, i) {
+        series.forEach(function (sr, j) {
+          var v = Number(sr.v[i]) || 0, bx = X(i) - (k * bw + 2 * (k - 1)) / 2 + j * (bw + 2), neg = v < 0;
+          var y = neg ? z : Y(v), h = Math.abs(Y(v) - z);
+          s += '<path class="' + (neg && sr.cn ? sr.cn : sr.c) + '" d="' + rnd(bx, y, bw, Math.max(h, v ? 1 : 0), 4, neg) + '"/>';
+        });
+      });
+    } else {
+      series.forEach(function (sr) {
+        s += '<path class="ln ' + sr.c + '" d="' + sr.v.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(Number(v) || 0).toFixed(1); }).join('') + '"/>';
+        var li = sr.v.length - 1; if (li >= 0) s += '<circle class="dot ' + sr.c + '" cx="' + X(li).toFixed(1) + '" cy="' + Y(Number(sr.v[li]) || 0).toFixed(1) + '" r="4"/>';
+      });
+    }
+    if (o.ref) { var ry = Y(o.ref.v).toFixed(1); s += '<line class="ref" x1="' + L + '" x2="' + (W - R) + '" y1="' + ry + '" y2="' + ry + '"/><text class="tk rt" x="' + (W - R) + '" y="' + (Number(ry) - 5) + '" text-anchor="end">' + esc(o.ref.name + ' ' + fmt(o.ref.v)) + '</text>'; }
+    s += '<line class="xh" x1="0" x2="0" y1="' + T + '" y2="' + (T + phh) + '" visibility="hidden"/><rect class="hit" x="' + L + '" y="0" width="' + pw + '" height="' + H + '"/></svg>';
+    box.innerHTML = s;
+    var svg = box.querySelector('svg'), xh = svg.querySelector('.xh'), hit = svg.querySelector('.hit');
+    var at = function (ev) {
+      var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+      var i = o.kind === 'line' ? Math.round((px - L) / (pw / Math.max(1, n - 1))) : Math.floor((px - L) / band);
+      i = Math.max(0, Math.min(n - 1, i)); var cx = X(i);
+      xh.setAttribute('x1', cx); xh.setAttribute('x2', cx); xh.setAttribute('visibility', 'visible');
+      tipShow(r.left + cx * r.width / W, r.top + T, (o.tip ? o.tip(i) : xs[i]), series.map(function (sr) { var v = Number(sr.v[i]) || 0; return ['k' + (v < 0 && sr.cn ? sr.cn : sr.c), fmt(v), sr.name]; }));
+    };
+    hit.addEventListener('pointermove', at); hit.addEventListener('pointerdown', at);
+    hit.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') { xh.setAttribute('visibility', 'hidden'); tipHide(); } });
+  }
+  /* the legend of a chart: [[class, name]] */
+  function keys(list, line) { return '<div class="legend">' + list.map(function (k) { return '<span class="nw"><i class="' + (line ? 'lk ' : '') + 'k' + k[0] + '"></i>' + esc(k[1]) + '</span>'; }).join('') + '</div>'; }
+  /* a tall segmented bar: one whole in parts [[class, name, n]] */
+  function segBar(parts, fmt) {
+    var t = 0; parts.forEach(function (p) { t += Number(p[2]) || 0; }); if (!t) return '';
+    return '<div class="seg2">' + parts.filter(function (p) { return Number(p[2]) > 0; }).map(function (p) { var sh = (Number(p[2]) || 0) / t; return '<i class="k' + p[0] + '" style="flex-grow:' + sh.toFixed(4) + '" data-n="' + esc(p[1] + '|' + (fmt || num)(p[2]) + '|' + Math.round(100 * sh) + '%') + '">' + (sh >= 0.14 ? Math.round(100 * sh) + '%' : '') + '</i>'; }).join('') + '</div>'
+      + keys(parts.filter(function (p) { return Number(p[2]) > 0; }).map(function (p) { return [p[0], p[1]]; }));
+  }
+  /* rows of named bars on one baseline, each against its own whole: [[name, n, of, class]] */
+  function meters(rows) {
+    return '<div class="meters">' + rows.map(function (r) { var f = r[2] ? Math.max(0, Math.min(1, (Number(r[1]) || 0) / r[2])) : 0; return '<div class="mt"><span>' + ph(r[0]) + '</span><div class="track"><i class="k' + (r[3] || 's1') + '" style="width:' + (100 * f).toFixed(1) + '%"></i></div><b>' + Math.round(100 * f) + '%</b></div>'; }).join('') + '</div>';
+  }
+  /* readouts on the HTML marks (segments) on hover and tap */
+  function hoverMarks(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-n]').forEach(function (el) {
+      var show = function () { var r = el.getBoundingClientRect(), p = el.getAttribute('data-n').split('|'); tipShow(r.left + r.width / 2, r.top, p[0], [['', p[1], p[2] || '']]); };
+      el.addEventListener('pointerenter', show); el.addEventListener('pointerdown', show);
+      el.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') tipHide(); });
+    });
+  }
+  document.addEventListener('pointerdown', function (ev) { if (!ev.target.closest || !ev.target.closest('svg, [data-n]')) tipHide(); }, true);
+  addEventListener('scroll', tipHide, { passive: true });
+  /* change in percent, said in words */
+  function change(a, b) { a = Number(a) || 0; b = Number(b) || 0; if (!a) return b ? 'จาก 0' : 'เท่าเดิม'; var p = Math.round(100 * (b - a) / a); return p > 0 ? 'เพิ่มขึ้น ' + p + '%' : p < 0 ? 'ลดลง ' + (-p) + '%' : 'เท่าเดิม'; }
+  function mean(v) { var t = 0; v.forEach(function (x) { t += Number(x) || 0; }); return v.length ? t / v.length : 0; }
+  /* days with nothing are not in the answer: put them back as 0 from the first day to the last */
+  function fillDays(list, keysOf) {
+    if (!list.length) return [];
+    var by = {}; list.forEach(function (x) { by[x.day] = x; });
+    var out = [], d = Date.parse(list[0].day + 'T00:00:00Z'), end = Date.parse(list[list.length - 1].day + 'T00:00:00Z');
+    for (; d <= end && out.length < 400; d += 864e5) { var k = new Date(d).toISOString().slice(0, 10), o = { day: k }; keysOf.forEach(function (f) { o[f] = by[k] ? Number(by[k][f]) || 0 : 0; }); out.push(o); }
+    return out;
+  }
+  /* the tables under the charts stay open across the reload every 2 minutes */
+  function tvOpen(box) { return [].map.call(box.querySelectorAll('details.tv'), function (d) { return d.open; }); }
+  function tvKeep(box, was) { box.querySelectorAll('details.tv').forEach(function (d, i) { if (was[i]) d.open = true; }); }
   function errors(e) {
     var box = $('#errBox');
     if (!e || !e.table) { box.innerHTML = '<div class="card note">' + ph('โปรเจกต์นี้ยังไม่มีตาราง client_errors รัน sql/client_errors.sql ใน SQL Editor ก่อน') + '</div>'; return; }
@@ -313,8 +465,15 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
       return '<span><code></code></span><span>' + num(v.errors) + ' / ' + num(v.exits) + '</span>';
     }).join('') + '</div><p class="note">' + ph('ตัวเลขคือ ข้อผิดพลาด / เด้งออก') + '</p>' : '<div class="empty">-</div>') + '</div>';
     h += '<div class="card"><h2>' + ph('เด้งออกตอนทำอะไร') + '</h2>' + (e.exit_where.length ? bars(e.exit_where, 'n', function (x) { return WHERE[x.w] || x.w; }) : '<div class="empty">' + ph('ไม่มีการเด้งออก') + '</div>') + '</div>';
-    if (e.by_day.length > 1) h += '<div class="card"><h2>' + ph('ข้อผิดพลาดรายวัน') + '</h2>' + bars(e.by_day, 'errors', function (x) { return dayLabel(x.day); }) + '</div>';
-    box.innerHTML = h;
+    var days = fillDays(e.by_day, ['errors', 'exits']), was = tvOpen(box);
+    if (days.length > 1) {
+      var ed = days.map(function (x) { return x.errors; }), half = Math.floor(ed.length / 2);
+      h += '<div class="card"><h2>' + ph('ข้อผิดพลาดและการเด้งออกรายวัน') + '</h2><p class="insight">' + ph('เฉลี่ยวันละ ' + num(Math.round(mean(ed))) + ' ครั้ง' + (ed.length >= 4 ? ' ครึ่งหลังของช่วง ' + change(mean(ed.slice(0, half)), mean(ed.slice(half))) + ' จากครึ่งแรก' : '')) + '</p>'
+        + '<div class="chart" id="chErr"></div>' + keys([['s1', 'ข้อผิดพลาด'], ['s2', 'เด้งออก']], true)
+        + tv('<table class="tbl"><tr><th>' + esc('วัน') + '</th><th>' + esc('ข้อผิดพลาด') + '</th><th>' + esc('เด้งออก') + '</th></tr>' + days.map(function (x) { return '<tr><td>' + esc(dayLabel(x.day)) + '</td><td>' + num(x.errors) + '</td><td>' + num(x.exits) + '</td></tr>'; }).join('') + '</table>') + '</div>';
+    }
+    box.innerHTML = h; tvKeep(box, was);
+    if (days.length > 1) plot($('#chErr'), days.map(function (x) { return dayLabel(x.day); }), [{ name: 'ข้อผิดพลาด', c: 's1', v: days.map(function (x) { return x.errors; }) }, { name: 'เด้งออก', c: 's2', v: days.map(function (x) { return x.exits; }) }], { kind: 'line', label: 'ข้อผิดพลาดและการเด้งออกรายวัน' });
     var tops = box.querySelectorAll('.top1');
     e.top.forEach(function (t, i) { if (!tops[i]) return; tops[i].querySelector('code').textContent = t.message; tops[i].querySelector('.note').textContent = (t.place ? t.place + '  ' : '') + 'รุ่น ' + t.versions; });
     var vs = box.querySelectorAll('.kv code'); e.by_version.forEach(function (v, i) { if (vs[i]) vs[i].textContent = v.version || '-'; });
@@ -326,14 +485,25 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
     var kv = function (rows) { return '<div class="kv">' + rows.map(function (r) { return '<span>' + ph(r[0]) + '</span><span' + (r[2] ? ' id="' + r[2] + '"' : '') + '>' + r[1] + '</span>'; }).join('') + '</div>'; };
     var plans = Object.keys(u.plans || {}).sort().map(function (k) { return [PLAN[k] || k, num(u.plans[k])]; });
     var h = '<div class="card"><h2>' + ph('บัญชี') + '</h2>' + kv([['ทั้งหมด', num(u.accounts), 'uAcc'], ['ยืนยันอีเมลแล้ว', num(u.confirmed)], ['สมัครใหม่ 7 วัน', num(u.new_7), 'uNew7'], ['สมัครใหม่ 30 วัน', num(u.new_30)]]) + '</div>';
-    h += '<div class="card"><h2>' + ph('สมัครใหม่รายวัน') + '</h2>' + bars(u.new_by_day || [], 'n', function (x) { return dayLabel(x.day); }) + '</div>';
+    var nd = u.new_by_day || [], nv = nd.map(function (x) { return Number(x.n) || 0; }), nsum = nv.reduce(function (a, b) { return a + b; }, 0);
+    h += '<div class="card"><h2>' + ph('สมัครใหม่รายวัน') + '</h2><p class="insight">' + ph(nd.length + ' วัน ' + num(nsum) + ' บัญชี' + (nv.length >= 14 ? ' 7 วันล่าสุด ' + change(mean(nv.slice(-14, -7)), mean(nv.slice(-7))) + ' จาก 7 วันก่อนหน้า' : '')) + '</p><div class="chart" id="chNew"></div>' + tv(bars(nd, 'n', function (x) { return dayLabel(x.day); })) + '</div>';
     h += '<div class="card"><h2>' + ph('ผู้ใช้งาน') + '</h2>' + kv([['วันนี้', num(u.active_1), 'uAct1'], ['7 วัน', num(u.active_7)], ['30 วัน', num(u.active_30)]]) + '<p class="note">' + ph('นับบัญชีที่เข้าระบบอยู่หรือเขียนสมุดบนคลาวด์ ไม่นับผู้ใช้ที่ไม่มีบัญชี') + '</p></div>';
-    h += '<div class="card"><h2>' + ph('แผน') + '</h2>' + kv(plans.length ? plans : [['-', '-']]) + '</div>';
+    h += '<div class="card"><h2>' + ph('แผน') + '</h2>' + planSeg(u.plans) + kv(plans.length ? plans : [['-', '-']]) + '</div>';
     h += '<div class="card"><h2>' + ph('ห้องสด') + '</h2>' + kv([['ห้องที่มีผู้เรียนตอนนี้', num(u.rooms_now), 'uRooms'], ['ผู้เรียนในห้องตอนนี้', num(u.learners_now)], ['ห้องใหม่ 7 วัน', num(u.rooms_new_7)], ['ห้องทั้งหมด', num(u.rooms_all)]]) + '<p class="note">' + ph('ผู้เรียนตอนนี้นับได้เมื่อตั้งเพดานผู้ฟัง (listeners_free) แล้วเท่านั้น') + '</p></div>';
     h += '<div class="card"><h2>' + ph('การบ้าน') + '</h2>' + kv([['มอบหมาย 7 วัน', num(u.hw_7), 'uHw7'], ['มอบหมาย 30 วัน', num(u.hw_30)], ['เปิดรับอยู่', num(u.hw_open)], ['งานที่ส่ง 7 วัน', num(u.subs_7)], ['ครูที่มอบหมาย 30 วัน', num(u.teachers_hw_30)]]) + '</div>';
     h += '<div class="card"><h2>' + ph('พื้นที่') + '</h2>' + kv([['ใช้รวม', gb(u.bytes), 'uBytes'], ['เป็นไฟล์', gb(u.bytes_files)], ['บัญชีที่ใช้เกิน\u00a090%', num(u.near_full)], ['ใช้มากที่สุด 5 บัญชี', (u.bytes_top || []).map(gb).join(' ') || '-']]) + '</div>';
     h += '<div class="card"><h2>' + ph('AI ของ BURIN') + '</h2>' + kv([['ครั้งที่ใช้ 7 วัน', num(u.ai_calls_7)], ['บัญชีที่ใช้ 7 วัน', num(u.ai_users_7)]]) + '</div>';
-    $('#useBox').innerHTML = h;
+    var was = tvOpen($('#useBox'));
+    $('#useBox').innerHTML = h; tvKeep($('#useBox'), was); hoverMarks($('#useBox'));
+    if (nd.length) plot($('#chNew'), nd.map(function (x) { return dayLabel(x.day); }), [{ name: 'สมัครใหม่', c: 's1', v: nv }], { kind: 'col', label: 'สมัครใหม่รายวัน', ref: { v: Math.round(10 * mean(nv)) / 10, name: 'เฉลี่ย' }, fmt: function (v) { return v % 1 ? v.toFixed(1) : num(v); } });
+  }
+  /* plans in a fixed order and colour, so a plan keeps its colour whatever the others are */
+  var PLAN_ORDER = [['free', 's1'], ['learner', 's2'], ['presenter', 's3'], ['creator', 's4']];
+  function planSeg(p) {
+    p = p || {}; var parts = PLAN_ORDER.map(function (x) { return [x[1], PLAN[x[0]] || x[0], Number(p[x[0]]) || 0]; });
+    var other = 0; Object.keys(p).forEach(function (k) { if (!PLAN_ORDER.some(function (x) { return x[0] === k; })) other += Number(p[k]) || 0; });
+    if (other) parts.push(['mid', 'อื่น ๆ', other]);
+    return segBar(parts);
   }
 
 
@@ -360,29 +530,38 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
     var h = '<div class="card"><h2>' + ph(b.weeks + ' สัปดาห์ล่าสุด') + '</h2>' + kv([['บัญชีที่ส่งสถิติ', num(send) + ' / ' + num(b.accounts), 'bSend']]) + '<p class="note">' + ph('นับเฉพาะบัญชีที่เข้าระบบ ไม่ใช่ฝั่งผู้เรียน และไม่ได้ปิดการส่งสถิติ ข้อมูลของวันนี้มาพรุ่งนี้') + '</p></div>';
     if (!send) { box.innerHTML = h + '<div class="card empty">' + ph('ยังไม่มีสถิติ แอปส่งข้อมูลของเมื่อวานหลังเปิดแอปวันถัดไป') + '</div>' + npsCard(b.nps); return; }
     var wk = b.weekly || [];
-    h += '<div class="card"><h2>' + ph('ผู้ใช้รายสัปดาห์') + '</h2>' + bars(wk, 'users', function (x) { return dayLabel(x.wk); }) + '<p class="note">' + ph('ผู้ที่เขียนจริง (อย่างน้อย 20 เส้นในวันหนึ่ง) ล่าสุด ' + num((wk[wk.length - 1] || {}).writers) + ' บัญชี') + '</p></div>';
+    var today = new Date(serverNow() + 7 * 36e5).toISOString().slice(0, 10), full = wk.filter(function (x) { return (Date.parse(today) - Date.parse(String(x.wk).slice(0, 10))) / 864e5 >= 7; });
+    var w1 = full[full.length - 1], w0 = full[full.length - 2];
+    h += '<div class="card"><h2>' + ph('ผู้ใช้รายสัปดาห์') + '</h2>' + (w1 ? '<p class="insight">' + ph('สัปดาห์ที่ครบล่าสุด ' + num(w1.users) + ' บัญชี' + (w0 ? ' ' + change(w0.users, w1.users) + ' จากสัปดาห์ก่อน' : '') + ' เขียนจริง ' + pct(w1.writers, Number(w1.users) || 0)) + '</p>' : '')
+      + '<div class="chart" id="chWeek"></div>' + keys([['s1', 'ผู้ใช้'], ['s2', 'ผู้ที่เขียนจริง']], true)
+      + tv(bars(wk, 'users', function (x) { return dayLabel(x.wk); })) + '<p class="note">' + ph('ผู้ที่เขียนจริง (อย่างน้อย 20 เส้นในวันหนึ่ง) ล่าสุด ' + num((wk[wk.length - 1] || {}).writers) + ' บัญชี สัปดาห์ล่าสุดอาจยังไม่ครบ 7 วัน') + '</p></div>';
     var feats = b.features || [];
     h += '<div class="card bw"><h2>' + ph('ใช้มากที่สุด (จำนวนบัญชี)') + '</h2>' + (feats.length ? bars(feats.slice(0, 25), 'users', featName) : '<div class="empty">-</div>') + '</div>';
     if (feats.length > 25) h += '<div class="card bw"><h2>' + ph('ใช้น้อยในรายการ') + '</h2>' + bars(feats.slice(-10).reverse(), 'users', featName) + '<p class="note">' + ph('ส่วนที่ไม่มีใครใช้เลยไม่อยู่ในรายการ') + '</p></div>';
     var walls = b.walls || [];
     h += '<div class="card bw"><h2>' + ph('ติดแผน (จำนวนบัญชีที่เจอ)') + '</h2>' + (walls.length ? bars(walls, 'users', function (x) { return WALL[x.name] || x.name; }) : '<div class="empty">' + ph('ยังไม่มีใครติดแผน') + '</div>') + '<p class="note">' + ph('ส่วนที่คนอยากใช้แต่แผนไม่รวม ใช้ตัดสินว่าจะให้แผนฟรีเพิ่มหรือชวนซื้อ') + '</p></div>';
     var inp = b.input || {}, ins = Object.keys(inp).map(function (k) { return [INPUT[k] || k, num(inp[k]) + ' (' + pct(inp[k], send) + ')']; });
-    h += '<div class="card"><h2>' + ph('เขียนด้วย') + '</h2>' + kv(ins.length ? ins : [['-', '-']]) + '</div>';
+    h += '<div class="card"><h2>' + ph('เขียนด้วย') + '</h2>' + (ins.length ? meters(Object.keys(inp).map(function (k) { return [INPUT[k] || k, inp[k], send]; })) + '<p class="note">' + ph('ร้อยละของบัญชีที่ส่งสถิติ บัญชีหนึ่งใช้ได้หลายแบบ') + '</p>' + tv(kv(ins)) : kv([['-', '-']])) + '</div>';
     var f = b.funnel || {}, sg = Number(f.signed) || 0;
-    h += '<div class="card"><h2>' + ph('ผู้สมัคร 90 วันล่าสุด ไปถึงไหน') + '</h2>' + kv([['สมัคร', num(sg), 'bSigned'], ['สร้างสมุดของตัวเอง', num(f.notebook) + ' (' + pct(f.notebook, sg) + ')'], ['มีหน้าตั้งแต่ 10 หน้า', num(f.pages10) + ' (' + pct(f.pages10, sg) + ')'],
-      ['เปิดห้องสด', num(f.live) + ' (' + pct(f.live, sg) + ')'], ['มอบหมายการบ้าน', num(f.homework) + ' (' + pct(f.homework, sg) + ')'], ['ซื้อ', num(f.bought) + ' (' + pct(f.bought, sg) + ')', 'bBought']]) + '<p class="note">' + ph('ขั้นที่คนหลุดมากที่สุดคือที่ควรปรับก่อน นับจากฐานข้อมูลทุกบัญชี ไม่ขึ้นกับการส่งสถิติ') + '</p></div>';
+    var FUN = [['สมัคร', sg], ['สร้างสมุดของตัวเอง', f.notebook], ['มีหน้าตั้งแต่ 10 หน้า', f.pages10], ['เปิดห้องสด', f.live], ['มอบหมายการบ้าน', f.homework], ['ซื้อ', f.bought]], drop = null;
+    FUN.forEach(function (x, i) { if (!i) return; var a = Number(FUN[i - 1][1]) || 0, b = Number(x[1]) || 0; if (a && (!drop || (a - b) / a > drop[2])) drop = [FUN[i - 1][0], x[0], (a - b) / a]; });
+    h += '<div class="card"><h2>' + ph('ผู้สมัคร 90 วันล่าสุด ไปถึงไหน') + '</h2>' + (sg ? (drop && drop[2] > 0 ? '<p class="insight">' + ph('หลุดมากที่สุดจาก ' + drop[0] + ' ไป ' + drop[1] + ' (' + Math.round(100 * drop[2]) + '%)') + '</p>' : '') + meters(FUN.map(function (x) { return [x[0], x[1], sg]; })) : '') + tv(kv([['สมัคร', num(sg), 'bSigned'], ['สร้างสมุดของตัวเอง', num(f.notebook) + ' (' + pct(f.notebook, sg) + ')'], ['มีหน้าตั้งแต่ 10 หน้า', num(f.pages10) + ' (' + pct(f.pages10, sg) + ')'],
+      ['เปิดห้องสด', num(f.live) + ' (' + pct(f.live, sg) + ')'], ['มอบหมายการบ้าน', num(f.homework) + ' (' + pct(f.homework, sg) + ')'], ['ซื้อ', num(f.bought) + ' (' + pct(f.bought, sg) + ')', 'bBought']])) + '<p class="note">' + ph('ขั้นที่คนหลุดมากที่สุดคือที่ควรปรับก่อน นับจากฐานข้อมูลทุกบัญชี ไม่ขึ้นกับการส่งสถิติ') + '</p></div>';
     var co = b.cohorts || [];
-    if (co.length) h += '<div class="card"><h2>' + ph('ยังกลับมาใช้ไหม (ตามเดือนที่สมัคร)') + '</h2><table class="tbl"><tr><th>' + esc('เดือน') + '</th><th>' + esc('สมัคร') + '</th><th>' + esc('เดือนที่ 1') + '</th><th>' + esc('เดือนที่ 2') + '</th><th>' + esc('เดือนที่ 3') + '</th></tr>'
-      + co.map(function (c) { var cell = function (n, e) { return Number(e) ? pct(n, Number(c.senders) || 0) : '-'; }; return '<tr><td>' + esc(mLabel(c.m)) + '</td><td>' + num(c.n) + '</td><td>' + cell(c.m1, c.e1) + '</td><td>' + cell(c.m2, c.e2) + '</td><td>' + cell(c.m3, c.e3) + '</td></tr>'; }).join('')
+    if (co.length) h += '<div class="card"><h2>' + ph('ยังกลับมาใช้ไหม (ตามเดือนที่สมัคร)') + '</h2><table class="tbl heat"><tr><th>' + esc('เดือน') + '</th><th>' + esc('สมัคร') + '</th><th>' + esc('เดือนที่ 1') + '</th><th>' + esc('เดือนที่ 2') + '</th><th>' + esc('เดือนที่ 3') + '</th></tr>'
+      + co.map(function (c) { var cell = function (n, e) { var d = Number(c.senders) || 0; if (!Number(e) || !d) return '<td>-</td>'; var t = (Number(n) || 0) / d; return '<td class="h" style="background:' + heatCol(t) + ';color:' + heatInk(t) + '">' + pct(n, d) + '</td>'; }; return '<tr><td>' + esc(mLabel(c.m)) + '</td><td>' + num(c.n) + '</td>' + cell(c.m1, c.e1) + cell(c.m2, c.e2) + cell(c.m3, c.e3) + '</tr>'; }).join('')
       + '</table><p class="note">' + ph('ร้อยละของบัญชีที่ส่งสถิติในเดือนนั้นที่ยังเปิดแอปในวันที่ 8 ถึง 30 31 ถึง 60 และ 61 ถึง 90 หลังสมัคร ขีดคือยังไม่ถึงช่วงนั้น') + '</p></div>';
     var os = b.os || [];
     h += '<div class="card"><h2>' + ph('เครื่องและเวลาเปิดแอป') + '</h2><table class="tbl"><tr><th>' + esc('เครื่อง') + '</th><th>' + esc('บัญชี') + '</th><th>' + esc('ครึ่งหนึ่งเร็วกว่า') + '</th><th>' + esc('9 ใน 10') + '</th></tr>'
       + os.map(function (o) { var s = function (ms) { return ms == null ? '-' : (Number(ms) / 1000).toFixed(1) + '\u00a0วิ'; }; return '<tr><td>' + esc(o.os) + '</td><td>' + num(o.users) + '</td><td>' + s(o.boot50) + '</td><td>' + s(o.boot90) + '</td></tr>'; }).join('') + '</table></div>';
     h += costCards(b.cost);
     var pl = Object.keys(b.plans || {}).sort().map(function (k) { return [PLAN[k] || k, num(b.plans[k])]; });
-    h += '<div class="card"><h2>' + ph('แผนของผู้ที่ใช้') + '</h2>' + kv(pl.length ? pl : [['-', '-']]) + '</div>';
-    box.innerHTML = h + npsCard(b.nps);
+    h += '<div class="card"><h2>' + ph('แผนของผู้ที่ใช้') + '</h2>' + planSeg(b.plans) + kv(pl.length ? pl : [['-', '-']]) + '</div>';
+    var was = tvOpen(box);
+    box.innerHTML = h + npsCard(b.nps); tvKeep(box, was); hoverMarks(box);
     npsFill(b.nps);
+    if (wk.length > 1) plot($('#chWeek'), wk.map(function (x) { return dayLabel(x.wk); }), [{ name: 'ผู้ใช้', c: 's1', v: wk.map(function (x) { return Number(x.users) || 0; }) }, { name: 'ผู้ที่เขียนจริง', c: 's2', v: wk.map(function (x) { return Number(x.writers) || 0; }) }], { kind: 'line', label: 'ผู้ใช้รายสัปดาห์', tip: function (i) { return 'สัปดาห์ที่เริ่ม ' + dayLabel(wk[i].wk); } });
+    else if ($('#chWeek')) $('#chWeek').remove();
   }
   /* session 2 (sql/019_cost.sql): how fast the writing shows on real devices, and what each account costs */
   var INKB = [16, 33, 50, 100, 200, 999];
@@ -394,7 +573,8 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
     if (c.missing) return '<div class="card note" id="costMissing">' + ph('ความเร็วของการเขียนและต้นทุนต่อบัญชีต้องใช้ sql/setup.sql ฉบับล่าสุด (มี 019_cost.sql) รันใน SQL Editor') + '</div>';
     var kv = function (rows) { return '<div class="kv">' + rows.map(function (r) { return '<span>' + ph(r[0]) + '</span><span' + (r[2] ? ' id="' + r[2] + '"' : '') + '>' + r[1] + '</span>'; }).join('') + '</div>'; };
     var ink = c.ink || [], h = '<div class="card"><h2>' + ph('เขียนแล้วขึ้นจอเร็วแค่ไหน') + '</h2>';
-    if (ink.length) h += '<table class="tbl" id="inkTbl"><tr><th>' + esc('เครื่อง') + '</th><th>' + esc('บัญชี') + '</th><th>' + esc('ครึ่งหนึ่ง') + '</th><th>' + esc('9 ใน 10') + '</th><th>' + esc('ช้า') + '</th></tr>'
+    if (ink.length) h += ink.map(function (o) { var b = (o.b || []).map(function (x) { return Number(x) || 0; }); return '<div class="inkrow"><span>' + esc(o.os) + '</span>' + segBar([['q1', 'ไม่เกิน 16 มิลลิวินาที', b[0] || 0], ['q2', '17 ถึง 50 มิลลิวินาที', (b[1] || 0) + (b[2] || 0)], ['q3', '51 ถึง 100 มิลลิวินาที', b[3] || 0], ['q4', 'เกิน 100 มิลลิวินาที', (b[4] || 0) + (b[5] || 0)]]).replace(/<div class="legend">.*$/, '') + '</div>'; }).join('')
+      + keys([['q1', 'ไม่เกิน 16'], ['q2', '17 ถึง 50'], ['q3', '51 ถึง 100'], ['q4', 'เกิน 100 มิลลิวินาที']]) + '<table class="tbl" id="inkTbl"><tr><th>' + esc('เครื่อง') + '</th><th>' + esc('บัญชี') + '</th><th>' + esc('ครึ่งหนึ่ง') + '</th><th>' + esc('9 ใน 10') + '</th><th>' + esc('ช้า') + '</th></tr>'
       + ink.map(function (o) { var b = o.b || [], t = Number(o.n) || 0, slow = (Number(b[4]) || 0) + (Number(b[5]) || 0); return '<tr><td>' + esc(o.os) + '</td><td>' + num(o.users) + '</td><td>' + ph(inkMs(inkAt(b, 0.5))) + '</td><td>' + ph(inkMs(inkAt(b, 0.9))) + '</td><td>' + pct(slow, t) + '</td></tr>'; }).join('') + '</table>';
     else h += '<div class="empty">' + ph('ยังไม่มีข้อมูล') + '</div>';
     h += '<p class="note">' + ph('เวลาตั้งแต่ปากกาหรือนิ้วขยับ จนจอวาดภาพถัดไป จากเครื่องจริงของผู้ใช้ วัดวินาทีละครั้งระหว่างเขียน ครึ่งหนึ่ง และ 9 ใน 10 ของครั้งที่วัด ไม่เกินกี่มิลลิวินาที 16 หรือน้อยกว่า คือ ทันภาพถัดไปของจอ 60 ภาพต่อวินาที ช้า คือ ร้อยละของครั้งที่เกิน 100 มิลลิวินาที') + '</p></div>';
@@ -413,6 +593,7 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
   function npsCard(n) {
     n = n || {}; var t = Number(n.n) || 0, score = t ? Math.round(100 * ((Number(n.promoters) || 0) - (Number(n.detractors) || 0)) / t) : null;
     return '<div class="card"><h2>' + ph('คะแนนแนะนำ (ถามหลังใช้ 30 วัน)') + '</h2>' + '<div class="kv"><span>' + ph('คะแนนรวม (NPS)') + '</span><span id="bNps">' + (score == null ? '-' : score) + '</span><span>' + ph('ตอบแล้ว') + '</span><span>' + num(t) + '</span><span>' + ph('แนะนำแน่นอน (9 ถึง 10)') + '</span><span>' + num(n.promoters) + '</span><span>' + ph('เฉย ๆ (7 ถึง 8)') + '</span><span>' + num(n.passives) + '</span><span>' + ph('ไม่แนะนำ (0 ถึง 6)') + '</span><span>' + num(n.detractors) + '</span></div>'
+      + segBar([['neg', 'ไม่แนะนำ', n.detractors], ['mid', 'เฉย ๆ', n.passives], ['s1', 'แนะนำแน่นอน', n.promoters]])
       + '<p class="note">' + ph('คะแนนรวมคือร้อยละของผู้ที่แนะนำแน่นอน ลบร้อยละของผู้ที่ไม่แนะนำ ตั้งแต่ -100 ถึง 100') + '</p><div id="npsList"></div></div>';
   }
   function npsFill(n) {
@@ -441,10 +622,13 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
       ['รายรับหลังหักภาษีและส่วนแบ่งร้าน', bt(cur.net), 'mNet'], ['ยอดที่ผู้ใช้จ่าย', bt(cur.gross)], ['ค่า AI ของ BURIN', bt(cur.ai), 'mAI'],
       ['รายจ่ายคงที่', bt(cur.fixed), 'mFixed'], [pl < 0 ? 'ขาดทุน' : 'กำไร', bt(Math.abs(pl)), 'mProfit', pl < 0 ? 'neg' : 'pos']]) + '<p class="note">' + ph('หน่วยเป็นบาท') + '</p></div>';
     var max = 1; ms.forEach(function (x) { max = Math.max(max, Number(x.net) || 0, (Number(x.ai) || 0) + (Number(x.fixed) || 0)); });
-    h += '<div class="card"><h2>' + ph('รายเดือน') + '</h2><div id="mChart">' + ms.slice().reverse().map(function (x) {
+    var psum = 0, pmon = 0; ms.forEach(function (x) { var p = Number(x.profit) || 0; psum += p; if (p > 0) pmon++; });
+    h += '<div class="card"><h2>' + ph('รายเดือน') + '</h2><p class="insight">' + ph(ms.length + ' เดือน ' + (psum < 0 ? 'ขาดทุนรวม ' : 'กำไรรวม ') + bt(Math.abs(psum)) + ' บาท มีกำไร ' + pmon + ' เดือน') + '</p>'
+      + '<div class="chart" id="chMoney"></div>' + keys([['s1', 'รายรับ'], ['s2', 'รายจ่าย']]) + '<h2 class="sub">' + ph('กำไรหรือขาดทุน') + '</h2><div class="chart" id="chProfit"></div>' + keys([['s1', 'กำไร'], ['neg', 'ขาดทุน']])
+      + tv('<div id="mChart">' + ms.slice().reverse().map(function (x) {
       var inc = Number(x.net) || 0, out = (Number(x.ai) || 0) + (Number(x.fixed) || 0), p = Number(x.profit) || 0;
       return '<div class="mrow"><span>' + esc(mLabel(x.m)) + '</span><div class="mbar"><i class="in" style="width:' + (100 * inc / max).toFixed(1) + '%"></i><i class="out" style="width:' + (100 * out / max).toFixed(1) + '%"></i></div><b class="' + (p < 0 ? 'neg' : 'pos') + '">' + (p < 0 ? '-' : '') + bt(Math.abs(p)) + '</b></div>';
-    }).join('') + '</div><div class="legend"><span class="nw"><i style="background: var(--ok)"></i>' + esc('รายรับ') + '</span><span class="nw"><i style="background: var(--warn)"></i>' + esc('รายจ่าย') + '</span><span>' + ph('ตัวเลขท้ายแถวคือกำไรหรือขาดทุน') + '</span></div></div>';
+    }).join('') + '</div><div class="legend"><span class="nw"><i style="background: var(--ok)"></i>' + esc('รายรับ') + '</span><span class="nw"><i style="background: var(--warn)"></i>' + esc('รายจ่าย') + '</span><span>' + ph('ตัวเลขท้ายแถวคือกำไรหรือขาดทุน') + '</span></div>') + '</div>';
     var subs = (m.subs || []).map(function (x) {
       var name = (x.kind === 'plan' ? (PLAN[x.plan] || x.plan) : (KINDP[x.kind] || x.kind)) + ' ' + (Number(x.months) === 12 ? 'รายปี' : 'รายเดือน');
       var more = [];
@@ -460,7 +644,7 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
       + (Number(m.sandbox) ? '<p class="note">' + ph('ซื้อทดสอบ ' + num(m.sandbox) + ' รายการ ไม่นับเป็นรายรับ') + '</p>' : '') + '</div>';
     var pool = Number(m.ai_pool) || 0, left = Math.max(0, pool - (Number(m.ai_free) || 0));
     h += '<div class="card"><h2>' + ph('AI ของ BURIN เดือนนี้') + '</h2>' + kv([['ค่าใช้จ่ายรวม', bt((Number(m.ai_paid) || 0) + (Number(m.ai_free) || 0))], ['ของผู้ที่ซื้อ AI เสริม', bt(m.ai_paid)], ['ของแบบใช้ฟรี', bt(m.ai_free)],
-      ['ครั้งที่ใช้', num(m.ai_calls)], ['งบ AI ฟรีที่เหลือ', pool ? bt(left) + ' / ' + bt(pool) : '-', 'mPool']]) + '</div>';
+      ['ครั้งที่ใช้', num(m.ai_calls)], ['งบ AI ฟรีที่เหลือ', pool ? bt(left) + ' / ' + bt(pool) : '-', 'mPool']]) + (pool ? meters([['ใช้งบ AI ฟรีไปแล้ว', Number(m.ai_free) || 0, pool]]) : '') + '</div>';
     h += '<div class="card"><h2>' + ph('รายจ่ายคงที่') + '</h2><div id="costList"></div>'
       + '<form id="costForm" class="form" autocomplete="off"><label class="wide"><span>' + ph('ชื่อรายจ่าย เช่น Supabase โดเมน สมาชิกนักพัฒนา') + '</span><input type="text" id="cName" maxlength="80"></label>'
       + '<label><span>' + esc('จำนวน') + '</span><input type="number" id="cAmount" min="0" step="0.01" inputmode="decimal"></label>'
@@ -469,7 +653,11 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
       + '<label><span>' + esc('เริ่มเมื่อ') + '</span><input type="date" id="cSince"></label>'
       + '<div class="wide acts"><button type="submit" class="pri" id="bCostSave">' + ph('เพิ่มรายจ่าย') + '</button><button type="button" id="bCostNew" hidden>' + ph('ยกเลิกการแก้') + '</button></div></form></div>';
     h += '<p class="note">' + ph('รายรับเป็นค่าประมาณจากการซื้อที่ร้านแจ้ง ตามราคาของแต่ละแผนในวันที่ต่ออายุ หักภาษีมูลค่าเพิ่ม ' + m.vat + '% และส่วนแบ่งร้าน ' + m.cut + '% ไม่นับการซื้อทดสอบ ยอดเงินจริงจากรายงานของร้านเปิดในรุ่นถัดไป ดอลลาร์คิด ' + m.usd + ' บาท เปลี่ยนได้ใน burin_settings') + '</p>';
-    box.innerHTML = h;
+    var was = tvOpen(box);
+    box.innerHTML = h; tvKeep(box, was);
+    var mx = ms.map(function (x) { return mLabel(x.m).replace('\u00a0', ' ').split(' ')[0]; }), mt = function (i) { return mLabel(ms[i].m); };
+    plot($('#chMoney'), mx, [{ name: 'รายรับ', c: 's1', v: ms.map(function (x) { return Number(x.net) || 0; }) }, { name: 'รายจ่าย', c: 's2', v: ms.map(function (x) { return (Number(x.ai) || 0) + (Number(x.fixed) || 0); }) }], { kind: 'col', fmt: bt, tip: mt, label: 'รายรับและรายจ่ายรายเดือน' });
+    plot($('#chProfit'), mx, [{ name: 'กำไรหรือขาดทุน', c: 's1', cn: 'neg', v: ms.map(function (x) { return Number(x.profit) || 0; }) }], { kind: 'col', signed: true, fmt: bt, tip: mt, h: 150, label: 'กำไรหรือขาดทุนรายเดือน' });
     var list = $('#costList'), costs = m.costs || [];
     if (!costs.length) list.innerHTML = '<div class="empty">' + ph('ยังไม่มีรายจ่ายคงที่ เพิ่มได้ข้างล่าง') + '</div>';
     costs.forEach(function (c) {
@@ -524,7 +712,7 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
           rpc('owner_cost', { p_weeks: A.weeks }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; })]).then(function (y) { if (y[0] && !y[0].missing) y[0].cost = y[1]; return y[0]; }) : rpc('owner_usage');
     return Promise.all([rpc('owner_summary'), part]).then(function (x) {
       A.sum = x[0]; A.skew = new Date(x[0].server_now).getTime() - Math.round((t0 + Date.now()) / 2); if (isNaN(A.skew)) A.skew = 0;
-      tiles(A.sum);
+      tiles(A.sum); A.last = x[1];
       if (A.tab === 'rep') { A.reps = x[1] || []; reports(); } else if (A.tab === 'err') errors(x[1]); else if (A.tab === 'mon') { if (!(A.money && x[1] && !x[1].missing && moneyBusy())) { A.money = x[1]; money(x[1]); } } else if (A.tab === 'beh') behavior(x[1]); else usage(x[1]);
       $('#stamp').innerHTML = ph('ข้อมูลเมื่อ') + ' ' + tw(new Date().toISOString()) + ' ' + ph('โหลดใหม่เองทุก 2 นาที');
       show('#main');
@@ -557,6 +745,11 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
   document.querySelectorAll('#repSeg button').forEach(function (b) { b.addEventListener('click', function () { A.open = b.dataset.v === 'open'; seg('#repSeg button', function (x) { return (x.dataset.v === 'open') === A.open; }); load(); }); });
   document.querySelectorAll('#errSeg button').forEach(function (b) { b.addEventListener('click', function () { A.days = Number(b.dataset.v); seg('#errSeg button', function (x) { return Number(x.dataset.v) === A.days; }); load(); }); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && A.user) load(); });
+  var rsT = 0, rsW = innerWidth;
+  addEventListener('resize', function () { if (innerWidth === rsW) return; rsW = innerWidth; clearTimeout(rsT); rsT = setTimeout(function () {
+    tipHide(); var d = A.last; if (!d || A.busy) return;
+    if (A.tab === 'err') errors(d); else if (A.tab === 'use') usage(d); else if (A.tab === 'beh') behavior(d); else if (A.tab === 'mon' && A.money && !moneyBusy()) money(A.money);
+  }, 250); });
 
   if (!/^https:\/\/[^/]+$/.test(URL0) || !KEY || !window.supabase) {
     show('#signin'); $('#aForm').hidden = true; say($('#aMsg'), 'เว็บนี้ไม่มีโปรเจกต์คลาวด์ใน config.js หน้าผู้ดูแลใช้ได้บนเว็บคลาวด์กลางเท่านั้น', true); return;
