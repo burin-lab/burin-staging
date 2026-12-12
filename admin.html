@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UluQBXEQc4Ms/jzDvxeDn0xYzyDiZkq0actysbsWVhs=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SoWTRFhVyEx+5hYjypXhTm0NrQW0XYbgaHMrAtlh00k=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ผู้ดูแล | BURIN</title>
@@ -378,10 +378,36 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
     var os = b.os || [];
     h += '<div class="card"><h2>' + ph('เครื่องและเวลาเปิดแอป') + '</h2><table class="tbl"><tr><th>' + esc('เครื่อง') + '</th><th>' + esc('บัญชี') + '</th><th>' + esc('ครึ่งหนึ่งเร็วกว่า') + '</th><th>' + esc('9 ใน 10') + '</th></tr>'
       + os.map(function (o) { var s = function (ms) { return ms == null ? '-' : (Number(ms) / 1000).toFixed(1) + '\u00a0วิ'; }; return '<tr><td>' + esc(o.os) + '</td><td>' + num(o.users) + '</td><td>' + s(o.boot50) + '</td><td>' + s(o.boot90) + '</td></tr>'; }).join('') + '</table></div>';
+    h += costCards(b.cost);
     var pl = Object.keys(b.plans || {}).sort().map(function (k) { return [PLAN[k] || k, num(b.plans[k])]; });
     h += '<div class="card"><h2>' + ph('แผนของผู้ที่ใช้') + '</h2>' + kv(pl.length ? pl : [['-', '-']]) + '</div>';
     box.innerHTML = h + npsCard(b.nps);
     npsFill(b.nps);
+  }
+  /* session 2 (sql/019_cost.sql): how fast the writing shows on real devices, and what each account costs */
+  var INKB = [16, 33, 50, 100, 200, 999];
+  var inkMs = function (i) { return i < 0 ? '-' : INKB[i] === 999 ? 'เกิน 200' : String(INKB[i]); };
+  function inkAt(b, q) { var t = 0, n = 0, i; for (i = 0; i < b.length; i++) t += Number(b[i]) || 0; if (!t) return -1; for (i = 0; i < b.length; i++) { n += Number(b[i]) || 0; if (n >= q * t) return i; } return b.length - 1; }
+  function size(n) { n = Number(n) || 0; return n >= 1073741824 ? (n / 1073741824).toFixed(1) + '\u00a0GB' : n >= 1048576 ? (n / 1048576).toFixed(1) + '\u00a0MB' : Math.max(n ? 1 : 0, Math.round(n / 1024)) + '\u00a0KB'; }
+  function costCards(c) {
+    if (!c) return '';
+    if (c.missing) return '<div class="card note" id="costMissing">' + ph('ความเร็วของการเขียนและต้นทุนต่อบัญชีต้องใช้ sql/setup.sql ฉบับล่าสุด (มี 019_cost.sql) รันใน SQL Editor') + '</div>';
+    var kv = function (rows) { return '<div class="kv">' + rows.map(function (r) { return '<span>' + ph(r[0]) + '</span><span' + (r[2] ? ' id="' + r[2] + '"' : '') + '>' + r[1] + '</span>'; }).join('') + '</div>'; };
+    var ink = c.ink || [], h = '<div class="card"><h2>' + ph('เขียนแล้วขึ้นจอเร็วแค่ไหน') + '</h2>';
+    if (ink.length) h += '<table class="tbl" id="inkTbl"><tr><th>' + esc('เครื่อง') + '</th><th>' + esc('บัญชี') + '</th><th>' + esc('ครึ่งหนึ่ง') + '</th><th>' + esc('9 ใน 10') + '</th><th>' + esc('ช้า') + '</th></tr>'
+      + ink.map(function (o) { var b = o.b || [], t = Number(o.n) || 0, slow = (Number(b[4]) || 0) + (Number(b[5]) || 0); return '<tr><td>' + esc(o.os) + '</td><td>' + num(o.users) + '</td><td>' + ph(inkMs(inkAt(b, 0.5))) + '</td><td>' + ph(inkMs(inkAt(b, 0.9))) + '</td><td>' + pct(slow, t) + '</td></tr>'; }).join('') + '</table>';
+    else h += '<div class="empty">' + ph('ยังไม่มีข้อมูล') + '</div>';
+    h += '<p class="note">' + ph('เวลาตั้งแต่ปากกาหรือนิ้วขยับ จนจอวาดภาพถัดไป จากเครื่องจริงของผู้ใช้ วัดวินาทีละครั้งระหว่างเขียน ครึ่งหนึ่ง และ 9 ใน 10 ของครั้งที่วัด ไม่เกินกี่มิลลิวินาที 16 หรือน้อยกว่า คือ ทันภาพถัดไปของจอ 60 ภาพต่อวินาที ช้า คือ ร้อยละของครั้งที่เกิน 100 มิลลิวินาที') + '</p></div>';
+    var sp = c.space || {}, lv = c.live || {}, ex = c.export || {}, ai = c.ai || {};
+    var baht = function (st) { return bt((Number(st) || 0) / 100); };
+    h += '<div class="card"><h2>' + ph('ต้นทุนต่อบัญชี') + '</h2>' + kv([
+      ['พื้นที่ที่ใช้ทั้งหมด', size(sp.bytes), 'cSpace'], ['บัญชีที่มีข้อมูล', num(sp.users)], ['ครึ่งหนึ่งใช้ไม่เกิน', size(sp.b50)], ['9 ใน 10 ใช้ไม่เกิน', size(sp.b90)], ['มากที่สุด', size(sp.bmax)],
+      ['บัญชีที่เปิดห้องสด', num(lv.users), 'cLive'], ['ข้อมูลที่ส่งในห้องสด', size((Number(lv.kb) || 0) * 1024)], ['ห้องสด 9 ใน 10 บัญชีไม่เกิน', size((Number(lv.kb90) || 0) * 1024)],
+      ['ไฟล์ที่ส่งออก', num(ex.files) + ' (' + size((Number(ex.kb) || 0) * 1024) + ')', 'cExp'],
+      ['บัญชีที่ใช้ AI ของ BURIN', num(ai.users), 'cAI'], ['ค่า AI รวม (บาท)', baht(ai.cost), 'cAICost'], ['ค่า AI 9 ใน 10 บัญชีไม่เกิน (บาท)', baht(ai.cost90)]]) + '<p class="note">' + ph('พื้นที่นับจากฐานข้อมูลทุกบัญชี ณ ตอนนี้ ค่า AI นับจากการเรียกจริงในช่วงนี้ ห้องสดและไฟล์ที่ส่งออกนับจากบัญชีที่ส่งสถิติ') + '</p>';
+    var pl = Object.keys(sp.plans || {}).sort();
+    if (pl.length) h += '<table class="tbl"><tr><th>' + esc('แผน') + '</th><th>' + esc('บัญชี') + '</th><th>' + esc('พื้นที่เฉลี่ย') + '</th></tr>' + pl.map(function (k) { var x = sp.plans[k] || {}; return '<tr><td>' + esc(PLAN[k] || k) + '</td><td>' + num(x.users) + '</td><td>' + size(x.avg) + '</td></tr>'; }).join('') + '</table>';
+    return h + '</div>';
   }
   function npsCard(n) {
     n = n || {}; var t = Number(n.n) || 0, score = t ? Math.round(100 * ((Number(n.promoters) || 0) - (Number(n.detractors) || 0)) / t) : null;
@@ -493,7 +519,8 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
     var t0 = Date.now();
     var part = A.tab === 'rep' ? rpc('owner_reports', { p_open: A.open, p_limit: 200 }) : A.tab === 'err' ? rpc('owner_errors', { p_days: A.days })
       : A.tab === 'mon' ? rpc('owner_money', { p_months: 12 }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; })
-      : A.tab === 'beh' ? rpc('owner_behavior', { p_weeks: A.weeks }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; }) : rpc('owner_usage');
+      : A.tab === 'beh' ? Promise.all([rpc('owner_behavior', { p_weeks: A.weeks }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; }),
+          rpc('owner_cost', { p_weeks: A.weeks }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; })]).then(function (y) { if (y[0] && !y[0].missing) y[0].cost = y[1]; return y[0]; }) : rpc('owner_usage');
     return Promise.all([rpc('owner_summary'), part]).then(function (x) {
       A.sum = x[0]; A.skew = new Date(x[0].server_now).getTime() - Math.round((t0 + Date.now()) / 2); if (isNaN(A.skew)) A.skew = 0;
       tiles(A.sum);
