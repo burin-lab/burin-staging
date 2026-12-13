@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ugnr7Gv+PjQz//DQPzkBmfdUP/3vX6oXvPjDEN5EZ6o=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6Dtn37zEiOQBRZ01W6AIljoY1Iiz3UzLo7CbIjzI83o=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ผู้ดูแล | BURIN</title>
@@ -25,7 +25,10 @@ main { max-width: 760px; margin: 0 auto; padding: calc(10px + env(safe-area-inse
 .nw { white-space: nowrap; }
 .top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .top img { width: 32px; height: 32px; border-radius: 8px; }
-.top b { font-size: 18px; flex: 1; }
+.top b { font-size: 18px; }
+.top .ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.top .ttl small { color: var(--soft); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mbtn { display: none; }
 button, .btn { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
 button.pri { background: var(--acc); border-color: var(--acc); color: #fff; }
 button:disabled { opacity: .55; }
@@ -141,12 +144,36 @@ details.tv { margin-top: 8px; }
 details.tv summary { color: var(--acc); cursor: pointer; font-size: 14px; padding: 6px 0; }
 details.tv[open] summary { margin-bottom: 4px; }
 .heat td.h { font-weight: 600; }
+/* phone (owner 13 Dec 2026: fine on iPad, cluttered on the phone): one header line with the email under the title,
+   smaller tiles and notes, the tabs in one row that scrolls sideways, tighter cards, long ranked lists folded to 8 */
+@media (max-width: 639px) {
+  body { line-height: 1.5; }
+  .top { gap: 8px; margin-bottom: 10px; }
+  .top b { font-size: 17px; }
+  .top button { font-size: 14px; padding: 6px 10px; }
+  .tiles { gap: 8px; margin-bottom: 8px; }
+  .tile { padding: 10px 12px; min-height: 0; border-radius: 14px; }
+  .tile .n { font-size: 24px; }
+  .tile .l { font-size: 13px; line-height: 1.4; }
+  #skipNote { font-size: 12px; margin: 0 0 10px; line-height: 1.45; }
+  .tabs { display: flex; overflow-x: auto; gap: 6px; margin: 0 -12px 10px; padding: 0 12px 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs { padding-right: 28px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .tabs button { flex: 0 0 auto; font-size: 14px; padding: 6px 14px; border-radius: 999px; }
+  .card { padding: 12px; margin-bottom: 10px; border-radius: 14px; }
+  h2 { font-size: 16px; margin-bottom: 6px; }
+  .note { font-size: 13px; line-height: 1.5; }
+  .brow { gap: 6px; }
+  .bars .xm { display: none; }
+  .open .bars .xm { display: grid; }
+  .mbtn { display: block; width: 100%; margin-top: 8px; font-size: 14px; color: var(--acc); }
+}
+
 </style>
 </head>
 <body>
 <main>
-<div class="top"><img src="icon-192.png" alt=""><b><span class="nw">BURIN</span> <span class="nw">ผู้ดูแล</span></b><button type="button" id="bRefresh" hidden><span class="nw">โหลดใหม่</span></button><button type="button" id="bOut" hidden><span class="nw">ออกจากระบบ</span></button></div>
-<p class="note" id="who"></p>
+<div class="top"><img src="icon-192.png" alt=""><div class="ttl"><b class="nw">BURIN ผู้ดูแล</b><small id="who"></small></div><button type="button" id="bRefresh" hidden><span class="nw">โหลดใหม่</span></button><button type="button" id="bOut" hidden><span class="nw">ออกจากระบบ</span></button></div>
 <section id="signin" class="card" hidden>
 <h2><span class="nw">เข้าสู่ระบบด้วยบัญชี</span> <span class="nw">BURIN</span> <span class="nw">ของผู้ดูแล</span></h2>
 <form id="aForm" autocomplete="on">
@@ -198,7 +225,7 @@ details.tv[open] summary { margin-bottom: 4px; }
   var ph = function (t) { return String(t).replace(/(\d[\d,.:]*) (?=\S)/g, '$1\u00a0').split(' ').map(function (w) { return w.length > 22 ? esc(w) : '<span class="nw">' + esc(w) + '</span>'; }).join(' '); };
   var tw = function (iso) { return '<span class="nw">' + esc(when(iso)) + '</span>'; };
   var num = function (n) { n = Number(n) || 0; return n.toLocaleString('th-TH'); };
-  var A = { sb: null, user: null, money: null, weeks: 4, costEdit: '', tab: 'rep', open: true, days: 7, skew: 0, sum: null, reps: [], timer: 0, busy: false, cap: null, capTok: '' };
+  var A = { sb: null, user: null, money: null, weeks: 4, costEdit: '', tab: 'rep', open: true, days: 7, skew: 0, sum: null, reps: [], timer: 0, busy: false, cap: null, capTok: '', more: {} };
   window.__admin = A;
   var KIND = { content: 'แจ้งเนื้อหาในห้องเรียน', ai: 'แจ้งเนื้อหาที่ AI สร้าง', bug: 'แจ้งปัญหา', idea: 'ข้อเสนอแนะ', other: 'เรื่องอื่น', short: 'แจ้งปัญหา (ข้อความอย่างเดียว)' };
   var SHORTK = { bug: 'แจ้งปัญหา', idea: 'ข้อเสนอแนะ', other: 'เรื่องอื่น' };
@@ -343,10 +370,14 @@ details.tv[open] summary { margin-bottom: 4px; }
   }
 
   /* ----- steadiness ----- */
-  function bars(list, key, label) {
+  /* fold: on the phone only the first 8 rows show, with a button for the rest (kept open across the 2-minute reload) */
+  function bars(list, key, label, fold) {
     var max = 1; list.forEach(function (x) { max = Math.max(max, Number(x[key]) || 0); });
-    return '<div class="bars">' + list.map(function (x) { var n = Number(x[key]) || 0; return '<div class="brow"><span>' + esc(label(x)) + '</span><i style="width:' + Math.round(100 * n / max) + '%"></i><b>' + num(n) + '</b></div>'; }).join('') + '</div>';
+    var cut = fold && list.length > 10 ? 8 : list.length;
+    return '<div class="bars">' + list.map(function (x, i) { var n = Number(x[key]) || 0; return '<div class="brow' + (i >= cut ? ' xm' : '') + '"><span>' + esc(label(x)) + '</span><i style="width:' + Math.round(100 * n / max) + '%"></i><b>' + num(n) + '</b></div>'; }).join('') + '</div>'
+      + (cut < list.length ? '<button type="button" class="mbtn" data-more="' + fold + '">' + ph(A.more[fold] ? 'ย่อ' : 'ดูทั้งหมด ' + list.length + ' รายการ') + '</button>' : '');
   }
+  function moreCls(k) { return A.more[k] ? ' open' : ''; }
   var dayLabel = function (d) { var p = String(d).split('-'); return Number(p[2]) + '/' + Number(p[1]); };
   /* ----- charts (owner 12 Dec 2026: the owner page shows its numbers as graphs). SVG drawn here, no library. Colours are
      the validated reference palette (CSS --s1 --s2 --neg, the blue ramp --q1..--q4 and HEAT): blue and orange for two
@@ -542,7 +573,7 @@ details.tv[open] summary { margin-bottom: 4px; }
       + '<div class="chart" id="chWeek"></div>' + keys([['s1', 'ผู้ใช้'], ['s2', 'ผู้ที่เขียนจริง']], true)
       + tv(bars(wk, 'users', function (x) { return dayLabel(x.wk); })) + '<p class="note">' + ph('ผู้ที่เขียนจริง (อย่างน้อย 20 เส้นในวันหนึ่ง) ล่าสุด ' + num((wk[wk.length - 1] || {}).writers) + ' บัญชี สัปดาห์ล่าสุดอาจยังไม่ครบ 7 วัน') + '</p></div>';
     var feats = b.features || [];
-    h += '<div class="card bw"><h2>' + ph('ใช้มากที่สุด (จำนวนบัญชี)') + '</h2>' + (feats.length ? bars(feats.slice(0, 25), 'users', featName) : '<div class="empty">-</div>') + '</div>';
+    h += '<div class="card bw' + moreCls('feat') + '"><h2>' + ph('ใช้มากที่สุด (จำนวนบัญชี)') + '</h2>' + (feats.length ? bars(feats.slice(0, 25), 'users', featName, 'feat') : '<div class="empty">-</div>') + '</div>';
     if (feats.length > 25) h += '<div class="card bw"><h2>' + ph('ใช้น้อยในรายการ') + '</h2>' + bars(feats.slice(-10).reverse(), 'users', featName) + '<p class="note">' + ph('ส่วนที่ไม่มีใครใช้เลยไม่อยู่ในรายการ') + '</p></div>';
     var walls = b.walls || [];
     h += '<div class="card bw"><h2>' + ph('ติดแผน (จำนวนบัญชีที่เจอ)') + '</h2>' + (walls.length ? bars(walls, 'users', function (x) { return WALL[x.name] || x.name; }) : '<div class="empty">' + ph('ยังไม่มีใครติดแผน') + '</div>') + '<p class="note">' + ph('ส่วนที่คนอยากใช้แต่แผนไม่รวม ใช้ตัดสินว่าจะให้แผนฟรีเพิ่มหรือชวนซื้อ') + '</p></div>';
@@ -705,6 +736,7 @@ details.tv[open] summary { margin-bottom: 4px; }
   function toast(t) { var el = $('#toast'); el.innerHTML = ph(t); el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 4000); }
   function tab(t) {
     A.tab = t;
+    var tb = $({ rep: '#tabRep', mon: '#tabMon', err: '#tabErr', use: '#tabUse', beh: '#tabBeh' }[t]); if (tb && tb.parentNode.scrollWidth > tb.parentNode.clientWidth) { var tp = tb.parentNode; tp.scrollLeft = Math.max(0, tb.offsetLeft - tp.offsetLeft - (tp.clientWidth - tb.offsetWidth) / 2); }
     [['rep', '#tabRep', '#pRep'], ['mon', '#tabMon', '#pMon'], ['err', '#tabErr', '#pErr'], ['use', '#tabUse', '#pUse'], ['beh', '#tabBeh', '#pBeh']].forEach(function (x) { $(x[1]).setAttribute('aria-selected', x[0] === t ? 'true' : 'false'); $(x[2]).hidden = x[0] !== t; });
     load();
   }
@@ -741,6 +773,12 @@ details.tv[open] summary { margin-bottom: 4px; }
   $('#bOut').addEventListener('click', signOut);
   $('#bOut2').addEventListener('click', signOut);
   $('#bRefresh').addEventListener('click', function () { load(); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.mbtn'); if (!b) return;
+    var k = b.getAttribute('data-more'); A.more[k] = !A.more[k];
+    var c = b.closest('.card'); if (c) c.classList.toggle('open', !!A.more[k]);
+    b.innerHTML = ph(A.more[k] ? 'ย่อ' : 'ดูทั้งหมด ' + c.querySelectorAll('.brow').length + ' รายการ');
+  });
   $('#tabRep').addEventListener('click', function () { tab('rep'); });
   $('#tabErr').addEventListener('click', function () { tab('err'); });
   $('#tabUse').addEventListener('click', function () { tab('use'); });
