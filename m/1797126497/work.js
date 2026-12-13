@@ -532,7 +532,7 @@ async function hwAssignCreate(dueIn, go) {
   let sent = false;
   const id = Array.from({ length: 9 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('').toLowerCase();
   const due = new Date(t).toISOString();
-  const qs = td ? [{ id: 'task', q: td.task.text }] : set.qs.map((q) => { const x = { id: q.id, t: q.t, ch: q.ch, q: q.q, c: q.c, d: q.d, fig: q.fig }; if (o.instant && qm[q.id] === 'mc') { x.a = q.a || 0; x.e = q.e || ''; } return x; });
+  const qs = td ? [{ id: 'task', q: td.task.text }] : set.qs.map((q) => { const x = { id: q.id, t: q.t, ch: q.ch, q: q.q, c: q.c, d: q.d, fig: q.fig, pic: q.pic }; if (o.instant && qm[q.id] === 'mc') { x.a = q.a || 0; x.e = q.e || ''; } return x; });
   const anyWork = qs.some((q) => qm[q.id] === 'work');
   const data = { ver: 2, title: $('#hwTitle').value.trim() || set.title, setId: set.id, qs, qm: Object.assign({}, qm), online: true, files: !!o.files, instant: !!o.instant, paper: !!o.paper, work: anyWork, wt: anyWork ? o.wt : 0, ext: {}, teacher: (S.nb && S.nb.title) || '' };
   if (show) data.show = show;
@@ -1059,7 +1059,7 @@ async function hweSave(a, v) {
     /* every question keeps the kind it has now: older work without qm reads it from A.work, which may change below */
     const qm = {}; for (const q of A.qs || []) qm[q.id] = hwQm(A, q);
     const keys = Object.assign({}, HW.keys[a.id] || {}), model = Object.assign({}, HW.model[a.id] || {});
-    const qs = (A.qs || []).concat(v.add.map((x) => { const q = x.q, o = { id: q.id, t: q.t, ch: q.ch, q: q.q, c: q.c || [], d: q.d, fig: q.fig }; qm[q.id] = x.m; if (q.c && q.c.length >= 2) { keys[q.id] = q.a || 0; if (A.instant && x.m === 'mc') { o.a = q.a || 0; o.e = q.e || ''; } } const mm = [q.ans, q.e].filter(Boolean).join('\n'); if (mm) model[q.id] = mm.slice(0, 1500); return o; }));
+    const qs = (A.qs || []).concat(v.add.map((x) => { const q = x.q, o = { id: q.id, t: q.t, ch: q.ch, q: q.q, c: q.c || [], d: q.d, fig: q.fig, pic: q.pic }; qm[q.id] = x.m; if (q.c && q.c.length >= 2) { keys[q.id] = q.a || 0; if (A.instant && x.m === 'mc') { o.a = q.a || 0; o.e = q.e || ''; } } const mm = [q.ans, q.e].filter(Boolean).join('\n'); if (mm) model[q.id] = mm.slice(0, 1500); return o; }));
     A.qs = qs; A.qm = qm; if (v.add.some((x) => x.m === 'work')) { A.work = true; if (!A.wt) A.wt = 0.5; }
     chg.add = v.add.map((x) => x.q.id); kinds.push('add');
     HW.keys[a.id] = keys; HW.model[a.id] = model; Promise.resolve(S.store.set('hwkey/' + a.id, { k: keys, m: model, at: now() })).catch(() => {}); /* the keys stay with the teacher */
