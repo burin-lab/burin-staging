@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yASNwJOTrNtdZeaUSqJWtS5+vZD9gI0dKICmIGVWrh4=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ugnr7Gv+PjQz//DQPzkBmfdUP/3vX6oXvPjDEN5EZ6o=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ผู้ดูแล | BURIN</title>
@@ -166,6 +166,7 @@ details.tv[open] summary { margin-bottom: 4px; }
 </section>
 <section id="main" hidden>
 <div class="tiles" id="tiles"></div>
+<p class="note" id="skipNote" hidden></p>
 <div class="tabs" role="tablist"><button type="button" role="tab" id="tabRep" aria-selected="true"><span class="nw">เรื่องร้องเรียน</span></button><button type="button" role="tab" id="tabMon" aria-selected="false"><span class="nw">รายรับรายจ่าย</span></button><button type="button" role="tab" id="tabErr" aria-selected="false"><span class="nw">ความเสถียร</span></button><button type="button" role="tab" id="tabUse" aria-selected="false"><span class="nw">การใช้งาน</span></button><button type="button" role="tab" id="tabBeh" aria-selected="false"><span class="nw">พฤติกรรม</span></button></div>
 <div id="pRep" role="tabpanel">
 <div class="seg" id="repSeg"><button type="button" data-v="open" aria-pressed="true"><span class="nw">ยังไม่ตอบ</span></button><button type="button" data-v="all" aria-pressed="false"><span class="nw">ทั้งหมด</span> <span class="nw">30</span> <span class="nw">วัน</span></button></div>
@@ -271,6 +272,11 @@ details.tv[open] summary { margin-bottom: 4px; }
       + tl(num(s.users_today), 'ผู้ใช้วันนี้ จาก ' + num(s.accounts) + ' บัญชี', false, 'tUsers')
       + tl(s.revenue_month == null ? '-' : bt(s.revenue_month), s.revenue_month == null ? 'รายรับเดือนนี้ (รัน 017_money.sql ก่อน)' : 'รายรับเดือนนี้ (บาท ประมาณ)', false, 'tIncome')
       + tl(baht.toLocaleString('th-TH', { maximumFractionDigits: 2 }), 'ค่า AI เดือนนี้ (บาท) ' + num(s.ai_calls_month) + ' ครั้ง', false, 'tAI');
+    /* 021_skip.sql leaves the owner's own and test accounts out of the numbers about people; money stays whole */
+    var sk = $('#skipNote');
+    sk.innerHTML = s.skipped == null ? ph('ตัวเลขยังนับบัญชีผู้ดูแลด้วย รัน 021_skip.sql เพื่อไม่นับ')
+      : ph('ตัวเลขผู้ใช้ การใช้งาน และพฤติกรรม ไม่นับบัญชีผู้ดูแลและบัญชีทดสอบ ' + num(s.skipped) + ' บัญชี รายรับและค่า AI นับทุกบัญชี');
+    sk.hidden = false;
   }
 
   /* ----- reports ----- */
