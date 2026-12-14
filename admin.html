@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6Dtn37zEiOQBRZ01W6AIljoY1Iiz3UzLo7CbIjzI83o=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2T3nyncJj4928T/RZIShJjSy6vR1aPe7UybRyxLJeQY=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ผู้ดูแล | BURIN</title>
@@ -23,7 +23,7 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans Thai', 'Sarabun', system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
 main { max-width: 760px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
 .nw { white-space: nowrap; }
-.top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .top img { width: 32px; height: 32px; border-radius: 8px; }
 .top b { font-size: 18px; }
 .top .ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
@@ -105,6 +105,17 @@ input[type=text], input[type=number], input[type=date], select { font: inherit; 
 .cost:first-child { border-top: 0; }
 .cost .cn { flex: 1 1 140px; overflow-wrap: anywhere; }
 .cost .ca { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.alert { border-left: 4px solid var(--soft); padding: 6px 10px; margin: 6px 0; border-radius: 6px; background: var(--bg); }
+.alert.warn { border-left-color: var(--warn); }
+.alert.info { border-left-color: var(--acc); }
+.lrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.lrow:first-child { border-top: 0; }
+.lrow .ln { flex: 1 1 160px; overflow-wrap: anywhere; }
+.amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+button.small { font-size: 14px; padding: 4px 10px; min-height: 36px; }
+.chk { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-height: 44px; }
+.chk input { width: 22px; height: 22px; flex: none; }
+.bkhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; }
 :root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --neg: #ec4647; --mid: #d6d6d6; --q1: #84b9f3; --q2: #338ced; --q3: #1b64be; --q4: #0e3d7e; --gl: #e7e7e7; --axl: #c2c2c2; --trk: #e3edfb; }
 @media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --neg: #eb6263; --mid: #474747; --q1: #1757ac; --q2: #257de0; --q3: #6aabf1; --q4: #b6d5f8; --gl: #303030; --axl: #474747; --trk: #22324d; } }
 .insight { margin: 0 0 6px; }
@@ -173,7 +184,7 @@ details.tv[open] summary { margin-bottom: 4px; }
 </head>
 <body>
 <main>
-<div class="top"><img src="icon-192.png" alt=""><div class="ttl"><b class="nw">BURIN ผู้ดูแล</b><small id="who"></small></div><button type="button" id="bRefresh" hidden><span class="nw">โหลดใหม่</span></button><button type="button" id="bOut" hidden><span class="nw">ออกจากระบบ</span></button></div>
+<div class="top"><img src="icon-192.png" alt=""><div class="ttl"><b class="nw">BURIN ผู้ดูแล</b><small id="who"></small></div><button type="button" id="bApp" hidden><span class="nw">กลับไปที่แอป</span></button><button type="button" id="bRefresh" hidden><span class="nw">โหลดใหม่</span></button><button type="button" id="bOut" hidden><span class="nw">ออกจากระบบ</span></button></div>
 <section id="signin" class="card" hidden>
 <h2><span class="nw">เข้าสู่ระบบด้วยบัญชี</span> <span class="nw">BURIN</span> <span class="nw">ของผู้ดูแล</span></h2>
 <form id="aForm" autocomplete="on">
@@ -203,7 +214,7 @@ details.tv[open] summary { margin-bottom: 4px; }
 <div class="seg" id="errSeg"><button type="button" data-v="1" aria-pressed="false"><span class="nw">วันนี้</span></button><button type="button" data-v="7" aria-pressed="true"><span class="nw">7</span> <span class="nw">วัน</span></button><button type="button" data-v="30" aria-pressed="false"><span class="nw">30</span> <span class="nw">วัน</span></button></div>
 <div id="errBox"></div>
 </div>
-<div id="pMon" role="tabpanel" hidden><div id="monBox"></div></div>
+<div id="pMon" role="tabpanel" hidden><div id="booksTop"></div><div id="monBox"></div><div id="booksBox"></div></div>
 <div id="pUse" role="tabpanel" hidden><div id="useBox"></div></div>
 <div id="pBeh" role="tabpanel" hidden>
 <div class="seg" id="behSeg"><button type="button" data-v="4" aria-pressed="true"><span class="nw">4</span> <span class="nw">สัปดาห์</span></button><button type="button" data-v="12" aria-pressed="false"><span class="nw">12</span> <span class="nw">สัปดาห์</span></button></div>
@@ -225,7 +236,7 @@ details.tv[open] summary { margin-bottom: 4px; }
   var ph = function (t) { return String(t).replace(/(\d[\d,.:]*) (?=\S)/g, '$1\u00a0').split(' ').map(function (w) { return w.length > 22 ? esc(w) : '<span class="nw">' + esc(w) + '</span>'; }).join(' '); };
   var tw = function (iso) { return '<span class="nw">' + esc(when(iso)) + '</span>'; };
   var num = function (n) { n = Number(n) || 0; return n.toLocaleString('th-TH'); };
-  var A = { sb: null, user: null, money: null, weeks: 4, costEdit: '', tab: 'rep', open: true, days: 7, skew: 0, sum: null, reps: [], timer: 0, busy: false, cap: null, capTok: '', more: {} };
+  var A = { sb: null, user: null, money: null, weeks: 4, costEdit: '', tab: 'rep', open: true, days: 7, skew: 0, sum: null, reps: [], timer: 0, busy: false, cap: null, capTok: '', more: {}, bookMonth: '', books: null, bookForm: false };
   window.__admin = A;
   var KIND = { content: 'แจ้งเนื้อหาในห้องเรียน', ai: 'แจ้งเนื้อหาที่ AI สร้าง', bug: 'แจ้งปัญหา', idea: 'ข้อเสนอแนะ', other: 'เรื่องอื่น', short: 'แจ้งปัญหา (ข้อความอย่างเดียว)' };
   var SHORTK = { bug: 'แจ้งปัญหา', idea: 'ข้อเสนอแนะ', other: 'เรื่องอื่น' };
@@ -297,7 +308,7 @@ details.tv[open] summary { margin-bottom: 4px; }
     var baht = (Number(s.ai_month) || 0) / 100;
     $('#tiles').innerHTML = tl(num(s.open), 'เรื่องที่ยังไม่ตอบ' + (s.late ? ' เลย 24 ชั่วโมง ' + num(s.late) + ' เรื่อง' : ''), s.late > 0, 'tOpen')
       + tl(num(s.users_today), 'ผู้ใช้วันนี้ จาก ' + num(s.accounts) + ' บัญชี', false, 'tUsers')
-      + tl(s.revenue_month == null ? '-' : bt(s.revenue_month), s.revenue_month == null ? 'รายรับเดือนนี้ (รัน 017_money.sql ก่อน)' : 'รายรับเดือนนี้ (บาท ประมาณ)', false, 'tIncome')
+      + tl(s.revenue_month == null ? '-' : bt(s.revenue_month), s.revenue_month == null ? 'รายรับเดือนนี้ (รัน 017_money.sql ก่อน)' : 'รายรับเดือนนี้ (บาท ประมาณ)' + (Number(s.money_alerts) ? ' เรื่องเงินที่ต้องตรวจ ' + num(s.money_alerts) + ' เรื่อง' : ''), Number(s.money_alerts) > 0, 'tIncome')
       + tl(baht.toLocaleString('th-TH', { maximumFractionDigits: 2 }), 'ค่า AI เดือนนี้ (บาท) ' + num(s.ai_calls_month) + ' ครั้ง', false, 'tAI');
     /* 021_skip.sql leaves the owner's own and test accounts out of the numbers about people; money stays whole */
     var sk = $('#skipNote');
@@ -728,6 +739,161 @@ details.tv[open] summary { margin-bottom: 4px; }
     });
   }
 
+  /* ----- the books (022_books.sql): the money that moved, the split, the list of the month, alerts to check again ----- */
+  var BUCK = { tax: 'ภาษี', system: 'ค่าระบบ', dev: 'พัฒนา', reserve: 'เงินสำรอง', owner: 'รายได้ของเจ้าของ' };
+  var LKIND = { payout: 'เงินที่ร้านโอน', income: 'รายรับอื่น', expense: 'จ่ายค่าใช้จ่าย', move: 'ย้ายจากบัญชีส่วนตัวเข้าบัญชี BURIN', aside: 'กันเงินตามสัดส่วน' };
+  var SRC = { apple: 'App Store', google: 'Google Play', other: 'อื่น ๆ' };
+  var CHECKS = [['payout', 'บันทึกเงินที่ร้านโอนแล้ว'], ['statement', 'ดาวน์โหลดรายงานของร้านและใบแจ้งยอดธนาคารเก็บไว้แล้ว'], ['compare', 'ตัวเลขในหน้านี้ตรงกับรายงานของร้าน'], ['split', 'แบ่งเงินตามสัดส่วนแล้ว'], ['costs', 'ตรวจรายจ่ายคงที่ครบแล้ว']];
+  var BWHY = { fields: 'กรอกจำนวนเงินให้ถูก (ตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง)', bucket: 'เลือกกองเงิน', month: 'เลือกเดือนของยอดขาย', split: 'สัดส่วนไม่ถูก', split100: 'สัดส่วนรวมกันต้องได้ 100', account: 'ชื่อบัญชียาวเกินไป', none: 'ไม่พบรายการนี้แล้ว' };
+  var mFull = function (m) { var p = String(m || '').split('-'); return p.length < 2 ? '' : (MON[Number(p[1]) - 1] || p[1]) + ' ' + (Number(p[0]) + 543); };
+  var mShift = function (m, k) { var p = String(m).split('-'), d = new Date(Number(p[0]), Number(p[1]) - 1 + k, 1); return d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1); };
+  var dTh = function (d) { var p = String(d || '').split('-'); return p.length < 3 ? '' : Number(p[2]) + ' ' + (MON[Number(p[1]) - 1] || '') + ' ' + (Number(p[0]) + 543); };
+  var todayTh = function () { return new Date(serverNow() + 7 * 36e5).toISOString().slice(0, 10); };
+  function alertText(a) {
+    if (a.k === 'payout_missing') return 'ยังไม่ได้บันทึกเงินที่ร้านโอนของยอดขาย ' + mFull(a.month) + ' ประมาณ ' + bt(a.est) + ' บาท ร้านมักโอนภายในต้นเดือนที่สองหลังเดือนนั้น ดูในบัญชีธนาคารแล้วบันทึก';
+    if (a.k === 'payout_diff') return 'เงินที่ร้านโอนของ ' + mFull(a.month) + ' ' + bt(a.got) + ' บาท ต่างจากที่คำนวณจากการซื้อ ' + bt(a.est) + ' บาท ตรวจกับรายงานของร้าน (ภาษี ค่าเงิน คืนเงิน) ถ้าถูกแล้วกด ตัวเลขถูกแล้ว';
+    if (a.k === 'personal') return 'มีเงิน ' + bt(a.amount) + ' บาท เข้าบัญชีส่วนตัวที่ยังไม่ได้ย้ายเข้าบัญชี BURIN';
+    if (a.k === 'split') return 'เงินในบัญชี BURIN ' + bt(a.amount) + ' บาท ยังไม่ได้แบ่งตามสัดส่วน: ' + Object.keys(BUCK).filter(function (b) { return a.parts && a.parts[b] != null; }).map(function (b) { return BUCK[b] + ' ' + bt(a.parts[b]); }).join(' ');
+    if (a.k === 'cost_due') return a.name + ' ' + bt(a.amount) + (a.cur === 'USD' ? ' ดอลลาร์ ' : ' บาท ') + (a.days < 0 ? 'เลยกำหนดจ่ายมา ' + (-a.days) + ' วัน' : a.days === 0 ? 'ถึงกำหนดจ่ายวันนี้' : 'ถึงกำหนดจ่ายในอีก ' + a.days + ' วัน') + ' (' + dTh(a.due) + ')';
+    if (a.k === 'checks') return 'รายการตรวจของยอด ' + mFull(a.month) + ' ยังเหลือ ' + a.left + ' ข้อ';
+    if (a.k === 'tax') return a.half ? 'เดือนนี้ยื่นภาษีครึ่งปี (ภ.ง.ด.94) ของรายได้มกราคมถึงมิถุนายน ภายในสิ้นเดือนกันยายน' : 'เดือนนี้ยื่นภาษีเงินได้ของปีที่แล้ว (ภ.ง.ด.90) ภายในสิ้นเดือนมีนาคม';
+    if (a.k === 'ai_pool') return 'AI แบบฟรีของทุกคนเดือนนี้ใช้งบไปแล้ว ' + a.pct + '% เมื่อครบ ผู้ใช้ฟรีจะใช้ไม่ได้จนเดือนหน้า';
+    if (a.k === 'loss') return 'เดือนนี้รายจ่ายมากกว่ารายรับ ' + bt(-Number(a.profit)) + ' บาท';
+    return String(a.k || '');
+  }
+  function bel(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function bbtn(t, f, pri) { var b = bel('button', pri ? 'pri' : '', ph(t)); b.type = 'button'; b.addEventListener('click', function () { f(b); }); return b; }
+  function bfield(label, input) { var l = bel('label'); l.appendChild(bel('span', '', ph(label))); l.appendChild(input); return l; }
+  function binp(type, val, id) { var i = document.createElement('input'); i.type = type; if (val != null) i.value = val; if (id) i.id = id; return i; }
+  function bsel(opts, val, id) { var s = document.createElement('select'); Object.keys(opts).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = opts[k]; s.appendChild(o); }); if (val != null) s.value = val; if (id) s.id = id; return s; }
+  function bsave(what, row, b, then) {
+    if (b) b.disabled = true;
+    return rpc('owner_books_save', { p_what: what, p_row: row }).then(function (v) {
+      if (b) b.disabled = false;
+      if (!v || !v.ok) { toast(BWHY[v && v.why] || PROB.other); return false; }
+      if (then) then(v);
+      A.bookForm = false; return books().then(function () { return load(); });
+    }, function (e) { if (b) b.disabled = false; toast(PROB[problem(e)]); return false; });
+  }
+  /* the reload every 2 minutes leaves the books alone while something is typed in them */
+  function booksBusy() { var f = $('#bkAdd'); return !!(f && (A.bookForm || f.contains(document.activeElement) || ($('#bkSet') && $('#bkSet').contains(document.activeElement)))); }
+  function books() {
+    if (!A.user) return Promise.resolve();
+    if (booksBusy()) return Promise.resolve();
+    return rpc('owner_books', { p_month: A.bookMonth || '' }).then(function (m) { A.books = m; booksDraw(m); }, function (e) {
+      if (problem(e) === 'sql') { $('#booksTop').innerHTML = '<div class="card note">' + ph('ฐานข้อมูลยังไม่มีส่วนบัญชีเงินจริงและการแบ่งเงิน ให้รัน sql/setup.sql ฉบับล่าสุด (มี 022_books.sql) ใน SQL Editor') + '</div>'; $('#booksBox').textContent = ''; return; }
+      if (problem(e) !== 'owner') toast(PROB[problem(e)]);
+    });
+  }
+  function booksDraw(m) {
+    var top = $('#booksTop'), box = $('#booksBox'); top.textContent = ''; box.textContent = '';
+    /* what to check again */
+    var al = bel('div', 'card'); al.id = 'bkAlerts'; al.appendChild(bel('h2', '', ph('เรื่องเงินที่ต้องตรวจ')));
+    var all = m.alerts || [], warn = all.filter(function (a) { return a.level === 'warn'; }), info = all.filter(function (a) { return a.level !== 'warn'; });
+    if (!warn.length) al.appendChild(bel('p', 'note', ph('ไม่มีเรื่องที่ต้องตรวจตอนนี้')));
+    warn.concat(info).forEach(function (a) {
+      var row = bel('div', 'alert ' + (a.level === 'warn' ? 'warn' : 'info')); row.dataset.k = a.k;
+      var p = bel('p', 'msg'); p.textContent = alertText(a); row.appendChild(p);
+      var acts = bel('div', 'acts');
+      if (a.k === 'payout_diff') acts.appendChild(bbtn('ตัวเลขถูกแล้ว', function (b) { bsave('check', { month: a.month, item: 'diff', done: true }, b); }));
+      if (a.k === 'personal') acts.appendChild(bbtn('บันทึกว่าย้ายแล้ว ' + bt(a.amount) + ' บาท', function (b) { bsave('ledger', { kind: 'move', amount: String(a.amount), day: todayTh(), note: 'ย้ายเข้าบัญชี BURIN' }, b); }, true));
+      if (a.k === 'split') acts.appendChild(bbtn('บันทึกว่าแบ่งตามนี้แล้ว', function (b) {
+        var ks = Object.keys(a.parts || {}).filter(function (k) { return Number(a.parts[k]) > 0; }), i = 0;
+        b.disabled = true;
+        var next = function () {
+          if (i >= ks.length) { b.disabled = false; books().then(function () { load(); }); return; }
+          var k = ks[i++]; rpc('owner_books_save', { p_what: 'ledger', p_row: { kind: 'aside', bucket: k, amount: Number(a.parts[k]).toFixed(2), day: todayTh() } }).then(next, function (e) { b.disabled = false; toast(PROB[problem(e)]); books(); });
+        };
+        next();
+      }, true));
+      if (a.k === 'cost_due') acts.appendChild(bbtn('จ่ายแล้ว', function (b) { bsave('pay', { id: a.id }, b); }, true));
+      if (a.k === 'tax') acts.appendChild(bbtn('ยื่นแล้ว', function (b) { bsave('check', { month: a.month, item: 'tax', done: true }, b); }));
+      if (acts.childNodes.length) row.appendChild(acts);
+      al.appendChild(row);
+    });
+    top.appendChild(al);
+    /* the BURIN account and the buckets */
+    var bk = m.buckets || {}, sp = m.split || {};
+    var bc = bel('div', 'card'); bc.id = 'bkBuckets';
+    bc.innerHTML = '<h2>' + ph('บัญชี BURIN และกองเงินตามสัดส่วน') + '</h2><p class="note" id="bkAcct"></p><div class="kv">'
+      + [['ยอดในบัญชี BURIN ตามที่บันทึก', bk.burin, 'bk_burin']].concat(['tax', 'system', 'dev', 'reserve'].map(function (k) { return [BUCK[k] + ' ' + (sp[k] != null ? sp[k] : 0) + '%', bk[k], 'bk_' + k]; }))
+        .concat([['จ่ายเป็นรายได้ของเจ้าของแล้ว ' + (sp.owner != null ? sp.owner : 0) + '%', bk.owner, 'bk_owner']])
+        .map(function (r) { return '<span>' + ph(r[0]) + '</span><span id="' + r[2] + '"' + (Number(r[1]) < 0 ? ' class="neg"' : '') + '>' + bt(r[1]) + '</span>'; }).join('') + '</div>'
+      + '<p class="note">' + ph('ทุกกองอยู่ในบัญชี BURIN ค่าใช้จ่ายจากบัญชี BURIN หักจากกองค่าระบบเมื่อไม่ได้เลือกกอง') + '</p>';
+    bc.querySelector('#bkAcct').textContent = 'บัญชี: ' + (m.account || 'BURIN');
+    box.appendChild(bc);
+    /* the money that really moved, by month */
+    var lc = bel('div', 'card'); lc.id = 'bkLedger';
+    var mopts = {}; for (var i = 0; i <= 12; i++) { var mm = mShift(m.now, -i); mopts[mm] = mFull(mm).replace(' ', ' '); }
+    var msel = bsel(mopts, m.month, 'bkMonth');
+    msel.addEventListener('change', function () { A.bookMonth = msel.value; books(); });
+    var hd = bel('div', 'bkhead'); hd.appendChild(bel('h2', '', ph('เงินที่เข้าออกจริง'))); hd.appendChild(msel); lc.appendChild(hd);
+    lc.appendChild(bel('p', 'note', ph('ยอดขายเดือนนี้ที่คำนวณได้ ' + bt(m.est) + ' บาท ร้านโอนแล้ว ' + (m.payout == null ? '(ยังไม่บันทึก)' : bt(m.payout) + ' บาท'))));
+    var lg = m.ledger || [];
+    if (!lg.length) lc.appendChild(bel('p', 'note', ph('ยังไม่มีรายการของเดือนนี้')));
+    lg.forEach(function (x) {
+      var r = bel('div', 'lrow'); r.dataset.id = x.id;
+      var t = bel('div'); var b1 = bel('b');
+      b1.textContent = (x.kind === 'aside' ? 'กันเงิน ' + (BUCK[x.bucket] || '') : LKIND[x.kind] || x.kind) + (x.kind === 'payout' ? ' ' + (SRC[x.source] || '') + ' ยอดขาย ' + mFull(x.for_month).replace(' ', ' ') : '');
+      t.appendChild(b1);
+      var d = bel('div', 'note'); d.textContent = dTh(x.day) + (x.kind === 'move' || x.kind === 'aside' ? '' : (x.account === 'personal' ? ' บัญชีส่วนตัว' : ' บัญชี BURIN')) + (x.note ? ' ' + x.note : ''); t.appendChild(d);
+      r.appendChild(t);
+      r.appendChild(bel('b', 'amt' + (x.kind === 'expense' ? ' neg' : ''), (x.kind === 'expense' ? '-' : '') + bt(x.amount)));
+      var del = bbtn('ลบ', function (b) {
+        if (!b.dataset.arm) { b.dataset.arm = '1'; b.innerHTML = ph('แตะอีกครั้งเพื่อลบ'); setTimeout(function () { if (b.isConnected) { delete b.dataset.arm; b.innerHTML = ph('ลบ'); } }, 4000); return; }
+        bsave('ledger', { id: x.id, drop: true }, b);
+      }); del.className = 'small'; r.appendChild(del);
+      lc.appendChild(r);
+    });
+    var f = bel('div', 'form'); f.id = 'bkAdd';
+    var fk = bsel(LKIND, 'payout', 'lKind'), fa = binp('number', '', 'lAmount'), fd = binp('date', todayTh(), 'lDay');
+    fa.setAttribute('inputmode', 'decimal'); fa.setAttribute('min', '0'); fa.setAttribute('step', '0.01');
+    var fac = bsel({ burin: 'บัญชี BURIN', personal: 'บัญชีส่วนตัว' }, 'burin', 'lAccount'), fs = bsel(SRC, 'apple', 'lSource');
+    var popts = {}; for (var j2 = 1; j2 <= 6; j2++) { var pm = mShift(m.now, -j2); popts[pm] = mFull(pm).replace(' ', ' '); }
+    var fm = bsel(popts, mShift(m.now, -2), 'lMonth'), fb = bsel({ system: BUCK.system, tax: BUCK.tax, dev: BUCK.dev, reserve: BUCK.reserve, owner: BUCK.owner }, 'system', 'lBucket');
+    var fn = binp('text', '', 'lNote'); fn.maxLength = 300;
+    var wac = bfield('บัญชีที่เงินเข้าหรือออก', fac), ws = bfield('จากร้าน', fs), wm = bfield('ยอดขายของเดือน', fm), wb = bfield('กองเงิน', fb);
+    var shape = function () { var k = fk.value; ws.hidden = k !== 'payout'; wm.hidden = k !== 'payout'; wb.hidden = !(k === 'aside' || k === 'expense'); wac.hidden = k === 'move' || k === 'aside'; };
+    fk.addEventListener('change', shape);
+    [bfield('ชนิด', fk), bfield('จำนวนเงิน (บาท)', fa), bfield('วันที่', fd), wac, ws, wm, wb, bfield('บันทึกสั้น ๆ', fn)].forEach(function (x) { f.appendChild(x); });
+    f.addEventListener('input', function () { A.bookForm = true; });
+    shape();
+    var addb = bbtn('บันทึกรายการ', function (b) {
+      var k = fk.value, row = { kind: k, amount: String(fa.value).trim(), day: fd.value, note: fn.value.trim() };
+      if (k !== 'move' && k !== 'aside') row.account = fac.value;
+      if (k === 'payout') { row.source = fs.value; row.for_month = fm.value; }
+      if (k === 'aside' || k === 'expense') row.bucket = fb.value;
+      bsave('ledger', row, b);
+    }, true); addb.id = 'bLedgerAdd';
+    var wrap = bel('div', 'wide acts'); wrap.appendChild(addb); f.appendChild(wrap);
+    lc.appendChild(bel('h2', 'sub', ph('เพิ่มรายการ'))); lc.appendChild(f);
+    box.appendChild(lc);
+    /* the list of last month */
+    var lm = mShift(m.now, -1), kc = bel('div', 'card'); kc.id = 'bkChecks';
+    kc.appendChild(bel('h2', '', ph('ตรวจทุกต้นเดือน ของยอด ' + mFull(m.month === m.now ? lm : m.month))));
+    var cm = m.month === m.now ? lm : m.month, done = m.month === cm ? (m.checks || {}) : (A.lastChecks || {});
+    CHECKS.forEach(function (c) {
+      var l = bel('label', 'chk'); var cb = binp('checkbox'); cb.dataset.item = c[0]; cb.checked = !!done[c[0]];
+      cb.addEventListener('change', function () { cb.disabled = true; bsave('check', { month: cm, item: c[0], done: cb.checked }).then(function () { cb.disabled = false; }); });
+      l.appendChild(cb); l.appendChild(bel('span', '', ph(c[1]))); kc.appendChild(l);
+    });
+    box.appendChild(kc);
+    if (m.month === m.now) rpc('owner_books', { p_month: lm }).then(function (x) { A.lastChecks = (x && x.checks) || {}; kc.querySelectorAll('input[data-item]').forEach(function (cb) { cb.checked = !!A.lastChecks[cb.dataset.item]; }); }, function () {});
+    /* the split and the name of the account */
+    var st = bel('div', 'card'); st.id = 'bkSet'; st.appendChild(bel('h2', '', ph('สัดส่วนการแบ่งเงินและชื่อบัญชี')));
+    var sf = bel('div', 'form'), spIn = {};
+    Object.keys(BUCK).forEach(function (k) { spIn[k] = binp('number', sp[k] != null ? sp[k] : 0, 'sp_' + k); spIn[k].min = '0'; spIn[k].max = '100'; sf.appendChild(bfield(BUCK[k] + ' (%)', spIn[k])); });
+    var acn = binp('text', m.account || '', 'sAccount'); acn.maxLength = 80;
+    var wa = bfield('ชื่อบัญชี (ไม่ต้องใส่เลขบัญชีเต็ม)', acn); wa.className = 'wide'; sf.appendChild(wa);
+    var sb = bbtn('บันทึก', function (b) {
+      var split = {}; Object.keys(spIn).forEach(function (k) { split[k] = Number(spIn[k].value) || 0; });
+      bsave('settings', { split: split, account: acn.value }, b, function () { toast('บันทึกแล้ว'); });
+    }, true); sb.id = 'bSplitSave';
+    var w2 = bel('div', 'wide acts'); w2.appendChild(sb); sf.appendChild(w2);
+    st.appendChild(sf); st.appendChild(bel('p', 'note', ph('สัดส่วนรวมกันต้องได้ 100 ทบทวนทุก 3 เดือน')));
+    box.appendChild(st);
+  }
+
   /* the reload every 2 minutes leaves the cost form alone while something is typed in it */
   function moneyBusy() { var n = $('#cName'), a = $('#cAmount'); return !!(n && ((n.value || a.value) || document.activeElement && $('#costForm') && $('#costForm').contains(document.activeElement))); }
 
@@ -751,7 +917,7 @@ details.tv[open] summary { margin-bottom: 4px; }
     return Promise.all([rpc('owner_summary'), part]).then(function (x) {
       A.sum = x[0]; A.skew = new Date(x[0].server_now).getTime() - Math.round((t0 + Date.now()) / 2); if (isNaN(A.skew)) A.skew = 0;
       tiles(A.sum); A.last = x[1];
-      if (A.tab === 'rep') { A.reps = x[1] || []; reports(); } else if (A.tab === 'err') errors(x[1]); else if (A.tab === 'mon') { if (!(A.money && x[1] && !x[1].missing && moneyBusy())) { A.money = x[1]; money(x[1]); } } else if (A.tab === 'beh') behavior(x[1]); else usage(x[1]);
+      if (A.tab === 'rep') { A.reps = x[1] || []; reports(); } else if (A.tab === 'err') errors(x[1]); else if (A.tab === 'mon') { if (!(A.money && x[1] && !x[1].missing && moneyBusy())) { A.money = x[1]; money(x[1]); } if (!x[1] || !x[1].missing) books(); } else if (A.tab === 'beh') behavior(x[1]); else usage(x[1]);
       $('#stamp').innerHTML = ph('ข้อมูลเมื่อ') + ' ' + tw(new Date().toISOString()) + ' ' + ph('โหลดใหม่เองทุก 2 นาที');
       show('#main');
     }, function (e) {
@@ -773,6 +939,10 @@ details.tv[open] summary { margin-bottom: 4px; }
   $('#bOut').addEventListener('click', signOut);
   $('#bOut2').addEventListener('click', signOut);
   $('#bRefresh').addEventListener('click', function () { load(); });
+  if (/[?&]from=app(&|$)/.test(location.search)) {
+    $('#bApp').hidden = false;
+    $('#bApp').addEventListener('click', function () { location.href = 'index.html'; });
+  }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.mbtn'); if (!b) return;
     var k = b.getAttribute('data-more'); A.more[k] = !A.more[k];
