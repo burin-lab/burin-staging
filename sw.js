@@ -1,7 +1,7 @@
 /* BURIN offline cache: the app and its libraries keep working without internet.
    Source: burin-pro app/sw.js. build.py adds the parts of this release to SHELL, tools/deploy.py sets the cache number. */
-const CACHE = 'burin-staging-v169';
-const SHELL = ['./', './index.html', './config.js', './vendor/supabase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png', './favicon-64.png', './fonts/burin-hand.woff2', './m/1797245690/scene.js', './m/1797245690/cas.js', './m/1797245690/sketch.js', './m/1797245690/stats.js', './m/1797245690/video.js', './m/1797245690/data.js', './m/1797245690/measure.js', './m/1797245690/imgmeas.js', './m/1797245690/cite.js', './m/1797245690/work.js', './m/1797245690/search.js', './m/1797245690/toc.js', './m/1797245690/keep.js', './m/1797245690/trash.js', './m/1797245690/history.js', './m/1797245690/export.js', './m/1797245690/aipages.js', './m/1797245690/cmds.js', './m/1797245690/clean.js', './m/1797245690/ar.js', './m/1797245690/typed.js', './m/1797245690/account.js', './m/1797245690/cloudset.js', './m/1797245690/quantum.js', './m/1797245690/figs.js', './m/1797245690/mols.js', './m/1797245690/animals.js', './m/1797245690/board.js', './m/1797245690/story.js', './m/1797245690/consent.js', './m/1797245690/openin.js', './m/1797245690/usage.js', './m/1797245690/adopt.js', './m/1797245690/aireport.js', './m/1797245690/report.js', './m/1797245690/sample.js', './m/1797245690/buy.js'];
+const CACHE = 'burin-staging-v170';
+const SHELL = ['./', './index.html', './config.js', './vendor/supabase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png', './favicon-64.png', './fonts/burin-hand.woff2', './m/1797267736/scene.js', './m/1797267736/cas.js', './m/1797267736/sketch.js', './m/1797267736/stats.js', './m/1797267736/video.js', './m/1797267736/data.js', './m/1797267736/measure.js', './m/1797267736/imgmeas.js', './m/1797267736/cite.js', './m/1797267736/work.js', './m/1797267736/search.js', './m/1797267736/toc.js', './m/1797267736/keep.js', './m/1797267736/trash.js', './m/1797267736/history.js', './m/1797267736/export.js', './m/1797267736/aipages.js', './m/1797267736/cmds.js', './m/1797267736/clean.js', './m/1797267736/ar.js', './m/1797267736/typed.js', './m/1797267736/account.js', './m/1797267736/cloudset.js', './m/1797267736/quantum.js', './m/1797267736/figs.js', './m/1797267736/mols.js', './m/1797267736/animals.js', './m/1797267736/board.js', './m/1797267736/story.js', './m/1797267736/consent.js', './m/1797267736/openin.js', './m/1797267736/usage.js', './m/1797267736/adopt.js', './m/1797267736/aireport.js', './m/1797267736/report.js', './m/1797267736/sample.js', './m/1797267736/buy.js'];
 /* parts of the app loaded on first use live in m/<build>/, one folder per release, so a page left open keeps
    getting the parts of its own release after a new one goes up. Older pages ask for m/<name>.js?v=<build>;
    those are kept under their plain name so they also work offline */
@@ -15,7 +15,13 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 const WAIT = 3000, SLOW = 10000;
 let slowTill = 0, OFF = null;
 const LIBS = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
-const offRead = (j) => { OFF = !!(j && Array.isArray(j.off) && j.off.indexOf('offline') >= 0); return OFF; };
+let PAGES_OFF = false;
+const offRead = (j) => { const l = j && Array.isArray(j.off) ? j.off : []; PAGES_OFF = l.indexOf('swpages') >= 0; OFF = l.indexOf('offline') >= 0; return OFF; };
+/* only the app's own page falls back to the app (found 10 Dec 2026, fixed 14 Dec 2026 before the sale, switch swpages): the
+   public pages (help, intro, privacy, terms, delete-account) opened for the first time on a slow network or offline became
+   the app itself, so a store reviewer or a parent could get the app in place of the privacy policy */
+const appPage = (u) => { const sp = new URL(self.registration.scope).pathname; return u.pathname === sp || u.pathname === sp + 'index.html'; };
+const toApp = (u) => PAGES_OFF || appPage(u);
 const offNow = () => (OFF !== null ? Promise.resolve(OFF) : caches.match(new URL('flags.json', self.registration.scope).href).then((m) => (m ? m.json() : null)).then(offRead, () => offRead(null)));
 self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET') return;
@@ -29,7 +35,7 @@ self.addEventListener('fetch', (e) => {
     /* app files: network first so updates arrive, cache when offline */
     const fresh = r.mode === 'navigate' || /\.(html|js|webmanifest)$/.test(u.pathname) ? fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(r);
     const part = /\/m\/(\d+\/)?[a-z0-9]+\.js$/.test(u.pathname), key = part ? u.origin + u.pathname : r;
-    const kept = () => caches.match(key).then((m) => m || (part ? caches.match(r, { ignoreSearch: true }) : caches.match('./index.html')));
+    const kept = () => caches.match(key).then((m) => m || (part ? caches.match(r, { ignoreSearch: true }) : r.mode === 'navigate' && !toApp(u) ? null : caches.match('./index.html')));
     const net = fresh.then((res) => {
       if (!res.ok && part) return kept().then((m) => m || res);
       if (res.ok && /\/flags\.json$/.test(u.pathname)) res.clone().json().then(offRead, () => {});
@@ -37,7 +43,7 @@ self.addEventListener('fetch', (e) => {
     });
     if (r.cache === 'no-store' || /\/(flags|release)\.json$/.test(u.pathname) || /[?&]check=/.test(u.search)) { e.respondWith(net.catch(kept)); return; }
     /* the same copy kept for offline, but never another file in place of this one (only the opening page falls back to index.html) */
-    const same = () => caches.match(key).then((m) => m || (part ? caches.match(r, { ignoreSearch: true }) : r.mode === 'navigate' ? caches.match('./index.html') : null));
+    const same = () => caches.match(key).then((m) => m || (part ? caches.match(r, { ignoreSearch: true }) : r.mode === 'navigate' && toApp(u) ? caches.match('./index.html') : null));
     e.waitUntil(net.catch(() => {}));
     e.respondWith(offNow().then((off) => (off ? net.catch(kept) : new Promise((give) => {
       let done = false; const one = (x) => { if (!done) { done = true; give(x); } };
