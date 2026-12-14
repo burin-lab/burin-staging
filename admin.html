@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2T3nyncJj4928T/RZIShJjSy6vR1aPe7UybRyxLJeQY=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9UqctnrhnCxA2pdsHqk1LL5t9rSaSyw39xv8aWf/9xw=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ผู้ดูแล | BURIN</title>
@@ -212,6 +212,7 @@ details.tv[open] summary { margin-bottom: 4px; }
 </div>
 <div id="pErr" role="tabpanel" hidden>
 <div class="seg" id="errSeg"><button type="button" data-v="1" aria-pressed="false"><span class="nw">วันนี้</span></button><button type="button" data-v="7" aria-pressed="true"><span class="nw">7</span> <span class="nw">วัน</span></button><button type="button" data-v="30" aria-pressed="false"><span class="nw">30</span> <span class="nw">วัน</span></button></div>
+<div id="platBox"></div>
 <div id="errBox"></div>
 </div>
 <div id="pMon" role="tabpanel" hidden><div id="booksTop"></div><div id="monBox"></div><div id="booksBox"></div></div>
@@ -502,6 +503,49 @@ details.tv[open] summary { margin-bottom: 4px; }
   /* the tables under the charts stay open across the reload every 2 minutes */
   function tvOpen(box) { return [].map.call(box.querySelectorAll('details.tv'), function (d) { return d.open; }); }
   function tvKeep(box, was) { box.querySelectorAll('details.tv').forEach(function (d, i) { if (was[i]) d.open = true; }); }
+  /* iOS or Android apart (023_platform.sql): where a problem comes from */
+  var PLATS = [['ios', 'iPad iPhone', 'iOS'], ['android', 'Android', 'Android'], ['other', 'คอมและอื่น ๆ', 'คอม']];
+  function platform(p) {
+    var box = $('#platBox');
+    if (!p) { box.textContent = ''; return; }
+    if (p.missing) { box.innerHTML = '<div class="card note" id="platMissing">' + ph('ฐานข้อมูลยังไม่มีส่วนแยกตามระบบ ให้รัน sql/setup.sql ฉบับล่าสุด (มี 023_platform.sql) ใน SQL Editor') + '</div>'; return; }
+    var g = p.groups || {}, G = function (k) { return g[k] || {}; };
+    var rate = function (k) { var x = G(k); return Number(x.users) > 0 ? Number(x.errors) / Number(x.users) : null; };
+    var cell = function (v) { return v == null ? '-' : v; };
+    var rows = [
+      ['ผู้ใช้ ' + p.days + ' วัน', function (k) { return num(G(k).users); }],
+      ['ใช้แอปที่ติดตั้ง', function (k) { return k === 'other' ? '-' : num(G(k).app_users); }],
+      ['เปิดแอป (วินาที)', function (k) { return G(k).boot50 == null ? '-' : (Number(G(k).boot50) / 1000).toFixed(1); }],
+      ['ข้อผิดพลาด', function (k) { return num(G(k).errors); }],
+      ['ผิดพลาดต่อคน', function (k) { var r = rate(k); return r == null ? '-' : r.toFixed(1); }],
+      ['เด้งออก', function (k) { return num(G(k).exits); }],
+      ['เครื่องที่เจอ', function (k) { return num(G(k).devices); }],
+      ['เรื่องที่แจ้ง', function (k) { return num(G(k).reports); }],
+      ['ซื้อใหม่เดือนนี้', function (k) { return k === 'other' ? '-' : num(G(k).sales_month); }],
+      ['ผู้จ่ายเงินอยู่', function (k) { return k === 'other' ? '-' : num(G(k).payers); }],
+      ['รายรับเดือนนี้', function (k) { return k === 'other' ? '-' : bt(G(k).net_month); }],
+      ['คืนเงิน', function (k) { return k === 'other' ? '-' : num(G(k).refunds_month); }]
+    ];
+    var ri = rate('ios'), ra = rate('android'), say1;
+    if (ri == null && ra == null) say1 = 'ยังไม่มีผู้ใช้บน iPad iPhone และ Android ในช่วงนี้';
+    else if (ri == null || ra == null) say1 = 'ช่วงนี้มีผู้ใช้เฉพาะ ' + (ri == null ? 'Android' : 'iPad iPhone');
+    else if (Math.max(ri, ra) < 0.05 || Math.max(ri, ra) < 1.5 * Math.min(ri, ra)) say1 = 'ข้อผิดพลาดต่อผู้ใช้ของ iPad iPhone กับ Android ใกล้กัน ปัญหาน่าจะอยู่ที่ตัวแอปมากกว่าระบบ';
+    else say1 = 'ข้อผิดพลาดต่อผู้ใช้ของ ' + (ri > ra ? 'iPad iPhone' : 'Android') + ' มากกว่าอีกระบบ ' + (Math.min(ri, ra) > 0 ? (Math.max(ri, ra) / Math.min(ri, ra)).toFixed(1) + ' เท่า' : 'ชัดเจน') + ' ดูข้อผิดพลาดที่เจอบ่อยของระบบนั้นก่อน';
+    var h = '<div class="card" id="platCard"><h2>' + ph('แยกตามระบบ') + '</h2><p class="insight" id="platSay">' + ph(say1) + '</p>'
+      + '<div style="overflow-x:auto"><table class="tbl" id="platTbl"><tr><th></th>' + PLATS.map(function (x) { return '<th>' + esc(x[2]) + '</th>'; }).join('') + '</tr>'
+      + rows.map(function (r) { return '<tr><td style="text-align:left">' + esc(r[0]) + '</td>' + PLATS.map(function (x) { return '<td>' + cell(r[1](x[0])) + '</td>'; }).join('') + '</tr>'; }).join('')
+      + '</table></div><div id="platTops"></div>'
+      + '<p class="note">' + ph('iOS คือ iPad และ iPhone เปิดแอปคือเวลาที่ครึ่งหนึ่งเปิดเร็วกว่า รายรับเดือนนี้เป็นบาทโดยประมาณหลังหักภาษีและส่วนแบ่งร้าน ผู้ใช้นับจากสถิติการใช้งานของบัญชีที่เข้าระบบ (ไม่นับบัญชีผู้ดูแลและบัญชีทดสอบ) ข้อผิดพลาดและเรื่องที่แจ้งดูจากชนิดเครื่องที่แอปส่งมา เงินมาจาก App Store และ Google Play') + '</p></div>';
+    box.innerHTML = h;
+    var tops = $('#platTops');
+    PLATS.forEach(function (x) {
+      var t = G(x[0]); if (!t.top) return;
+      var d = document.createElement('div'); d.className = 'top1'; d.dataset.g = x[0];
+      var b = document.createElement('div'); b.innerHTML = '<b>' + esc(x[1]) + '</b> ' + ph('เจอบ่อยที่สุด ' + num(t.top_n) + ' ครั้ง');
+      var c = document.createElement('code'); c.textContent = t.top;
+      d.appendChild(b); d.appendChild(c); tops.appendChild(d);
+    });
+  }
   function errors(e) {
     var box = $('#errBox');
     if (!e || !e.table) { box.innerHTML = '<div class="card note">' + ph('โปรเจกต์นี้ยังไม่มีตาราง client_errors รัน sql/client_errors.sql ใน SQL Editor ก่อน') + '</div>'; return; }
@@ -750,8 +794,9 @@ details.tv[open] summary { margin-bottom: 4px; }
   var dTh = function (d) { var p = String(d || '').split('-'); return p.length < 3 ? '' : Number(p[2]) + ' ' + (MON[Number(p[1]) - 1] || '') + ' ' + (Number(p[0]) + 543); };
   var todayTh = function () { return new Date(serverNow() + 7 * 36e5).toISOString().slice(0, 10); };
   function alertText(a) {
-    if (a.k === 'payout_missing') return 'ยังไม่ได้บันทึกเงินที่ร้านโอนของยอดขาย ' + mFull(a.month) + ' ประมาณ ' + bt(a.est) + ' บาท ร้านมักโอนภายในต้นเดือนที่สองหลังเดือนนั้น ดูในบัญชีธนาคารแล้วบันทึก';
-    if (a.k === 'payout_diff') return 'เงินที่ร้านโอนของ ' + mFull(a.month) + ' ' + bt(a.got) + ' บาท ต่างจากที่คำนวณจากการซื้อ ' + bt(a.est) + ' บาท ตรวจกับรายงานของร้าน (ภาษี ค่าเงิน คืนเงิน) ถ้าถูกแล้วกด ตัวเลขถูกแล้ว';
+    var STN = { apple: 'App Store', google: 'Google Play' }, stn = a.store ? STN[a.store] || '' : '';
+    if (a.k === 'payout_missing') return 'ยังไม่ได้บันทึกเงินที่' + (stn ? ' ' + stn + ' ' : 'ร้าน') + 'โอนของยอดขาย ' + mFull(a.month) + ' ประมาณ ' + bt(a.est) + ' บาท ร้านมักโอนภายในต้นเดือนที่สองหลังเดือนนั้น ดูในบัญชีธนาคารแล้วบันทึก';
+    if (a.k === 'payout_diff') return 'เงินที่' + (stn ? ' ' + stn + ' ' : 'ร้าน') + 'โอนของ ' + mFull(a.month) + ' ' + bt(a.got) + ' บาท ต่างจากที่คำนวณจากการซื้อ ' + bt(a.est) + ' บาท ตรวจกับรายงานของร้าน (ภาษี ค่าเงิน คืนเงิน) ถ้าถูกแล้วกด ตัวเลขถูกแล้ว';
     if (a.k === 'personal') return 'มีเงิน ' + bt(a.amount) + ' บาท เข้าบัญชีส่วนตัวที่ยังไม่ได้ย้ายเข้าบัญชี BURIN';
     if (a.k === 'split') return 'เงินในบัญชี BURIN ' + bt(a.amount) + ' บาท ยังไม่ได้แบ่งตามสัดส่วน: ' + Object.keys(BUCK).filter(function (b) { return a.parts && a.parts[b] != null; }).map(function (b) { return BUCK[b] + ' ' + bt(a.parts[b]); }).join(' ');
     if (a.k === 'cost_due') return a.name + ' ' + bt(a.amount) + (a.cur === 'USD' ? ' ดอลลาร์ ' : ' บาท ') + (a.days < 0 ? 'เลยกำหนดจ่ายมา ' + (-a.days) + ' วัน' : a.days === 0 ? 'ถึงกำหนดจ่ายวันนี้' : 'ถึงกำหนดจ่ายในอีก ' + a.days + ' วัน') + ' (' + dTh(a.due) + ')';
@@ -910,14 +955,15 @@ details.tv[open] summary { margin-bottom: 4px; }
     if (A.busy || !A.user) return Promise.resolve();
     A.busy = true; $('#bRefresh').disabled = true;
     var t0 = Date.now();
-    var part = A.tab === 'rep' ? rpc('owner_reports', { p_open: A.open, p_limit: 200 }) : A.tab === 'err' ? rpc('owner_errors', { p_days: A.days })
+    var part = A.tab === 'rep' ? rpc('owner_reports', { p_open: A.open, p_limit: 200 }) : A.tab === 'err' ? Promise.all([rpc('owner_errors', { p_days: A.days }),
+          rpc('owner_platform', { p_days: A.days }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; })]).then(function (y) { if (y[0]) y[0].plat = y[1]; return y[0]; })
       : A.tab === 'mon' ? rpc('owner_money', { p_months: 12 }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; })
       : A.tab === 'beh' ? Promise.all([rpc('owner_behavior', { p_weeks: A.weeks }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; }),
           rpc('owner_cost', { p_weeks: A.weeks }).catch(function (e) { if (problem(e) === 'sql') return { missing: true }; throw e; })]).then(function (y) { if (y[0] && !y[0].missing) y[0].cost = y[1]; return y[0]; }) : rpc('owner_usage');
     return Promise.all([rpc('owner_summary'), part]).then(function (x) {
       A.sum = x[0]; A.skew = new Date(x[0].server_now).getTime() - Math.round((t0 + Date.now()) / 2); if (isNaN(A.skew)) A.skew = 0;
       tiles(A.sum); A.last = x[1];
-      if (A.tab === 'rep') { A.reps = x[1] || []; reports(); } else if (A.tab === 'err') errors(x[1]); else if (A.tab === 'mon') { if (!(A.money && x[1] && !x[1].missing && moneyBusy())) { A.money = x[1]; money(x[1]); } if (!x[1] || !x[1].missing) books(); } else if (A.tab === 'beh') behavior(x[1]); else usage(x[1]);
+      if (A.tab === 'rep') { A.reps = x[1] || []; reports(); } else if (A.tab === 'err') { errors(x[1]); platform(x[1] && x[1].plat); } else if (A.tab === 'mon') { if (!(A.money && x[1] && !x[1].missing && moneyBusy())) { A.money = x[1]; money(x[1]); } if (!x[1] || !x[1].missing) books(); } else if (A.tab === 'beh') behavior(x[1]); else usage(x[1]);
       $('#stamp').innerHTML = ph('ข้อมูลเมื่อ') + ' ' + tw(new Date().toISOString()) + ' ' + ph('โหลดใหม่เองทุก 2 นาที');
       show('#main');
     }, function (e) {
