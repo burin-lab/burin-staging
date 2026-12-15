@@ -127,6 +127,7 @@ button.small { font-size: 14px; padding: 4px 10px; min-height: 36px; }
 .chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .ln.s1 { stroke: var(--s1); } .chart .ln.s2 { stroke: var(--s2); }
 .chart path.s1, .chart .dot.s1 { fill: var(--s1); } .chart path.s2, .chart .dot.s2 { fill: var(--s2); } .chart path.neg { fill: var(--neg); }
+.chart path.ln { fill: none; } /* a line is never filled: path.s1 above is for bars */
 .chart .dot { stroke: var(--card); stroke-width: 2; }
 .chart .ref { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .chart .rt { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
