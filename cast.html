@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BURIN บนทีวี</title>
+<!--
+ The receiver of BURIN on a Chromecast or Google TV (task 6.4, Cast app 9BF5FBD4 whose receiver URL is this page on
+ burinwebapp.com). The teacher's app (BurinCast in BurinShell.swift and BurinCast.java) sends only the code of a live
+ room on the namespace urn:x-cast:com.burinwebapp.burin: { t: 'show', code }. This page then shows the class display
+ of that room (index.html#show=<code> of this site, in a frame, so the Cast session stays with this page): what the
+ learners see, no tools and no answer keys, following the teacher over the internet like any room screen.
+ Opened in a browser (no Cast), ?code=<code> does the same, for trying it.
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #F4F1EA; font-family: "Sarabun", "Noto Sans Thai", sans-serif; color: #1F2430; }
+  #wait { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #wait h1 { font-size: 64px; letter-spacing: 6px; margin: 0 0 18px; }
+  #wait p { font-size: 30px; margin: 0; }
+  #f { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #fff; }
+</style>
+</head>
+<body>
+<div id="wait"><h1>BURIN</h1><p id="m">รอห้องเรียนจากเครื่องของผู้สอน</p></div>
+<iframe id="f" title="จอแสดงผลของห้องเรียน" allow="fullscreen"></iframe>
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<script>
+(function () {
+  var NS = 'urn:x-cast:com.burinwebapp.burin', f = document.getElementById('f'), shown = '';
+  function show(code) {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-Z2-9]{6}$/.test(code) || code === shown) return;
+    shown = code;
+    f.src = 'index.html#show=' + code;
+    f.style.display = 'block';
+    document.getElementById('wait').style.display = 'none';
+  }
+  var q = /[?&]code=([A-Za-z2-9]{6})(?:&|$)/.exec(location.search || '');
+  if (q) show(q[1]);
+  var c = window.cast && window.cast.framework;
+  if (!c) return;
+  var ctx = c.CastReceiverContext.getInstance(), opts = new c.CastReceiverOptions();
+  opts.customNamespaces = {}; opts.customNamespaces[NS] = c.system.MessageType.JSON;
+  opts.disableIdleTimeout = true;
+  opts.skipPlayersLoad = true;
+  ctx.addCustomMessageListener(NS, function (e) {
+    var d = e && e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { d = null; } }
+    if (d && d.t === 'show') show(d.code);
+  });
+  ctx.start(opts);
+})();
+</script>
+</body>
+</html>
