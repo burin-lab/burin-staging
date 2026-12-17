@@ -262,7 +262,7 @@ function ucShow(d, steps, box, miss) {
       }
       /* significant figures: the result keeps as many as the least precise measured value (for multiplying and dividing) */
       /* only measured values count (a number written with its unit); bare numbers such as 1/2 or 2 are exact */
-      const nums = (expr.match(/(?<![\w^.])\d+\.?\d*(?:e[+\-]?\d+)?(?=\s*[a-zA-Zµ°Ω])/g) || []).map((x) => sigCount(x)).filter(Boolean).map((x) => ({ n: x.n }));
+      const nums = ((t) => { const re = /\d+\.?\d*(?:e[+\-]?\d+)?(?=\s*[a-zA-Zµ°Ω])/g, o = []; let m; while ((m = re.exec(t))) { if (m.index > 0 && /[\w^.]/.test(t[m.index - 1])) { re.lastIndex = m.index + 1; continue; } o.push(m[0]); } return o; })(expr) /* no lookbehind: Safari before iOS 16.4 cannot read it */.map((x) => sigCount(x)).filter(Boolean).map((x) => ({ n: x.n }));
       const ws = wm ? sigCount(wm[1]) : null;
       if (nums.length && ws && !/[+\-]\s*\(/.test(expr.replace(/^\s*-/, ''))) { const need = Math.min(...nums.map((x) => x.n)); r.sig = [ws.n, need]; if (ws.n !== need) r.msg.push('เลขนัยสำคัญ ' + ws.n + ' ตัว ควรเป็น ' + need + ' ตัว ตามข้อมูลที่มีเลขนัยสำคัญน้อยที่สุด'); }
       out.push(r);
