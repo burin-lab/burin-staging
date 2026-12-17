@@ -221,7 +221,11 @@ async function hwStudentOpen(id, termCls, opt) {
   }
   if (!A.online && !A.files && A.ver !== 2) { b.appendChild(exEl('div', 'note', 'งานนี้ทำใส่กระดาษ เขียนคำตอบบนกระดาษคำตอบหรือสมุดแล้วส่งครูตามที่ครูนัด ครูจะบันทึกคะแนนให้เอง ไม่ต้องส่งในแอป')); return; }
   /* the form, with a draft kept on this device so leaving the page loses nothing */
-  const dkey = 'tp-hwd-' + a.id; let dr = hwLS(dkey, {});
+  /* a draft belongs to the learner who wrote it (switch hwdraft): on an iPad shared by a class, the next learner of the
+     same work saw the answers the one before had picked and not handed in. A learner the class roster identified keeps a
+     draft of their own; one kept before this (it names nobody) is left aside for them */
+  const dwho = flagOn('hwdraft') && hsid;
+  const dkey = 'tp-hwd-' + a.id + (dwho ? '-' + String(hsid).slice(0, 16) : ''); let dr = hwLS(dkey, {});
   /* editing what was handed in (owner's request 25 Nov 2026): the answers and notebook pages sent last time from this
      device by this same learner come back, so the hand-in is changed rather than done again from nothing. Only for a
      learner the class roster identified: work without a class cannot tell two learners of one shared iPad apart */
