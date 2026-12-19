@@ -113,18 +113,18 @@ function poolSection(box) {
   box.innerHTML = '';
   const P = LIVE.pool;
   if (!P) {
-    const f = exEl('div', 'poolask', '<label class="field"><span>ค่าที่ให้ผู้เรียนวัด</span><input data-p="n" placeholder="เช่น คาบการแกว่ง T"></label><label class="field"><span>หน่วย</span><input data-p="u" placeholder="เช่น s"></label>'
+    const f = exEl('div', 'poolask', '<label class="field"><span>ค่าที่ให้ผู้เข้าร่วมวัด</span><input data-p="n" placeholder="เช่น คาบการแกว่ง T"></label><label class="field"><span>หน่วย</span><input data-p="u" placeholder="เช่น s"></label>'
       + '<label class="field"><span>ตัวแปรต้น (ไม่ใส่ก็ได้)</span><input data-p="xn" placeholder="เช่น ความยาวเชือก L"></label><label class="field"><span>หน่วย</span><input data-p="xu" placeholder="เช่น m"></label>');
     box.appendChild(f);
-    const b = exEl('button', 'btn solid', 'ขอข้อมูลจากผู้เรียน'); box.appendChild(b);
+    const b = exEl('button', 'btn solid', 'ขอข้อมูลจากผู้เข้าร่วม'); box.appendChild(b);
     b.onclick = () => {
       const g = (k) => f.querySelector('[data-p="' + k + '"]').value.trim().slice(0, 40);
       if (!g('n')) { toast('ใส่ชื่อค่าที่ให้วัดก่อน', 2000); return; }
       const vars = (g('xn') ? [{ n: g('xn'), u: g('xu') }] : []).concat([{ n: g('n'), u: g('u') }]);
       LIVE.pool = { id: 'pl' + uid(), vars, got: {}, open: true };
-      liveSend('pool', { id: LIVE.pool.id, vars }); toast('ส่งคำขอให้ผู้เรียนในห้องแล้ว', 1800); liveRender();
+      liveSend('pool', { id: LIVE.pool.id, vars }); toast('ส่งคำขอให้ผู้เข้าร่วมในห้องแล้ว', 1800); liveRender();
     };
-    box.appendChild(exEl('div', 'note small', 'ผู้เรียนแต่ละคนส่งได้หลายค่า ระบบรวมเป็นกราฟ หาค่าเฉลี่ยพร้อมความไม่แน่นอน และชี้ค่าที่ผิดปกติให้'));
+    box.appendChild(exEl('div', 'note small', 'ผู้เข้าร่วมแต่ละคนส่งได้หลายค่า ระบบรวมเป็นกราฟ หาค่าเฉลี่ยพร้อมความไม่แน่นอน และชี้ค่าที่ผิดปกติให้'));
     return;
   }
   const rows = poolRows(), two = P.vars.length === 2, nm = (v) => v.n + (v.u ? ' (' + v.u + ')' : '');
@@ -140,7 +140,7 @@ function poolSection(box) {
   if (two) box.appendChild(exEl('div', 'note small', 'แกนนอน ' + esc(nm(P.vars[0])) + ' แกนตั้ง ' + esc(nm(P.vars[1]))));
 }
 function poolView(P, rows) {
-  if (!rows.length) return '<div class="note small">รอผู้เรียนส่งค่า</div>';
+  if (!rows.length) return '<div class="note small">รอผู้เข้าร่วมส่งค่า</div>';
   const nm = (v) => v.n + (v.u ? ' (' + v.u + ')' : '');
   if (P.vars.length === 2) {
     const xs = rows.map((r) => r.v[0]), ys = rows.map((r) => r.v[1]), F = dsFit(xs, ys);
@@ -185,7 +185,7 @@ function poolShow(p) {
   const vars = p.vars.slice(0, 2).map((v) => ({ n: String(v.n || '').slice(0, 40), u: String(v.u || '').slice(0, 12) }));
   c.dataset.id = p.id; c.hidden = false; const sent = [];
   const paint = () => {
-    c.innerHTML = '<b>ผู้สอนขอค่าที่วัดได้</b>' + vars.map((v, i) => '<label class="field"><span>' + esc(v.n + (v.u ? ' (' + v.u + ')' : '')) + '</span><input inputmode="decimal" data-i="' + i + '"></label>').join('')
+    c.innerHTML = '<b>ผู้นำเสนอขอค่าที่วัดได้</b>' + vars.map((v, i) => '<label class="field"><span>' + esc(v.n + (v.u ? ' (' + v.u + ')' : '')) + '</span><input inputmode="decimal" data-i="' + i + '"></label>').join('')
       + '<div class="row2"><button class="btn solid" type="button" data-a="send">ส่งค่านี้</button><button class="btn" type="button" data-a="hide">ซ่อน</button></div>' + (sent.length ? '<div class="note small">ส่งแล้ว ' + sent.length + ' ค่า: ' + esc(sent.slice(-5).map((r) => r.join(', ')).join(' | ')) + '</div>' : '');
     c.querySelector('[data-a="hide"]').onclick = () => { c.hidden = true; };
     c.querySelector('[data-a="send"]').onclick = () => {
@@ -262,7 +262,7 @@ function ucShow(d, steps, box, miss) {
       }
       /* significant figures: the result keeps as many as the least precise measured value (for multiplying and dividing) */
       /* only measured values count (a number written with its unit); bare numbers such as 1/2 or 2 are exact */
-      const nums = (expr.match(/(?<![\w^.])\d+\.?\d*(?:e[+\-]?\d+)?(?=\s*[a-zA-Zµ°Ω])/g) || []).map((x) => sigCount(x)).filter(Boolean).map((x) => ({ n: x.n }));
+      const nums = ((t) => { const re = /\d+\.?\d*(?:e[+\-]?\d+)?(?=\s*[a-zA-Zµ°Ω])/g, o = []; let m; while ((m = re.exec(t))) { if (m.index > 0 && /[\w^.]/.test(t[m.index - 1])) { re.lastIndex = m.index + 1; continue; } o.push(m[0]); } return o; })(expr) /* no lookbehind: Safari before iOS 16.4 cannot read it */.map((x) => sigCount(x)).filter(Boolean).map((x) => ({ n: x.n }));
       const ws = wm ? sigCount(wm[1]) : null;
       if (nums.length && ws && !/[+\-]\s*\(/.test(expr.replace(/^\s*-/, ''))) { const need = Math.min(...nums.map((x) => x.n)); r.sig = [ws.n, need]; if (ws.n !== need) r.msg.push('เลขนัยสำคัญ ' + ws.n + ' ตัว ควรเป็น ' + need + ' ตัว ตามข้อมูลที่มีเลขนัยสำคัญน้อยที่สุด'); }
       out.push(r);
