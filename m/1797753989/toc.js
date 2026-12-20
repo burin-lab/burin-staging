@@ -102,7 +102,7 @@ const TOC_IC = {
   del: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8 M14 6l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
 };
 /* a page of the teacher in a learner's class notebook shows the teacher's number (task 2.19) */
-function tocNo(pid, k) { const t = typeof tpNo === 'function' ? tpNo(S.nb, pid) : 0; return t ? 'ครู\u00a0' + t : String(k + 1); }
+function tocNo(pid, k) { const t = typeof tpNo === 'function' ? tpNo(S.nb, pid) : 0; return t ? 'ผู้นำเสนอ\u00a0' + t : String(k + 1); }
 function tocRow(n, name, cls, cur, onGo) {
   const row = document.createElement('div'); row.className = 'tocrow' + (cls ? ' ' + cls : ''); row.setAttribute('role', 'listitem');
   if (cur) row.setAttribute('aria-current', 'true');

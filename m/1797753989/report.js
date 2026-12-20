@@ -79,7 +79,14 @@ function rpInfoLine() {
   if (RP.open) out.push('open=' + RP.open);
   const off = Object.keys(FLAGS.off || {}); if (off.length) out.push('off=' + off.slice(0, 8).join(','));
   const er = (ERRS.recent || []).slice(-3); if (er.length) out.push('err=' + er.join(' | '));
-  return errClean(out.join(' ')).slice(0, 800);
+  const base = errClean(out.join(' ')).slice(0, 800);
+  /* the latest lines of the writing log (owner 17 Dec 2026: a report says what the hand and the pen did, without the user
+     copying the log): no page code or words are in it; as many of the newest lines as the 800 letters of the table leave */
+  let log = [];
+  try { log = (typeof PALM !== 'undefined' && Array.isArray(PALM.log)) ? PALM.log.slice(-12).map((x) => String(x).replace(/\s+/g, ' ').slice(0, 120)) : []; } catch (e) { log = []; }
+  let tail = '';
+  for (let i = log.length - 1; i >= 0; i--) { const t = log[i] + (tail ? ' | ' + tail : ''); if (base.length + 6 + t.length > 800) break; tail = t; }
+  return tail ? (base + ' log=' + errClean(tail)).slice(0, 800) : base;
 }
 /* the page drawn small: about 1000 points on its long side, a JPEG data URL under the limit of the table */
 async function rpMakeShot() {

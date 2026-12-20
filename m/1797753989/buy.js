@@ -189,11 +189,11 @@ function buyCard(box) {
 const PP_P = 'com.burinwebapp.burin.';
 /* the plans and what each gives (PLAN.md step 4, Plans and prices); the price in baht when the store does not say */
 const PP_PLANS = [
-  { id: 'free', name: 'เริ่มต้น', price: 'ฟรี', lead: 'สำหรับเรียนกับครู และจดบันทึกพื้นฐาน',
-    has: ['รับสมุดจากห้องเรียนของครูไม่จำกัด เขียนบนหน้าของครูได้', 'สมุดของตัวเอง 3\u00a0เล่ม เล่มละ 300\u00a0หน้า รวมหน้า PDF', 'ส่งการบ้าน ทำแบบฝึก เข้าห้องเรียนสด', 'ใช้ได้เครื่องเดียว', 'AI ที่เชื่อมเอง กราฟ ตาราง ตรวจหน่วย แก้สมการ', 'สอนห้องสดไม่เกิน 10\u00a0คน ครั้งละ 30\u00a0นาที', 'การบ้าน 1\u00a0ห้อง เปิดรับ 3\u00a0งาน', 'แบบจำลอง 3\u00a0แบบต่อสมุด สัตว์ 5\u00a0ชนิด'] },
+  { id: 'free', name: 'เริ่มต้น', price: 'ฟรี', lead: 'สำหรับเข้าร่วมห้องของผู้นำเสนอ และจดบันทึกพื้นฐาน',
+    has: ['รับสมุดจากห้องของผู้นำเสนอไม่จำกัด เขียนบนหน้าของผู้นำเสนอได้', 'สมุดของตัวเอง 3\u00a0เล่ม เล่มละ 300\u00a0หน้า รวมหน้า PDF', 'ส่งการบ้าน ทำแบบฝึก เข้าห้องเรียนสด', 'ใช้ได้เครื่องเดียว', 'AI ที่เชื่อมเอง กราฟ ตาราง ตรวจหน่วย แก้สมการ', 'สอนห้องสดไม่เกิน 10\u00a0คน ครั้งละ 30\u00a0นาที', 'การบ้าน 1\u00a0ห้อง เปิดรับ 3\u00a0งาน', 'แบบจำลอง 3\u00a0แบบต่อสมุด สัตว์ 5\u00a0ชนิด'] },
   { id: 'learner', name: 'ผู้เรียน', month: 49, year: 490, lead: 'สำหรับนักเรียนที่อยากเรียนเองและสร้างสรรค์เอง',
-    has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดของตัวเองไม่จำกัด ไม่จำกัดหน้า เพิ่มหน้าในสมุดของครูได้', 'ใช้ได้ 2\u00a0เครื่อง ซิงก์ 2\u00a0GB', 'วิธีทำ ระดับพลังงาน รูปจากตัวเลข และโครงสร้างสารที่แอปคำนวณเอง', 'แบบฝึกที่ทำให้ตัวเองจากคลังข้อสอบ ถ่ายกระดานให้ AI อ่าน', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด สัตว์เดินบนหน้า สตอรี่บอร์ด AR', 'งานที่สร้างขยับได้ในสมุดของตัวเอง ส่งให้คนอื่นเห็นเป็นภาพนิ่ง', 'เครื่องมือสอนเท่าแผนเริ่มต้น'] },
-  { id: 'presenter', name: 'ผู้นำเสนอ', month: 99, year: 890, lead: 'สำหรับครูที่สอนและให้งานทุกสัปดาห์',
+    has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดของตัวเองไม่จำกัด ไม่จำกัดหน้า เพิ่มหน้าในสมุดของผู้นำเสนอได้', 'ใช้ได้ 2\u00a0เครื่อง ซิงก์ 2\u00a0GB', 'วิธีทำ ระดับพลังงาน รูปจากตัวเลข และโครงสร้างสารที่แอปคำนวณเอง', 'แบบฝึกที่ทำให้ตัวเองจากคลังข้อสอบ ถ่ายกระดานให้ AI อ่าน', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด สัตว์เดินบนหน้า สตอรี่บอร์ด AR', 'งานที่สร้างขยับได้ในสมุดของตัวเอง ส่งให้คนอื่นเห็นเป็นภาพนิ่ง', 'เครื่องมือสอนเท่าแผนเริ่มต้น'] },
+  { id: 'presenter', name: 'ผู้นำเสนอ', month: 99, year: 890, lead: 'สำหรับครูและผู้นำเสนอที่ใช้ทุกสัปดาห์',
     has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดและหน้าไม่จำกัด ใช้ได้ 3\u00a0เครื่อง ซิงก์ 5\u00a0GB', 'จอผู้ชมและจอแสดงผลของห้อง', 'ห้องสดไม่จำกัดเวลา ห้องและงานไม่จำกัด', 'ชุดโจทย์ แบบฝึก คลังข้อสอบ ตรวจอัตโนมัติ', 'ตั้งเวลาเห็นงาน เพิ่มข้อหลังมอบงาน', 'สร้างโจทย์ทั้งเล่ม AI อ่านกระดาน', 'ระดับพลังงาน รูปจากตัวเลข ชื่อสารเป็นโครงสร้าง'] },
   { id: 'creator', name: 'ผู้สร้างสื่อ', month: 199, year: 1790, lead: 'สำหรับคนที่ทำสื่อที่ขยับได้', trial: 30,
     has: ['ทุกอย่างของแผนผู้นำเสนอ', 'ซิงก์ 20\u00a0GB', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด', 'สัตว์และภาพเดินบนหน้ากระดาษ', 'โจทย์การเคลื่อนที่ที่พิมพ์เป็นแบบจำลอง', 'สตอรี่บอร์ด คำค้นสื่อ ลองดูในห้องจริง (AR)'] }
@@ -346,6 +346,19 @@ function ppGo(act) {
 }
 const ppProd = (plan, per) => PP_P + plan + '.' + per;
 const ppBaht = (n) => n.toLocaleString('th-TH') + ' บาท';
+/* an amount in a store currency: baht as the list writes it, any other with its own sign */
+function ppMoney(n, cur) {
+  if (!cur || cur === 'THB') return Math.round(n).toLocaleString('th-TH') + '\u00a0บาท';
+  try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n); } catch (e) { return n.toFixed(2) + '\u00a0' + cur; }
+}
+/* how many cards side by side, from the width the cards really have (owner found 18 Dec 2026 four cramped columns on
+   an iPad whose sheet came out narrower than in the tests): four when each card gets about 210 points, else two, else one */
+function ppCols() {
+  const g = $('#ppBody .ppgrid'); if (!g) return;
+  const n = g.children.length, w = g.clientWidth; if (!w) return;
+  const k = w >= 860 ? Math.min(n, 4) : n === 3 && w >= 640 ? 3 : w >= 430 ? Math.min(n, 2) : 1;
+  g.style.gridTemplateColumns = 'repeat(' + k + ', minmax(0, 1fr))';
+}
 /* phrases kept whole on one line, so Thai never breaks inside a name or a number with its unit */
 const ppNw = (t) => '<span class="nw">' + esc(t) + '</span>';
 /* Thai text that breaks only at its spaces (each phrase whole, as in the start sheet) */
@@ -389,9 +402,11 @@ function ppSheet() {
   let sh = $('#ppSheet'); if (sh) return sh;
   ppStyle();
   sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'ppSheet'; sh.hidden = true;
-  sh.innerHTML = '<div class="panel" role="dialog" aria-label="แผนและราคา"><div class="histtop"><h2>แผนและราคา</h2><button class="btn" id="bPpClose" type="button">ปิด</button></div><div id="ppBody"></div></div>';
+  sh.innerHTML = '<div class="panel" style="width: 980px; max-width: calc(100vw - 32px)" role="dialog" aria-label="แผนและราคา"><div class="histtop"><h2>แผนและราคา</h2><button class="btn" id="bPpClose" type="button">ปิด</button></div><div id="ppBody"></div></div>';
   document.body.appendChild(sh);
   sh.addEventListener('click', (e) => { if (e.target === sh) ppClose(); });
+  window.addEventListener('resize', () => { if (!sh.hidden) ppCols(); });
+  if (window.ResizeObserver) { try { new ResizeObserver(() => { if (!sh.hidden) ppCols(); }).observe(sh.querySelector('.panel')); } catch (e) { /* resize above */ } }
   $('#bPpClose').onclick = ppClose;
   return sh;
 }
@@ -421,12 +436,32 @@ async function ppOffer() {
     PP.offer = { left: row.life_left == null ? null : +row.life_left, open: (row.life_left == null || +row.life_left > 0) && !(isFinite(until) && until <= sn), until };
   } catch (e) { PP.offer = null; }
 }
+/* a plan's year and month prices in one money: the store's when it gave both, else the baht of the list; y 0 when
+   the store gave the year in a money the list does not have the month of */
+function ppYear(p) {
+  const x = PP.info[ppProd(p.id, 'year')], xm = PP.info[ppProd(p.id, 'month')];
+  if (!(x && x.price) || (!(+x.micros > 0) && /฿|THB|บาท/.test(String(x.price)))) return { y: p.year, m: p.month, money: (n) => Math.round(n) + '\u00a0บาท' };
+  if (xm && +xm.micros > 0 && +x.micros > 0 && xm.currency && xm.currency === x.currency) return { y: +x.micros / 1e6, m: +xm.micros / 1e6, money: (n) => ppMoney(n, x.currency) };
+  return { y: 0, m: 0, money: String };
+}
+/* the most a year saves over twelve months, for the switch */
+function ppSaveMax() {
+  let best = 0;
+  ppPlans().forEach((p) => { if (!p.month) return; const { y, m } = ppYear(p); if (y && m) best = Math.max(best, Math.round((1 - y / (m * 12)) * 100)); });
+  return best;
+}
 function ppPriceOf(p) {
   if (!p.month) return { main: esc(p.price), sub: '' };
   const x = PP.info[ppProd(p.id, PP.per)], base = PP.per === 'year' ? p.year : p.month;
   const main = (x && x.price ? esc(x.price) : ppBaht(base)) + ' <small>ต่อ' + (PP.per === 'year' ? 'ปี' : 'เดือน') + '</small>';
   let sub = '';
-  if (PP.per === 'year') sub = 'เท่ากับ ' + ppNw('เดือนละ ' + Math.round(p.year / 12) + ' บาท') + ' ' + ppNw('ประหยัด ' + Math.round((1 - p.year / (p.month * 12)) * 100) + '%') + ' ' + ppNw('จากรายเดือน');
+  if (PP.per === 'year') {
+    /* the month it comes to and the saving, in the money of the price shown: the store's own prices when it gave them
+       (a store account of another country shows dollars, owner found 18 Dec 2026), else the baht of the list */
+    const { y, m, money } = ppYear(p);
+    const save = y && m ? Math.round((1 - y / (m * 12)) * 100) : 0;
+    if (y) sub = 'เท่ากับ ' + ppNw('เดือนละ ' + money(y / 12)) + (save > 0 ? ' ' + ppNw('ประหยัด ' + save + '%') + ' ' + ppNw('จากรายเดือน') : '');
+  }
   const trial = x ? +x.trial || 0 : (buyShell() ? 0 : p.trial || 0);
   if (trial > 0) sub += (sub ? ' ' : '') + ppNw('ทดลองฟรี ' + trial + ' วัน') + ' ' + (buyShell() ? ppPh('ร้านจะเก็บเงินเมื่อครบวันทดลอง ยกเลิกก่อนครบได้') : '');
   return { main, sub };
@@ -438,7 +473,7 @@ function ppRender() {
     : 'ซื้อแผนได้ในแอป ' + ppNw('BURIN') + ' บน ' + ppNw('iPad') + ' ' + ppNw('iPhone') + ' และ ' + ppNw('Android') + ' แล้วเข้าระบบด้วยบัญชีเดียวกัน แผนจะใช้ได้ที่นี่ทันที') + '</p>';
   if (!cloud) h += '<p class="pplead">ตอนนี้ยังไม่ได้เข้าระบบบัญชีคลาวด์ของ ' + ppNw('BURIN') + ' แผนใช้ได้เมื่อเข้าระบบบัญชีที่มีแผนนั้น</p>';
   h += '<div class="ppper" role="radiogroup" aria-label="รอบการจ่าย"><button type="button" data-per="month" role="radio" aria-checked="' + (PP.per === 'month') + '" class="' + (PP.per === 'month' ? 'on' : '') + '">รายเดือน</button>'
-    + '<button type="button" data-per="year" role="radio" aria-checked="' + (PP.per === 'year') + '" class="' + (PP.per === 'year' ? 'on' : '') + '">รายปี ' + ppNw('ประหยัดถึง 25%') + '</button></div>';
+    + '<button type="button" data-per="year" role="radio" aria-checked="' + (PP.per === 'year') + '" class="' + (PP.per === 'year' ? 'on' : '') + '">รายปี' + (ppSaveMax() > 0 ? ' ' + ppNw('ประหยัดถึง ' + ppSaveMax() + '%') : '') + '</button></div>';
   const C = ppCtx(); PP.acts = [];
   if (PP.ask) h += ppAskBox(PP.ask.ask);
   h += ppBanner(C);
@@ -470,6 +505,7 @@ function ppRender() {
     + '<div class="pprow">' + (app ? '<button type="button" class="btn" id="bPpRestore">กู้คืนการซื้อ</button>' : '')
     + '<button type="button" class="btn" id="bPpTerms">ข้อตกลงการใช้</button><button type="button" class="btn" id="bPpPriv">นโยบายความเป็นส่วนตัว</button></div>';
   box.innerHTML = h;
+  ppCols();
   box.querySelectorAll('.ppper button').forEach((b) => { b.onclick = () => { PP.per = b.dataset.per; try { store_ls.set('tp-ppper', PP.per); } catch (e) { /* only a choice */ } ppRender(); }; });
   box.querySelectorAll('.ppbuy').forEach((b) => {
     b.onclick = () => {
@@ -494,7 +530,7 @@ function ppDoc(kind) {
 async function planPageOpen(at) {
   const sh = ppSheet(); closeSheets();
   const per = store_ls.get('tp-ppper'); if (per === 'month' || per === 'year') PP.per = per;
-  ppRender(); sh.hidden = false;
+  ppRender(); sh.hidden = false; ppCols();
   PP.ask = null;
   const go = () => { const a = at === 'ai' && $('#ppAI'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'center' }); };
   go();
