@@ -152,6 +152,12 @@ function pdSheetOf(id, label) {
 }
 
 /* ----- reading the policy or the terms ----- */
+/* the iPad and iPhone app names only its own store (App Review 2.3.10, 20 Dec 2026, owner's choice): the text and PD_VER
+   stay the same, the web pages and the Android app still read App Store or Google Play */
+function pdStoreOnly(t) {
+  const sh = window.BurinShell;
+  return sh && sh.platform === 'ios' ? String(t).split('App Store หรือ Google Play').join('App Store') : t;
+}
 function pdDoc(kind) {
   const priv = kind !== 'terms', title = priv ? 'นโยบายความเป็นส่วนตัว' : 'ข้อตกลงการใช้';
   const sh = pdSheetOf('pdDocSheet', title), p = sh.firstChild;
@@ -162,7 +168,7 @@ function pdDoc(kind) {
   const body = p.querySelector('.pdbody');
   for (const [h, ps] of (priv ? PD_PRIV() : PD_TERMS())) {
     const e = document.createElement('h3'); e.textContent = pdKeep(h); body.appendChild(e);
-    for (const t of ps) { const q = document.createElement('p'); q.textContent = pdKeep(t); body.appendChild(q); }
+    for (const t of ps) { const q = document.createElement('p'); q.textContent = pdKeep(pdStoreOnly(t)); body.appendChild(q); }
   }
   const close = () => { sh.hidden = true; };
   p.querySelector('#bPdDocClose').onclick = close;
