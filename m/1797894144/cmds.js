@@ -6,6 +6,7 @@
    A command found is run the way its button runs, so nothing new happens behind it ---------- */
 /* other words for a command, by the id of its button (both Thai and English, whatever the language of the app) */
 const CMD_WORDS = {
+  bRcTry: 'สามมิติ 3d ภาพ วาด สูตร หมุน แบบจำลอง render picture',
   bExport: 'pdf ไฟล์ พิมพ์ แบ่งปัน ส่ง export print share',
   bLive: 'สด ถ่ายทอด ห้องสด live class',
   bViewer: 'จอใหญ่ โปรเจกเตอร์ ทีวี จอที่สอง จอสะอาด ต่อสาย สายออกจอ hdmi present projector clean',
