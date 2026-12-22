@@ -55,17 +55,13 @@ function igPrice(src, model) {
   else for (const [re, u] of IG_USD) if (re.test(model || '')) { usd = u; break; }
   return usd * IG_RATE;
 }
-function igPayer(src) {
-  if (src.kind === 'burin') return 'ใช้งบ AI เสริมของเดือนนี้';
-  return src.vendor === 'openrouter' ? 'หักจากเครดิตในบัญชี OpenRouter ของคุณ' : 'คิดเงินกับบัญชี ' + src.name + ' ของคุณ';
-}
 const igBaht = (b) => (b < 1 ? b.toFixed(2) : b.toFixed(1));
 
 /* what the painter is told: the subject from the AI that drew it, in one style, and never a word in the picture */
 function igPrompt(plan) {
   const parts = plan.labels.length ? ' Show clearly, each easy to point at: ' + plan.labels.map((l) => l.en).join(', ') + '.' : '';
   return 'An illustration for a school textbook: ' + plan.desc + parts
-    + ' Style: clean modern textbook illustration, accurate to the science, soft natural colours, gentle shading, crisp outlines, plain white background,'
+    + ' Style: realistic, detailed textbook illustration, accurate to the science, natural colours and textures, gentle shading, crisp outlines, plain white background,'
     + ' the subject large and centred with clear empty space on the left and right for labels.'
     + ' Absolutely no text: no letters, no words, no numbers, no labels, no captions, no arrows with words, no watermark, no signature.'
     + (plan.sketch ? ' The attached sketch shows the layout and the parts wanted: follow its content and arrangement, not its handwriting or rough lines.' : '');
@@ -251,7 +247,7 @@ async function igRun(plan, src, model, at) {
     const r = await A.upload(p.blob, { type: p.type });
     const done = igPlace(plan, r.id, p.ar, pts);
     const miss = plan.labels.length && (!pts || Object.keys(pts).length < plan.labels.length);
-    toast((plan.replaceId ? 'เปลี่ยนเป็นภาพสวยแล้ว ย้อนกลับได้' : 'วางภาพสวยแล้ว ย้อนกลับได้')
+    toast((plan.replaceId ? 'เปลี่ยนเป็นภาพเหมือนจริงแล้ว ย้อนกลับได้' : 'วางภาพเหมือนจริงแล้ว ย้อนกลับได้')
       + (plan.labels.length ? (miss ? ' ป้ายที่หาตำแหน่งไม่ได้อยู่ข้างภาพโดยไม่มีเส้น' : ' ป้ายเป็นข้อความ แตะสองครั้งเพื่อแก้') : '') + ' ตรวจความถูกต้องก่อนใช้สอน', 4200);
     return done;
   } catch (e) {
@@ -268,41 +264,47 @@ function igErr(e) {
   return aiErr(e);
 }
 
-/* the offer, with what it costs and who pays: the price comes as soon as the model is known */
+/* the offer: one plain button. Who pays is not said on it: AI เสริม is a monthly budget already paid, and a key of one's own
+   is told the price once per provider on this device (tp-igseen), and again only when the model costs much more than usual */
+const IG_LABEL = 'ทำเป็นภาพเหมือนจริง', IG_DEAR = 5;
 function igOfferHtml() {
-  return '<div class="igoffer"><button class="btn solid" type="button" data-ig="go" disabled>สร้างภาพสวย</button>'
-    + '<span class="igmeta"></span></div>';
+  return '<div class="igoffer"><button class="btn solid" type="button" data-ig="go">' + IG_LABEL + '</button><span class="igmeta"></span></div>';
 }
 function igStyle() {
   if (document.getElementById('igStyle')) return;
   const s = document.createElement('style'); s.id = 'igStyle';
   s.textContent = '.igoffer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }\n'
-    + '.igoffer .igmeta { font-size: 13px; color: var(--muted); line-height: 1.45; flex: 1 1 200px; }\n'
-    + '.igpin { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 8px 10px; width: max-content; max-width: min(380px, 86vw); font-family: var(--ui); font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }\n'
-    + '.igpin .ighd { display: flex; align-items: flex-start; gap: 8px; }\n.igpin .ighd b { flex: 1; font-weight: 600; }\n'
-    + '.igpin .igx { border: 0; background: none; color: var(--muted); width: 40px; height: 40px; margin: -8px -8px 0 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }\n'
-    + '.igpin .btn { min-height: 44px; }\n.igpin .igw, .igoffer .igw { white-space: nowrap; }';
+    + '.igoffer .igmeta { font-size: 13px; color: var(--muted); line-height: 1.45; flex: 1 1 200px; }\n.igoffer .igmeta:empty { display: none; }\n'
+    + '.igpin { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; width: max-content; max-width: min(380px, 86vw); font-family: var(--ui); font-size: 14px; line-height: 1.45; display: flex; align-items: center; gap: 4px; pointer-events: auto; }\n'
+    + '.igpin .igoffer { flex: 1; }\n'
+    + '.igpin .igx { border: 0; background: none; color: var(--muted); width: 40px; height: 40px; flex: none; align-self: flex-start; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }\n'
+    + '.igpin .btn, .igoffer .btn { min-height: 44px; }\n.igpin .igw, .igoffer .igw { white-space: nowrap; }';
   document.head.appendChild(s);
 }
 /* Thai lines break only at the spaces */
 function igPh(el, t) { el.textContent = ''; String(t).split(' ').forEach((w, i) => { if (i) el.appendChild(document.createTextNode(' ')); const s = document.createElement('span'); s.className = 'igw'; s.textContent = w; el.appendChild(s); }); }
-async function igFill(el, run) {
+function igSeen() { try { return JSON.parse(store_ls.get('tp-igseen') || '{}') || {}; } catch (e) { return {}; } }
+function igFill(el, run) {
   const src = igSource(), go = el.querySelector('[data-ig="go"]'), meta = el.querySelector('.igmeta');
   if (!src) { el.remove(); return; }
-  igPh(meta, 'กำลังดูราคา');
-  const model = await igModel(src).catch(() => IG_DEF[src.vendor] || '');
-  if (!el.isConnected) return;
-  const b = igPrice(src, model);
-  go.textContent = 'สร้างภาพสวย ประมาณ ' + igBaht(b) + ' บาท'; go.disabled = false;
-  igPh(meta, igPayer(src) + ' ตัวสร้างภาพไม่เขียนตัวอักษร แอปวางป้ายภาษาไทยให้เอง');
-  go.onclick = () => run(src, model);
+  const model = igModel(src).catch(() => IG_DEF[src.vendor] || '');
+  go.onclick = async () => {
+    if (src.kind === 'burin') { run(src, await model); return; }
+    go.disabled = true;
+    const m = await model; if (!el.isConnected) return;
+    const b = igPrice(src, m), seen = igSeen(), dear = b > IG_DEAR;
+    if (seen[src.vendor] && !dear) { run(src, m); return; }
+    const who = src.vendor === 'openrouter' ? 'หักจากเครดิตในบัญชี OpenRouter ของคุณ' : 'คิดเงินกับบัญชี ' + src.name + ' ของคุณ';
+    igPh(meta, (dear ? 'โมเดลที่ตั้งไว้แพงกว่าปกติ ' : '') + 'ภาพละประมาณ ' + igBaht(b) + ' บาท ' + who + (dear ? '' : ' บอกครั้งเดียว'));
+    go.textContent = 'ตกลง ทำเลย'; go.disabled = false; go.dataset.ig = 'ok';
+    go.onclick = () => { if (!dear) { seen[src.vendor] = 1; store_ls.set('tp-igseen', JSON.stringify(seen)); } run(src, m); };
+  };
 }
 /* in the card of "วาดใหม่": under the new drawing */
 function igCardOffer(card, plan) {
   if (!card || !card.isConnected || !igSource()) return;
   igStyle();
-  const d = document.createElement('div'); d.className = 'note'; d.style.marginTop = '8px';
-  d.innerHTML = '<b>ทำเป็นภาพสวยจากตัวสร้างภาพ</b><br>';
+  const d = document.createElement('div'); d.style.marginTop = '8px';
   const t = document.createElement('div'); t.innerHTML = igOfferHtml(); d.appendChild(t);
   const row = card.querySelector('.row'); if (row) row.after(d); else card.appendChild(d);
   igFill(t.firstChild, (src, model) => { d.remove(); igRun(plan, src, model, plan.box); });
@@ -313,8 +315,7 @@ function igPinOffer(plan) {
   igStyle();
   const box = [it.x, it.y, it.x + (it.w || 460), it.y + svgH(it.svg, it.w || 460, 0.82)];
   const el = document.createElement('div'); el.className = 'igpin';
-  el.innerHTML = '<div class="ighd"><b></b><button class="igx" type="button" aria-label="ปิด"><svg viewBox="0 0 22 22" width="18" height="18" aria-hidden="true"><path d="M6 6l10 10M16 6L6 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>' + igOfferHtml();
-  igPh(el.querySelector('b'), 'รูปนี้ทำเป็นภาพสวยจากตัวสร้างภาพได้');
+  el.innerHTML = igOfferHtml() + '<button class="igx" type="button" aria-label="ปิด"><svg viewBox="0 0 22 22" width="18" height="18" aria-hidden="true"><path d="M6 6l10 10M16 6L6 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>';
   const pin = pageWaitPin(box, el); if (!pin) return;
   pin.el.classList.add('igat');
   const end = () => { clearTimeout(t); pin.end(); }, t = setTimeout(end, 45000);

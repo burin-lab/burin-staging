@@ -252,9 +252,12 @@ function ppCtx() {
   return c;
 }
 /* what is lost going from one plan to another: the things of PLAN_NEED, in plain words */
+/* things only the owner sees so far (ownerTry in the main file): never named to a customer as something a plan gives or
+   takes away. Take the name out of here when it opens for everyone */
+const PP_SOON = { proto: 1 };
 function ppLost(from, to) {
   const out = [];
-  Object.keys(PLAN_NEED).forEach((k) => { if (planHas(from, k) && !planHas(to, k)) { const t = PLAN_NEED[k][1]; if (out.indexOf(t) < 0) out.push(t); } });
+  Object.keys(PLAN_NEED).forEach((k) => { if (!PP_SOON[k] && planHas(from, k) && !planHas(to, k)) { const t = PLAN_NEED[k][1]; if (out.indexOf(t) < 0) out.push(t); } });
   return out;
 }
 /* what pressing a card does; null: no button */
@@ -362,7 +365,8 @@ function ppCols() {
 /* phrases kept whole on one line, so Thai never breaks inside a name or a number with its unit */
 const ppNw = (t) => '<span class="nw">' + esc(t) + '</span>';
 /* Thai text that breaks only at its spaces (each phrase whole, as in the start sheet) */
-const ppPh = (t) => String(t).split(' ').map((w) => (w.length <= 22 ? ppNw(w) : esc(w))).join(' ');
+/* only Thai is cut into pieces: other languages are matched and wrapped as whole sentences */
+const ppPh = (t) => UI_LANG !== 'th' ? esc(t) : String(t).split(' ').map((w) => (w.length <= 22 ? ppNw(w) : esc(w))).join(' ');
 function ppOn() { return flagOn('planpage') && plansOn() && !S.student && !S.present && !S.show && !isStudentSide(); }
 
 function ppStyle() {
