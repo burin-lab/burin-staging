@@ -286,8 +286,9 @@ async function solveWhy(r, out) {
     let shownP = 0;
     const onPartial = (t) => { const paras = String(t).split('\n'), ready = paras.slice(0, -1).join('\n').trim(); const n = paras.length - 1; if (n <= shownP || !ready || !out.isConnected) return; shownP = n; out.innerHTML = '<div class="spsteps">' + mdToHtml(ready) + '</div><div class="note small">AI กำลังเขียนต่อ</div>'; typeset(out); };
     const res = await AI.run('gen', 'A teacher wants the worked steps for this problem: ' + r.input.join('; ') + '\nThe correct final answer, already checked by a computer algebra system, is: ' + ans + '\nWrite the steps in Thai, short and clear, the way a teacher writes them on the board, one step per line, math as LaTeX between $ signs. End with the same final answer. No headings.', { maxTokens: 900, onPartial });
-    out.innerHTML = '<div class="spsteps">' + mdToHtml(String(res.text || '').trim()) + '</div><div class="row2"><button type="button" class="btn" data-a="putw">วางวิธีทำลงหน้า</button></div>';
+    out.innerHTML = '<div class="spsteps">' + mdToHtml(String(res.text || '').trim()) + '</div><div class="row2"><button type="button" class="btn" data-a="putw">วางวิธีทำลงหน้า</button></div><div class="acsl"></div>';
     typeset(out);
+    { const rt = r.kind === 'solve' && r.vars.length === 1 ? r.rows.map((x) => parseFloat(x.approx != null ? x.approx : x.tex)).filter(isFinite) : [], full = rt.length === r.rows.length && !r.rows.some((x) => /frac|sqrt|[a-z]/i.test(x.tex) && !x.approx); acGo(() => acText(acWhyG(String(res.text || '').trim(), full ? rt : [], r.vars), out.querySelector('.acsl'), out, { label: 'เขียนใหม่', run: () => solveWhy(r, out) })); }
     out.querySelector('[data-a="putw"]').onclick = () => solvePutSteps(String(res.text || '').trim());
   } catch (e) { out.innerHTML = '<div class="note err">' + esc(aiErr(e)) + '</div>'; }
 }
