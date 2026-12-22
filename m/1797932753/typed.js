@@ -142,7 +142,7 @@ function tyAdvice(R, t, ch) {
   const kn = { analyze: 'ข้ออ่านกราฟหรือรูป', apply: 'ข้อคำนวณ' }, kinds = {}, mis = [];
   for (const x of xs) {
     const k = kn[qKind(x.q)] || 'ข้อหลักการ'; kinds[k] = (kinds[k] || 0) + 1;
-    const oi = x.pick >= 0 ? x.order[x.pick] : -1, w = oi > 0 && x.q.w && x.q.w[oi - 1]; if (w && !mis.includes(w)) mis.push(w);
+    const w = misOf(x.q, x.pick >= 0 ? x.order[x.pick] : -1); if (w && !mis.includes(w)) mis.push(w);
   }
   const none = xs.filter((x) => x.pick < 0).length, easy = xs.filter((x) => (x.q.d || 1) === 1).length;
   let h = '<b>ที่พลาด</b> ' + Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => esc(k) + ' ' + n + ' ข้อ').join(' ') + (none ? ' ไม่ได้ตอบ ' + none + ' ข้อ' : '');

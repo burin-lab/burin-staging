@@ -190,7 +190,7 @@ function findShow(q, box) {
 }
 /* go to the page and point at the box: the page moves so the box is in view, and the box glows for a moment */
 function findGo(nid, pid, itemId) {
-  FIND.gen++;
+  FIND.gen++; bkFound(); /* back to what was found (task 2.34) */
   closeSheets();
   openNotebook(nid, pid);
   if (!itemId) return;

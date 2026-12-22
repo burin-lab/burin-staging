@@ -275,7 +275,7 @@ function igStyle() {
   const s = document.createElement('style'); s.id = 'igStyle';
   s.textContent = '.igoffer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }\n'
     + '.igoffer .igmeta { font-size: 13px; color: var(--muted); line-height: 1.45; flex: 1 1 200px; }\n.igoffer .igmeta:empty { display: none; }\n'
-    + '.igpin { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; width: max-content; max-width: min(380px, 86vw); font-family: var(--ui); font-size: 14px; line-height: 1.45; display: flex; align-items: center; gap: 4px; pointer-events: auto; }\n'
+    + '.igpin { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; width: max-content; max-width: min(380px, calc(86 * var(--vw, 1vw))); font-family: var(--ui); font-size: 14px; line-height: 1.45; display: flex; align-items: center; gap: 4px; pointer-events: auto; }\n'
     + '.igpin .igoffer { flex: 1; }\n'
     + '.igpin .igx { border: 0; background: none; color: var(--muted); width: 40px; height: 40px; flex: none; align-self: flex-start; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }\n'
     + '.igpin .btn, .igoffer .btn { min-height: 44px; }\n.igpin .igw, .igoffer .igw { white-space: nowrap; }';

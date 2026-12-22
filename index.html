@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-EqhcV/NDCljk92elpfgZSmxb5h/cq1j5Tyz611+4WwA=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-ISFM+jAD837Mv2fOvs2mOv0IvQuUjC0OtZAe/haLzvM=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -146,7 +146,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .acpop .ailine span { flex: 1 1 auto; min-width: 0; }
 .acpop .ailine small { display: block; color: var(--muted); }
 .acpop .ailine .btn { padding: 4px 10px; font-size: 12.5px; min-height: 30px; }
-.acpop { position: fixed; z-index: 60; top: 46px; right: 12px; width: min(300px, calc(100vw - 24px)); padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(20,26,34,0.2); font-size: 13.5px; }
+.acpop { position: fixed; z-index: 60; top: 46px; right: 12px; width: min(300px, calc(100 * var(--vw, 1vw) - 24px)); padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(20,26,34,0.2); font-size: 13.5px; }
 .acpop .ah { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
 .acpop .ah .avi { flex: 0 0 42px; width: 42px; height: 42px; font-size: 18px; }
 .acpop .ah b { display: block; word-break: break-all; font-size: 14px; }
@@ -169,7 +169,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .acct.big { min-height: 38px; font-size: 13.5px; max-width: 320px; }
 .acct.big i { flex-basis: 30px; width: 30px; height: 30px; }
 @media (max-width: 1100px) { .top .acct span { display: none; } .top .acct { padding: 0 3px; } }
-.plancard { padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; margin: -4px 0 12px; }
+.plancard { padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; margin: 4px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.plancard > span { flex: 1 1 120px; min-width: 0; } .plancard .buyarea { flex: 1 0 100%; }
+.menuplan { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: -4px 0 0; padding: 0 0 0 12px; font-size: 14.5px; }
+.menuplan[hidden] { display: none; }
+.menuplan .btn { flex: 0 0 auto; }
+.menuplan.quiet { color: var(--muted); font-size: 13.5px; } .menuplan.quiet .btn { border-color: transparent; background: none; color: var(--accent); }
+.acpop .planline { margin-bottom: 0; padding: 8px 0; border-bottom: 0; } .acpop .planline .btn { min-height: 44px; }
 .plancard b { display: block; font-size: 15px; }
 .plancard small { display: block; color: var(--muted); margin-top: 2px; line-height: 1.5; }
 .plock { color: var(--muted); }
@@ -236,7 +242,7 @@ body.flow:not(.flowlast) #bAddBelow { display: none; }
 .dsres { display: flex; flex-direction: column; gap: 4px; font-size: 14px; margin: 6px 0; }
 .dsres i { font-style: normal; color: var(--muted); margin-right: 6px; }
 .dssvg { width: 100%; max-width: 420px; color: var(--muted); }
-.poolcard { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: min(320px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.poolcard { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: min(320px, calc(100 * var(--vw, 1vw) - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .poolask { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
 .mzbig { font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 8px 0; }
 .mzbig small { font-size: 18px; color: var(--muted); font-weight: 400; }
@@ -367,7 +373,7 @@ body.tv .palette { grid-template-columns: repeat(6, 52px); }
 body.tv .palette .sw { width: 52px; height: 52px; }
 .curc .bar { width: 22px; border-radius: 4px; background: var(--fg); }
 .dock > .tool[aria-expanded="true"], .curc[aria-expanded="true"] { background: var(--surface-2); }
-.pop { position: absolute; left: 0; top: calc(100% + 8px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); width: max-content; max-width: min(440px, calc(100vw - 64px)); }
+.pop { position: absolute; left: 0; top: calc(100% + 8px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); width: max-content; max-width: min(440px, calc(100 * var(--vw, 1vw) - 64px)); }
 .pagenav { position: absolute; right: 12px; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
 .pagenav button { min-width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; }
 .pagenav button svg { width: 20px; height: 20px; }
@@ -395,7 +401,7 @@ body.tv .palette .sw { width: 52px; height: 52px; }
 .wd[aria-pressed="true"] { background: var(--surface-2); }
 
 body.tv .dock { top: auto; bottom: 14px; left: 14px; padding: 6px; border-radius: 24px; }
-body.tv .pop { top: auto; bottom: calc(100% + 10px); max-width: min(720px, calc(100vw - 64px)); }
+body.tv .pop { top: auto; bottom: calc(100% + 10px); max-width: min(720px, calc(100 * var(--vw, 1vw) - 64px)); }
 body.tv .curc { width: 68px; height: 68px; }
 body.tv .curc .dot { width: 32px; height: 32px; }
 body.tv .pagenav { bottom: 14px; right: 14px; }
@@ -478,8 +484,8 @@ body.tv .toast { bottom: 112px; }
 .pthumb { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; cursor: pointer; color: var(--muted); font-size: 12px; -webkit-touch-callout: none; }
 .pthumb .pc { position: relative; width: 100%; aspect-ratio: 1000 / 1414; border-radius: 6px; background: #FFFFFF; box-shadow: 0 0 0 1px var(--line), 0 1px 3px rgba(16, 24, 40, 0.08); overflow: hidden; }
 .pthumb canvas { width: 100%; height: 100%; display: block; }
-#exportSheet .panel { width: min(760px, calc(100vw - 24px)); }
-.expgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 10px; max-height: min(46vh, 460px); overflow-y: auto; padding: 4px 2px 6px; }
+#exportSheet .panel { width: min(760px, calc(100 * var(--vw, 1vw) - 24px)); }
+.expgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 10px; max-height: min(calc(46 * var(--vh, 1vh)), 460px); overflow-y: auto; padding: 4px 2px 6px; }
 .expgrid { flex-shrink: 0; min-height: 150px; } /* phone (owner 13 Dec 2026): the sheet's other rows squeezed the page pictures to a sliver */
 .expgrid .pthumb { position: relative; }
 .expgrid .pthumb .pc { opacity: 0.45; transition: opacity 0.12s; }
@@ -517,7 +523,7 @@ body.tv .toast { bottom: 112px; }
 .tocrow .btn.icon { flex: none; width: 36px; min-width: 36px; min-height: 44px; padding: 0; }
 .tocrow input { flex: 1 1 auto; min-width: 0; min-height: 40px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); color: var(--fg); font: inherit; font-size: 14px; padding: 0 8px; }
 .tocmk { width: 100%; justify-content: center; }
-.lsnpanel { width: min(860px, calc(100vw - 24px)); max-height: calc(100vh - 40px); display: flex; flex-direction: column; }
+.lsnpanel { width: min(860px, calc(100 * var(--vw, 1vw) - 24px)); max-height: calc(100 * var(--vh, 1vh) - 40px); display: flex; flex-direction: column; }
 .lsnhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .lsnpick .field { flex: 1 1 240px; }
 .lsnbody { overflow-y: auto; flex: 1 1 auto; min-height: 120px; padding: 4px 2px 10px; }
@@ -533,7 +539,7 @@ body.tv .toast { bottom: 112px; }
 .jrhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .jrhead small { font-weight: 400; color: var(--muted); }
 .jrfind { flex: 1 1 180px; min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 14px; padding: 0 10px; }
-.jrlist { display: flex; flex-direction: column; gap: 4px; max-height: min(320px, 40vh); overflow-y: auto; padding: 2px; }
+.jrlist { display: flex; flex-direction: column; gap: 4px; max-height: min(320px, calc(40 * var(--vh, 1vh))); overflow-y: auto; padding: 2px; }
 .jrrow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .jrrow b { font-family: ui-monospace, Menlo, monospace; letter-spacing: 1.5px; font-size: 15px; }
 .jrrow .jrt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
@@ -563,7 +569,7 @@ body.tv .toast { bottom: 112px; }
 .pfhead .pfsum { flex: 1 1 auto; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pfhead svg { width: 18px; height: 18px; color: var(--muted); transform: rotate(180deg); transition: transform 0.15s; flex: none; }
 .pfhead[aria-expanded="true"] svg { transform: none; }
-.pfmore { display: flex; flex-direction: column; gap: 10px; max-height: 52vh; overflow-y: auto; padding: 2px 2px 2px; }
+.pfmore { display: flex; flex-direction: column; gap: 10px; max-height: calc(52 * var(--vh, 1vh)); overflow-y: auto; padding: 2px 2px 2px; }
 .pfrow.col { flex-direction: column; align-items: stretch; gap: 4px; }
 .pfmore .flowseg { margin: 0; }
 .pfmore .flowseg button { font-size: 12px; padding: 0 4px; white-space: nowrap; }
@@ -652,7 +658,7 @@ body.tv #pages { width: 300px; }
 kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; margin: 0 2px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; font: 600 12px var(--ui); text-align: center; background: var(--surface); }
 .gest .keys { grid-column: 1 / -1; line-height: 2; }
 .wpad { position: relative; margin: 8px 0; border: 1.5px dashed var(--line); border-radius: 14px; background: #FFFFFF repeating-linear-gradient(to bottom, transparent 0 39px, #EEF1F5 39px 40px); overflow: hidden; }
-.wpadcv { display: block; width: 100%; height: clamp(260px, 42vh, 460px); touch-action: none; cursor: crosshair; }
+.wpadcv { display: block; width: 100%; height: clamp(260px, calc(42 * var(--vh, 1vh)), 460px); touch-action: none; cursor: crosshair; }
 .wpadhint { position: absolute; left: 0; right: 0; top: 45%; text-align: center; color: #9AA4B2; font-size: 14px; pointer-events: none; }
 .wpadtools { margin-bottom: 8px; }
 .wsum { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 6px; }
@@ -709,7 +715,7 @@ body.fs-ios .dock { left: 96px; }
 /* the keyboard on the screen (task 2.2, switch kbroom): a sheet ends above it, so its last fields and its buttons can be reached */
 html.kbup .sheet { padding-top: 10px; padding-bottom: calc(6px + var(--kb, 0px)); } html.kbup .sheet .panel, html.kbup .lsnpanel { max-height: 100% !important; }
 html.kbup #paSheet { bottom: var(--kb, 0px) !important; } html.kbup .drawer .body { padding-bottom: calc(16px + var(--kb, 0px)); }
-html.kbup .solvep { max-height: calc(100vh - 100px - var(--kb, 0px)); }
+html.kbup .solvep { max-height: calc(100 * var(--vh, 1vh) - 100px - var(--kb, 0px)); }
 /* top right, away from the resting hand of a right- or left-handed writer; only the symbol until it is touched */
 .exitfull { position: absolute; right: 12px; top: max(10px, env(safe-area-inset-top, 0px)); z-index: 6; min-width: 44px; height: 44px; padding: 0 12px; gap: 6px; font-size: 14px; font-weight: 600; border-radius: 12px; border: 0; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0.85; }
 .exitfull svg { width: 20px; height: 20px; }
@@ -803,8 +809,8 @@ body.ezon .dock > #recent, body.ezon .dock.vert > #recent { display: none !impor
 .tabchip i { width: 14px; height: 18px; border-radius: 2px 5px 5px 2px; flex: none; box-shadow: inset 3px 0 0 rgba(0, 0, 0, 0.18); }
 .tabchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 900px) { .tabchip span { display: none; } .tabchip { padding: 0 9px; } }
-#tabMenu { position: fixed; z-index: 30; max-height: calc(100vh - 16px); overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 210px; border: 1px solid var(--line); }
-.npmenu { position: fixed; z-index: 30; width: 300px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+#tabMenu { position: fixed; z-index: 30; max-height: calc(100 * var(--vh, 1vh) - 16px); overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 210px; border: 1px solid var(--line); }
+.npmenu { position: fixed; z-index: 30; width: 300px; max-width: calc(100 * var(--vw, 1vw) - 16px); max-height: calc(100 * var(--vh, 1vh) - 16px); overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .npmenu .nph { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 2px; }
 .npmenu .nph b { font-size: 14px; }
 .npmenu .npl { font-size: 12px; color: var(--muted); margin: 2px 2px -4px; }
@@ -817,7 +823,7 @@ body.ezon .dock > #recent, body.ezon .dock.vert > #recent { display: none !impor
 .tgrp.tglive { background: var(--ok-soft); border-color: var(--ok); color: var(--fg); }
 .tgrp .tgn { font-style: normal; font-size: 12px; font-weight: 700; color: var(--ok); }
 .tgrp .tgn:empty { display: none; }
-.tgpop { position: fixed; z-index: 30; max-height: calc(100vh - 16px); overflow-y: auto; background: #FFFFFF; background: var(--surface, #FFFFFF); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 230px; max-width: calc(100vw - 16px); border: 1px solid var(--line); }
+.tgpop { position: fixed; z-index: 30; max-height: calc(100 * var(--vh, 1vh) - 16px); overflow-y: auto; background: #FFFFFF; background: var(--surface, #FFFFFF); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 230px; max-width: calc(100 * var(--vw, 1vw) - 16px); border: 1px solid var(--line); }
 .tgpop[hidden] { display: none; }
 .tgpop > b { font-size: 13px; padding: 6px 12px 4px; color: var(--muted); }
 .tgpop > .btn { justify-content: flex-start; width: 100%; min-height: 48px; padding: 0 12px; border-color: transparent; background: transparent; font-size: 15px; gap: 12px; }
@@ -845,7 +851,7 @@ body.ezon .dock > #recent, body.ezon .dock.vert > #recent { display: none !impor
 #tabMenu.tight { min-width: 190px; padding: 4px; gap: 0; }
 #tabMenu.tight > button { min-height: 40px; font-size: 14px; white-space: nowrap; width: 100%; }
 #tabMenu.tight > button.sep { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
-#tabMenu.cards { width: 360px; max-width: calc(100vw - 16px); padding: 8px; gap: 6px; }
+#tabMenu.cards { width: 360px; max-width: calc(100 * var(--vw, 1vw) - 16px); padding: 8px; gap: 6px; }
 #tabMenu.cards > b { white-space: normal; max-width: none; font-size: 15px; padding: 6px 8px 2px; }
 #tabMenu > p.mnote { margin: 0 8px 6px; font-size: 13px; color: var(--muted); line-height: 1.5; }
 #tabMenu button.mopt { display: flex; flex-direction: row; text-align: left; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--line, rgba(0,0,0,.1)); border-radius: 12px; background: var(--surface); }
@@ -1106,7 +1112,7 @@ body.pfoc .pagenav { opacity: 0; pointer-events: none; transition: opacity 0.2s;
 .scnhandle { z-index: 3; }
 /* folded by default: only the page number shows, small, so a writing hand does not hit it; tap it to open the controls */
 .pagenav.mini { padding: 2px; gap: 0; opacity: 0.85; }
-.pagenav.mini > *:not(#pgNum):not(#pgBack):not(#pgAdd):not(#bAnimAll):not(#bLifeCtl):not(#zNum):not(#zIn):not(#zOut):not(#bStkQuick):not(#stkSep) { display: none !important; }
+.pagenav.mini > *:not(#pgNum):not(#pgBack):not(#pgAdd):not(#bAnimAll):not(#bLifeCtl):not(#zNum):not(#zIn):not(#zOut):not(#bStkQuick):not(#stkSep):not(#bLoupe) { display: none !important; }
 .pagenav.mini #bStkQuick:not([hidden]) { display: flex; min-width: 40px; height: 34px; }
 .pagenav #bStkQuick svg { width: 24px; height: 24px; }
 .pagenav.mini #stkSep:not([hidden]) { display: block; }
@@ -1131,6 +1137,13 @@ body.navleft .diarybar { bottom: 70px; }
 @media (max-width: 600px) { .pagenav.left { left: 6px; } }
 @media (max-width: 700px) { body.navleft .diarybar { bottom: 124px; } }
 body.tv .pagenav.left { left: 14px; }
+.pagenav.mini #bLoupe { min-width: 40px; height: 34px; position: relative; } .pagenav.mini #bLoupe::after { content: ""; position: absolute; inset: -5px 0; }
+.pagenav #bLoupe[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.pagenav #bLoupe[hidden] { display: none !important; }
+.pagenav.mini #bLoupe:not(.fine):not([aria-pressed="true"]) { display: none !important; }
+.pagenav #bLoupe.lpnew { animation: lpnew 1.3s ease-out 3; }
+@keyframes lpnew { from { box-shadow: 0 0 0 0 var(--accent); } to { box-shadow: 0 0 0 9px transparent; } }
+@media (prefers-reduced-motion: reduce) { .pagenav #bLoupe.lpnew { animation: none; box-shadow: 0 0 0 2px var(--accent); } }
 .pagenav #zNum { min-width: 44px; gap: 4px; }
 .pagenav #zNum .fitlbl { display: none; font-size: 13px; font-weight: 700; }
 .pagenav #zNum.said .fitlbl { display: inline; }
@@ -1154,7 +1167,7 @@ body.present #aiFloat, body.student #aiFloat .busy:not(.mini), body.present .aia
 .aiat .busy { box-shadow: 0 4px 14px rgba(20, 26, 34, 0.10); }
 .aiat .busy.fold { padding: 6px 10px; border-radius: 999px; background: var(--wpaper); }
 .aiat .busy.fold:not(.slow) .bh b, .aiat .busy.fold:not(.slow) .bt { display: none; }
-.aiat .busy:not(.fold) { width: min(380px, 80vw); }
+.aiat .busy:not(.fold) { width: min(380px, calc(80 * var(--vw, 1vw))); }
 body.student .busy:not(.mini) .bh b, body.student .busy:not(.mini) .bt, body.student .busy:not(.mini) .bs, body.student .busy:not(.mini) .bhint, body.student .busy:not(.mini) .bcancel { display: none !important; }
 body.student .busy:not(.mini) { width: fit-content; padding: 6px 10px; border-radius: 999px; }
 body.student .busy:not(.mini) .bh { pointer-events: none; }
@@ -1260,7 +1273,7 @@ body.present #aiFloat { display: none; }
 .qsopt summary { cursor: pointer; }
 .qsopt summary small { color: var(--muted); }
 details.qsopt[open] { gap: 10px; }
-.tippop { display: flex; flex-direction: column; gap: 8px; padding: 4px; width: min(420px, 82vw); max-height: 70vh; overflow-y: auto; }
+.tippop { display: flex; flex-direction: column; gap: 8px; padding: 4px; width: min(420px, calc(82 * var(--vw, 1vw))); max-height: calc(70 * var(--vh, 1vh)); overflow-y: auto; }
 .tipgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .tipb { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 4px 6px; border-radius: 12px; border: 1.5px solid var(--line); background: #FFFFFF; cursor: pointer; color: #14181F; }
 .tipb canvas { width: 100%; height: 40px; }
@@ -1318,7 +1331,7 @@ body.nodesk #tTitle::after { content: ''; }
 .tg.tgs::after { content: ''; position: absolute; inset: -10px -6px; } /* a small switch, but an easy target for a finger */
 .stkcats { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
 .stkcats .chip { flex: none; }
-.stkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: min(52vh, 460px); overflow-y: auto; padding: 2px; }
+.stkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: min(calc(52 * var(--vh, 1vh)), 460px); overflow-y: auto; padding: 2px; }
 .stkgrid.wide { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .stkb { border: 1px solid var(--line); background: #FBF8F4; border-radius: 14px; padding: 8px; cursor: pointer; display: grid; place-items: center; min-height: 84px; }
 .stkb:hover { background: #F6EFE6; }
@@ -1391,7 +1404,7 @@ body.focus .diarybar, body.present .diarybar { display: none; }
 .qkeybox .tqkey { width: 100%; box-sizing: border-box; }
 .qkeybtn { font-size: 12.5px; padding: 3px 12px; min-height: 28px; }
 body.role-student .qkeybox { display: none; }
-.mvpanel { width: min(880px, 96vw); }
+.mvpanel { width: min(880px, calc(96 * var(--vw, 1vw))); }
 .mvhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .mvhead h2 { margin: 0; }
 .mvtop { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: stretch; margin: 12px 0 14px; }
@@ -1426,7 +1439,7 @@ body.role-student .qkeybox { display: none; }
 .pth.edge span { color: var(--accent); font-weight: 700; }
 .pth .pkw { position: absolute; top: 6px; left: 6px; font-style: normal; font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: #1F7A4D; color: #FFFFFF; }
 .pqoffer { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px dashed var(--line); border-radius: 12px; margin: 8px 0; }
-.pqlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 10px; margin: 10px 0; max-height: 58vh; overflow: auto; padding: 2px; }
+.pqlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 10px; margin: 10px 0; max-height: calc(58 * var(--vh, 1vh)); overflow: auto; padding: 2px; }
 .pqcard { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
 .pqimg { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #FFFFFF; }
 .pqacts { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1484,7 +1497,7 @@ body.role-student .qkeybox { display: none; }
 .sq .sqk .qkeybtn { min-height: 26px; padding: 0 10px; font-size: 12px; }
 .setsplit { display: grid; grid-template-columns: 210px 1fr; gap: 14px; align-items: start; }
 .setmain { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.setnav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; max-height: 70vh; overflow-y: auto; padding-right: 2px; }
+.setnav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; max-height: calc(70 * var(--vh, 1vh)); overflow-y: auto; padding-right: 2px; }
 .setnavi { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-height: 44px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--fg); font: inherit; cursor: pointer; }
 .setnavi b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .setnavi small { font-size: 12px; color: var(--muted); }
@@ -1525,7 +1538,7 @@ body.role-student .qkeybox { display: none; }
 .traycur b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .traycur em { font-style: normal; font-size: 13px; color: var(--accent); font-weight: 600; white-space: nowrap; }
 .trayfind { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; background: var(--surface-2); }
-.setlist.compact { max-height: 46vh; overflow-y: auto; gap: 4px; }
+.setlist.compact { max-height: calc(46 * var(--vh, 1vh)); overflow-y: auto; gap: 4px; }
 .setpick { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; }
 .setpick span { display: flex; flex-direction: column; min-width: 0; }
 .setpick b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1672,7 +1685,7 @@ body.present .peekcard { display: none !important; }
 .hwdone dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 6px 0 0; text-align: left; }
 .hwdone dt { color: var(--muted); } .hwdone dd { margin: 0; font-weight: 600; } .mono { font-family: ui-monospace, Menlo, monospace; letter-spacing: 1px; }
 .hwpick, .hwext { position: fixed; inset: 0; z-index: 40; background: rgba(10, 14, 20, 0.45); display: grid; place-items: center; padding: 14px; }
-.hwpickp, .hwextp { width: min(760px, 100%); max-height: min(88vh, 900px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.hwpickp, .hwextp { width: min(760px, 100%); max-height: min(calc(88 * var(--vh, 1vh)), 900px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
 .hwextp { width: min(420px, 100%); }
 .hwextp input { font: inherit; font-size: 17px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); }
 .hwpickh, .hwpickf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -1714,7 +1727,7 @@ body.present .peekcard { display: none !important; }
 .dkwrap { position: relative; flex: 1; min-height: 0; overflow: hidden; margin: 12px; }
 #dkStage { position: absolute; transform-origin: 0 0; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
 #dkStage [contenteditable="true"] { outline: 2px dashed rgba(127,160,255,.7); outline-offset: 4px; }
-.dknotes { background: var(--surface); padding: 10px 16px; font-size: 15px; max-height: 22vh; overflow-y: auto; }
+.dknotes { background: var(--surface); padding: 10px 16px; font-size: 15px; max-height: calc(22 * var(--vh, 1vh)); overflow-y: auto; }
 .dknav { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 8px; color: #FFFFFF; }
 .dknav .btn { color: var(--fg); min-width: 96px; }
 .deckview.full .dkbar, .deckview.full .dknav, .deckview.full .dknotes { display: none; }
@@ -1743,7 +1756,7 @@ body.present .peekcard { display: none !important; }
 .startbtn.main span { color: rgba(255,255,255,.85); }
 .scanview { position: fixed; inset: 0; z-index: 70; background: #000; }
 .scanview video { width: 100%; height: 100%; object-fit: cover; }
-.scanframe { position: absolute; left: 50%; top: 45%; width: min(64vw, 64vh); aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.9); border-radius: 24px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); }
+.scanframe { position: absolute; left: 50%; top: 45%; width: min(calc(64 * var(--vw, 1vw)), calc(64 * var(--vh, 1vh))); aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.9); border-radius: 24px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); }
 .scanbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 16px max(16px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)); color: #FFFFFF; font-size: 15px; }
 #bScanMenu { margin-left: auto; }
 .exttl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -1966,7 +1979,7 @@ body.hastabs .top .title > * { display: none; }
 .drag { box-shadow: 0 8px 22px rgba(0,0,0,0.28); opacity: 0.92; transition: none !important; }
 .droptarget { outline: 2px dashed var(--accent); outline-offset: 3px; }
 .tabchip, .bcard, .nbprow, .rsw { touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.nbpicker { position: fixed; z-index: 31; width: min(320px, calc(100vw - 16px)); box-sizing: border-box; max-height: min(70vh, 560px); overflow-y: auto; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.nbpicker { position: fixed; z-index: 31; width: min(320px, calc(100 * var(--vw, 1vw) - 16px)); box-sizing: border-box; max-height: min(calc(70 * var(--vh, 1vh)), 560px); overflow-y: auto; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
 .nbpicker b { padding: 2px 6px; } .nbpicker small { padding: 0 6px 4px; color: var(--muted); }
 .nbplist { display: flex; flex-direction: column; gap: 4px; }
 .nbprow { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 10px; border-radius: 12px; cursor: pointer; background: var(--surface); }
@@ -2015,7 +2028,7 @@ body.hastabs .top .title > * { display: none; }
 .histbody { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .histbody > .note { margin: 0; }
 .histwrap { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 14px; align-items: start; min-width: 0; }
-.histlist { display: flex; flex-direction: column; gap: 6px; max-height: 62vh; overflow-y: auto; min-width: 0; padding: 2px; }
+.histlist { display: flex; flex-direction: column; gap: 6px; max-height: calc(62 * var(--vh, 1vh)); overflow-y: auto; min-width: 0; padding: 2px; }
 .histrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
 .histrow b { font-size: 15px; }
 .histrow > span, .histrow small { color: var(--muted); font-size: 13px; }
@@ -2029,7 +2042,7 @@ body.hastabs .top .title > * { display: none; }
 .histitems { width: 100%; height: 100%; }
 .histact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .histact .note { flex: 1 1 220px; margin: 0; }
-@media (max-width: 640px) { .histwrap { grid-template-columns: minmax(0, 1fr); } .histlist { max-height: 34vh; } }
+@media (max-width: 640px) { .histwrap { grid-template-columns: minmax(0, 1fr); } .histlist { max-height: calc(34 * var(--vh, 1vh)); } }
 /* words found inside pages (task 8.1): one row per page under the notebook it is in */
 .cmdbox { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .cmdbox[hidden] { display: none; }
@@ -2077,11 +2090,11 @@ body.hastabs .top .title > * { display: none; }
 .top .ovf { display: none !important; }
 
 /* nothing floats past the screen edge on small or rotated screens */
-.drawer { max-width: calc(100vw - 32px); }
+.drawer { max-width: calc(100 * var(--vw, 1vw) - 32px); }
 .selbar.floating, .convbar { max-width: calc(100% - 16px); }
-.toast { max-width: calc(100vw - 32px); text-align: center; }
-.pop { max-height: calc(100vh - 150px); overflow-y: auto; }
-#nbPicker { max-width: calc(100vw - 16px); }
+.toast { max-width: calc(100 * var(--vw, 1vw) - 32px); text-align: center; }
+.pop { max-height: calc(100 * var(--vh, 1vh) - 150px); overflow-y: auto; }
+#nbPicker { max-width: calc(100 * var(--vw, 1vw) - 16px); }
 .sheet .panel { max-width: 100%; }
 
 #toolRow { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; min-width: 0; max-width: 100%; flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
@@ -2158,6 +2171,7 @@ body.mob .sheet .chip, body.mob .sheet .seg button, body.mob .sheet select { min
 .item .stillnote { position: absolute; top: 8px; right: 8px; z-index: 3; padding: 2px 10px; border-radius: 999px; background: rgba(32,38,47,0.72); color: #FFFFFF; font: 600 12px/1.6 var(--ui); pointer-events: auto; }
 .item .sbbar { position: absolute; top: -16px; right: 8px; z-index: 3; display: flex; gap: 6px; pointer-events: auto; }
 .item .sbbar.low { top: auto; bottom: -14px; }
+.item .sbbar button[hidden] { display: none; }
 .item .sbbar button { min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #2F4BB8; background: #EEF2FF; color: #2F4BB8; font: 700 14px/1 var(--ui); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.12); touch-action: manipulation; }
 .item .qkey { position: absolute; bottom: -14px; right: -10px; z-index: 3; pointer-events: auto; min-height: 30px; padding: 0 10px; border-radius: 999px; border: 1.5px solid #E0B44C; background: #FFF6DA; color: #8A5A0C; font: 700 13px/1 var(--ui); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.12); touch-action: manipulation; }
 .item .qkey:hover { background: #FFE9A8; }
@@ -2212,13 +2226,13 @@ body.tv .livepill { bottom: 14px; }
 .item .tsize svg { width: 58%; height: 58%; }
 body.present .item .tsize, body.role-student .item .tsize { display: none; }
 .item.sim .scncv { height: auto !important; aspect-ratio: 16 / 10; }
-.cutsheet .panel { width: min(980px, 96vw); display: flex; flex-direction: column; gap: 10px; }
+.cutsheet .panel { width: min(980px, calc(96 * var(--vw, 1vw))); display: flex; flex-direction: column; gap: 10px; }
 .cutsheet .cuth { display: flex; justify-content: space-between; align-items: center; }
 .cutsheet .cutbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cutsheet .seg button[aria-pressed="true"] { background: var(--accent, #2F4BB8); color: #fff; }
 .cutsheet .cutsl { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; }
 .cutsheet .cutsl label { display: flex; gap: 8px; align-items: center; }
-.cutsheet .cutview { display: flex; justify-content: center; align-items: center; min-height: 200px; max-height: 62vh; border-radius: 12px; overflow: hidden;
+.cutsheet .cutview { display: flex; justify-content: center; align-items: center; min-height: 200px; max-height: calc(62 * var(--vh, 1vh)); border-radius: 12px; overflow: hidden;
   background-color: #FFFFFF; background-image: linear-gradient(45deg, #E3E7EE 25%, transparent 25%), linear-gradient(-45deg, #E3E7EE 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #E3E7EE 75%), linear-gradient(-45deg, transparent 75%, #E3E7EE 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0; }
 .cutsheet .cutview { position: relative; }
 .cutsheet .cutstage { position: relative; display: inline-block; line-height: 0; }
@@ -2238,15 +2252,15 @@ body.present .item .tsize, body.role-student .item .tsize { display: none; }
   .cutsheet .cutsl label { flex: 1 1 140px; }
   .cutsheet .cutsl label input { flex: 1; min-width: 0; }
   .cutsheet .cutbgs { margin-left: 0; }
-  .cutsheet .cutview, .cutsheet .cutview canvas { max-height: 46vh; }
+  .cutsheet .cutview, .cutsheet .cutview canvas { max-height: calc(46 * var(--vh, 1vh)); }
 }
-.cutsheet .cutview canvas { max-width: 100%; max-height: 62vh; touch-action: none; cursor: crosshair; display: block; }
+.cutsheet .cutview canvas { max-width: 100%; max-height: calc(62 * var(--vh, 1vh)); touch-action: none; cursor: crosshair; display: block; }
 .cutsheet .cutfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cutsheet .cutfoot small { color: var(--muted, #667); }
 .mdt { border-collapse: collapse; margin: 4px 0; font-size: 0.85em; }
 .mdt th, .mdt td { border: 1px solid rgba(0,0,0,0.18); padding: 3px 8px; text-align: left; vertical-align: top; }
 .mdt th { font-weight: 600; background: rgba(0,0,0,0.04); }
-.statsheet .panel { width: min(1100px, 97vw); }
+.statsheet .panel { width: min(1100px, calc(97 * var(--vw, 1vw))); }
 .stgrid { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; margin-top: 10px; }
 .stleft { display: flex; flex-direction: column; gap: 8px; }
 .stleft textarea { font: 14px ui-monospace, Menlo, monospace; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); resize: vertical; }
@@ -2260,7 +2274,7 @@ body.present .item .tsize, body.role-student .item .tsize { display: none; }
 .sttext { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; line-height: 1.6; }
 .stsvg img { width: 100%; max-width: 620px; display: block; margin: 6px 0; }
 @media (max-width: 760px) { .stgrid { grid-template-columns: 1fr; } }
-.solvep { position: fixed; z-index: 45; right: 16px; top: 90px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow-y: auto; box-sizing: border-box; padding: 14px; border-radius: 16px; background: var(--surface, #fff); color: var(--fg); box-shadow: var(--shadow); display: grid; gap: 10px; }
+.solvep { position: fixed; z-index: 45; right: 16px; top: 90px; width: min(440px, calc(100 * var(--vw, 1vw) - 32px)); max-height: calc(100 * var(--vh, 1vh) - 120px); overflow-y: auto; box-sizing: border-box; padding: 14px; border-radius: 16px; background: var(--surface, #fff); color: var(--fg); box-shadow: var(--shadow); display: grid; gap: 10px; }
 .solvep[hidden] { display: none; }
 .solvep .sph { display: flex; justify-content: space-between; align-items: center; }
 .solvep .spin { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted, #667); }
@@ -2332,7 +2346,7 @@ body.noctl .cleandot, body.present .cleandot { display: none !important; }
 .lifedot { position: absolute; pointer-events: auto; width: 28px; height: 28px; padding: 5px; border-radius: 50%; border: 1px solid #D6DCE4; background: rgba(255,255,255,0.92); color: #6A4FB8; box-shadow: 0 2px 8px rgba(20,26,34,0.14); opacity: 0.55; cursor: pointer; }
 .lifedot:hover, .lifedot:focus-visible { opacity: 1; }
 .lifedot svg { width: 100%; height: 100%; display: block; }
-.lifepanel { position: absolute; z-index: 5; pointer-events: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; width: min(340px, 86vw); background: #FFFFFF; background: var(--surface, #FFFFFF); border: 1px solid #D6DCE4; border-color: var(--line, #D6DCE4); border-radius: 14px; box-shadow: 0 8px 24px rgba(20,26,34,0.18); font-family: var(--ui); font-size: 13.5px; color: #14181F; color: var(--fg, #14181F); }
+.lifepanel { position: absolute; z-index: 5; pointer-events: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; width: min(340px, calc(86 * var(--vw, 1vw))); background: #FFFFFF; background: var(--surface, #FFFFFF); border: 1px solid #D6DCE4; border-color: var(--line, #D6DCE4); border-radius: 14px; box-shadow: 0 8px 24px rgba(20,26,34,0.18); font-family: var(--ui); font-size: 13.5px; color: #14181F; color: var(--fg, #14181F); }
 #page.lifeup { z-index: 1; }
 .lifepanel { overscroll-behavior: contain; }
 .lifepanel .chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -2347,7 +2361,7 @@ body.noctl .cleandot, body.present .cleandot { display: none !important; }
 .lifepanel.lpk .lifesl input { height: 44px; }
 .mvedge { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
 .mvedge > span { font-size: 13px; color: #4A5260; }
-.scnpill { position: absolute; pointer-events: auto; display: flex; flex-direction: column; gap: 4px; padding: 5px 7px; max-width: min(440px, 92vw); background: rgba(255,255,255,0.96); border: 1px solid #D6DCE4; border-radius: 12px; box-shadow: 0 4px 14px rgba(20,26,34,0.14); font-family: var(--ui); font-size: 13px; color: #14181F; }
+.scnpill { position: absolute; pointer-events: auto; display: flex; flex-direction: column; gap: 4px; padding: 5px 7px; max-width: min(440px, calc(92 * var(--vw, 1vw))); background: rgba(255,255,255,0.96); border: 1px solid #D6DCE4; border-radius: 12px; box-shadow: 0 4px 14px rgba(20,26,34,0.14); font-family: var(--ui); font-size: 13px; color: #14181F; }
 .scnpill .gh { margin: 0; }
 .scnpill .gh > span:first-child { display: none; }
 .scnpill .sbtns { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -2554,7 +2568,7 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
         <button id="bStkQuick" type="button" hidden aria-label="สติกเกอร์และเทปตกแต่ง" title="สติกเกอร์และเทปตกแต่ง"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.6" cy="6.8" r="3.2" fill="#E8B48C" stroke="#5B4B49" stroke-width="1.2"/><circle cx="17.4" cy="6.8" r="3.2" fill="#E8B48C" stroke="#5B4B49" stroke-width="1.2"/><circle cx="6.6" cy="6.8" r="1.4" fill="#FFB3C6"/><circle cx="17.4" cy="6.8" r="1.4" fill="#FFB3C6"/><circle cx="12" cy="13.4" r="8.2" fill="#E8B48C" stroke="#5B4B49" stroke-width="1.3"/><ellipse cx="12" cy="16" rx="3.6" ry="2.8" fill="#FFF3E2"/><circle cx="9.2" cy="12.2" r="1.05" fill="#5B4B49"/><circle cx="14.8" cy="12.2" r="1.05" fill="#5B4B49"/><ellipse cx="12" cy="15" rx="1.1" ry=".8" fill="#5B4B49"/><path d="M11 16.6q1 .8 2 0" fill="none" stroke="#5B4B49" stroke-width=".8" stroke-linecap="round"/><ellipse cx="7" cy="15" rx="1.5" ry=".9" fill="#FF9DB4" opacity=".8"/><ellipse cx="17" cy="15" rx="1.5" ry=".9" fill="#FF9DB4" opacity=".8"/></svg></button><span class="zsep" id="stkSep" hidden></span>        <button id="pgPrev" aria-label="หน้าก่อน"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="num" id="pgNum" aria-label="ดูทุกหน้า">1 / 1</button>
         <button id="pgNext" aria-label="หน้าถัดไป"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <span class="zsep"></span><button id="zOut" aria-label="ย่อ">−</button><button class="fitb" id="zNum" aria-label="พอดีหน้า" title="พอดีหน้า"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4 M13 3h4v4 M17 13v4h-4 M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="6" width="6" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="fitlbl">พอดี</span></button><button id="zIn" aria-label="ขยาย">+</button><button id="pgAdd" class="zadd" type="button" hidden aria-label="เพิ่มหน้าต่อจากหน้านี้" title="เพิ่มหน้าต่อจากหน้านี้"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12 M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>หน้าใหม่</span></button>
+        <span class="zsep"></span><button id="zOut" aria-label="ย่อ">−</button><button class="fitb" id="zNum" aria-label="พอดีหน้า" title="พอดีหน้า"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4 M13 3h4v4 M17 13v4h-4 M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="6" width="6" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="fitlbl">พอดี</span></button><button id="zIn" aria-label="ขยาย">+</button><button id="bLoupe" type="button" aria-pressed="false" aria-label="แว่นขยาย ดูเฉพาะจุด" title="แว่นขยาย ดูเฉพาะจุดโดยยังเห็นทั้งหน้า"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.6 6.4v4.4 M6.4 8.6h4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 12.5L17 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="pgAdd" class="zadd" type="button" hidden aria-label="เพิ่มหน้าต่อจากหน้านี้" title="เพิ่มหน้าต่อจากหน้านี้"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12 M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>หน้าใหม่</span></button>
       </div>
       <div class="pull no-ink" id="pull" hidden></div>
 
@@ -2643,6 +2657,7 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
   <div class="panel wide" role="dialog" aria-label="เมนู">
     <div class="mhead"><h2>เมนู</h2><button class="btn" id="bScanMenu" type="button">สแกน QR</button><span class="seg" id="roleSeg" role="group" aria-label="ฝั่งที่ใช้บนเครื่องนี้"><button data-r="teacher">ฝั่งผู้นำเสนอ</button><button data-r="student">ฝั่งผู้เข้าร่วม</button></span><button class="btn" id="bMenuClose">กลับไปเขียน</button></div>
  <div class="macct" id="menuAcct" hidden></div>
+    <div class="menuplan" id="menuPlan" hidden></div>
     <div class="seg menutabs" id="menuTabs" role="group" aria-label="ส่วนของเมนู"><button data-m="nb"><span class="lfull">สมุดทั้งหมด</span><span class="lshort">สมุด</span></button><button data-m="acc"><span class="lfull">บัญชี ซิงก์ และ AI</span><span class="lshort">บัญชีและ AI</span></button><button data-m="set"><span class="lfull">ภาษา การเขียน และจอ</span><span class="lshort">ตั้งค่า</span></button></div>
     <div data-mp="nb">
     <div id="keepBan"></div>
@@ -4346,7 +4361,7 @@ function makeCloudRoom(sb, user) {
   const ch = sb.channel('room-' + user.id, { config: Object.assign({ broadcast: { self: false }, presence: { key: TAB } }, dbvPrivate() ? { private: true } : {}) });
   const topics = {}, peerCbs = [];
   let pres = null, ready = false, prev = {};
-  for (const t of ['view', 'ink', 'laser', 'page', 'aud', 'inkdrop']) ch.on('broadcast', { event: t }, (m) => (topics[t] || []).forEach((f) => f({ data: m.payload, sameTab: false })));
+  for (const t of ['view', 'ink', 'laser', 'page', 'aud', 'inkdrop', 'loupe']) ch.on('broadcast', { event: t }, (m) => (topics[t] || []).forEach((f) => f({ data: m.payload, sameTab: false })));
   const peersNow = () => {
     const st = ch.presenceState(), out = [];
     for (const k in st) { if (k === TAB) continue; const metas = st[k] || []; const m = metas[metas.length - 1] || {}; out.push({ id: k, presence: m.p || null, sameTab: false }); }
@@ -4575,14 +4590,25 @@ async function baiPic(b) {
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.85);
 }
-/* task: which work it is (read, gen, draw), so the server gives AI เสริม the model suited to it */
+async function baiTok() { try { const r = await CLOUD.client.auth.getSession(); return (r && r.data && r.data.session && r.data.session.access_token) || ''; } catch (e) { return ''; } }
+const baiUrl = () => String(CLOUD.cfg.url || '').replace(/\/+$/, '') + '/functions/v1/ai';
+/* how long an answer may be with AI เสริม: the server's function says it, one published before this answers with an error and
+   stays at 2,000. Asked once while the app is open; asking costs nothing */
+const BAI_SHORT = 2000;
+function baiRoom() {
+  if (BAI.room) return Promise.resolve(BAI.room); if (BAI.roomP) return BAI.roomP;
+  if (!(BAI.st && BAI.st.ok && BAI.st.paid)) return Promise.resolve(BAI_SHORT);
+  const ask = baiTok().then((tok) => fetch(baiUrl(), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok, apikey: CLOUD.cfg.key || '' }, body: JSON.stringify({ task: 'room' }) })).then((r) => r.json()).then((j) => Math.max(BAI_SHORT, Math.min(8000, +(j && j.room) || 0)));
+  BAI.roomP = Promise.race([ask, new Promise((f) => setTimeout(f, 5000, BAI_SHORT))]).catch(() => BAI_SHORT).then((n) => { BAI.room = n; BAI.roomP = null; return n; });
+  return BAI.roomP;
+}
+/* task: which work it is (read, gen, draw, make), so the server gives AI เสริม the model suited to it */
 async function baiRun(prompt, o, task) {
-  let tok = ''; try { const r = await CLOUD.client.auth.getSession(); tok = (r && r.data && r.data.session && r.data.session.access_token) || ''; } catch (e) { tok = ''; }
-  if (!tok) throw { code: 'session_expired' };
+  const max = Math.min(o.maxTokens || BAI_SHORT, (o.maxTokens || 0) > BAI_SHORT && BAI.st && BAI.st.paid && task !== 'ink' ? await baiRoom() : BAI_SHORT);
+  const tok = await baiTok(); if (!tok) throw { code: 'session_expired' };
   const images = []; for (const b of (o.images || []).filter(Boolean).slice(0, 6)) images.push(await baiPic(b));
-  const url = String(CLOUD.cfg.url || '').replace(/\/+$/, '') + '/functions/v1/ai';
   let r, j = null;
-  try { r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok, apikey: CLOUD.cfg.key || '' }, body: JSON.stringify({ prompt: String(prompt), images, max: Math.min(o.maxTokens || 2000, 2000), task: task || 'gen' }), signal: o.signal }); }
+  try { r = await fetch(baiUrl(), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok, apikey: CLOUD.cfg.key || '' }, body: JSON.stringify({ prompt: String(prompt), images, max, task: task || 'gen' }), signal: o.signal }); }
   catch (e) { if (e && e.name === 'AbortError') throw { code: 'cancelled' }; throw { code: 'network', message: String((e && e.message) || e) }; }
   try { j = await r.json(); } catch (e) { j = null; }
   if (j && typeof j.text === 'string' && j.text.trim()) {
@@ -4590,7 +4616,7 @@ async function baiRun(prompt, o, task) {
     if (BAI.st && !j.paid) BAI.st.used = (BAI.st.used || 0) + 1;
     clearTimeout(BAI.t); BAI.t = setTimeout(() => baiLoad(true), 1500);
     if (o.onPartial) o.onPartial(j.text);
-    return { text: j.text.trim() };
+    return j.truncated ? { text: j.text.trim(), truncated: true } : { text: j.text.trim() };
   }
   const why = j && j.error;
   if (r.status === 401 || why === 'auth') throw { code: 'session_expired' };
@@ -4677,7 +4703,7 @@ const AI = {
     if (o.head != null && (s === 'claude' || s === 'local' || s === 'device' || s === 'burin')) { prompt = o.head + '\n' + prompt; o = Object.assign({}, o, { head: null, images: (o.headImages || []).concat(o.images || []), headImages: null }); }
     if (s === 'claude') { if (!this.claude) throw { code: 'not_granted' }; return this.claude(prompt, o); }
     if (s === 'device') { if (!devaiReady(task)) throw { code: 'ai_off' }; return devaiRun(prompt, o); }
-    if (s === 'burin') { if (!baiOk()) throw { code: BAI.st && BAI.st.why && BAI.st.why !== 'off' ? 'burin_' + BAI.st.why : 'ai_off' }; return baiRun(prompt, o, task === 'read' && o.ink ? 'ink' : task); }
+    if (s === 'burin') { if (!baiOk()) throw { code: BAI.st && BAI.st.why && BAI.st.why !== 'off' ? 'burin_' + BAI.st.why : 'ai_off' }; return baiRun(prompt, o, task === 'read' && o.ink ? 'ink' : o.make ? 'make' : task); }
     if (s === 'local') { const L = this.cfg.local; return runOpenAI(L.url, '', L.model, prompt, L.vision ? o : Object.assign({}, o, { images: null }), L.tools); }
     if (s === 'key') {
       const K = this.cfg.key, V = KEY_VENDORS[K.vendor] || KEY_VENDORS.other;
@@ -5584,6 +5610,19 @@ function releasePull() {
 const wheelRelease = debounce(releasePull, 220);
 /* the top bar stays on one line: when it runs out of room, buttons show icons only */
 /* the main bar never runs off the screen: first labels go, then the least used buttons move into a "more" menu */
+/* the size of the window for CSS (--vw and --vh, one hundredth each): after Split View or Stage Manager the iPad keeps an
+   old value for the unit vw (owner found 22 Dec 2026: every sheet stayed as narrow as half the screen), while the width
+   of the document is right. No rule reads vw or vh by itself; write calc(100 * var(--vw, 1vw) - 32px) */
+const VU = { w: 0, h: 0 };
+function vuSync() {
+  const d = document.documentElement, w = d.clientWidth, h = d.clientHeight; if (!w || !h) return;
+  if (w !== VU.w) { VU.w = w; d.style.setProperty('--vw', w / 100 + 'px'); }
+  if (h !== VU.h) { VU.h = h; d.style.setProperty('--vh', h / 100 + 'px'); }
+}
+vuSync();
+['resize', 'orientationchange', 'pageshow'].forEach((n) => window.addEventListener(n, vuSync));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', vuSync);
+if (window.ResizeObserver) { try { new ResizeObserver(vuSync).observe(document.documentElement); } catch (e) { /* the events above */ } }
 /* phones on their side (task 2.4): a touch screen no taller than 500 points lying sideways puts the tab row and the main bar on one
    line (CSS body.phl); returns true when that changed */
 const PHL = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)') : null;
@@ -6672,9 +6711,9 @@ function buildItemEl(it, forExport) {
      แก้ไข only for whoever may make them, never in a presenter's own page on another device */
   if (!forExport && it.type === 'svg' && it.proto && flagOn('proto') && !it.still && !S.show && !S.present) {
     const bar = document.createElement('div'); bar.className = 'sbbar low no-ink';
-    const mk = (t, use) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('pointerdown', (e) => e.stopPropagation(), true); b.addEventListener('pointerup', (e) => e.stopPropagation()); b.onclick = (e) => { e.stopPropagation(); withMod('proto', () => paOpen(it.id, use))(); }; bar.appendChild(b); };
+    const mk = (t, use) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('pointerdown', (e) => e.stopPropagation(), true); b.addEventListener('pointerup', (e) => e.stopPropagation()); b.onclick = (e) => { e.stopPropagation(); withMod('proto', () => (use === 'ink' ? pnFromBox(it.id) : paOpen(it.id, use)))(); }; bar.appendChild(b); };
     mk('เปิดใช้', true);
-    if (!it.lock && it.by !== 'teacher' && protoSee()) mk('แก้ไข', false);
+    if (!it.lock && it.by !== 'teacher' && protoSee()) { mk('แก้ไข', false); mk('ปรับตามที่เขียน', 'ink'); const b = bar.lastChild; b.classList.add('pmk'); b.hidden = !protoInkOf(it).length; }
     d.appendChild(bar);
   }
   if ((it.type === 'img' || it.type === 'video') && it.credit) { const c = document.createElement('div'); c.className = 'credit'; c.textContent = String(it.credit).slice(0, 160); d.appendChild(c); }
@@ -7709,6 +7748,7 @@ async function saveChunks(pid, lid, arr, rev) {
   CHUNKS.docs.set(pid + '/' + lid, new Set(Object.keys(docs).filter((id) => docs[id].length || id === lid)));
 }
 const saveMine = debounce(async () => {
+  protoInk();
   if (!S.pid) return;
   histPoke();
   const pid = S.pid, strokes = S.mine;
@@ -9865,7 +9905,7 @@ function showSelbar() {
   $('#sJoin').hidden = !(textSel && !n);
   $('#sMedia').hidden = !(n || textSel);
   $('#sStory').hidden = !((n || textSel) && flagOn('story') && !S.show && !S.present); /* task 8.21 */
-  $('#sProto').hidden = !((n || textSel) && protoSee()); /* task 3.11 */
+  $('#sProto').hidden = !((n || textSel) && protoSee()); /* task 3.11 */ if (!$('#sProto').hidden && AI.src('gen') === 'burin') baiRoom(); /* known before the tap */
   $('#sFront').hidden = $('#sBack').hidden = !(m && (S.page.items || []).length > 1);
   zoSelbar(m, n); /* task 2.31 */
   { const fi = frameOn() ? frameItems() : []; $('#sFrame').hidden = !fi.length; if (fi.length) { const has = fi.every(frameHas); $('#sFrame').querySelector('span').textContent = has ? 'ไม่มีกรอบ' : 'แสดงกรอบ'; $('#sFrame').title = has ? 'เอากรอบของกล่องออก' : 'ใส่กรอบให้กล่อง'; } }
@@ -9902,7 +9942,9 @@ const SEL_FRONT = 3;
 const SG = { marks: {}, open: null };
 /* the commands used most with what is selected, best first: handwriting, a typed line with mathematics, a table, plain
    typed text, one picture, one other box; the subject of the notebook decides the checking command */
-function selFrontIds() {
+/* whoever may make programs (task 3.11) has that command in front, one tap from the circle */
+function selFrontIds() { const a = selFrontIds0(); return $('#sProto').hidden ? a : ['sProto'].concat(a); }
+function selFrontIds0() {
   const sel = S.sel || { strokes: [], items: [] }, n = sel.strokes.length - (sel.ride ? sel.ride.size : 0), its = sel.items.map(findItem).filter(Boolean);
   const subj = (S.nb && S.nb.subject) || 'phys', chk = subj === 'chem' || subj === 'sci' ? 'sBal' : subj === 'math' ? 'sProof' : 'sUnit';
   const isText = (it) => !it.type || it.type === 'text';
@@ -11228,10 +11270,11 @@ async function proofSelection() {
       + (idea ? '<div class="note"><b>แนวคิด</b> ' + mdToHtml(idea) + '</div>' : '')
       + (ckMd ? '<div class="prf">' + mdToHtml(ckMd) + '</div><span class="meta">การพิสูจน์ที่ถูกต้อง</span>' : '')
       + '<div class="prf">' + mdToHtml(full) + '</div>'
-      + '<span class="meta">ตรวจเหตุผลทุกขั้นก่อนใช้สอน</span>'
+      + '<span class="meta acsl">ตรวจเหตุผลทุกขั้นก่อนใช้สอน</span>'
       + '<div class="row">' + (ckMd ? '<button class="btn solid" data-a="ck">วางผลตรวจ</button>' : '') + '<button class="btn' + (ckMd ? '' : ' solid') + '" data-a="put">วางการพิสูจน์</button><button class="btn" data-a="blank">วางเป็นใบงาน เว้นช่องเหตุผล</button>' + (idea ? '<button class="btn" data-a="idea">วางแนวคิด</button>' : '') + '</div>';
     typeset(B.d);
     const on = (k, f) => { const b = B.d.querySelector('[data-a="' + k + '"]'); if (b) b.onclick = f; };
+    acGo(() => acProofCard(p, B.d.querySelector('.acsl'), B.d, () => { if (!S.sel) { toast('เลือกรูปหรือโจทย์นั้นอีกครั้งก่อน', 2200); return; } B.d.remove(); proofSelection(); }));
     on('put', () => { proofPut(full, box, p.steps.length); toast('วางการพิสูจน์แล้ว', 1500); });
     on('blank', () => { proofPut(proofMd(p, true), box, p.steps.length); toast('วางใบงานแล้ว นักเรียนเขียนเหตุผลในช่องว่าง', 2200); });
     on('ck', () => { proofPut(ckMd, box, check.length); toast('วางผลตรวจแล้ว', 1500); });
@@ -11306,7 +11349,7 @@ async function generate(fromSel, more) {
 async function generateRun(fromSel, more) {
   if (!fromSel && !more && gaPids().length > 4 && !planGate('aibook')) return; /* task 4.1 */
   if (!needAI('gen')) return;
-  openAI(); renderAIPages();
+  openAI(); renderAIPages(); acWarm();
   /* more pages than go in one call: the part m/aipages.js reads them a few at a time first (task 8.10) */
   let B0 = null, src;
   if (MODOK.aipages && apWanted(fromSel, more)) {
@@ -11367,7 +11410,7 @@ async function generateRun(fromSel, more) {
   };
   try {
     const res = await run(opts);
-    const parts = sections(res.text);
+    const parts = sections(res.text), chk = await acWarm(), noKey = new Set();
     const r = { scenario: sec(parts, 'SCENARIO'), items: [] };
     let cur = null;
     for (const p of parts) {
@@ -11385,31 +11428,33 @@ async function generateRun(fromSel, more) {
       const kind = names[it.kind] ? it.kind : 'example';
       const q = { id: 'g' + uid(), t, ch, d: kind === 'mcq' ? 2 : 3, k: kind === 'example' ? 'ex' : '', q: '**' + names[kind] + '** ' + String(it.question).trim(), c: [], a: 0, ans: '', e: '', src: 'assist', kind };
       const opt = Array.isArray(it.options) ? it.options.map((x) => x.replace(/^\s*[กขคงabcdABCD][.)]\s*/, '').trim()).filter(Boolean) : [];
-      if (kind === 'mcq' && opt.length >= 2) { q.c = opt.slice(0, 4); const m = String(it.answer || '').match(/[กขคง]/); q.a = m ? Math.max(0, 'กขคง'.indexOf(m[0])) : 0; Object.assign(q, shuffleChoices(q)); }
+      if (kind === 'mcq' && opt.length >= 2) { q.c = opt.slice(0, 4); const m = String(it.answer || '').match(/[กขคง]/); q.a = m ? Math.max(0, 'กขคง'.indexOf(m[0])) : 0; if (!m) noKey.add(q); q.c0 = q.c; Object.assign(q, shuffleChoices(q)); }
       else q.ans = String(it.answer || '').trim();
       q.e = [String(it.solution || '').trim(), String(it.notes || '').trim()].filter(Boolean).join('\n\n');
+      if (q.c0) { if (chk) q.e = chRelabel(q.e, q.c0, q.c); delete q.c0; }
       return q;
     });
     GA.made = GA.made.concat(qs);
     B.d.remove();
-    const head = aiCard('<span class="k">' + (more ? 'โจทย์ชุดเพิ่ม' : 'สถานการณ์ที่อ่านได้') + '</span><div class="q">' + mdToHtml(String(r.scenario || '')) + '</div><span class="meta">' + (haveCalc ? (calls ? 'ตัวเลขผ่านเครื่องคำนวณ ' + calls + ' ครั้ง' : 'ยังไม่ได้ใช้เครื่องคำนวณ ตรวจตัวเลขก่อนใช้') : 'ตรวจตัวเลขก่อนใช้') + ' เฉลยซ่อนไว้ แตะ "ดูเฉลย" เมื่อต้องการ</span>');
-    typeset(head);
+    const head = aiCard('<span class="k">' + (more ? 'โจทย์ชุดเพิ่ม' : 'สถานการณ์ที่อ่านได้') + '</span><div class="q">' + mdToHtml(String(r.scenario || '')) + '</div><span class="meta">' + (chk ? '' : (haveCalc ? (calls ? 'ตัวเลขผ่านเครื่องคำนวณ ' + calls + ' ครั้ง' : 'ยังไม่ได้ใช้เครื่องคำนวณ ตรวจตัวเลขก่อนใช้') : 'ตรวจตัวเลขก่อนใช้') + ' ') + 'เฉลยซ่อนไว้ แตะ "ดูเฉลย" เมื่อต้องการ</span>');
+    typeset(head); const acl = document.createElement('div'), acs = []; if (chk) head.appendChild(acl);
     for (const q of qs.slice().reverse()) {
       const card = document.createElement('div'); card.className = 'card';
       card.innerHTML = '<span class="k">' + esc(names[q.kind]) + '</span>'
-        + '<div class="q">' + mdToHtml(q.q.replace(/^\*\*[^*]+\*\*\s*/, '') + (q.c.length ? '\n' + q.c.map((c, o) => 'กขคง'[o] + '. ' + c).join('\n') : '')) + '</div>'
+        + '<div class="q"></div>'
         + '<button class="btn sm kbtn" type="button" data-a="key">ดูเฉลย</button>'
-        + '<div class="keyhid" hidden><div class="sol">' + keyLine(q) + (q.e ? '<br>' + mdToHtml(q.e) : '') + '</div></div>'
+        + '<div class="keyhid" hidden><div class="sol"></div></div>'
         + '<div class="row"><button class="btn solid" data-a="ins">แทรกลงสมุด</button><button class="btn" data-a="set" type="button">เข้าชุดโจทย์</button></div>';
-      head.after(card);
-      typeset(card);
+      const draw = () => { card.querySelector('.q').innerHTML = mdToHtml(q.q.replace(/^\*\*[^*]+\*\*\s*/, '') + (q.c.length ? '\n' + q.c.map((c, o) => 'กขคง'[o] + '. ' + c).join('\n') : '')); card.querySelector('.sol').innerHTML = keyLine(q) + (q.e ? '<br>' + mdToHtml(q.e) : ''); typeset(card); };
+      head.after(card); draw();
       const kb = card.querySelector('[data-a="key"]'), kh = card.querySelector('.keyhid');
       kb.onclick = () => { kh.hidden = !kh.hidden; kb.textContent = kh.hidden ? 'ดูเฉลย' : 'ซ่อนเฉลย'; };
       const ib = card.querySelector('[data-a="ins"]');
       ib.onclick = async () => { ib.disabled = true; const ok = await gaInsert(q); ib.disabled = false; if (ok) { card.classList.add('ins'); ib.textContent = 'แทรกอีกครั้ง'; } };
       const sb = card.querySelector('[data-a="set"]'); sb.onclick = () => gaToSetMenu(sb, [q]);
+      acs.unshift({ q, el: card, draw, nokey: noKey.has(q), veil: () => kh.hidden, placed: () => card.classList.contains('ins') || (EX.sets || []).some((s) => (s.qs || []).some((x) => x.id === q.id)), drop: { label: 'เอาข้อนี้ออก', run: () => { card.remove(); GA.made = GA.made.filter((x) => x !== q); gaAllBar(head); } } });
     }
-    gaAllBar(head);
+    gaAllBar(head); if (chk) acCards(acs, { line: acl, letters: true }).catch(() => {});
     $('#aiMore').hidden = false;
   } catch (e) { B.d.innerHTML = '<span class="k">สร้างโจทย์</span><div class="note err">' + esc(aiErr(e)) + '</div>' + (e && e.text ? '<span class="meta">' + esc(String(e.text).slice(0, 300)) + '</span>' : ''); }
 }
@@ -12610,7 +12655,7 @@ function expToSheet(files, what) {
   let sh = document.getElementById('outSheet');
   if (!sh) {
     sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'outSheet'; sh.style.zIndex = '40';
-    sh.innerHTML = '<div class="panel" role="dialog" aria-label="ส่งไฟล์" style="width:min(560px,calc(100vw - 24px))"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>ส่งไฟล์</h2><button class="btn" id="bOutClose" type="button">ปิด</button></div><div id="outMsg"></div></div>';
+    sh.innerHTML = '<div class="panel" role="dialog" aria-label="ส่งไฟล์" style="width:min(560px,calc(100 * var(--vw, 1vw) - 24px))"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>ส่งไฟล์</h2><button class="btn" id="bOutClose" type="button">ปิด</button></div><div id="outMsg"></div></div>';
     document.body.appendChild(sh);
     sh.querySelector('#bOutClose').onclick = () => { sh.hidden = true; };
     sh.addEventListener('click', (e) => { if (e.target === sh) sh.hidden = true; });
@@ -13645,7 +13690,7 @@ function nbSelBar(shown) {
     const t2 = document.createElement('b'); t2.textContent = 'ลายปก'; m.appendChild(t2);
     const pg = document.createElement('div'); pg.className = 'pats'; pg.style.padding = '6px 8px';
     for (const [k, nm] of COVER_PATTERNS) { const p2 = document.createElement('button'); p2.type = 'button'; p2.className = 'psw'; p2.title = nm; p2.setAttribute('aria-label', 'ลาย' + nm); p2.setAttribute('style', coverCss({ color: (picked[0] && coverColor(picked[0])) || COVERS[0], pattern: k })); p2.dataset.k = k; p2.innerHTML = '<span>' + nm + '</span>'; p2.onclick = () => { m.hidden = true; for (const nb of picked) { nb.pattern = k; Promise.resolve(S.store.update('notebooks/' + nb.id, { pattern: k })).catch(onStoreError); } toast('เปลี่ยนลายปก ' + n + ' เล่มแล้ว', 1600); renderLibrary(); }; pg.appendChild(p2); }
-    m.appendChild(pg); m.style.maxWidth = 'min(380px, calc(100vw - 16px))';
+    m.appendChild(pg); m.style.maxWidth = 'min(380px, calc(100 * var(--vw, 1vw) - 16px))';
     const r = b.getBoundingClientRect(); m.hidden = false; menuFit(m, r);
   });
   if (n === 1) act('แก้ไขปกและชื่อ', () => { S.editNb = picked[0].id; LIBV.sel = null; renderLibrary(); });
@@ -15128,7 +15173,7 @@ function researchTemplate() {
 /* parts that are not needed to open a notebook and write are loaded the first time they are used (moving models,
    the equation solver, drawing from a reference, statistics), so the app opens fast and stays fast however much is added.
    Each part is kept for offline use by the service worker */
-const MODS = { scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js' }, MODP = {}, MODOK = {}, MODEV = {};
+const MODS = { loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js' }, MODP = {}, MODOK = {}, MODEV = {};
 /* switches to turn a part of the app off without putting a new release up: flags.json next to index.html,
    for example {"off": ["video"]}. Read once when the app opens; when it cannot be read, everything stays on */
 const FLAGS = { off: {}, told: {} };
@@ -15213,7 +15258,7 @@ function planGate(name) { if (planOn(name)) return true; planTell(name); return 
 function planLock(name) { const d = document.createElement('div'); d.className = 'note small plock'; const n = PLAN_NEED[name]; d.textContent = n ? n[1] + ' ใช้ได้ในแผน ' + planWhere(name) : ''; return d; }
 const planKey = (id) => 'tp-plan-' + id;
 /* asked when the app knows the account, and again when asked (force); the answer is remembered for offline use */
-function planLoad(force) { planCache(); return flagsReady().then(() => planAsk(force)).then((r) => { shellAllow(); try { scrPlanTell(); } catch (e) { /* not ready */ } return r; }); }
+function planLoad(force) { planCache(); return flagsReady().then(() => planAsk(force)).then((r) => { shellAllow(); try { scrPlanTell(); planRow(); } catch (e) { /* not ready */ } return r; }); }
 /* the plan this device was told last time, at once (offline, and before the cloud answers) */
 function planCache() {
   if (!planCloud() || PLAN.uid === CLOUD.user.id) return;
@@ -15295,19 +15340,27 @@ function need(name) {
     modSet(name, ex); MODEV[name] = ex.__ev; MODOK[name] = true;
   }).catch((e) => { delete MODP[name]; throw e; }));
 }
+/* what AI wrote is checked (aicheck.js): acWarm() loads the part and answers false when it is off or this screen only shows */
+let acCards, acKeep, acLater, acRow, acBankHost, acSift, acSetLater, acSetRow, acNow, acText, acWhyG, acSol, acProofCard, acDeck, acDeckMark, acHwMark, acHwMissing, acWork;
+const acOn = () => flagOn('aicheck') && !S.present && !S.show;
+const acWarm = () => flagsReady().then(() => (acOn() ? need('aicheck').then(() => true) : false)).catch(() => false);
+const acGo = (f) => acWarm().then((ok) => (ok ? f() : null)).catch(() => {});
 let rcCheck, rcView, rcOpen, rcPrompt, rcSize;
 let vxOpen;
-let paFromSel, paOpen;
+let lpOpen, lpGot;
+let paFromSel, paOpen, paWanted, pnFromBox;
 let tplOpen, tplUndo, igCardOffer, igPinOffer, igMake, igLayout, igPrice, igSource, igModel, zoOpen, zoRefresh, zoMark, uzRun, uzFlush, uzAsk, uzBox, adOpen, adOffer, adLearnPull, adIdentKept, inRun, arpOpen, arpFlush, rpOpen, rpFlush, ugOpen, smMake, smOpen, buyStart, buySync, buyCard, planPageOpen, planWarn, buyManage, pdDoc, pdSignAsk, pdLoginAsk, pdAIAsk, sbFromSel, sbPlay, sbEdit, bdOpen, bdRead, bdView, qnFigure, qnParse, fgFigure, mlParse, mlSmiles, AN_LIST, anDraw, anTick, anTap, anSpec, anThumb, anPage, anVis;
 let SCENE_TPL, SCN, LIFE, renderScenePicker, scClean, scRender, restoreInk, openMotionPick, insertScene, buildScene, buildLife, sceneDomainFor, lifeBox, animKick, scReset, orb3Mark, ipActors, pwTap;
 let findShow, findRun, findGo, tocShow, tocHeads, tocMark, keepBoot, keepRender, keepSave, keepLoad, keepBanner, trashShow, trashPurge, trashRestore, trashDrop, trashList, expRender, expSave, expLoad, histNote, histOpen, histPurge, histRestore, histVersions, apRender, apSource, apWanted, apReading, ikGet, ikPut, ikPage, ikPageKeep, ikIndex, ikTexts, ikBoard, cmdShow, cmdList, cmdFind, cmdRun, cleanStart, cleanEnd, cleanFit, arOpen, arBuild, tyGraph, tyTable, tySteps, tyTidy, tyAdvice, acStep, acSay, acVerify, acForgot, acNewPw, acDelSection, devList, devFullOpen, csRender, csUsage, csSwitch;
 let texToCas, casVars, casWithUnits, casRun, casRowTex, casReady, solveSelection, openBgCut, openSketch, ST, openStats, openVideoLab, dataSelection, poolSection, poolShow, poolGot, poolEnd, openMeasure, openImgMeasure, unitCheck, openCite, captionSel, captionRenumber, hwHubOpen, hwStudentOpen, hwAssignOpen, hwBoard, hwDetail, hwPollRun, hwTaskCheck;
 const MOD_EXPORTS = {
   tpl: ['tplOpen', 'tplUndo'],
+  aicheck: ['acCards', 'acKeep', 'acLater', 'acRow', 'acBankHost', 'acSift', 'acSetLater', 'acSetRow', 'acNow', 'acText', 'acWhyG', 'acSol', 'acProofCard', 'acDeck', 'acDeckMark', 'acHwMark', 'acHwMissing', 'acWork'],
   recipe: ['rcCheck', 'rcView', 'rcOpen', 'rcPrompt', 'rcSize'],
   voice: ['vxOpen'],
-  proto: ['paFromSel', 'paOpen'],
+  proto: ['paFromSel', 'paOpen', 'paWanted', 'pnFromBox'],
   imgen: ['igCardOffer', 'igPinOffer', 'igMake', 'igLayout', 'igPrice', 'igSource', 'igModel'],
+  loupe: ['lpOpen', 'lpGot'],
   zorder: ['zoOpen', 'zoRefresh', 'zoMark'],
   board: ['bdOpen', 'bdRead', 'bdView'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage'],
   scene: ['SCENE_TPL', 'SCN', 'LIFE', 'renderScenePicker', 'scClean', 'scRender', 'restoreInk', 'openMotionPick', 'insertScene', 'buildScene', 'buildLife', 'sceneDomainFor', 'lifeBox', 'animKick', 'scReset', 'orb3Mark', 'ipActors', 'pwTap'],
@@ -15317,6 +15370,7 @@ const MOD_EXPORTS = {
 function modSet(name, x) {
   if (name === 'scene') { SCENE_TPL = x.SCENE_TPL; SCN = x.SCN; LIFE = x.LIFE; renderScenePicker = x.renderScenePicker; scClean = x.scClean; scRender = x.scRender; restoreInk = x.restoreInk; openMotionPick = x.openMotionPick; insertScene = x.insertScene; buildScene = x.buildScene; buildLife = x.buildLife; sceneDomainFor = x.sceneDomainFor; lifeBox = x.lifeBox; animKick = x.animKick; scReset = x.scReset; orb3Mark = x.orb3Mark; ipActors = x.ipActors; pwTap = x.pwTap; }
   else if (name === 'tpl') { tplOpen = x.tplOpen; tplUndo = x.tplUndo; }
+  else if (name === 'aicheck') { acCards = x.acCards; acKeep = x.acKeep; acLater = x.acLater; acRow = x.acRow; acBankHost = x.acBankHost; acSift = x.acSift; acSetLater = x.acSetLater; acSetRow = x.acSetRow; acNow = x.acNow; acText = x.acText; acWhyG = x.acWhyG; acSol = x.acSol; acProofCard = x.acProofCard; acDeck = x.acDeck; acDeckMark = x.acDeckMark; acHwMark = x.acHwMark; acHwMissing = x.acHwMissing; acWork = x.acWork; }
   else if (name === 'board') { bdOpen = x.bdOpen; bdRead = x.bdRead; bdView = x.bdView; }
   else if (name === 'story') { sbFromSel = x.sbFromSel; sbPlay = x.sbPlay; sbEdit = x.sbEdit; }
   else if (name === 'openin') { inRun = x.inRun; }
@@ -15326,8 +15380,9 @@ function modSet(name, x) {
   else if (name === 'report') { rpOpen = x.rpOpen; rpFlush = x.rpFlush; ugOpen = x.ugOpen; }
   else if (name === 'sample') { smMake = x.smMake; smOpen = x.smOpen; }
   else if (name === 'voice') { vxOpen = x.vxOpen; }
-  else if (name === 'proto') { paFromSel = x.paFromSel; paOpen = x.paOpen; }
+  else if (name === 'proto') { paFromSel = x.paFromSel; paOpen = x.paOpen; paWanted = x.paWanted; pnFromBox = x.pnFromBox; }
   else if (name === 'recipe') { rcCheck = x.rcCheck; rcView = x.rcView; rcOpen = x.rcOpen; rcPrompt = x.rcPrompt; rcSize = x.rcSize; }
+  else if (name === 'loupe') { lpOpen = x.lpOpen; lpGot = x.lpGot; }
   else if (name === 'zorder') { zoOpen = x.zoOpen; zoRefresh = x.zoRefresh; zoMark = x.zoMark; }
   else if (name === 'imgen') { igCardOffer = x.igCardOffer; igPinOffer = x.igPinOffer; igMake = x.igMake; igLayout = x.igLayout; igPrice = x.igPrice; igSource = x.igSource; igModel = x.igModel; }
   else if (name === 'buy') { buyStart = x.buyStart; buySync = x.buySync; buyCard = x.buyCard; planPageOpen = x.planPageOpen; planWarn = x.planWarn; buyManage = x.buyManage; }
@@ -21074,7 +21129,7 @@ async function exLoad() {
     EX.sets = (ss || []).map((x) => Object.assign({}, x));
     EX.people = (pp && pp.names) || [];
     EX.att = (aa || []).sort((a, b) => (a.at || 0) - (b.at || 0));
-    EX.own = qq || [];
+    EX.own = qq || []; EX.sets.forEach(chMendSet);
   } catch (e) { /* offline first run: keep what we have */ }
   if (!EX.people.includes(EX.who) && !String(EX.who).startsWith('id:')) EX.people.unshift(EX.who);
   EX.loaded = true;
@@ -21187,7 +21242,7 @@ function exGo(d) {
 function exQToMd(x, withKey) {
   const L = 'กขคง';
   let md = '**โจทย์** ' + x.q.q + '\n\n' + x.order.map((o, k) => L[k] + '. ' + x.q.c[o]).join('\n');
-  if (withKey) md += '\n\n**ตอบ ' + L[x.key] + '** ' + (x.q.e || '');
+  if (withKey) md += '\n\n**ตอบ ' + L[x.key] + '** ' + (exView(x).e || '');
   return md;
 }
 function exPutOnPage(x, withKey) {
@@ -21399,9 +21454,9 @@ function exRenderRun(body) {
     b.onclick = () => exAnswer(k); opts.appendChild(b);
   });
   body.appendChild(opts);
-  if (!reveal && !isStudentSide()) body.appendChild(keyToggle(Object.assign({}, x.q, { c: x.order.map((o) => x.q.c[o]), a: x.key })));
-  if (reveal && !isStudentSide()) { const kb = keyToggle(bankMix() ? Object.assign({}, x.q, { c: x.order.map((o) => x.q.c[o]), a: x.key }) : x.q); kb.querySelector('.qkeybtn').textContent = 'เฉลยละเอียด'; body.appendChild(kb); }
-  if (reveal) { body.appendChild(exEl('div', 'note ' + (x.pick === x.key ? 'ok' : 'err'), '<b>' + (x.pick === x.key ? 'ถูกต้อง' : 'ยังไม่ถูก คำตอบคือ ' + L[x.key]) + '</b> ' + mdToHtml(x.q.e || ''))); const adv = exAdvice(R, x); if (adv) body.appendChild(exEl('div', 'note advice', adv)); }
+  if (!reveal && !isStudentSide()) body.appendChild(keyToggle(exView(x)));
+  if (reveal && !isStudentSide()) { const kb = keyToggle(bankMix() ? exView(x) : x.q); kb.querySelector('.qkeybtn').textContent = 'เฉลยละเอียด'; body.appendChild(kb); }
+  if (reveal) { body.appendChild(exEl('div', 'note ' + (x.pick === x.key ? 'ok' : 'err'), '<b>' + (x.pick === x.key ? 'ถูกต้อง' : 'ยังไม่ถูก คำตอบคือ ' + L[x.key]) + '</b> ' + mdToHtml(exView(x).e || ''))); const adv = exAdvice(R, x); if (adv) body.appendChild(exEl('div', 'note advice', adv)); }
   const nav = exEl('div', 'row2');
   const mk = (t, cls, f) => { const b = exEl('button', 'btn ' + cls, t); b.type = 'button'; b.onclick = f; nav.appendChild(b); return b; };
   if (R.i > 0) mk('ข้อก่อนหน้า', '', () => exGo(-1));
@@ -21471,7 +21526,7 @@ async function workCheck(x, host) {
   const q = x.q, L = 'กขคง', subj = exTrackName(q.t) || '';
   const steps = solSteps(q).map((t, i) => (i + 1) + ') ' + t).join('\n');
   const prompt = 'You are a kind, precise Thai teacher checking a student\'s handwritten working for one practice question (' + subj + ').\n'
-    + 'Question:\n' + q.q + '\nChoices: ' + x.order.map((o, i) => L[i] + ') ' + q.c[o]).join('  ') + '\nCorrect answer: ' + L[x.key] + ') ' + q.c[q.a || 0] + '\nReference explanation: ' + (q.e || '') + '\n'
+    + 'Question:\n' + q.q + '\nChoices: ' + x.order.map((o, i) => L[i] + ') ' + q.c[o]).join('  ') + '\nCorrect answer: ' + L[x.key] + ') ' + q.c[q.a || 0] + '\nReference explanation: ' + (exView(x).e || '') + '\n'
     + (x.pick >= 0 ? 'The student also chose: ' + L[x.pick] + '\n' : '')
     + 'The image is the student\'s handwritten working. First read it exactly. Then judge it against these five steps of a good solution:\n' + steps + '\n'
     + 'For each step say ok (done well), partial (started but incomplete or with a small slip), missing (not shown), or wrong (a real error), with one short Thai sentence saying what is good or what exactly to fix. Be fair: a short but correct working can be ok. Do not invent work that is not in the image.\n'
@@ -21483,6 +21538,7 @@ async function workCheck(x, host) {
     const fin = S2.find((z) => z.key === 'FINAL') || {}, fm = String(fin.arg || '').toLowerCase().match(/correct|wrong|none/);
     const sc = S2.find((z) => z.key === 'SCORE'); const score = sc ? clamp(parseInt(String(sc.arg || sc.text).match(/\d+/) || 0, 10) || 0, 0, 10) : null;
     W0.res = { s5: '', sn: solSteps(q), read: sec(S2, 'READ').slice(0, 800), steps: st, final: fm ? fm[0] : 'none', finalText: String(fin.text || '').slice(0, 200), score, next: sec(S2, 'NEXT').replace(/[*_#`]/g, '').slice(0, 400) };
+    if (await acWarm()) { const k = acWork(q, W0.res); W0.res.final = k.final; if (k.slip.length) W0.res.next = k.slip.join(' และ') + (W0.res.next ? ' ' + W0.res.next : ''); }
     if (x.pick < 0 && W0.res.final === 'correct') x.pick = x.key;
     exRender();
   } catch (e) { B.stop(); out.innerHTML = '<div class="note err">ตรวจไม่สำเร็จ ' + esc(aiErr(e)) + '</div>'; }
@@ -21527,7 +21583,7 @@ function exSummary(R) {
   const easyWrong = R.items.filter((x) => (x.q.d || 1) === 1 && x.pick !== x.key).length, hard = R.items.filter((x) => (x.q.d || 1) === 3), hardOk = hard.filter((x) => x.pick === x.key).length;
   if (easyWrong >= 2) ex.push('พลาดข้อง่าย ' + easyWrong + ' ข้อ มักมาจากอ่านโจทย์ไม่ครบหรือหลักการพื้นฐานยังไม่แน่น');
   else if (hard.length >= 2 && hardOk === 0 && pct >= 0.5) ex.push('พื้นฐานดีแล้ว แต่ข้อยากยังทำไม่ได้ ลองฝึกข้อยากทีละข้อพร้อมดูเฉลยละเอียด');
-  const mis = {}; for (const x of R.items) { if (x.pick < 0 || x.pick === x.key) continue; const oi = x.order[x.pick]; const w = oi > 0 && x.q.w && x.q.w[oi - 1]; if (w) mis[w] = (mis[w] || 0) + 1; }
+  const mis = {}; for (const x of R.items) { if (x.pick < 0 || x.pick === x.key) continue; const w = misOf(x.q, x.order[x.pick]); if (w) mis[w] = (mis[w] || 0) + 1; }
   const topMis = Object.entries(mis).sort((a, b) => b[1] - a[1])[0]; if (topMis) ex.unshift('<b>ความเข้าใจคลาดเคลื่อนที่พบ</b> ' + mdToHtml(topMis[0]));
   const rush = R.items.filter((x) => x.pick >= 0 && x.pick !== x.key && x.sec < 8).length; if (rush >= 2) ex.unshift('ตอบเร็วเกินไป ' + rush + ' ข้อแล้วผิด ลองอ่านโจทย์ให้จบและจดข้อมูลก่อนเลือก');
   pts.push(...ex.slice(0, 2));
@@ -21585,8 +21641,8 @@ function exRenderResult(body) {
   if (wrong.length) {
     body.appendChild(exEl('h3', '', 'ทบทวนข้อที่ยังไม่ถูก'));
     for (const x of wrong) {
-      const d = exEl('div', 'exrev', '<div class="exq">' + mdToHtml(x.q.q) + '</div><div class="note">' + (x.pick < 0 ? 'ไม่ได้ตอบ' : 'ตอบ ' + mdToHtml(x.q.c[x.order[x.pick]])) + ' คำตอบที่ถูก ' + mdToHtml(x.q.c[x.q.a]) + '</div><div class="note">' + mdToHtml(x.q.e || '') + '</div>');
-      { const oi = x.pick >= 0 ? x.order[x.pick] : -1; const mis = oi > 0 && x.q.w && x.q.w[oi - 1]; if (mis) d.appendChild(exEl('div', 'note advice', '<b>ที่เลือกข้อนี้ อาจเป็นเพราะ</b> ' + mdToHtml(mis))); if (x.q.o) d.appendChild(exEl('div', 'note small', 'จุดประสงค์: ' + esc(objOf(x.q.t, x.q.ch, x.q.o)) + (x.q.b ? ' : ระดับการคิด ' + bloomName(x.q.b) : ''))); }
+      const d = exEl('div', 'exrev', '<div class="exq">' + mdToHtml(x.q.q) + '</div><div class="note">' + (x.pick < 0 ? 'ไม่ได้ตอบ' : 'ตอบ ' + mdToHtml(x.q.c[x.order[x.pick]])) + ' คำตอบที่ถูก ' + mdToHtml(x.q.c[x.q.a]) + '</div><div class="note">' + mdToHtml(exView(x).e || '') + '</div>');
+      { const mis = misOf(x.q, x.pick >= 0 ? x.order[x.pick] : -1); if (mis) d.appendChild(exEl('div', 'note advice', '<b>ที่เลือกข้อนี้ อาจเป็นเพราะ</b> ' + mdToHtml(mis))); if (x.q.o) d.appendChild(exEl('div', 'note small', 'จุดประสงค์: ' + esc(objOf(x.q.t, x.q.ch, x.q.o)) + (x.q.b ? ' : ระดับการคิด ' + bloomName(x.q.b) : ''))); }
       const b = exEl('button', 'btn', 'วางลงหน้าพร้อมเฉลย'); b.onclick = () => exPutOnPage(x, true); d.appendChild(b);
       body.appendChild(d);
     }
@@ -21751,6 +21807,7 @@ async function aiBankChapter(t, ch, n, d, sj) {
   }
   const good = out.filter((q) => q.q && q.c.length === 4 && q.c.every((x) => x && x.length < 400));
   if (!good.length) return [];
+  if (await acWarm()) return acKeep(good);
   /* second pass: another reading answers each question without seeing the key; keep only the ones it agrees with */
   const L = 'ABCD', orders = good.map(() => [0, 1, 2, 3].sort(() => Math.random() - 0.5));
   const chk = 'Answer each multiple-choice question. Think carefully, then reply with one line per question in the form "number: letter" and nothing else.\n' + good.map((q, i) => (i + 1) + ') ' + q.q + '\n' + orders[i].map((o, j) => L[j] + ') ' + q.c[o]).join('\n')).join('\n\n');
@@ -21791,7 +21848,7 @@ function aiBankPanel(body, tracks) {
   const sj = curSubj(), box = exEl('div', 'aibank'); body.appendChild(box);
   const dT = defaultTrack(S.nb), T = { t: tracks.includes(dT) ? dT : tracks.includes(EX.track) ? EX.track : tracks[0], chs: new Set(), n: 10, d: 0 };
   const paint = () => {
-    box.innerHTML = '<h3>สร้างคลังโจทย์ของวิชานี้ด้วย AI</h3><div class="note small">AI เขียนโจทย์ปรนัยพร้อมเฉลย เหตุผล และความเข้าใจคลาดเคลื่อนของตัวเลือกผิดทีละบท แล้วให้ AI อีกรอบลองทำโดยไม่เห็นเฉลย เก็บเฉพาะข้อที่คำตอบตรงกัน โจทย์เก็บในบัญชีของคุณ ใช้ฝึก สั่งการบ้าน และห้องเรียนสดได้เหมือนคลังหลัก ควรตรวจก่อนใช้สอบจริง</div>';
+    box.innerHTML = '<h3>สร้างคลังโจทย์ของวิชานี้ด้วย AI</h3><div class="note small">AI เขียนโจทย์ปรนัยพร้อมเฉลย เหตุผล และความเข้าใจคลาดเคลื่อนของตัวเลือกผิดทีละบท ' + (acOn() ? 'แอปคิดเลขซ้ำทุกข้อ ข้อที่มีจุดผิดมีป้ายบอกและยังไม่ถูกนำไปใช้ฝึก' : 'แล้วให้ AI อีกรอบลองทำโดยไม่เห็นเฉลย เก็บเฉพาะข้อที่คำตอบตรงกัน') + ' โจทย์เก็บในบัญชีของคุณ ใช้ฝึก สั่งการบ้าน และห้องเรียนสดได้เหมือนคลังหลัก ควรตรวจก่อนใช้สอบจริง</div>';
     /* the same row layout as the practice setup above: label on the left (on top on a phone), choices beside it */
     const set = exEl('div', 'exsetup'); box.appendChild(set);
     const rw = (label, cls) => { const r = exEl('div', 'exrow' + (cls ? ' ' + cls : '')); r.appendChild(exEl('span', 'label', label)); set.appendChild(r); return r; };
@@ -21807,17 +21864,17 @@ function aiBankPanel(body, tracks) {
     row.append(go, all); box.appendChild(row); const msg = exEl('div', ''); box.appendChild(msg);
     go.onclick = async () => {
       if (!needAI('gen')) return;
-      const list = [...T.chs].sort((a, b) => a - b), ids = []; go.disabled = true; let made = 0;
+      const list = [...T.chs].sort((a, b) => a - b), ids = [], all = [], done = acOn() ? 'ได้โจทย์ ' : 'ได้โจทย์ที่ผ่านการตรวจ '; go.disabled = true; let made = 0;
       const B = waitCard(msg, 'AI กำลังเขียนและตรวจโจทย์ ' + list.length + ' บท', list.map((ch) => exChName(T.t, ch)));
       try {
         for (let k = 0; k < list.length; k++) {
           const ch = list[k]; let got = [];
           for (let left = T.n; left > 0; left -= 10) got = got.concat(await aiBankChapter(T.t, ch, Math.min(10, left), T.d, sj));
-          await exAddOwn(got); made += got.length; ids.push(...got.map((q) => q.id)); B.step(k + 1);
+          await exAddOwn(got); all.push(...got); made += got.length; ids.push(...got.map((q) => q.id)); B.step(k + 1);
         }
-        B.stop(); EX.track = T.t;
-        if (qsavedOn() && !isStudentSide() && ids.length) { exSavedGo(ids, 'ได้โจทย์ที่ผ่านการตรวจ ' + made + ' ข้อ เก็บในคลังโจทย์ของฉันแล้ว'); return; }
-        toast('ได้โจทย์ที่ผ่านการตรวจ ' + made + ' ข้อ เก็บในคลังโจทย์ของฉันแล้ว', 3500); exRender();
+        B.stop(); EX.track = T.t; acGo(() => acLater(all));
+        if (qsavedOn() && !isStudentSide() && ids.length) { exSavedGo(ids, done + made + ' ข้อ เก็บในคลังโจทย์ของฉันแล้ว'); return; }
+        toast(done + made + ' ข้อ เก็บในคลังโจทย์ของฉันแล้ว', 3500); exRender();
       } catch (e) { B.stop(); msg.innerHTML = '<div class="note err">สร้างไม่สำเร็จ ' + esc(aiErr(e)) + (made ? ' (เก็บไว้แล้ว ' + made + ' ข้อ)' : '') + '</div>'; go.disabled = false; }
     };
   };
@@ -21845,9 +21902,12 @@ async function exAIDraft(t, ch, d) {
     const good = out.filter((q) => q.q && q.c.length >= 3);
     if (!good.length) throw { code: 'empty_completion' };
     box.innerHTML = '<h3>ร่างจาก AI ตรวจก่อนเก็บ</h3><div class="note">ตรวจตัวเลขและคำตอบทุกข้อ ติ๊กเฉพาะข้อที่ถูกต้องแล้วกดเก็บ</div>';
+    const acl = exEl('div', ''), acs = []; box.appendChild(acl);
     good.forEach((q, i) => {
-      const dv = exEl('label', 'exrev expick', '<input type="checkbox" checked data-i="' + i + '"><div><div class="exq">' + mdToHtml(q.q) + '</div><div class="note">ถูก: ' + mdToHtml(q.c[0]) + '<br>ผิด: ' + q.c.slice(1).map(mdToHtml).join(' ; ') + '</div><div class="note">' + mdToHtml(q.e) + '</div></div>');
-      box.appendChild(dv);
+      const dv = exEl('label', 'exrev expick', '<input type="checkbox" checked data-i="' + i + '"><div><div class="acb"></div></div>'), cb = dv.querySelector('input');
+      const draw = () => { const k = q.a || 0, d = dv.querySelector('.acb'); d.innerHTML = '<div class="exq">' + mdToHtml(q.q) + '</div><div class="note">ถูก: ' + mdToHtml(q.c[k]) + '<br>ผิด: ' + q.c.filter((c, j) => j !== k).map(mdToHtml).join(' ; ') + '</div><div class="note">' + mdToHtml(q.e) + '</div>'; typeset(d); };
+      draw(); box.appendChild(dv);
+      acs.push({ q, el: dv.lastElementChild, draw: () => { draw(); cb.checked = true; }, placed: () => false, done: (o, j) => { if (j || o.bad.length) cb.checked = false; }, drop: { label: 'ไม่เก็บข้อนี้', run: () => { cb.checked = false; dv.hidden = true; } } });
     });
     const b = exEl('button', 'btn solid', 'เก็บข้อที่เลือก'); b.onclick = async () => {
       const pick = [...box.querySelectorAll('input[type=checkbox]')].filter((c) => c.checked).map((c) => good[+c.dataset.i]);
@@ -21855,7 +21915,7 @@ async function exAIDraft(t, ch, d) {
       if (qsavedOn()) exSavedLine(box, pick.map((q) => q.id), 'เก็บแล้ว ' + pick.length + ' ข้อ'); else box.innerHTML = '<div class="note ok">เก็บแล้ว ' + pick.length + ' ข้อ</div>';
       exRenderOwnList();
     };
-    box.appendChild(b);
+    box.appendChild(b); acGo(() => acCards(acs, { line: acl, n: 4 }));
     typeset(box);
   } catch (e) { box.innerHTML = '<div class="note err">' + esc(aiErr(e)) + '</div>'; }
 }
@@ -21983,7 +22043,7 @@ function exRenderBuilt(body) {
   body.appendChild(exEl('h3', '', 'ชุดแบบฝึก ' + qs.length + ' ข้อ'));
   if (!qs.length) { body.appendChild(exEl('div', 'note err', 'ไม่พบโจทย์ตามเงื่อนไข ลองเลือกระดับคละหรือเพิ่มบท')); return; }
   const ol = exEl('ol', 'exlist');
-  qs.forEach((q) => { const li = exEl('li', '', '<span class="lv l' + effLevel(q) + '">' + L[effLevel(q)] + '</span> ' + mdToHtml(q.q) + ' <small>' + esc(exChName(q.t, q.ch)) + (q.src === 'gen' ? ' สุ่มตัวเลข' : q.src === 'ai' ? ' AI' : '') + '</small>'); li.appendChild(keyToggle(q)); ol.appendChild(li); });
+  qs.forEach((q) => { const li = exEl('li', '', '<span class="lv l' + effLevel(q) + '">' + L[effLevel(q)] + '</span> ' + mdToHtml(q.q) + ' <small>' + esc(exChName(q.t, q.ch)) + (q.src === 'gen' ? ' สุ่มตัวเลข' : q.src === 'ai' ? ' AI' : '') + '</small>'); li.appendChild(keyToggle(q)); ol.appendChild(li); if (q.ack) acGo(() => acRow(q, li, { save: () => {}, redo: () => exRender(), veil: () => { const k = li.querySelector('.tqkey'); return !k || k.hidden; } })); });
   body.appendChild(ol);
   const aiBox = exEl('div', ''); aiBox.id = 'gbAI'; body.appendChild(aiBox);
   const row = exEl('div', 'row2');
@@ -22015,9 +22075,10 @@ async function exAIFromPage() {
     const good = out.filter((q) => q.q && q.c.length >= 3);
     if (!good.length) throw { code: 'empty_completion' };
     if (!GB.built) return;
+    const chk = await acWarm(); if (chk) await acKeep(good);
     GB.built = GB.built.concat(good);
     if (GB.order === 'easy') GB.built.sort((a, b) => effLevel(a) - effLevel(b));
-    if (!$('#examSheet').hidden && !EX.run && EX.tab === 'build') { exRender(); if (box()) box().innerHTML = '<div class="note ok">AI เพิ่มโจทย์ ' + good.length + ' ข้อ (ตรวจตัวเลขก่อนใช้)</div>'; }
+    if (!$('#examSheet').hidden && !EX.run && EX.tab === 'build') { exRender(); if (box()) box().innerHTML = '<div class="note ok">AI เพิ่มโจทย์ ' + good.length + ' ข้อ' + (chk ? '' : ' (ตรวจตัวเลขก่อนใช้)') + '</div>'; if (chk && box()) { const l = exEl('div', ''); box().appendChild(l); acLater(good, { line: l, save: (q) => { for (const li of document.querySelectorAll('[data-ac="' + q.id + '"]')) acRow(q, li, li.__ac); } }).catch(() => {}); } }
   } catch (e) { if (box()) box().innerHTML = '<div class="note err">' + esc(aiErr(e)) + '</div>'; }
 }
 async function exSaveSet(qs, title0) {
@@ -22026,7 +22087,7 @@ async function exSaveSet(qs, title0) {
   balanceSet(qs);
   const id = 's' + now().toString(36) + uid().slice(0, 3);
   const title = title0 ? String(title0).slice(0, 60) : 'ชุด ' + [...new Set(qs.map((q) => exChName(q.t, q.ch)))].slice(0, 2).join(' + ') + ' ' + new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
-  const set = { id, title, at: now(), nb: S.nid || null, qs: qs.map((q) => ({ id: q.id, t: q.t, ch: q.ch, d: q.d, k: q.k, q: q.q, c: q.c, a: q.a || 0, e: q.e || '', fig: q.fig || undefined, pic: q.pic || undefined, src: q.src, o: q.o, s: q.s, b: q.b, w: q.w, ans: q.ans || undefined, given: q.given || undefined, lab: q.lab || undefined, img: q.img || undefined })) };
+  const set = { id, title, at: now(), nb: S.nid || null, lv: 1, qs: qs.map((q) => ({ id: q.id, t: q.t, ch: q.ch, d: q.d, k: q.k, q: q.q, c: q.c, a: q.a || 0, e: q.e || '', fig: q.fig || undefined, pic: q.pic || undefined, src: q.src, o: q.o, s: q.s, b: q.b, w: q.w, ack: q.ack && q.ack.s === 'bad' ? q.ack : undefined, ans: q.ans || undefined, given: q.given || undefined, lab: q.lab || undefined, img: q.img || undefined })) };
   EX.sets = EX.sets || []; EX.sets.push(set);
   await S.store.set('exs/' + id, Object.assign({}, set, { id: undefined })).catch(() => {});
   return set;
@@ -22493,7 +22554,7 @@ function liveSendDiff(tpid, add, del) {
 }
 /* the live room belongs to one notebook: while the teacher has another notebook open, nothing of it goes to the learners
    (its pages, writing, laser or view); they keep the shared notebook, and get it again the moment the teacher returns to it */
-const LIVE_CONTENT = new Set(['page', 'strokes', 'ink', 'inkb', 'laser', 'sadd', 'sdel', 'dig', 'view', 'lead']);
+const LIVE_CONTENT = new Set(['page', 'strokes', 'ink', 'inkb', 'laser', 'sadd', 'sdel', 'dig', 'view', 'lead', 'loupe']);
 const liveOffNb = () => LIVE.role === 'teacher' && !!LIVE.nbId && S.nid !== LIVE.nbId;
 /* one live room, one notebook on the big screen too (owner 17 Dec 2026, switch audroom): while the teacher's live room
    is open and the teacher opens another notebook, the audience screen of the device (a TV on a cable or AirPlay, a
@@ -23209,6 +23270,7 @@ async function studentJoin(code) {
   rkOnTeacher(ch, 'inkb', (m) => { const a = m.payload && m.payload.a; if (Array.isArray(a)) a.slice(0, 80).forEach((d) => studentInk(d)); });
   rkOnTeacher(ch, 'laser', (m) => studentLaser(m.payload));
   rkOnTeacher(ch, 'view', (m) => showView(m.payload));
+  rkOnTeacher(ch, 'loupe', (m) => { if (flagOn('loupe') && (S.show || LIVE.follow || (lpGot && m.payload && m.payload.off))) need('loupe').then(() => lpGot(m.payload, true), () => {}); });
   rkOnTeacher(ch, 'lead', (m) => tpGotLead(m.payload)); /* task 2.19 */
   rkOnTeacher(ch, 'quiz', (m) => { if (!S.show) studentQuiz(m.payload); });
   rkOnTeacher(ch, 'reveal', (m) => studentReveal(m.payload));
@@ -24036,7 +24098,55 @@ const CH_VIEW = new Map();
 function chView(q) {
   if (!bankMix() || !q || q.src !== 'bank' || !Array.isArray(q.c) || q.c.length < 2 || (q.a || 0) !== 0) return q;
   let v = CH_VIEW.get(q.id); if (!v || v.q !== q.q || v.c0 !== q.c[0]) { v = { q: q.q, c0: q.c[0], o: chArrange(q, null) }; CH_VIEW.set(q.id, v); }
-  return Object.assign({}, q, { c: v.o.c, a: v.o.a });
+  return Object.assign({}, q, { c: v.o.c, a: v.o.a }, misFix() ? { w: v.o.w, e: v.o.e } : {});
+}
+/* misfix: q.w keeps the wrong idea behind each wrong choice, w[i - 1] for choice i of the question as it was written (key first).
+   Mixing the choices moved c and a but not w, so the idea shown after a wrong answer could belong to another choice. A mixed
+   question now carries one entry for each choice in its own order (as many as the choices, '' at the key). A set saved before
+   has the old list in a new order: the question it came from (the bank, or the teacher's own) tells whose idea it is, and when
+   that is not at hand nothing is shown. The letters an explanation names go along in the same way */
+function misFix() { return flagOn('misfix'); }
+function misSrc(q) {
+  const id = String(q.id || '');
+  if (/^k-/.test(id)) { const l = BANKS[q.t]; return (l && l.find((x) => 'k-' + x.id === id)) || null; }
+  return (EX.own || []).find((x) => x.id === id || 'u-' + x.id === id) || null;
+}
+function misList(q) {
+  const c = (q && q.c) || [], w = q && q.w; if (!Array.isArray(w) || !w.length || c.length < 2) return [];
+  const a = q.a || 0; if (w.length === c.length) return w.map((x, i) => (i === a ? '' : x || ''));
+  const s = misSrc(q); if (!s || !Array.isArray(s.c) || !Array.isArray(s.w) || s.w.length >= s.c.length) return [];
+  return c.map((x, i) => { const k = s.c.indexOf(x); return i === a || k < 1 || s.c.lastIndexOf(x) !== k ? '' : s.w[k - 1] || ''; });
+}
+function misOf(q, i) { return i >= 0 ? (misFix() ? misList(q)[i] || '' : (i > 0 && q.w && q.w[i - 1]) || '') : ''; }
+/* the letters a text names after the choices were put in another order: "ข้อ ก" and a line that starts with "ก." */
+function chRelabel(text, before, after) {
+  const L = 'กขคงจฉ', to = before.map((c) => after.indexOf(c)); if (to.some((k) => k < 0) || new Set(to).size !== to.length || to.every((k, i) => k === i)) return text;
+  const f = (l) => { const i = L.indexOf(l); return i >= 0 && i < to.length ? L[to[i]] : l; };
+  return String(text || '').replace(/((?:ข้อ|ตัวเลือก|ตอบ|คำตอบคือ)\s*\**\s*)([กขคงจฉ])(?![฀-๿])|(^|\n|\s|\*\*|\()([กขคงจฉ])(?=[.):](?:\s|\*))/g, (w, p, l, p2, l2) => (l ? p + f(l) : p2 + f(l2)));
+}
+/* a mark kept with the question (aicheck) names letters too */
+function chAck(k, before, after) {
+  if (!k || k.s !== 'bad') return k; const L = 'กขคงจฉ', g = (s) => String(s || '').replace(/(^|\s)([กขคงจฉ])(?=\s|$)/g, (w, p, l) => p + (L[after.indexOf(before[L.indexOf(l)])] || l));
+  const n = Object.assign({}, k, { m: g(k.m) }); if (k.f) { n.f = Object.assign({}, k.f, { label: g(k.f.label), q: Object.assign({}, k.f.q) }); if (n.f.q.e) n.f.q.e = chRelabel(n.f.q.e, before, after); if (n.f.q.a != null && !n.f.q.c && before[n.f.q.a] != null) n.f.q.a = after.indexOf(before[n.f.q.a]); }
+  return n;
+}
+/* sets saved before misfix: the explanation is still the one of the question as written, with the letters of that order. From the
+   teacher's own questions the right letters are known; from nowhere else, and then an explanation that names another letter
+   than the key loses what it says about letters. In memory only: kept when the teacher changes the set */
+function chMendSet(st) {
+  if (!misFix() || !st || st.lv) return st;
+  for (const q of st.qs || []) {
+    const e = q && q.e, c = q && q.c; if (!e || !Array.isArray(c) || c.length < 2 || /^k-/.test(String(q.id)) || !/[กขคงจฉ](?![฀-๿])/.test(e)) continue;
+    const s = misSrc(q); if (s && s.e === e && Array.isArray(s.c)) { q.e = chRelabel(e, s.c, c); continue; }
+    const m = /(?:ตอบ|คำตอบคือ|คำตอบที่ถูกคือ)\s*\**\s*(?:ข้อ)?\s*([กขคงจฉ])(?![฀-๿])/.exec(e); if (!m || 'กขคงจฉ'.indexOf(m[1]) === (q.a || 0)) continue;
+    q.e = e.split('\n').map((l) => l.replace(m[0], '').replace(/^[\s.*]+/, '')).filter((l) => l && !/(?:ข้อ|ตัวเลือก)\s*\**\s*[กขคงจฉ](?![฀-๿])|^[กขคงจฉ][.)]/.test(l)).join('\n');
+  }
+  return st;
+}
+/* one question of a run as it stands on the screen: its choices, key, ideas and letters in the order shown */
+function exView(x) {
+  const c = x.order.map((o) => x.q.c[o]), v = Object.assign({}, x.q, { c, a: x.key }); if (!misFix()) return v;
+  const l = misList(x.q); v.w = l.length ? x.order.map((o) => l[o] || '') : undefined; v.e = chRelabel(x.q.e || '', x.q.c, c); return v;
 }
 function chArrange(q, want) {
   if (!q || !Array.isArray(q.c) || q.c.length < 2) return q;
@@ -24048,7 +24158,12 @@ function chArrange(q, want) {
   if (want != null && !fixed.includes(a)) {
     let start = 0; for (const g of groups) { if (g.includes(a)) { const lo = start, hi = start + g.length - 1; if (want >= lo && want <= hi) { const cur = order.indexOf(a); [order[cur], order[want]] = [order[want], order[cur]]; } break; } start += g.length; }
   }
-  return Object.assign({}, q, { c: order.map((i) => q.c[i]), a: order.indexOf(a) });
+  const r = Object.assign({}, q, { c: order.map((i) => q.c[i]), a: order.indexOf(a) });
+  if (misFix()) {
+    if (q.w) { const l = misList(q); r.w = l.some(Boolean) ? order.map((i) => l[i] || '') : undefined; }
+    if (q.e) r.e = chRelabel(q.e, q.c, r.c); if (q.ack) r.ack = chAck(q.ack, q.c, r.c);
+  }
+  return r;
 }
 function chAllowed(q) { const { groups, fixed } = chPlan(q), a = q.a || 0; if (fixed.includes(a)) return null; let start = 0; for (const g of groups) { if (g.includes(a)) return [start, start + g.length - 1]; start += g.length; } return null; }
 function shuffleChoices(q) { return chArrange(q, null); }
@@ -24456,7 +24571,7 @@ async function pqSplit() {
 const VER_OK = ['doc', 'teacher'];
 const VER_NAME = { doc: 'เฉลยในเอกสารตรงกับที่ AI แก้เอง', ai2: 'AI แก้เองสองรอบตรงกัน รอครูตรวจ', teacher: 'ครูตรวจแล้ว', conflict: 'ต้องตรวจ เฉลยไม่ตรงหรือโจทย์มีปัญหา', nokey: 'ระบบเทียบเองไม่ได้ ครูต้องตรวจ', raw: 'ยังไม่ได้ตรวจ' };
 const verClass = (st) => (VER_OK.includes(st) ? 'ok' : st === 'ai2' ? 'wait' : 'bad');
-const exOk = (q) => q.src !== 'pdf' || !!(q.ver && VER_OK.includes(q.ver.st));
+const exOk = (q) => (q.src !== 'pdf' || !!(q.ver && VER_OK.includes(q.ver.st))) && !(q.ack && q.ack.s === 'bad' && acOn());
 const verOf = (q) => (q.tchk ? { st: 'teacher' } : q.verAI || { st: 'raw' });
 const KEYL = 'กขคงจ';
 function qShingles(s) {
@@ -24502,6 +24617,7 @@ async function pqVerify(q) {
   const bad = (note) => ({ st: 'conflict', note });
   if (mc) { const n = q.c.map((s) => String(s).replace(/\s+/g, '').toLowerCase()); if (new Set(n).size < n.length) return bad('มีตัวเลือกซ้ำกัน'); }
   if (!mc && !isFinite(numOf(q.ans))) return { st: 'nokey', note: 'คำตอบไม่ใช่ตัวเลขเดียว ระบบเทียบเองไม่ได้' };
+  let dev = null; if (await acWarm()) { dev = acNow({ q: q.q, c: q.c, a: q.a || 0, ans: q.ans, e: q.e || '', pic: q.pics || q.pic, crop: q.crop }, { letters: true }); const b = dev.bad.find((x) => x.k === 'key' || x.k === 'twin'); if (b) return bad(b.msg.replace(/\$/g, '')); if (dev.q.a != null) return bad('แอปคิดค่าในโจทย์ได้ตรงกับข้อ ' + KEYL[dev.q.a] + ' แต่เฉลยที่ได้คือ ข้อ ' + KEYL[q.a || 0]); }
   const same = (r) => { if (mc) return r.ix === q.a; const a = numOf(r.val), b = numOf(q.ans); return isFinite(a) && isFinite(b) && Math.abs(a - b) <= 0.02 * Math.max(Math.abs(a), Math.abs(b), 1e-12); };
   const shown = (r) => (mc ? (r.ix >= 0 ? 'ข้อ ' + KEYL[r.ix] : 'ไม่ระบุข้อ') : r.val || 'ไม่ได้คำตอบ');
   const keyShown = mc ? 'ข้อ ' + KEYL[q.a || 0] : q.ans;
@@ -24509,6 +24625,7 @@ async function pqVerify(q) {
   if (r1.flaw) return bad('AI พบว่าโจทย์มีปัญหา ' + r1.flaw);
   if (!same(r1)) return bad('AI แก้เองได้ ' + shown(r1) + ' แต่เฉลยที่ได้คือ ' + keyShown);
   if (hasKey) return { st: 'doc', note: '' };
+  if (dev && dev.settled) return { st: 'ai2', note: '' };
   const r2 = await pqSolveOnce(q, true);
   if (r2.flaw) return bad('AI พบว่าโจทย์มีปัญหา ' + r2.flaw);
   if (!same(r2)) return bad('แก้รอบสองได้ ' + shown(r2) + ' ต่างจากเฉลยที่ได้ ' + keyShown);
@@ -24676,7 +24793,7 @@ const qsavedOn = () => flagOn('qsaved');
 function exSavedMark(ids, text) {
   const B = EX.brs; B.sel = new Map(); B.fresh = new Set(ids.map((id) => 'u-' + id)); B.done = text; B.page = 1;
   B.doneKey = brsKey(B); B.doneGo = now() + 4000; /* opening the sheet draws the bank twice: both land on the line */
-  for (const q of exBrowseAll()) if (B.fresh.has(q.id)) B.sel.set(q.id, q);
+  for (const q of exBrowseAll()) if (B.fresh.has(q.id) && !(q.ack && q.ack.s === 'bad' && acOn())) B.sel.set(q.id, q);
 }
 const brsKey = (B) => [B.t, B.src, B.st, B.d, B.cal, B.text, B.file, B.ch].join('|');
 function exSavedGo(ids, text) {
@@ -24696,10 +24813,10 @@ function brsRow(q0, B, sync) {
   head.appendChild(cb);
   head.appendChild(exEl('span', 'lv l' + effLevel(q), L[effLevel(q)]));
   head.appendChild(exEl('span', 'tqk', esc(exChName(q.t, q.ch))));
-  head.appendChild(exEl('span', 'tqk', q.src === 'bank' ? 'คลัง Burin' : q.src === 'pdf' ? 'จาก PDF ' + esc(q.lab || '') : q.src === 'ai' ? 'AI ร่าง ครูตรวจแล้ว' : 'ของฉัน'));
+  head.appendChild(exEl('span', 'tqk', q.src === 'bank' ? 'คลัง Burin' : q.src === 'pdf' ? 'จาก PDF ' + esc(q.lab || '') : q.src === 'ai' ? (q.ack && !q.ack.t ? 'AI ร่าง' : 'AI ร่าง ครูตรวจแล้ว') : 'ของฉัน'));
   if (q.b) head.appendChild(exEl('span', 'tqk', esc(bloomName(q.b))));
   const bd = exEl('span', 'vb'); head.appendChild(bd); { const cb0 = calBadge(q); if (cb0) head.appendChild(exEl('span', '', cb0)); }
-  const paintBd = () => { const st = brsState(q); bd.className = 'vb ' + verClass(st); bd.textContent = q.src === 'pdf' ? (VER_NAME[st] || VER_NAME.raw) : 'ใช้ได้'; };
+  const paintBd = () => { const st = brsState(q); bd.className = 'vb ' + verClass(st); bd.textContent = q.src === 'pdf' ? (VER_NAME[st] || VER_NAME.raw) : 'ใช้ได้'; if (q.ack && acOn()) { bd.textContent = q.ack.s === 'bad' ? 'ต้องดูก่อนใช้' : q.ack.t ? 'ใช้ได้' : q.ack.r ? 'AI สองรอบตอบตรงกัน' : q.ack.n ? 'แอปคิดเลขซ้ำแล้ว' : 'รอครูตรวจ'; if (q.ack.s === 'bad') bd.className = 'vb bad'; } };
   paintBd(); r.appendChild(head);
   if (q.fig && bankFig()) r.appendChild(exEl('div', '', figHtml(q, 320, true)));
   r.appendChild(exEl('div', 'exq', mdToHtml(q.q || '')));
@@ -24743,6 +24860,7 @@ function brsRow(q0, B, sync) {
     act.appendChild(dl);
   }
   r.appendChild(act);
+  if (q.ack && own) acGo(() => acRow(q, r, { veil: () => { const k = act.querySelector('.tqkey'); return !k || k.hidden; } }));
   return r;
 }
 function exRenderBrowse(body) {
@@ -24788,7 +24906,7 @@ function exRenderBrowse(body) {
     const n = list.filter(isNew).length;
     doneEl = exEl('div', 'note ok brsdone'); doneEl.appendChild(exEl('span', '', esc(B.done) + (n ? ' ข้อที่เพิ่งเก็บอยู่บนสุดด้านล่างนี้ มีกรอบสีและติ๊กไว้ให้แล้ว เลือกวิธีใช้ที่แถบล่างสุด เก็บเป็นชุด วางลงหน้าเป็นใบงาน ส่งให้ห้องสด หรือมอบการบ้าน' : '')));
     const ok = exEl('button', 'btn sm', 'รับทราบ'); ok.type = 'button'; ok.onclick = () => { B.done = ''; doneEl.remove(); }; doneEl.appendChild(ok);
-    parent.appendChild(doneEl);
+    parent.appendChild(doneEl); acGo(() => acBankHost(doneEl));
   } else B.done = '';
   const info = exEl('div', 'note', 'พบ ' + list.length + ' ข้อ ติ๊กข้อที่จะใช้สอน แล้วเลือกวิธีใช้ที่แถบด้านล่าง เฉลยซ่อนไว้ก่อน เพราะแชร์จอให้ผู้เรียนดูอยู่');
   parent.appendChild(info);
@@ -25117,7 +25235,7 @@ function keyToggle(q) {
   b.onclick = (e) => {
     e.stopPropagation(); e.preventDefault(); pane.hidden = !pane.hidden; b.textContent = pane.hidden ? 'เฉลย' : 'ซ่อนเฉลย';
     if (!pane.hidden && !pane.childNodes.length) {
-      pane.innerHTML = keyLine(q) + (q.e ? '<div>' + mdToHtml(q.e) + '</div>' : '') + (q.w && q.w.length ? '<div class="note small">ตัวเลือกที่ผิดมาจากความเข้าใจคลาดเคลื่อน: ' + q.w.map(mdToHtml).join(' ; ') + '</div>' : '');
+      pane.innerHTML = keyLine(q) + (q.e ? '<div>' + mdToHtml(q.e) + '</div>' : '') + (q.w && q.w.some(Boolean) ? '<div class="note small">ตัวเลือกที่ผิดมาจากความเข้าใจคลาดเคลื่อน: ' + q.w.filter(Boolean).map(mdToHtml).join(' ; ') + '</div>' : '');
       const sb = exEl('button', 'btn solbtn', 'เฉลยละเอียด 5 ขั้น'); sb.type = 'button'; sb.onclick = (ev) => { ev.stopPropagation(); ev.preventDefault(); sb.remove(); showSolution(q, null, pane); }; pane.appendChild(sb);
       typeset(pane);
     }
@@ -25266,12 +25384,13 @@ async function qmMake() {
     const ai = aiQuestionsFrom(QM.text, isPhys() ? QM.picks : [], QM.level, Math.min(QM.n, 10), QM.kind).catch((e) => { if (!skipped) say('<div class="note err">AI ออกโจทย์ไม่สำเร็จ ' + esc(aiErr(e)) + ' ใช้โจทย์จากคลังแทน</div>'); return []; });
     qs = await Promise.race([ai, new Promise((r) => { skipR = r; })]);
     B.stop(); if (!skipped && qs.length) B.step(2);
+    if (qs.length && await acWarm()) qs = await acSift(qs);
   }
   const fill = pickByLevel(poolFor(isPhys() ? QM.picks : [], isPhys(), isPhys(), QM.kind), QM.n, QM.level, QM.order, qs.slice(0, QM.n));
   qs = fill.length ? fill : qs.slice(0, QM.n).map(shuffleChoices);
   $('#qmGo').disabled = false;
   if (!qs.length) { say('<div class="note err">ไม่พบโจทย์ตามเงื่อนไข ลองเลือกประเภททุกแบบ ระดับคละ หรือเพิ่มบท</div>'); return; }
-  const set = await exSaveSet(qs);
+  const set = await exSaveSet(qs); if (useAI && !isStudentSide()) acGo(() => acSetLater(qs, set));
   $('#qmSheet').hidden = true;
   if (QM.out === 'tray') { openTray(set.id); toast('ได้ชุดโจทย์ ' + qs.length + ' ข้อ หยิบวางทีละข้อจากแผงด้านขวา', 2600); return; }
   if (QM.out === 'page') {
@@ -25550,7 +25669,7 @@ function renderTray() {
     const pk = exEl('button', 'btn', TRAY.peek[q.id] ? 'ซ่อนเฉลย' : 'ดูเฉลย (เห็นคนเดียว)'); pk.onclick = () => { TRAY.peek[q.id] = !TRAY.peek[q.id]; renderTray(); }; acts.appendChild(pk);
     card.appendChild(acts);
     if (TRAY.peek[q.id]) { const kd = exEl('div', 'tqkey', keyLine(q) + '<div>' + mdToHtml(q.e || '') + '</div>'); const sb = exEl('button', 'btn solbtn', 'เฉลยละเอียด 5 ขั้น'); sb.onclick = () => { const pc = $('#peekCard'); pc.innerHTML = '<div class="pkh"><b>เฉลยละเอียด <small>เห็นเฉพาะเครื่องนี้</small></b><span class="pknav"><button class="btn icon sm" data-a="close" aria-label="ปิด"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span></div>'; pc.querySelector('[data-a="close"]').onclick = () => { pc.hidden = true; }; pc.hidden = false; showSolution(q, null, pc); }; kd.appendChild(sb); card.appendChild(kd); }
-    list.appendChild(card);
+    list.appendChild(card); if (q.src === 'ai' && !isStudentSide()) acGo(() => acSetRow(set, q, card, TRAY.peek[q.id]));
   });
   body.appendChild(list);
   const nextIdx = set.qs.findIndex((q) => !placed[q.id]);
@@ -25674,7 +25793,7 @@ async function solForget(scope) {
 }
 function solPrompt(q, o) {
   if (qSubj(q) !== 'phys') return solPromptAny(q, o);
-  o = o || {}; const L = 'ABCD', mc = (q.c || []).length >= 2;
+  o = o || {}; const L = 'กขคงจฉ', mc = (q.c || []).length >= 2;
   return 'You are an experienced Thai physics teacher writing a model worked solution that a teacher will explain to the class.\n'
     + 'Problem:\n' + q.q + (mc ? '\nChoices:\n' + q.c.map((c, i) => L[i] + '. ' + c).join('\n') : '\n(This is a written-answer problem, not multiple choice.)')
     + (o.img ? '\nThe attached picture is the problem exactly as printed, with its figure. Read every given value and the figure from it; the text above is only a transcription.' : '')
@@ -25693,7 +25812,7 @@ function solPrompt(q, o) {
 }
 /* the same five-step model solution for any other subject: its own ideas, its own kind of picture, its own way of reasoning */
 function solPromptAny(q, o) {
-  o = o || {}; const L = 'ABCD', mc = (q.c || []).length >= 2, sj = subjOf({ subject: qSubj(q), subjectName: S.nb && S.nb.subjectName });
+  o = o || {}; const L = 'กขคงจฉ', mc = (q.c || []).length >= 2, sj = subjOf({ subject: qSubj(q), subjectName: S.nb && S.nb.subjectName });
   return 'You are an experienced Thai teacher of ' + (sj[2] || 'this subject') + ' writing a model worked solution that a teacher will explain to the class. Work from the problem itself and its own subject; do not turn it into physics.\n'
     + 'Problem:\n' + q.q + (mc ? '\nChoices:\n' + q.c.map((c, i) => L[i] + '. ' + c).join('\n') : '\n(This is a written-answer problem, not multiple choice.)')
     + (o.img ? '\nThe attached picture is the problem exactly as printed, with its figure. Read every given value and the figure from it; the text above is only a transcription.' : '')
@@ -25740,8 +25859,8 @@ async function showSolution(q, itemId, box, opt) {
     renderTrayLater();
   }
   const steps = solParse(raw);
-  host.innerHTML = '<div class="solsteps">' + solHtml(steps) + '</div><div class="row2 solacts"><button class="btn" type="button" data-a="place">วางลงหน้า (เห็นเฉพาะผู้นำเสนอ)</button><button class="btn" type="button" data-a="again">เขียนใหม่</button></div><div class="note small">เฉลยจาก AI ตรวจความถูกต้องก่อนใช้สอน</div>';
-  typeset(host);
+  host.innerHTML = '<div class="solsteps">' + solHtml(steps) + '</div><div class="row2 solacts"><button class="btn" type="button" data-a="place">วางลงหน้า (เห็นเฉพาะผู้นำเสนอ)</button><button class="btn" type="button" data-a="again">เขียนใหม่</button></div><div class="note small acsl">เฉลยจาก AI ตรวจความถูกต้องก่อนใช้สอน</div>';
+  typeset(host); acGo(() => acSol(q, raw, host.querySelector('.acsl'), host, () => showSolution(q, itemId, card, { fresh: true })));
   host.querySelector('[data-a="again"]').onclick = () => showSolution(q, itemId, card, { fresh: true });
   host.querySelector('[data-a="place"]').onclick = () => solPlace(steps, itemId);
 }
@@ -25888,7 +26007,7 @@ const SICON = {
   add: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12 M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   place: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3 3v12H5z M12 2.5v3h3 M10 8.5v6 M7 11.5h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
-function setData(st) { return { title: st.title, at: st.at, src: st.src, nb: st.nb, nbs: st.nbs || [], pin: !!st.pin, used: st.used || 0, uses: st.uses || 0, qs: st.qs.map((q) => ({ id: q.id, t: q.t, ch: q.ch, d: q.d, k: q.k, q: q.q, c: q.c, a: q.a || 0, e: q.e || '', fig: q.fig || undefined, pic: q.pic || undefined, src: q.src, o: q.o, s: q.s, b: q.b, w: q.w, ans: q.ans || undefined, given: q.given || undefined, lab: q.lab || undefined, img: q.img || undefined })) }; }
+function setData(st) { return { lv: st.lv, title: st.title, at: st.at, src: st.src, nb: st.nb, nbs: st.nbs || [], pin: !!st.pin, used: st.used || 0, uses: st.uses || 0, qs: st.qs.map((q) => ({ id: q.id, t: q.t, ch: q.ch, d: q.d, k: q.k, q: q.q, c: q.c, a: q.a || 0, e: q.e || '', fig: q.fig || undefined, pic: q.pic || undefined, src: q.src, o: q.o, s: q.s, b: q.b, w: q.w, ack: q.ack && q.ack.s === 'bad' ? q.ack : undefined, ans: q.ans || undefined, given: q.given || undefined, lab: q.lab || undefined, img: q.img || undefined })) }; }
 async function setSaveNow(st) {
   st.title = (st.title || '').trim() || 'ชุดโจทย์'; st.at = st.at || now();
   if (st.fresh && !st.qs.length) return; /* an empty new set is not kept */
@@ -25990,7 +26109,7 @@ function exRenderSetEditor(outer) {
       ib(SICON.del, 'เอาข้อนี้ออกจากชุด', () => { st.qs.splice(i, 1); setChanged(st); toast('เอาข้อ ' + (i + 1) + ' ออกแล้ว', 1400); }));
     c.appendChild(a);
     const k = keyToggle(q); k.classList.add('sqk'); c.appendChild(k);
-    ol.appendChild(c);
+    ol.appendChild(c); if (q.ack) acGo(() => acSetRow(st, q, c));
   });
   body.appendChild(ol);
   /* adding: the tracks of this notebook's subject, a chapter, difficulty and a search */
@@ -26565,7 +26684,7 @@ async function hwCheckOne(a, s) {
     + 'Reply in exactly this format and nothing else, one block per question:\n@@Q number\nCHOICE: letter or -\nSCORE: 1 or 0.5 or 0\n' + (anyWork ? 'WORK: 1 or 0.5 or 0 or -\n' : '') + 'NOTE: short Thai note\nThen finish with:\n@@SUMMARY\n(2 to 3 short Thai sentences: what this student understands and what to improve)';
   const ctl = new AbortController(), lim = setTimeout(() => ctl.abort(), 150000);
   let r; try { r = await AI.run('read', prompt, { images: imgs.slice(), signal: ctl.signal }); } finally { clearTimeout(lim); }
-  const q = {}; let summary = '';
+  const q = {}, chk = await acWarm(); let summary = '';
   for (const p of sections(r.text)) {
     if (p.key === 'SUMMARY') { summary = (p.text || p.arg || '').trim(); continue; }
     if (p.key !== 'Q') continue;
@@ -26575,7 +26694,9 @@ async function hwCheckOne(a, s) {
     const wk = parseFloat(g('WORK'));
     q[qq.id] = { choice: ch, score: isFinite(sc) ? clamp(sc, 0, 1) : 0, note: g('NOTE') };
     if (hwQm(A, qq) === 'work') q[qq.id].work = isFinite(wk) ? clamp(wk, 0, 1) : 0;
+    else if (chk) q[qq.id] = acHwMark('choice', (qq.c || []).length, hwKeyFor(a, qq), q[qq.id]);
   }
+  const miss = chk ? acHwMissing(A.qs.map((x) => x.id), q) : ''; if (miss) summary = (summary ? summary + ' ' : '') + miss;
   const ai = { q, summary, at: now() };
   const data = Object.assign({}, s.data, { ai });
   const { error } = await CLOUD.client.from('submissions').update({ data }).eq('id', s.id); if (error) throw error;
@@ -26809,12 +26930,12 @@ async function makeDeck() {
       if (B.cancelled) return;
       deck = parseDeck(r.text, src.imgs.length);
     }
-    if (!deck || deck.slides.length < 2) deck = fallbackDeck(src);
+    if (!deck || deck.slides.length < 2) { deck = fallbackDeck(src); deck.own = 1; }
     B.step(2);
     deck.audience = DK.audience; deck.theme = DK.theme; deck.imgs = src.imgs; deck.at = now(); deck.title = deck.title || (S.nb && S.nb.title) || 'การนำเสนอ';
     deck.id = 'd' + uid(); await S.store.set('decks/' + deck.id, Object.assign({}, deck, { id: undefined })).catch(() => {});
     if (B.cancelled) return;
-    B.stop(); DK.deck = deck; showDeck(0);
+    B.stop(); DK.deck = deck; showDeck(0); if (!deck.own) acGo(() => acDeck(deck, src.text));
   } catch (e) { if (B.cancelled) return; B.stop(); msg.innerHTML = '<div class="note err">สร้างสไลด์ไม่สำเร็จ ' + esc(aiErr(e)) + '</div>'; }
   finally { if (!B.cancelled) done(); }
 }
@@ -26870,6 +26991,7 @@ function showDeck(i) {
   $('#dkNum').textContent = (DK.i + 1) + ' / ' + d.slides.length;
   $('#dkTheme').value = d.theme || 'clean';
   $('#dkEdit').setAttribute('aria-pressed', DK.edit ? 'true' : 'false'); $('#dkNoteBtn').setAttribute('aria-pressed', DK.notes ? 'true' : 'false');
+  if (d.ack) acGo(() => acDeckMark(d));
   fitDeck(); typeset(stage);
 }
 function fitDeck() { const box = $('#dkWrap'), s = $('#dkStage'); if (!box || !s) return; const k = Math.min(box.clientWidth / 1280, box.clientHeight / 720); s.style.transform = 'scale(' + k + ')'; s.style.left = ((box.clientWidth - 1280 * k) / 2) + 'px'; s.style.top = ((box.clientHeight - 720 * k) / 2) + 'px'; }
@@ -26924,7 +27046,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1797924226';
+const BUILD = '1797932753';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -26950,8 +27072,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261222-dcd81006';
-const NEWS = [{"id": 91, "date": "2026-12-22", "items": ["iPad แป้นพิมพ์บนจอไม่บังช่องที่กำลังพิมพ์", "แบ่งจอแล้วแถบเครื่องมือครบ หน้าไม่กระโดด", "ปุ่มลัดเมื่อต่อแป้นพิมพ์ คัดลอก วาง ค้นหา เปลี่ยนเครื่องมือ ดูรายการได้ใน ช่วยเหลือ"]}, {"id": 90, "date": "2026-12-22", "items": ["แม่แบบหน้า ในแผ่นแทรก หน้าพร้อมเขียนด้วยมือ แปดแบบ และเก็บหน้าที่จัดเองไว้ใช้ซ้ำได้"]}, {"id": 89, "date": "2026-12-22", "items": ["รูปและหน้า PDF ขึ้นคลาวด์ครบ แม้ปิดแอประหว่างส่ง เปิดแอปครั้งหน้าส่งต่อเอง"]}, {"id": 88, "date": "2026-12-22", "items": ["วางโจทย์ บทเรียน หรือแบบจำลองลงหน้าแล้ว แตะ กลับไปที่โจทย์ ในแถบเลขหน้า กลับไปที่ข้อเดิมได้ทันที ผลค้นหาในเมนูก็กลับได้", "ใส่รหัสห้องเดิมซ้ำ หรือย้ายห้อง เข้าได้ตามปกติ", "เบราว์เซอร์รุ่นเก่าเข้าสู่ระบบ และเข้าห้องเรียนได้"]}, {"id": 87, "date": "2026-12-22", "items": ["เขียนด้วยปากกาแล้ว แถบด้านบนหลบขึ้นไปเอง ได้พื้นที่เขียนมากขึ้น หน้ากระดาษไม่ขยับ ยกปากกาครู่หนึ่ง หรือแตะด้วยนิ้ว แถบกลับมา"]}, {"id": 86, "date": "2026-12-21", "items": ["เลเซอร์อยู่หน้าสุดเสมอ ไม่ถูกรูป แบบจำลอง หรือลายมือบัง ทั้งบนจอผู้นำเสนอ จอผู้ชม และเครื่องผู้เข้าร่วม", "ชี้เลเซอร์บนแบบจำลองและสัตว์สามมิติด้วยปากกาหรือเมาส์ได้ โดยภาพไม่หมุน"]}, {"id": 85, "date": "2026-12-21", "items": ["สีปากกาที่เลือกใหม่ขึ้นเป็นสีแรกในแถบ เห็นทุกครั้งแม้แถบแคบ"]}, {"id": 84, "date": "2026-12-20", "items": ["รูปที่ AI วาดสวยขึ้น สีนุ่ม มีมิติ ป้ายอ่านง่าย", "รูปของสิ่งจริง เช่น อวัยวะ เซลล์ สัตว์ อุปกรณ์ ทำเป็นภาพเหมือนจริงได้ แอปวางป้ายภาษาไทยให้เอง"]}, {"id": 83, "date": "2026-12-20", "items": ["AI ที่เชื่อมต่อเองเลือกโมเดลให้เหมาะกับงานเอง อ่านลายมือใช้รุ่นที่ถูก สร้างโจทย์และวาดรูปใช้รุ่นที่เก่งกว่า ไม่ใช้รุ่นที่แพงกว่าที่คุณยอมรับ"]}, {"id": 82, "date": "2026-12-20", "items": ["ผลแบบฝึกในห้องสดอ่านง่ายขึ้น เฉลยที่มีหน่วยเป็นสมการ ข้อที่ไม่มีตัวเลือกให้เขียนคำตอบในสมุด", "สมุดตอบได้ใช้ในสมุดของตัวเองได้ แม้เปิดแอปจากลิงก์ห้องเรียน"]}, {"id": 81, "date": "2026-12-19", "items": ["คำตอบแบบฝึกในห้องสดถึงผู้นำเสนอครบ แม้เน็ตช้าตอนเปิดห้อง หรือผู้เข้าร่วมเข้าห้องก่อน"]}, {"id": 80, "date": "2026-12-19", "items": ["เลือกกล่องแล้วกด ขึ้นหนึ่งชั้น หรือ ลงหนึ่งชั้น ได้ ในกลุ่ม จัดวาง", "แผงเลเยอร์ของหน้า ลากเรียงลำดับ ซ่อน และล็อกกล่องได้ เปิดจากปุ่ม เลเยอร์", "เลือกได้ทีละกล่อง ว่าลายมืออยู่บนรูป หรือรูปบังลายมือ"]}, {"id": 79, "date": "2026-12-17", "items": ["ส่งห้องเรียนสดขึ้น Chromecast หรือ Google TV ได้จากแอป BURIN", "เปิดห้องสดแล้วไปเปิดสมุดอื่น ทีวียังแสดงสมุดของห้องเหมือนผู้เข้าร่วม", "ผู้เข้าร่วมเลือกดูแบบอิสระ หรือตามผู้นำเสนอ ได้ที่ป้ายห้อง", "แอปเรียกผู้ใช้ว่า ผู้นำเสนอ และ ผู้เข้าร่วม ส่วนการบ้านและสมุดคะแนนยังใช้ ครู และ นักเรียน"]}, {"id": 78, "date": "2026-12-16", "items": ["แตะสองนิ้วเพื่อย้อนกลับ ใช้ได้บน iPad แม้เพิ่งเขียนเสร็จ", "ลากเส้นแล้วค้างปากกา เป็นเส้นตรงได้ง่ายขึ้นแม้มือสั่น", "สมุดตอบได้ ขอให้วาดแล้ววาดเลย ตอนสอนหรือสั่งงานทำตามสั่งไม่ชวนคุย ตอนคุยตอบตามเรื่องที่คุยอยู่", "ต่อทีวีแล้ว แอปบอกว่าทำไมทีวีเห็นทั้งจอ และแผนไหนให้เห็นแต่หน้ากระดาษ"]}, {"id": 77, "date": "2026-12-15", "items": ["สองนิ้ววางซ้ายขวาซูมได้ง่ายเท่าวางบนล่าง รวมตอนใช้นิ้วโป้งที่แนบจอ"]}, {"id": 76, "date": "2026-12-15", "items": ["ขีดทับเพื่อลบตอนต่อทีวี ลายมือที่ลบหายจากทีวีด้วย ไม่มีเส้นขีดค้างบนจอทีวี", "เส้นสั้นและเส้นที่เขียนเร็วไม่หดตอนยกปากกา และปลายเส้นตามปากกาตลอดระหว่างเขียน"]}, {"id": 75, "date": "2026-12-14", "items": ["หน้าไหลหลังปัดลื่นเท่าการเลื่อนของ iPad แม้แอปกำลังทำงานอื่นอยู่", "หน้า PDF ที่รูปของหน้ายังไม่มา วาดจากไฟล์ PDF เอง ภาพย่อหน้าขึ้นครบ", "แตะป้าย ออฟไลน์ เพื่อซิงก์ทันทีและดูเหตุที่ยังซิงก์ไม่ได้"]}, {"id": 74, "date": "2026-12-14", "items": ["สมุดในบัญชีคลาวด์เก็บรูปทุกหน้าลงเครื่องไว้ก่อน เปิดตอนไม่มีเน็ตได้ครบ", "สองนิ้วซูมได้ทันทีหลังเขียน และซูมต่อได้เมื่อวางนิ้วใหม่", "จอทีวีตามหน้าที่ครูเปิดอยู่เสมอ เส้นที่เขียนไม่หาย"]}, {"id": 73, "date": "2026-12-14", "items": ["เลื่อนหน้าลื่นขึ้นตั้งแต่เริ่มปัดจนหน้าหยุด ไม่สะดุดตอนเริ่มปัดครั้งถัดไป"]}, {"id": 72, "date": "2026-12-13", "items": ["ปัดเลื่อนหน้าขึ้นลงไหลลื่นตามแรงปัดแบบแอปจดบันทึกบน iPad", "ปัดซ้ำระหว่างหน้ายังไหลอยู่ยิ่งไปเร็ว และแตะเพื่อหยุดได้", "ถึงหน้าแรกหรือหน้าสุดท้ายแล้วหน้าเด้งกลับอย่างนุ่มนวล"]}, {"id": 71, "date": "2026-12-13", "items": ["เลื่อนผ่านจากหน้าหนึ่งไปอีกหน้าลื่นขึ้น ไม่สะดุดตอนข้ามหน้า", "เปลี่ยนหน้าด้วยปุ่มหรือจากลิ้นชักหน้า หน้าใหม่ขึ้นทันที ไม่กะพริบ"]}, {"id": 70, "date": "2026-12-13", "items": ["เลื่อนหน้าขึ้นลงด้วยนิ้ว หน้าไม่ไหลไปซ้ายขวาแล้ว และไหลต่อหลังปัดนุ่มขึ้น", "ส่งออกไฟล์ บันทึกลงคอมพิวเตอร์ เลือกโฟลเดอร์ได้ และพิมพ์ได้จากแผ่นส่งออก"]}, {"id": 69, "date": "2026-12-12", "items": ["โจทย์ที่แยกจาก PDF ได้รูปและกราฟติดมาด้วย ทั้งในแบบฝึก ชุดโจทย์ ใบงาน และการบ้านของผู้เรียน", "เก็บโจทย์เข้าคลังแล้ว แอปพาไปที่ข้อที่เพิ่งเก็บ ติ๊กไว้ให้ ใช้ต่อได้ทันที"]}, {"id": 68, "date": "2026-12-12", "items": ["ส่งออกเป็น PDF รูปภาพ PowerPoint หรือไฟล์สมุดให้คนอื่นเปิดต่อใน BURIN ได้", "ไฟล์ที่สร้างแล้วเลือกได้ว่าจะส่งไปแอปอื่น เช่น LINE Google Drive อีเมล บันทึกลงเครื่อง หรือเปิดดู แล้วกลับมาเขียนและย่อขยายหน้าได้ทันที"]}, {"id": 67, "date": "2026-12-10", "items": ["สมุดที่เขียนในเครื่องก่อนเข้าระบบ ย้ายขึ้นบัญชีได้ครบทุกเล่ม หยุดกลางทางแล้วทำต่อได้ สมุดในเครื่องยังอยู่", "สองเครื่องแก้สมุดเล่มเดียวกันตอนออฟไลน์ งานของทั้งสองเครื่องรวมกันไม่หาย", "ผู้เรียนผูกห้องเรียนเข้าบัญชีด้วยรหัสประจำตัวจากครู แล้วเห็นงานที่ส่งแล้วจากทุกเครื่อง"]}, {"id": 66, "date": "2026-12-10", "items": ["บัญชีที่เข้าระบบช่วยปรับปรุง BURIN ได้ด้วยสถิติการใช้งาน นับเฉพาะชื่อปุ่มและจำนวนครั้ง ไม่มีเนื้อหาในสมุด ปิดได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 65, "date": "2026-12-10", "items": ["แผ่นที่ยาวเลื่อนลงไปแล้ว ปุ่ม ปิด ยังอยู่บนสุดเสมอ ไม่ต้องเลื่อนกลับขึ้นไป", "วางโจทย์ทีละข้อจากชุดโจทย์แล้ว มีปุ่ม กลับไปเขียนบนหน้า ตรงข้อที่วาง แผ่นยังเปิดไว้ให้วางข้อถัดไป", "แตะนอกแผ่นห้องเรียนและชุดโจทย์ แบบจำลอง แทรกสื่อ และบัญชี เพื่อปิดได้ ถ้ายังไม่ได้พิมพ์อะไรค้างไว้"]}, {"id": 64, "date": "2026-12-09", "items": ["คลังโจทย์ทุกวิชาตรวจตามหลักการออกข้อสอบแล้ว โจทย์อ่านจบในข้อเดียว คำตอบไม่ยาวกว่าตัวเลือกอื่นจนเดาได้ และวิธีทำทุกขั้นคำนวณถูกและจบที่คำตอบ", "ตัวเลือกที่เป็นตัวเลขเรียงจากน้อยไปมากตามค่าจริง รวมเลขยกกำลังสิบ เศษส่วน และรากที่สอง ทั้งในแบบฝึกและเมื่อวางลงหน้า", "โจทย์ที่บรรยายกราฟเป็นตัวเลขมีรูปกราฟประกอบ"]}, {"id": 63, "date": "2026-12-09", "items": ["วางมือบนจอขณะเขียนแล้วหน้าไม่เลื่อนหรือซูมเอง ฝ่ามือที่แตะก่อนปากกาหยุดเลื่อนหน้าทันทีที่ปากกาแตะจอ มือบนแถบเครื่องมือไม่ทำให้ทั้งแอปเด้ง และปากกาที่เครื่องมองเป็นนิ้วเขียนได้โดยฝ่ามือไม่วาดเส้นแทน"]}, {"id": 62, "date": "2026-12-07", "items": ["โจทย์จากคลังไม่บอกคำตอบด้วยตำแหน่งตัวเลือกอีก เฉลยกระจายทุกตัวอักษร ทั้งตอนเปิดดูคลัง ตัวอย่างข้อสอบ และชุดที่วางลงหน้า ชุดเก่าที่เฉลยเป็น ก. ทุกข้อทำสำเนาที่สลับตัวเลือกได้ในหน้าชุดโจทย์"]}, {"id": 61, "date": "2026-12-06", "items": ["ผู้เรียนแจ้งหรือบล็อกห้องเรียนที่มีเนื้อหาไม่เหมาะสมได้ ที่ปุ่ม แจ้งหรือบล็อก ในแถบห้องเรียน ห้องที่บล็อกแล้วไม่ส่งอะไรมาที่เครื่องนี้อีก"]}, {"id": 60, "date": "2026-12-05", "items": ["ภาพย่อหน้าในลิ้นชักหน้าขึ้นเร็วหลังเปิดแอปใหม่ สมุดที่นำ PDF เข้ามาเห็นภาพของทุกหน้าทันที ไม่เป็นกล่องเทา"]}, {"id": 59, "date": "2026-12-04", "items": ["สลับแอปหรือล็อกจอระหว่างเขียน เส้นที่เขียนอยู่ไม่หาย และนิ้วเลื่อนหน้าได้ตามปกติ", "ยางลบแบบลบทั้งเส้น ลบเส้นตรงตรงกลางเส้นได้ ลบบนหน้าที่มีลายมือมากไม่หน่วง", "ป้าย ซิงก์แล้ว ไม่กระพริบระหว่างเขียนอีกแล้ว เปลี่ยนเฉพาะเมื่อมีปัญหา", "เขียนทับลายมือเดิมไม่กลายเป็นการลบ ขีดทับเพื่อลบลบเฉพาะเส้นที่ขีดโดนจริง", "ปากกาเน้นข้อความมีแถวสีของตัวเอง สีอ่อนสี่สี ไม่ปนกับสีปากกา", "โหมดจิตรกร ลบบางส่วนแล้วยังเป็นสีน้ำ สีน้ำมัน สเปรย์ ยางลบลบได้ตรงที่เห็นสี สเปรย์เส้นยาวไม่หน่วง"]}, {"id": 58, "date": "2026-12-04", "items": ["เน็ตช้าหรือไม่มีเน็ต แอปเปิดได้ในไม่กี่วินาที ใช้ของที่เก็บไว้ในเครื่อง", "บัญชีคลาวด์ เปิดสมุดที่เคยโหลดได้แม้ไม่มีเน็ต สิ่งที่เขียนส่งขึ้นเองเมื่อเน็ตกลับมา"]}, {"id": 57, "date": "2026-12-04", "items": ["มือถือแนวนอน แถบแท็บกับแถบบนอยู่แถวเดียวกัน หน้ากระดาษจึงเห็นมากขึ้น", "มือถือ แผงปรับภาพเคลื่อนไหว ตัวหนังสือและปุ่มขนาดเท่าจอ กดง่ายขึ้น"]}, {"id": 56, "date": "2026-12-03", "items": ["คู่มือการใช้ เปิดได้จากหัวข้อ ช่วยเหลือ ในแท็บตั้งค่า ชื่อปุ่มในคู่มือตรงกับในแอป"]}, {"id": 55, "date": "2026-12-03", "items": ["แจ้งปัญหา หรือบอกสิ่งที่อยากให้มี ได้ในแอป ที่เมนู แท็บตั้งค่า หัวข้อ ช่วยเหลือ แนบภาพหน้าที่เปิดอยู่ได้ถ้าต้องการ", "เครื่องใหม่ได้สมุดตัวอย่างสี่หน้า ที่พาลองใช้ภายในหนึ่งนาที เปิดอีกครั้งได้ที่ หัวข้อ ช่วยเหลือ"]}, {"id": 54, "date": "2026-12-01", "items": ["ครูมอบหมายรายงาน โครงงาน ชิ้นงาน หรืองานอื่นเป็นการบ้านได้ ตั้งเกณฑ์ให้คะแนน นักเรียนพิมพ์งานหรือแนบไฟล์ Word PowerPoint PDF และ AI ช่วยเสนอคะแนนตามเกณฑ์ให้ครูยืนยัน ที่แท็บการบ้าน"]}, {"id": 53, "date": "2026-11-30", "items": ["บัญชี BURIN สำหรับผู้ที่อายุ 13 ปีขึ้นไป นักเรียนที่อายุน้อยกว่านั้นใช้ผ่านห้องเรียนของครูได้โดยไม่ต้องมีบัญชี", "ในแอปที่ติดตั้ง ลิงก์ห้องเรียนและการบ้านเปิดในแอปได้เลย และบน iPad แชร์รูปจากแอปรูปภาพมาที่ BURIN ได้"]}, {"id": 52, "date": "2026-11-30", "items": ["แจ้งผู้พัฒนาได้ในแอปเมื่อสิ่งที่ AI สร้างไม่เหมาะสม เลือกกล่องแล้วแตะ แจ้งเนื้อหา AI ในกลุ่ม ตรวจและแก้ หรือที่หัวข้อ ผู้ช่วย AI ในเมนู"]}, {"id": 51, "date": "2026-11-30", "items": ["กดปุ่มข้างปากกาหรือใช้หางยางลบของปากกา (S Pen Surface Wacom) แตะหน้าแล้วลบได้ทันที ไม่ต้องเปลี่ยนเครื่องมือ"]}, {"id": 50, "date": "2026-11-30", "items": ["ขยี้ทับลายมือด้วยปากกาหรือดินสอเพื่อลบ แบบ GoodNotes ถูไปมาทางไหนก็ได้หรือวนถู แตะสองนิ้วเพื่อย้อนกลับ"]}, {"id": 49, "date": "2026-11-30", "items": ["เครื่องที่มี AI มาในตัว เช่น Chrome รุ่นใหม่ ใช้ AI ได้โดยไม่ต้องสมัครหรือเสียเงิน ข้อมูลไม่ออกนอกเครื่อง ดูได้ที่เมนู แท็บบัญชี หัวข้อผู้ช่วย AI"]}, {"id": 48, "date": "2026-11-30", "items": ["สมุดตอบได้เห็นทุกอย่างในหน้าก่อนตอบ ทั้งโจทย์ รูป กราฟ และหน้า PDF เขียนว่า เฉลยข้อนี้ หรือ วาดรูปจากโจทย์นี้ ได้เลย"]}, {"id": 47, "date": "2026-11-30", "items": ["ระหว่างรอให้ภาพที่วาดขยับได้ มีรูปยิ้มบอกว่ากำลังทำอยู่ข้างภาพ แตะดูขั้นที่ทำอยู่ และกด ยกเลิก ได้ ภาพที่วาดยังอยู่ที่เดิม"]}, {"id": 46, "date": "2026-11-30", "items": ["ในห้องเรียนสด หน้าของครูบนเครื่องนักเรียนบอกเลขหน้าของครู เช่น ครู 7 แม้นักเรียนเพิ่มหน้าจดเอง หน้าที่นักเรียนเพิ่มบอกว่า ของฉัน", "ครูกด พาผู้เรียนมาหน้านี้ ในแผงห้องสด ผู้เรียนทุกคนไปหน้าที่ครูเปิด คนที่กำลังเขียนได้ปุ่มไปหน้านั้นแทน", "นักเรียนกด ไปหน้าที่ครูอยู่ ในแถบห้องเรียนได้ทุกเมื่อ"]}, {"id": 45, "date": "2026-11-30", "items": ["นักเรียนซ่อนลายมือครูได้ เพื่อจดเองในสมุด โจทย์และสิ่งที่ครูเพิ่มยังขึ้นตามปกติ", "เปิดลายมือครูกลับมาได้ทุกเมื่อ ที่ลิ้นชักหน้า หัวข้อ ลายมือครู หรือแตะป้าย ซ่อนลายมือครูอยู่ แล้วเห็นทุกเส้นที่ครูเขียน รวมเส้นที่เขียนระหว่างซ่อน", "ลายมือครูทับกับที่จดไว้ แตะ เทียบข้างกัน แล้วลายมือครูกับโจทย์ไปอยู่ในหน้าต่างข้างหน้ากระดาษ ไม่ทับกันอีก"]}, {"id": 44, "date": "2026-11-29", "items": ["เลือกยางลบแล้ว แถบเครื่องมือมีขนาดยางลบห้าขนาดให้แตะได้ทันที ขนาดใหญ่ที่สุดลบกระดานได้ทีละบริเวณกว้าง", "แตะขนาดที่เลือกอยู่อีกครั้ง แล้วเลื่อนแถบเพื่อเลือกขนาดใดก็ได้ ระหว่างเลื่อนเห็นวงขนาดจริงบนจอ", "เลเซอร์บนเครื่องผู้สอนค้างอยู่จนยกปากกา"]}, {"id": 43, "date": "2026-11-29", "items": ["ห้องเรียนสด ผู้สอนเพิ่มหน้าแล้ว ผู้เรียนที่อยู่หน้าเดียวกับผู้สอนไปหน้าใหม่เอง แม้ไม่ได้กด ตามผู้สอน", "ผู้เรียนที่อยู่หน้าอื่นหรือกำลังเขียน เห็นแถบ ผู้สอนเพิ่มหน้าแล้ว พร้อมปุ่มไปหน้านั้น"]}, {"id": 42, "date": "2026-11-29", "items": ["โจทย์ที่ครูวางระหว่างห้องเรียนสด ไม่ทับลายมือที่นักเรียนเขียนไว้แล้ว บนเครื่องนักเรียน โจทย์เลื่อนลงไปที่ว่างถัดไปเอง ลายมือของนักเรียนอยู่ที่เดิม", "โจทย์ที่วางในหน้าเดิมเหลือที่เขียนใต้ข้อตามที่ตั้งไว้ ถ้าไม่พอ ขึ้นหน้าใหม่ต่อจากหน้านี้", "โจทย์ที่ดึงจากคลังทีละข้อ เลขข้อต่อจากข้อก่อนหน้าในสมุด"]}, {"id": 41, "date": "2026-11-27", "items": ["ในแอป BURIN บน iPad เปิด PDF รูป และไฟล์สำรอง .burin จาก Google Drive OneDrive Dropbox แอปไฟล์ อีเมล และ LINE ได้เลย แตะ แชร์ หรือ เปิดใน แล้วเลือก BURIN", "PDF ขึ้นแผ่นนำเข้า PDF แบบเดิม รูปแทรกในหน้าที่เปิดอยู่ หลายรูปเรียงกันและเลิกทำได้ในครั้งเดียว ไฟล์สำรองนำคืนเฉพาะส่วนที่ยังไม่มี"]}, {"id": 40, "date": "2026-11-27", "items": ["แถบ จอผู้ชม เหลือปุ่มเล็กที่มุมจอ แตะแล้วจึงมีคำสั่ง ทั้งหน้า พักจอ และ ปิด แล้วหุบเองใน 4 วินาที", "นิ้วหรือฝ่ามือที่วางบนแถบ จอผู้ชม ขณะเขียนด้วยปากกาไม่กดปุ่ม และปุ่ม ปิด ต้องแตะสองครั้ง"]}, {"id": 39, "date": "2026-11-26", "items": ["ย้ายหน้าได้ด้วยการลากภาพหน้าในลิ้นชักหน้า แตะค้างแล้วลากไปวางที่หน้าที่ต้องการ เมาส์ลากได้เลย", "เลือกหลายหน้าแล้วลากหน้าใดหน้าหนึ่ง หน้าที่เลือกทั้งหมดย้ายไปด้วยกัน ลากค้างไว้ชิดขอบล่างหรือขอบบน รายการเลื่อนตามเอง", "สร้าง PDF บอกว่ากำลังทำหน้าไหน มีแถบความคืบหน้าและปุ่ม หยุด ไม่นิ่งเงียบอีก", "ปุ่ม วิดีโอ ในแผ่นแทรกใส่ไฟล์วิดีโอได้แล้ว และปุ่ม วิเคราะห์วิดีโอ เปิดห้องวิเคราะห์ได้ตามชื่อ"]}, {"id": 38, "date": "2026-11-25", "items": ["สร้างบัญชีบนคลาวด์ BURIN ถามช่วงอายุ ผู้ใช้ที่อายุต่ำกว่า 20 ปี ต้องได้ความยินยอมจากผู้ปกครอง และกดยอมรับข้อตกลงการใช้กับนโยบายความเป็นส่วนตัว", "ก่อนใช้ AI ของผู้ให้บริการแต่ละรายครั้งแรก แอปบอกว่าส่งอะไรไปที่ไหน และให้เลือกได้ว่าจะใช้หรือยัง", "อ่านนโยบายความเป็นส่วนตัวและข้อตกลงการใช้ได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 37, "date": "2026-11-25", "items": ["ห้องเรียนสด เปิดสมุดวิชาอื่นแล้ว ผู้เรียนยังเห็นสมุดเดิม และรหัสห้องของแต่ละสมุดคงเดิมทุกคาบ", "ลิ้นชักหน้าของสมุดที่มีหลายร้อยหน้า เลื่อนดูได้นิ่ง ไม่เด้งกลับระหว่างที่หน้ายังโหลด", "ฝั่งนักเรียน การบ้านที่ส่งแล้ว มีปุ่ม แก้ไขการส่ง เปิดมาพร้อมคำตอบเดิม", "ฝั่งนักเรียน แอปเตือนเมื่อการบ้านเหลือไม่ถึงหนึ่งวัน และไม่ถึงหนึ่งชั่วโมง", "กด ออกจากระบบเครื่องนี้ แล้ว เครื่องอื่นของบัญชีไม่หลุดตาม"]}, {"id": 36, "date": "2026-11-24", "items": ["บนคอมพิวเตอร์ กดปุ่มรูปมือแล้ว ลากเมาส์เลื่อนหน้าได้ เมื่อใช้ปากกาหรือปากกาเน้นข้อความ กดอีกครั้งเมาส์กลับมาเขียน", "ช่องรหัสผ่านกับปุ่มเข้าสู่ระบบไม่ชิดกันแล้ว และเมนูไม่มีแถบเลื่อนแนวนอน"]}, {"id": 35, "date": "2026-11-24", "items": ["มอบหมายการบ้านตอนเตรียมสอนแล้วเลือกได้ว่าผู้เรียนเห็นงานเมื่อไร ทันที หลังปิดห้องเรียนสด หรือตั้งเวลา ผู้เรียนจึงไม่ทำก่อนเรียนหรือทำระหว่างเรียน ครูกด ให้ผู้เรียนเห็นตอนนี้ หรือเปลี่ยนเวลาได้ในหน้ารายละเอียดของงาน"]}, {"id": 34, "date": "2026-11-23", "items": ["ห้องที่เคยเข้า ในหน้าเข้าห้องเรียน แสดงชื่อวิชาครบทุกห้อง และมีปุ่ม ลบ ท้ายแต่ละห้อง เลือกเอาออกจากรายการโดยสมุดที่จดยังอยู่ หรือลบห้องพร้อมสมุดไปถังขยะ กู้คืนได้ภายใน 30 วัน", "การบ้านที่ครูมอบหมายตอนเตรียมสอน นักเรียนเห็นได้เลยโดยไม่ต้องรอครูเปิดห้องเรียนสด ตัวเลขบนปุ่ม งานของฉัน ขึ้นเองเมื่อเปิดแอปหรือกลับมาที่แอป พร้อมข้อความแจ้งว่ามีการบ้านใหม่"]}, {"id": 33, "date": "2026-11-23", "items": ["สตอรี่บอร์ด วงภาพร่างและข้อความด้วยบ่วงบาศก์ แล้วกด สตอรี่บอร์ด ในกลุ่ม เห็นภาพ ได้เรื่องเป็นช่องตามลำดับ แต่ละช่องมีภาพ คำบรรยาย บทพูด และมุมกล้อง แก้ ย้าย ลบ หรือเพิ่มช่องได้", "กด ต่อเป็นแอนิเมชัน แล้วช่องเล่นต่อกัน ไอลอย อากาศไหลตามลูกศร เทอร์โมมิเตอร์ลดลงตามเวลาที่แอปคำนวณเองตามกฎการเย็นตัวของนิวตัน วางเป็นหน้าใหม่แล้วกด เล่น หรือ แก้ไข ที่มุมกล่องได้ทุกเมื่อ", "ไม่มี AI ก็ทำได้ ข้อความที่พิมพ์แบ่งเป็นช่องให้ คำในเครื่องหมายคำพูดเป็นบทพูด และภาพที่วาดเป็นภาพของช่องแรก"]}, {"id": 32, "date": "2026-11-23", "items": ["เขียนเส้นทับตัวสัตว์ สัตว์ตกใจแล้วเดินพ้นเส้น ไม่ยืนติดอยู่บนเส้นที่เขียนทับ", "แมวย่องเข้าหานกแล้วกระโจนจับ นกบินหนี สัตว์ผู้ล่าหลายชนิดมีเหยื่อเพิ่มตามธรรมชาติ"]}, {"id": 31, "date": "2026-11-23", "items": ["ภาพถ่ายกระดาน ที่ปุ่ม แทรก ถ่ายกระดานไวท์บอร์ด กระดานดำ หรือจอฉาย แอปหามุมให้ ลากปรับมุมได้ ดึงภาพให้ตรง และล้างพื้นหลัง เงา และแสงสะท้อนในเครื่อง ได้หน้าใหม่ที่เขียนทับได้ทันที", "ให้ AI อ่านกระดานแล้ววางข้อความ สมการ ตาราง กราฟ และรูปที่ตัดจากภาพเป็นกล่องที่แก้ได้ในตำแหน่งเดิม ภาพกระดานจางอยู่ข้างหลังให้เทียบ เลือกดูชัด จาง ภาพถ่ายจริง หรือซ่อน ได้ที่แถบ หน้านี้ ในลิ้นชักหน้า"]}, {"id": 30, "date": "2026-11-23", "items": ["แก้การบ้านหลังมอบหมายแล้วได้ในแผงเดียว กด แก้ไขหรือลบ ที่งาน แล้วเลือก แก้ไขการบ้าน เปลี่ยนชื่อ ย้ายห้อง เลื่อนวันเวลาส่งออกหรือเข้า ขยายเวลาทั้งห้องหรือรายคน เพิ่มข้อหรือหน้าที่ต้องทำต่อท้าย และฝากข้อความถึงนักเรียน", "นักเรียนเห็นแถบ ครูแก้การบ้านนี้ ในรายการงานและในหน้างาน แล้วกด รับทราบ คนที่ส่งไปแล้วส่งเพิ่มเฉพาะข้อที่ครูเพิ่ม ครูดูได้ในหน้ารายละเอียดของงานว่าใครรับทราบแล้ว"]}, {"id": 29, "date": "2026-11-23", "items": ["แบบจำลองที่สร้างจากโจทย์ที่เขียนหรือจากภาพวาด เช่น ลูกบอลที่ขว้าง เริ่มแบบไม่มีกรอบ ลูกบอลออกจากกล่องไปตกบนเส้นที่วาดหรือบนกล่องบนหน้าได้ ถ้าใส่กรอบก็ยังเห็นทั้งลูกเมื่อเลยกรอบออกไป", "สั่งให้ภาพเคลื่อนไหวด้วยคำพูดก็รู้จักสัตว์บนหน้า เช่น นกบินโฉบไปที่วัว ภาพที่ไปตามทางรอเมื่อสัตว์ขวาง และเดินขึ้นกล่องเตี้ยระหว่างทางได้", "ทุกอย่างบนหน้าตอบสนองเหมือนจริง แตะนกที่วาดแล้วบินหนี แตะหมาที่วาดแล้วกระโดดถอยหรือวิ่งหนี แตะลูกบอลแล้วกลิ้งออกจากนิ้ว นกที่วาดบินหนีก่อนสิ่งที่เข้ามาใกล้จะถึงตัว และของที่ตกลงมาวางบนภาพวาดที่อยู่ข้างใต้ได้"]}, {"id": 28, "date": "2026-11-23", "items": ["ภาพวาดที่ทำให้มีชีวิต เช่น หมาที่วาด รถ นก ปลา และลูกบอล ออกไปได้ทั่วหน้าเหมือนสัตว์ ยืนและเดินบนเส้นที่วาดทีหลังและบนกล่องที่เตี้ย เจอกล่องที่สูงแล้วหันกลับ และเห็นเต็มตัวตลอดไม่ขาดที่ขอบ", "ภาพวาดเจอสัตว์แล้วทำตามจริง หมาที่วาดกระโดดถอยแล้วหันกลับ นกบินขึ้นหนี รถหยุดรอให้สัตว์ผ่าน ลูกบอลถูกสัตว์ที่เดินชนดันกลิ้งไป ภาพที่ยืนอยู่สะดุ้งเมื่อสัตว์เข้ามาใกล้", "ภาพที่ขยับตามหลักฟิสิกส์ตกลงบนเส้นที่วาดทีหลังและบนตัวหนังสือในกล่องข้อความ คนที่วาดเดินขึ้นกล่องเตี้ยได้ และขว้างสูงขึ้นไปก็ยังเห็นทั้งลูก"]}, {"id": 27, "date": "2026-11-22", "items": ["สัตว์แบบไม่มีกรอบออกมาเดินบนหน้ากระดาษได้ทั่วหน้า ยืนและเดินบนเส้นที่วาดหรือบนกล่อง ขึ้นลงเนินตามเส้น เจอด้านข้างของกล่อง รูป หรือเส้นชันแล้วหยุดและหันกลับ นกบินข้ามของเตี้ย ๆ ได้ สัตว์สองตัวเจอกันแล้วหยุดมองกันหรือตัวเล็กวิ่งหนี", "อยากให้สัตว์อยู่กับที่แบบเดิม แตะปุ่มสามจุดของสัตว์แล้วกด อยู่กับที่", "สัตว์เห็นเต็มตัวตลอด ส่วนที่เดินเลยกรอบออกไปไม่ขาดหาย นกที่บินหนีสูงและหมึกที่ปลาหมึกพ่นก็ไม่ขาด", "เขียนด้วยปากกาชิดสัตว์หรือรูปสามมิติที่ไม่มีกรอบได้เลย ปากกาหมุนรูปเฉพาะเมื่อแตะตรงตัวรูป", "สัตว์เจอกันแล้วทำตามธรรมชาติ ผู้ล่าย่องแล้ววิ่งไล่ เหยื่อหนีหรือหลบ จับได้ก็กินแล้วมีตัวใหม่เดินเข้ามา ช้างไล่สิงโต ฝูงเดินไปด้วยกัน ตัวที่หวงถิ่นขู่กัน อยู่คนละบรรทัดถ้ากระโดดถึงก็กระโดด ถ้าไม่ถึงก็แค่มอง และสัตว์ตอบสนองกับคน รถ และลูกบอลที่ขยับได้บนหน้าด้วย", "แต่ละชนิดมีท่าของตัวเอง เสือและแมวย่องแล้วกระโจนตะครุบ จระเข้และกบซุ่มนิ่งแล้วพุ่งงับ สุนัขเห่าก่อนวิ่งไล่ กวางยืนนิ่งมองก่อนกระโจนหนี ม้าลายเตะสู้ ฝูงควายวิ่งเข้าใส่ แพะชนหัวประลองกัน ตัวกินมดเดินไปเลียมด", "ยามว่างสัตว์แต่ละชนิดทำสิ่งที่ชอบกับของบนหน้า แมวกระโดดขึ้นไปนั่งบนกล่องข้อความ ลิงปีนสำรวจ สุนัขและหมูดมเส้นที่วาด หนูวิ่งไปหลบชิดขอบกล่อง จระเข้และเต่านอนอาบแดด ฝูงเดินไปรวมกัน สิงโตนอนพักรวมฝูง", "แต่ละชนิดทำหลายอย่างสลับกันไม่ซ้ำลำดับ นกบินไปเกาะที่อื่น ตกใจแล้วระแวงมองรอบตัวสักพัก ผู้ล่าไล่ไม่ทันก็หอบพัก กินอิ่มแล้วนอน"]}, {"id": 26, "date": "2026-11-22", "items": ["เขียนด้วยปากกาบนกล่องได้ทุกกล่อง ทั้งแบบจำลอง สัตว์ กราฟ วิดีโอ ข้อความ และรูป เส้นที่เขียนอยู่เหนือกล่องและติดไปกับกล่องเวลาย้าย ย่อขยาย ทำสำเนา หรือลบ นิ้วยังใช้หมุน ลาก และกดเล่นแบบเดิม", "ทุกกล่องใส่กรอบหรือเอากรอบออกได้ เลือกกล่องแล้วกด แสดงกรอบ หรือ ไม่มีกรอบ ในแถบที่ขึ้นมา"]}, {"id": 25, "date": "2026-11-21", "items": ["สัตว์ในหลักสูตร เป็นสามมิติแบบสีไม้ที่ใช้ชีวิตเองเป็นวง เช่น วัวเดินแล้วก้มกินหญ้า กบพองคอร้องแล้วกระโดด ผีเสื้อบินไปดูดน้ำหวาน งูดินมุดดิน แตะตัวสัตว์แล้วมันตอบสนองเหมือนตัวจริง เช่น วิ่งหนี บินหนี หดเข้าเปลือก พ่นหมึก ลากเพื่อหมุนดูรอบตัว", "เพิ่มสัตว์ที่ข้อสอบแข่งขันและสอบเข้าชอบถามอีก 20 ชนิด เช่น ฟองน้ำ ไฮดรา แมงกะพรุน พลานาเรีย ปลิง หมึกยักษ์ ดาวทะเล แมงมุม แมงป่อง ตะขาบ กิ้งกือ ฉลาม ม้าน้ำ โลมา ตุ่นปากเป็ด จิงโจ้ เพนกวิน งูเห่า ใต้ตัวสัตว์ทุกตัวมีบรรทัด จุดเด่น บอกลักษณะที่มักออกสอบ ค้นด้วยคำอย่าง ไม่ใช่แมลง หรือ ออกลูกเป็นไข่ ก็เจอ", "สัตว์ขยับลื่นขึ้น ใช้แรงเครื่องน้อยลงมาก", "เครื่องมือรูปทรงมีแท็บ สัตว์ เรียงตามกลุ่มสัตว์พร้อมภาพเล็กของแต่ละตัว และช่องค้นหา แตะสัตว์แล้วแตะหรือลากบนหน้าเพื่อวาง", "เพิ่มนกที่บินไม่ได้ (นกกระจอกเทศ นกอีมู นกคาสโซวารี นกกีวี) ตัวกินมด ตัวนิ่ม ตัวกินมดหนาม และสัตว์ที่พบบ่อยในสวนสัตว์ (ยีราฟ ม้าลาย สิงโต เสือโคร่ง หมี หมีแพนด้า ฮิปโปโปเตมัส แรด อูฐ กวาง ลิง อุรังอุตัง แมวน้ำ นกยูง นกฟลามิงโก นกแก้ว) รวมเป็น 87 ชนิด", "สัตว์เลี้ยงลูกด้วยน้ำนมและนกแยกเป็นกลุ่มย่อยตามที่เรียน เช่น ออกลูกเป็นไข่ มีกระเป๋าหน้าท้อง มีกีบ กินเนื้อ ไพรเมต นกที่บินไม่ได้", "เพิ่มอีก 16 ชนิด ได้แก่ ม้า หมู แพะ หนู จระเข้ กิ้งก่า วาฬ ปลาดุก ปลาตีน หนอนผีเสื้อ ลูกอ๊อด แมลงวัน ด้วงกว่าง ดอกไม้ทะเล เม่นทะเล นกฮูก", "หาสัตว์ด้วยชื่อไทยในแผ่นแบบจำลอง หมวดชีววิทยา ก็ได้ เลือกสีของสัตว์ได้ที่ปุ่มสามจุด"]}, {"id": 24, "date": "2026-11-21", "items": ["แถบคำสั่งหลังเลือกด้วยบ่วงบาศก์ ปุ่ม ขยับได้ เป็นปุ่มแรกทุกครั้งที่ใช้ได้ ตามด้วยคำสั่งที่ใช้บ่อยกับสิ่งที่เลือกสามปุ่มข้างหน้า ที่เหลืออยู่ในกลุ่ม แปลง เห็นภาพ ตรวจและแก้ จัดวาง แตะกลุ่มแล้วคำสั่งขึ้นในแถบเดิม บน iPad แถบเหลือแถวเดียว บนมือถือสองแถว", "ออร์บิทัล s p d และ sp³ ที่วาดด้วยเครื่องมือรูปทรง เป็นสามมิติแล้ว ลากเพื่อหมุนดูได้ทุกทิศ ใช้สองนิ้วย่อขยาย แตะสองครั้งกลับมุมเดิม", "รูปเวกเตอร์สามมิติ ย่อขยายด้วยสองนิ้วได้ และแตะสองครั้งกลับมุมเดิม", "วาดโครงสร้างเคมีแล้วต่อกันเอง แตะหรือลากจากปลายพันธะเดิมได้พันธะใหม่ที่ต่อกัน ไม่หยิบพันธะเดิมไปแล้ว พันธะที่เริ่มหรือจบใกล้อักษรอะตอมที่เขียนหรือพิมพ์ ต่อที่ขอบอักษรนั้น มุมพันธะเข้า 109.5 120 หรือ 180 องศาเมื่อลากใกล้ แตะกลางด้านของวงได้วงที่เชื่อมกัน ทั้งโมเลกุลย้ายไปด้วยกัน กด ไม่ต่อกัน ที่ขึ้นด้านล่างถ้าไม่ต้องการให้ต่อ", "ลายมือที่เคยแปลงเป็นตัวพิมพ์แล้ว สร้างรูปและตรวจหน่วยได้ทันที แอปคำนวณเองโดยไม่ต้องรอ AI ทั้งกราฟของฟังก์ชัน เวกเตอร์ และบรรทัดคำนวณ ใช้ได้แม้ยังไม่ได้เชื่อม AI", "เลือกสัญลักษณ์ธาตุ ไอออน หรือการเปลี่ยนระดับพลังงาน เช่น Fe3+ หรือ n = 3 ไป n = 2 แล้วกด สร้างรูป ได้การจัดเรียงอิเล็กตรอน กล่องออร์บิทัล เลขควอนตัม หรือแผนภาพระดับพลังงานพร้อมความยาวคลื่นทันที แอปคำนวณเองไม่ใช้ AI และตรวจการจัดเรียงที่เขียนได้", "แก้สมการแล้วกด แสดงวิธีทำ ได้ขั้นตอนทันทีโดยไม่ต้องรอ AI ทั้งสมการเชิงเส้น สมการกำลังสอง ระบบสมการสองและสามตัวแปร และอนุพันธ์กับปริพันธ์ของพหุนาม วางลงหน้าได้", "เลือกค่าที่ให้ของสามเหลี่ยม ตัวต้านทานที่ต่ออนุกรมหรือขนาน หรือแรงที่บอกขนาดและทิศ แล้วกด สร้างรูป ได้รูปตามมาตราส่วนพร้อมค่าที่คำนวณทันทีโดยไม่ใช้ AI", "เลือกชื่อสาร สูตร หรือสมการเคมี เช่น เอทานอล หรือ CH4 + 2O2 -> CO2 + 2H2O แล้วกด สร้างรูป ได้โครงสร้างโมเลกุลทันทีจากตารางสารในแอปโดยไม่ใช้ AI", "หน้าที่พิมพ์ชื่อหัวข้อในหลักสูตร กด หาสื่อ แล้วได้ภาพ GIF และวิดีโอของหัวข้อนั้นทันทีโดยไม่ต้องรอ AI", "พิมพ์โจทย์การเคลื่อนที่ เช่น ขว้างลูกบอล 20 m/s ทำมุม 30 องศา ในแผ่นแบบจำลอง ได้แบบจำลองที่ขยับได้ทันทีพร้อมเวลา ระยะ และจุดสูงสุดที่คำนวณแล้ว โดยไม่ใช้ AI", "ออร์บิทัลสามมิติแบบไม่มีกรอบ แตะปุ่มสามจุดแล้วเลือกคู่สีของสองเฟสได้ห้าแบบ และปุ่มย่อขยายจางหายเองเมื่อไม่ได้ใช้"]}, {"id": 20, "date": "2026-11-20", "items": ["ต่อสาย จอสะอาด แบบ ทั้งหน้า เห็นหน้าครบถึงขอบล่าง พอดีความสูงจอ และพื้นรอบหน้าเป็นสีดำ โปรเจกเตอร์จึงฉายแสงเฉพาะหน้ากระดาษ"]}, {"id": 19, "date": "2026-11-20", "items": ["ขยายหน้าจออยู่ มีปุ่ม หน้าใหม่ ข้างเลขหน้าที่มุมล่าง แตะครั้งเดียวได้หน้าใหม่ต่อจากหน้านี้ ขยายเท่าเดิม พร้อมเขียนที่มุมบนซ้าย"]}, {"id": 18, "date": "2026-11-19", "items": ["เขียนตอนขยายหน้าจอ เส้นไม่หดตรงมุมเมื่อยกปากกาแล้ว ตัวอักษรอยู่ตรงที่เขียนเหมือนตอนกำลังเขียน", "ขยายหน้าจอแล้วพักปากกาครู่หนึ่งขณะเขียน ตัวอักษรไม่ถูกเปลี่ยนเป็นรูปทรงอีก วาดค้างไว้ให้เป็นรูปทรงยังใช้ได้กับรูปที่ใหญ่กว่าลายมือบนหน้า", "ห้องเรียนสดที่ครูเปิด PDF แอปของนักเรียนไม่ปิดเองเพราะหน่วยความจำเต็มอีก"]}, {"id": 17, "date": "2026-11-18", "items": ["มอบหมายการบ้าน กดปุ่มแล้วขึ้น กำลังมอบหมาย และ มอบหมายแล้ว กดซ้ำไม่ได้ จึงไม่มีการบ้านซ้ำ ลิงก์กับ QR เลื่อนขึ้นมาให้เห็นทันที"]}, {"id": 16, "date": "2026-11-18", "items": ["ตั้งค่าคลาวด์ใหม่ ที่เมนู แท็บ บัญชี ซิงก์ และ AI ใช้คลาวด์ BURIN ได้ทันทีโดยไม่ต้องตั้งค่า", "ใช้ Supabase ของตัวเองได้ในหัวข้อ ขั้นสูง และสลับกลับมาคลาวด์ BURIN ได้ทุกเมื่อ สมุดทั้งสองที่ไม่หาย"]}, {"id": 15, "date": "2026-11-18", "items": ["ลืมรหัสผ่าน ตั้งรหัสใหม่ได้จากหน้าเข้าสู่ระบบ กด ลืมรหัสผ่าน แล้วทำตามอีเมลที่ได้รับ", "สมัครบัญชีใหม่แล้วยืนยันอีเมลได้ในแอป และกดส่งอีเมลยืนยันอีกครั้งได้"]}, {"id": 14, "date": "2026-11-18", "items": ["ห้องเรียนสดที่ลืมปิดปิดเอง เมื่อกลับมาที่แอปหลังห่างไปเกิน 1 ชั่วโมง ห้องไม่เปิดต่อเองและไม่ส่งสิ่งที่เขียนให้ผู้เรียน แตะ เปิดห้องเดิมอีกครั้ง ได้รหัสเดิม", "ห้องที่ไม่มีผู้เรียนและครูไม่ได้ใช้แอปนาน 30 นาทีปิดเอง มีแถบบอกก่อน 1 นาที ครูที่กำลังสอนห้องไม่ปิด แม้ผู้เรียนล็อกจอ", "ปิดห้องแล้วผู้เรียนยังส่งการบ้านได้ถึงเวลาที่กำหนด และเห็นปุ่มไปที่งานของฉัน"]}, {"id": 13, "date": "2026-11-17", "items": ["ข้อความที่พิมพ์ไม่ต้องรอ AI สมการที่พิมพ์ เช่น y = 2x + 1 สร้างกราฟได้ทันที ตารางที่พิมพ์เป็นข้อมูลได้ทันที และตรวจหน่วยของบรรทัดคำนวณที่พิมพ์ได้ทันที ใช้ได้แม้ไม่มีอินเทอร์เน็ต", "วาดใหม่ จัดเส้นตรง สี่เหลี่ยม วงกลม ในภาพร่างให้เรียบร้อยทันทีโดยไม่ใช้ AI ตัวอักษรยังเป็นลายมือเดิม ถ้าต้องการให้แก้ตามเนื้อหา กด ให้ AI วาดใหม่ตามเนื้อหา", "หลังทำแบบฝึก บทที่ยังอ่อนบอกชนิดข้อที่พลาด และความเข้าใจที่ควรแก้จากตัวเลือกที่ตอบ"]}, {"id": 12, "date": "2026-11-17", "items": ["ลายมือที่ AI อ่านแล้วไม่ต้องอ่านซ้ำ แปลงเป็นตัวพิมพ์ แก้สมการ สร้างรูป ตรวจหน่วย และสร้างโจทย์ จากลายมือเดิมใช้คำที่อ่านไว้ เร็วขึ้นและไม่ส่งภาพซ้ำ ถ้าอ่านผิด สั่งงานเดิมอีกครั้ง AI จะอ่านใหม่", "ค้นหาในทุกสมุดพบลายมือที่ AI เคยอ่านแล้วด้วย"]}, {"id": 11, "date": "2026-11-17", "items": ["ทดลองวางวัตถุสามมิติบนโต๊ะจริง (AR) ได้ที่ ปุ่ม สมุดทั้งหมด แท็บ ภาษา การเขียน และจอ หัวข้อ ลองดูในห้องจริง ใช้ได้บน iPad และ iPhone แอปสร้างไฟล์ในเครื่องเอง ไม่ใช้ AI"]}, {"id": 10, "date": "2026-11-17", "items": ["คอมที่ต่อจอที่สอง เลือก จอที่สอง ผู้ชมไม่เห็นแถบ ในเมนู นำเสนอ ครูใช้ได้ทุกคำสั่ง จอใหญ่เห็นแต่หน้ากระดาษ ไม่ต้องใช้อินเทอร์เน็ต", "ระหว่างเปิดจอผู้ชม ครูมีแถบเล็ก จอผู้ชม เลือกให้จอใหญ่เห็นทั้งหน้า พักจอ หรือปิด (ปุ่ม B บนคีย์บอร์ดหรือรีโมตก็พักจอได้)", "ต่อ iPad ออกทีวีด้วยสาย ใช้ ต่อสาย จอสะอาด ในเมนู นำเสนอ (ปุ่ม สอนและนำเสนอ)", "เริ่มแล้วจอเห็นแต่หน้ากระดาษ ไม่มีแถบหรือปุ่มใดขึ้นเลย ทั้งบน iPad และทีวี", "ก่อนเริ่ม เลือกปากกาให้แต่ละขอบจอ (สี ไฮไลต์ ยางลบ หรือเลเซอร์) ระหว่างนำเสนอ แตะขอบจอด้วยนิ้วเพื่อหยิบปากกาของขอบนั้น", "เลือกได้ว่าให้เห็นทั้งหน้า และเริ่มด้วยม่านบังครึ่งล่างที่ใช้นิ้วลากลงเพื่อเปิดทีละบรรทัด", "แตะค้างสามนิ้ว 1 วินาที เพื่อออก ใช้รีโมตนำเสนอเปลี่ยนหน้า ปุ่ม B พักจอ ปุ่ม Esc ออก", "เมนู นำเสนอ เหลือสามข้อ จอแสดงผลแบบนักเรียนบนอีกเครื่องและบนจอที่สองรวมเป็นข้อเดียว"]}, {"id": 9, "date": "2026-11-17", "items": ["แถบบนเหลือปุ่มน้อยลง ปุ่มที่ใช้นาน ๆ ครั้ง รวมอยู่ในสองกลุ่ม", "ปุ่ม ต่อยอดจากหน้า มี แปลงเป็นตัวพิมพ์ สร้างโจทย์ และ ชุดโจทย์", "ปุ่ม สอนและนำเสนอ มี ห้องสด นำเสนอ และ ห้องเรียนและโจทย์ (ฝั่งนักเรียนชื่อ ห้องเรียน มี สแกน QR และ เข้าห้องเรียน ด้วย)", "เลือกด้วยบ่วงแล้ว แถบเหนือส่วนที่เลือก แสดงคำสั่งที่ใช้บ่อยก่อน คำสั่งอื่นอยู่ที่ปุ่ม เพิ่มเติม", "หาคำสั่งไม่เจอ พิมพ์ชื่อในช่องค้นหาที่เมนู เช่น PDF หรือ สามมิติ แล้วแตะคำสั่งที่ขึ้นมา"]}, {"id": 8, "date": "2026-11-16", "items": ["สร้างโจทย์ด้วย AI จากกี่หน้าก็ได้ ทั้งเล่ม ตามบท หรือเป็นช่วงหน้า", "อยู่ที่ปุ่ม สร้างโจทย์ด้วย AI หัวข้อ หน้าที่ใช้สร้างโจทย์ แตะ ทั้งเล่ม หรือแตะชื่อบท หรือใส่ช่วงหน้า แล้วกด เลือกช่วงนี้", "หน้าที่ AI อ่านแล้ว เก็บไว้ในเครื่องนี้ ครั้งต่อไป ไม่ต้องอ่านซ้ำ จึงเร็วขึ้น และประหยัดค่า AI"]}, {"id": 7, "date": "2026-11-16", "items": ["ลบผิด หรือเขียนทับผิด ดึงหน้า เมื่อไม่กี่นาทีก่อน หรือเมื่อวาน กลับมาได้", "อยู่ที่ ลิ้นชักหน้า แตะแถบ หน้านี้ ด้านล่าง แล้วกดปุ่ม รุ่นก่อนของหน้านี้ เลือกรุ่น ดูภาพหน้าก่อน แล้วกด คืนหน้าเป็นรุ่นนี้", "หน้าก่อนคืน ถูกเก็บไว้ด้วย จึงย้อนกลับได้ แอปเก็บรุ่นก่อน ไว้ในเครื่องนี้ 30 วัน"]}, {"id": 6, "date": "2026-11-16", "items": ["บัญชีคลาวด์ ส่งออกข้อมูลทั้งบัญชี เป็นไฟล์เดียวได้ ทั้งสมุด หน้า หมึก รูป วิดีโอ เลคเชอร์ที่แชร์ การบ้าน และงานที่นักเรียนส่ง", "อยู่ที่ เมนู แท็บตั้งค่า หัวข้อ ข้อมูลทั้งบัญชี กดปุ่ม ส่งออกทั้งบัญชี", "นำเข้าไฟล์นี้ ในบัญชีอื่น หรือเครื่องใหม่ได้ การนำเข้า เพิ่มเฉพาะส่วนที่ยังไม่มี ไม่ทับ และไม่ลบ ของที่มีอยู่"]}, {"id": 5, "date": "2026-11-15", "items": ["ลบสมุด หรือลบหน้าแล้ว ยังกู้คืนได้ ภายใน 30 วัน สิ่งที่ลบ ไปอยู่ในถังขยะ ก่อนถูกลบจริง", "เปิดถังขยะ ได้ที่ เมนู สมุดทั้งหมด ปุ่มถังขยะ ใต้รายการสมุด กดกู้คืน แล้วสมุดกลับไป ที่เดิม หน้ากลับไป ตำแหน่งเดิม ในสมุด", "ลบถาวร ทีละรายการ หรือลบทั้งหมด ในถังขยะได้ ครบ 30 วัน แล้วแอปลบให้เอง"]}, {"id": 4, "date": "2026-11-15", "items": ["สำรองสมุด ทั้งหมดเป็นไฟล์เดียว ได้ที่ เมนู แท็บตั้งค่า หัวข้อ สมุดในเครื่องนี้ ไฟล์เก็บสมุดทุกเล่ม รูป และวิดีโอ ในเครื่องนี้", "นำสมุดคืน จากไฟล์สำรอง ได้ที่เดียวกัน การนำคืน เพิ่มเฉพาะส่วน ที่ยังไม่มีในเครื่อง ไม่ทับ และไม่ลบ ของที่มีอยู่", "แอปขอให้เบราว์เซอร์ เก็บสมุดในเครื่อง ไว้ถาวร และเตือนให้สำรองสมุด ที่หน้ารายการสมุด เมื่อสมุดเปลี่ยนไป ตั้งแต่สำรองครั้งล่าสุด", "บน iPad และ iPhone ใน Safari แอปชวนให้ เพิ่มลงหน้าจอโฮม เพื่อไม่ให้ Safari ลบสมุด ที่ไม่ได้เปิดนาน ให้สำรองสมุดก่อน แล้วนำคืน ในแอปบนหน้าจอโฮม"]}, {"id": 3, "date": "2026-11-14", "items": ["สารบัญ ของสมุด แตะปุ่มหน้าในสมุด ที่มุมซ้ายบน แล้วเลือก สารบัญ จะเห็นหัวเรื่อง ของทุกหน้า แตะหัวเรื่อง เพื่อไปที่หน้านั้น ได้ทันที", "หัวเรื่อง มาจากข้อความที่พิมพ์ไว้ บนสุดของหน้า หรือบรรทัด ที่ขึ้นต้นด้วย ## ลายมือที่ยังไม่ได้แปลง เป็นตัวพิมพ์ ไม่ขึ้นในสารบัญ", "ที่คั่นหน้า แตะ ปักที่คั่นหน้านี้ ในหน้าสารบัญ แล้วตั้งชื่อเองได้ หน้าที่มีที่คั่น จะมีริบบิ้นสีแดง ที่ภาพหน้า", "ที่คั่นหน้า อยู่กับสมุด ของเราเท่านั้น ผู้เรียนในห้องสด ไม่เห็นที่คั่นหน้า ของครู"]}, {"id": 2, "date": "2026-11-14", "items": ["ค้นหาข้อความ ในทุกสมุดได้แล้ว พิมพ์คำในช่องค้นหาที่เมนู แอปจะค้นทั้งชื่อสมุด ข้อความที่พิมพ์ ลายมือที่แปลงเป็นตัวพิมพ์แล้ว หัวเรื่องของหน้า และข้อความในกล่องต่าง ๆ", "แตะผลการค้นหา เพื่อไปที่หน้านั้น กล่องที่มีคำนั้นจะเรืองแสงสักครู่ ให้เห็นตำแหน่ง", "พิมพ์คำไทย ติดกันหรือเว้นวรรค ก็ค้นเจอเหมือนกัน การค้นหาอ่านสมุดอย่างเดียว ไม่แก้ไขอะไรในสมุด"]}, {"id": 1, "date": "2026-11-13", "items": ["ดูเวอร์ชันของแอปได้ที่เมนู แท็บตั้งค่า หัวข้อเกี่ยวกับแอป", "เมื่อมีเวอร์ชันใหม่ระหว่างใช้งาน แอปจะไม่รีโหลดเอง รวมถึงจอผู้ชม เวอร์ชันใหม่จะมีผล เมื่อเปิดแอปครั้งถัดไป หรือเมื่อแตะแถบ มีเวอร์ชันใหม่", "หน้าที่เปิดค้างไว้ ใช้ส่วนต่าง ๆ ของแอป จากเวอร์ชันเดียวกับตัวเองเสมอ ไม่ปนกับเวอร์ชันใหม่", "เมื่อแอปทำงานผิดพลาด แอปจะส่งรายงาน ให้ผู้พัฒนา โดยส่งเฉพาะ ข้อความแจ้งข้อผิดพลาด ตำแหน่งในโค้ด รุ่นเครื่อง และเวอร์ชันของแอป ไม่ส่งเนื้อหาสมุด ชื่อ หรืออีเมล"]}];
+const VERSION = '20261222-08e08125';
+const NEWS = [{"id": 92, "date": "2026-12-22", "items": ["แว่นขยาย ดูเฉพาะจุดโดยยังเห็นทั้งหน้า เขียนในแว่นได้ ปุ่มอยู่ข้างเลขหน้า", "แผ่นและเมนูกลับมาเต็มความกว้างหลังเลิกแบ่งจอบน iPad", "แอปคิดเลขซ้ำในโจทย์และเฉลยที่ AI สร้าง จุดที่ต้องดูมีป้ายบอก และแก้ได้ในแตะเดียว", "หลังตอบผิด คำอธิบายว่าพลาดตรงไหน ตรงกับตัวเลือกที่ตอบแล้ว"]}, {"id": 91, "date": "2026-12-22", "items": ["iPad แป้นพิมพ์บนจอไม่บังช่องที่กำลังพิมพ์", "แบ่งจอแล้วแถบเครื่องมือครบ หน้าไม่กระโดด", "ปุ่มลัดเมื่อต่อแป้นพิมพ์ คัดลอก วาง ค้นหา เปลี่ยนเครื่องมือ ดูรายการได้ใน ช่วยเหลือ"]}, {"id": 90, "date": "2026-12-22", "items": ["แม่แบบหน้า ในแผ่นแทรก หน้าพร้อมเขียนด้วยมือ แปดแบบ และเก็บหน้าที่จัดเองไว้ใช้ซ้ำได้"]}, {"id": 89, "date": "2026-12-22", "items": ["รูปและหน้า PDF ขึ้นคลาวด์ครบ แม้ปิดแอประหว่างส่ง เปิดแอปครั้งหน้าส่งต่อเอง"]}, {"id": 88, "date": "2026-12-22", "items": ["วางโจทย์ บทเรียน หรือแบบจำลองลงหน้าแล้ว แตะ กลับไปที่โจทย์ ในแถบเลขหน้า กลับไปที่ข้อเดิมได้ทันที ผลค้นหาในเมนูก็กลับได้", "ใส่รหัสห้องเดิมซ้ำ หรือย้ายห้อง เข้าได้ตามปกติ", "เบราว์เซอร์รุ่นเก่าเข้าสู่ระบบ และเข้าห้องเรียนได้"]}, {"id": 87, "date": "2026-12-22", "items": ["เขียนด้วยปากกาแล้ว แถบด้านบนหลบขึ้นไปเอง ได้พื้นที่เขียนมากขึ้น หน้ากระดาษไม่ขยับ ยกปากกาครู่หนึ่ง หรือแตะด้วยนิ้ว แถบกลับมา"]}, {"id": 86, "date": "2026-12-21", "items": ["เลเซอร์อยู่หน้าสุดเสมอ ไม่ถูกรูป แบบจำลอง หรือลายมือบัง ทั้งบนจอผู้นำเสนอ จอผู้ชม และเครื่องผู้เข้าร่วม", "ชี้เลเซอร์บนแบบจำลองและสัตว์สามมิติด้วยปากกาหรือเมาส์ได้ โดยภาพไม่หมุน"]}, {"id": 85, "date": "2026-12-21", "items": ["สีปากกาที่เลือกใหม่ขึ้นเป็นสีแรกในแถบ เห็นทุกครั้งแม้แถบแคบ"]}, {"id": 84, "date": "2026-12-20", "items": ["รูปที่ AI วาดสวยขึ้น สีนุ่ม มีมิติ ป้ายอ่านง่าย", "รูปของสิ่งจริง เช่น อวัยวะ เซลล์ สัตว์ อุปกรณ์ ทำเป็นภาพเหมือนจริงได้ แอปวางป้ายภาษาไทยให้เอง"]}, {"id": 83, "date": "2026-12-20", "items": ["AI ที่เชื่อมต่อเองเลือกโมเดลให้เหมาะกับงานเอง อ่านลายมือใช้รุ่นที่ถูก สร้างโจทย์และวาดรูปใช้รุ่นที่เก่งกว่า ไม่ใช้รุ่นที่แพงกว่าที่คุณยอมรับ"]}, {"id": 82, "date": "2026-12-20", "items": ["ผลแบบฝึกในห้องสดอ่านง่ายขึ้น เฉลยที่มีหน่วยเป็นสมการ ข้อที่ไม่มีตัวเลือกให้เขียนคำตอบในสมุด", "สมุดตอบได้ใช้ในสมุดของตัวเองได้ แม้เปิดแอปจากลิงก์ห้องเรียน"]}, {"id": 81, "date": "2026-12-19", "items": ["คำตอบแบบฝึกในห้องสดถึงผู้นำเสนอครบ แม้เน็ตช้าตอนเปิดห้อง หรือผู้เข้าร่วมเข้าห้องก่อน"]}, {"id": 80, "date": "2026-12-19", "items": ["เลือกกล่องแล้วกด ขึ้นหนึ่งชั้น หรือ ลงหนึ่งชั้น ได้ ในกลุ่ม จัดวาง", "แผงเลเยอร์ของหน้า ลากเรียงลำดับ ซ่อน และล็อกกล่องได้ เปิดจากปุ่ม เลเยอร์", "เลือกได้ทีละกล่อง ว่าลายมืออยู่บนรูป หรือรูปบังลายมือ"]}, {"id": 79, "date": "2026-12-17", "items": ["ส่งห้องเรียนสดขึ้น Chromecast หรือ Google TV ได้จากแอป BURIN", "เปิดห้องสดแล้วไปเปิดสมุดอื่น ทีวียังแสดงสมุดของห้องเหมือนผู้เข้าร่วม", "ผู้เข้าร่วมเลือกดูแบบอิสระ หรือตามผู้นำเสนอ ได้ที่ป้ายห้อง", "แอปเรียกผู้ใช้ว่า ผู้นำเสนอ และ ผู้เข้าร่วม ส่วนการบ้านและสมุดคะแนนยังใช้ ครู และ นักเรียน"]}, {"id": 78, "date": "2026-12-16", "items": ["แตะสองนิ้วเพื่อย้อนกลับ ใช้ได้บน iPad แม้เพิ่งเขียนเสร็จ", "ลากเส้นแล้วค้างปากกา เป็นเส้นตรงได้ง่ายขึ้นแม้มือสั่น", "สมุดตอบได้ ขอให้วาดแล้ววาดเลย ตอนสอนหรือสั่งงานทำตามสั่งไม่ชวนคุย ตอนคุยตอบตามเรื่องที่คุยอยู่", "ต่อทีวีแล้ว แอปบอกว่าทำไมทีวีเห็นทั้งจอ และแผนไหนให้เห็นแต่หน้ากระดาษ"]}, {"id": 77, "date": "2026-12-15", "items": ["สองนิ้ววางซ้ายขวาซูมได้ง่ายเท่าวางบนล่าง รวมตอนใช้นิ้วโป้งที่แนบจอ"]}, {"id": 76, "date": "2026-12-15", "items": ["ขีดทับเพื่อลบตอนต่อทีวี ลายมือที่ลบหายจากทีวีด้วย ไม่มีเส้นขีดค้างบนจอทีวี", "เส้นสั้นและเส้นที่เขียนเร็วไม่หดตอนยกปากกา และปลายเส้นตามปากกาตลอดระหว่างเขียน"]}, {"id": 75, "date": "2026-12-14", "items": ["หน้าไหลหลังปัดลื่นเท่าการเลื่อนของ iPad แม้แอปกำลังทำงานอื่นอยู่", "หน้า PDF ที่รูปของหน้ายังไม่มา วาดจากไฟล์ PDF เอง ภาพย่อหน้าขึ้นครบ", "แตะป้าย ออฟไลน์ เพื่อซิงก์ทันทีและดูเหตุที่ยังซิงก์ไม่ได้"]}, {"id": 74, "date": "2026-12-14", "items": ["สมุดในบัญชีคลาวด์เก็บรูปทุกหน้าลงเครื่องไว้ก่อน เปิดตอนไม่มีเน็ตได้ครบ", "สองนิ้วซูมได้ทันทีหลังเขียน และซูมต่อได้เมื่อวางนิ้วใหม่", "จอทีวีตามหน้าที่ครูเปิดอยู่เสมอ เส้นที่เขียนไม่หาย"]}, {"id": 73, "date": "2026-12-14", "items": ["เลื่อนหน้าลื่นขึ้นตั้งแต่เริ่มปัดจนหน้าหยุด ไม่สะดุดตอนเริ่มปัดครั้งถัดไป"]}, {"id": 72, "date": "2026-12-13", "items": ["ปัดเลื่อนหน้าขึ้นลงไหลลื่นตามแรงปัดแบบแอปจดบันทึกบน iPad", "ปัดซ้ำระหว่างหน้ายังไหลอยู่ยิ่งไปเร็ว และแตะเพื่อหยุดได้", "ถึงหน้าแรกหรือหน้าสุดท้ายแล้วหน้าเด้งกลับอย่างนุ่มนวล"]}, {"id": 71, "date": "2026-12-13", "items": ["เลื่อนผ่านจากหน้าหนึ่งไปอีกหน้าลื่นขึ้น ไม่สะดุดตอนข้ามหน้า", "เปลี่ยนหน้าด้วยปุ่มหรือจากลิ้นชักหน้า หน้าใหม่ขึ้นทันที ไม่กะพริบ"]}, {"id": 70, "date": "2026-12-13", "items": ["เลื่อนหน้าขึ้นลงด้วยนิ้ว หน้าไม่ไหลไปซ้ายขวาแล้ว และไหลต่อหลังปัดนุ่มขึ้น", "ส่งออกไฟล์ บันทึกลงคอมพิวเตอร์ เลือกโฟลเดอร์ได้ และพิมพ์ได้จากแผ่นส่งออก"]}, {"id": 69, "date": "2026-12-12", "items": ["โจทย์ที่แยกจาก PDF ได้รูปและกราฟติดมาด้วย ทั้งในแบบฝึก ชุดโจทย์ ใบงาน และการบ้านของผู้เรียน", "เก็บโจทย์เข้าคลังแล้ว แอปพาไปที่ข้อที่เพิ่งเก็บ ติ๊กไว้ให้ ใช้ต่อได้ทันที"]}, {"id": 68, "date": "2026-12-12", "items": ["ส่งออกเป็น PDF รูปภาพ PowerPoint หรือไฟล์สมุดให้คนอื่นเปิดต่อใน BURIN ได้", "ไฟล์ที่สร้างแล้วเลือกได้ว่าจะส่งไปแอปอื่น เช่น LINE Google Drive อีเมล บันทึกลงเครื่อง หรือเปิดดู แล้วกลับมาเขียนและย่อขยายหน้าได้ทันที"]}, {"id": 67, "date": "2026-12-10", "items": ["สมุดที่เขียนในเครื่องก่อนเข้าระบบ ย้ายขึ้นบัญชีได้ครบทุกเล่ม หยุดกลางทางแล้วทำต่อได้ สมุดในเครื่องยังอยู่", "สองเครื่องแก้สมุดเล่มเดียวกันตอนออฟไลน์ งานของทั้งสองเครื่องรวมกันไม่หาย", "ผู้เรียนผูกห้องเรียนเข้าบัญชีด้วยรหัสประจำตัวจากครู แล้วเห็นงานที่ส่งแล้วจากทุกเครื่อง"]}, {"id": 66, "date": "2026-12-10", "items": ["บัญชีที่เข้าระบบช่วยปรับปรุง BURIN ได้ด้วยสถิติการใช้งาน นับเฉพาะชื่อปุ่มและจำนวนครั้ง ไม่มีเนื้อหาในสมุด ปิดได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 65, "date": "2026-12-10", "items": ["แผ่นที่ยาวเลื่อนลงไปแล้ว ปุ่ม ปิด ยังอยู่บนสุดเสมอ ไม่ต้องเลื่อนกลับขึ้นไป", "วางโจทย์ทีละข้อจากชุดโจทย์แล้ว มีปุ่ม กลับไปเขียนบนหน้า ตรงข้อที่วาง แผ่นยังเปิดไว้ให้วางข้อถัดไป", "แตะนอกแผ่นห้องเรียนและชุดโจทย์ แบบจำลอง แทรกสื่อ และบัญชี เพื่อปิดได้ ถ้ายังไม่ได้พิมพ์อะไรค้างไว้"]}, {"id": 64, "date": "2026-12-09", "items": ["คลังโจทย์ทุกวิชาตรวจตามหลักการออกข้อสอบแล้ว โจทย์อ่านจบในข้อเดียว คำตอบไม่ยาวกว่าตัวเลือกอื่นจนเดาได้ และวิธีทำทุกขั้นคำนวณถูกและจบที่คำตอบ", "ตัวเลือกที่เป็นตัวเลขเรียงจากน้อยไปมากตามค่าจริง รวมเลขยกกำลังสิบ เศษส่วน และรากที่สอง ทั้งในแบบฝึกและเมื่อวางลงหน้า", "โจทย์ที่บรรยายกราฟเป็นตัวเลขมีรูปกราฟประกอบ"]}, {"id": 63, "date": "2026-12-09", "items": ["วางมือบนจอขณะเขียนแล้วหน้าไม่เลื่อนหรือซูมเอง ฝ่ามือที่แตะก่อนปากกาหยุดเลื่อนหน้าทันทีที่ปากกาแตะจอ มือบนแถบเครื่องมือไม่ทำให้ทั้งแอปเด้ง และปากกาที่เครื่องมองเป็นนิ้วเขียนได้โดยฝ่ามือไม่วาดเส้นแทน"]}, {"id": 62, "date": "2026-12-07", "items": ["โจทย์จากคลังไม่บอกคำตอบด้วยตำแหน่งตัวเลือกอีก เฉลยกระจายทุกตัวอักษร ทั้งตอนเปิดดูคลัง ตัวอย่างข้อสอบ และชุดที่วางลงหน้า ชุดเก่าที่เฉลยเป็น ก. ทุกข้อทำสำเนาที่สลับตัวเลือกได้ในหน้าชุดโจทย์"]}, {"id": 61, "date": "2026-12-06", "items": ["ผู้เรียนแจ้งหรือบล็อกห้องเรียนที่มีเนื้อหาไม่เหมาะสมได้ ที่ปุ่ม แจ้งหรือบล็อก ในแถบห้องเรียน ห้องที่บล็อกแล้วไม่ส่งอะไรมาที่เครื่องนี้อีก"]}, {"id": 60, "date": "2026-12-05", "items": ["ภาพย่อหน้าในลิ้นชักหน้าขึ้นเร็วหลังเปิดแอปใหม่ สมุดที่นำ PDF เข้ามาเห็นภาพของทุกหน้าทันที ไม่เป็นกล่องเทา"]}, {"id": 59, "date": "2026-12-04", "items": ["สลับแอปหรือล็อกจอระหว่างเขียน เส้นที่เขียนอยู่ไม่หาย และนิ้วเลื่อนหน้าได้ตามปกติ", "ยางลบแบบลบทั้งเส้น ลบเส้นตรงตรงกลางเส้นได้ ลบบนหน้าที่มีลายมือมากไม่หน่วง", "ป้าย ซิงก์แล้ว ไม่กระพริบระหว่างเขียนอีกแล้ว เปลี่ยนเฉพาะเมื่อมีปัญหา", "เขียนทับลายมือเดิมไม่กลายเป็นการลบ ขีดทับเพื่อลบลบเฉพาะเส้นที่ขีดโดนจริง", "ปากกาเน้นข้อความมีแถวสีของตัวเอง สีอ่อนสี่สี ไม่ปนกับสีปากกา", "โหมดจิตรกร ลบบางส่วนแล้วยังเป็นสีน้ำ สีน้ำมัน สเปรย์ ยางลบลบได้ตรงที่เห็นสี สเปรย์เส้นยาวไม่หน่วง"]}, {"id": 58, "date": "2026-12-04", "items": ["เน็ตช้าหรือไม่มีเน็ต แอปเปิดได้ในไม่กี่วินาที ใช้ของที่เก็บไว้ในเครื่อง", "บัญชีคลาวด์ เปิดสมุดที่เคยโหลดได้แม้ไม่มีเน็ต สิ่งที่เขียนส่งขึ้นเองเมื่อเน็ตกลับมา"]}, {"id": 57, "date": "2026-12-04", "items": ["มือถือแนวนอน แถบแท็บกับแถบบนอยู่แถวเดียวกัน หน้ากระดาษจึงเห็นมากขึ้น", "มือถือ แผงปรับภาพเคลื่อนไหว ตัวหนังสือและปุ่มขนาดเท่าจอ กดง่ายขึ้น"]}, {"id": 56, "date": "2026-12-03", "items": ["คู่มือการใช้ เปิดได้จากหัวข้อ ช่วยเหลือ ในแท็บตั้งค่า ชื่อปุ่มในคู่มือตรงกับในแอป"]}, {"id": 55, "date": "2026-12-03", "items": ["แจ้งปัญหา หรือบอกสิ่งที่อยากให้มี ได้ในแอป ที่เมนู แท็บตั้งค่า หัวข้อ ช่วยเหลือ แนบภาพหน้าที่เปิดอยู่ได้ถ้าต้องการ", "เครื่องใหม่ได้สมุดตัวอย่างสี่หน้า ที่พาลองใช้ภายในหนึ่งนาที เปิดอีกครั้งได้ที่ หัวข้อ ช่วยเหลือ"]}, {"id": 54, "date": "2026-12-01", "items": ["ครูมอบหมายรายงาน โครงงาน ชิ้นงาน หรืองานอื่นเป็นการบ้านได้ ตั้งเกณฑ์ให้คะแนน นักเรียนพิมพ์งานหรือแนบไฟล์ Word PowerPoint PDF และ AI ช่วยเสนอคะแนนตามเกณฑ์ให้ครูยืนยัน ที่แท็บการบ้าน"]}, {"id": 53, "date": "2026-11-30", "items": ["บัญชี BURIN สำหรับผู้ที่อายุ 13 ปีขึ้นไป นักเรียนที่อายุน้อยกว่านั้นใช้ผ่านห้องเรียนของครูได้โดยไม่ต้องมีบัญชี", "ในแอปที่ติดตั้ง ลิงก์ห้องเรียนและการบ้านเปิดในแอปได้เลย และบน iPad แชร์รูปจากแอปรูปภาพมาที่ BURIN ได้"]}, {"id": 52, "date": "2026-11-30", "items": ["แจ้งผู้พัฒนาได้ในแอปเมื่อสิ่งที่ AI สร้างไม่เหมาะสม เลือกกล่องแล้วแตะ แจ้งเนื้อหา AI ในกลุ่ม ตรวจและแก้ หรือที่หัวข้อ ผู้ช่วย AI ในเมนู"]}, {"id": 51, "date": "2026-11-30", "items": ["กดปุ่มข้างปากกาหรือใช้หางยางลบของปากกา (S Pen Surface Wacom) แตะหน้าแล้วลบได้ทันที ไม่ต้องเปลี่ยนเครื่องมือ"]}, {"id": 50, "date": "2026-11-30", "items": ["ขยี้ทับลายมือด้วยปากกาหรือดินสอเพื่อลบ แบบ GoodNotes ถูไปมาทางไหนก็ได้หรือวนถู แตะสองนิ้วเพื่อย้อนกลับ"]}, {"id": 49, "date": "2026-11-30", "items": ["เครื่องที่มี AI มาในตัว เช่น Chrome รุ่นใหม่ ใช้ AI ได้โดยไม่ต้องสมัครหรือเสียเงิน ข้อมูลไม่ออกนอกเครื่อง ดูได้ที่เมนู แท็บบัญชี หัวข้อผู้ช่วย AI"]}, {"id": 48, "date": "2026-11-30", "items": ["สมุดตอบได้เห็นทุกอย่างในหน้าก่อนตอบ ทั้งโจทย์ รูป กราฟ และหน้า PDF เขียนว่า เฉลยข้อนี้ หรือ วาดรูปจากโจทย์นี้ ได้เลย"]}, {"id": 47, "date": "2026-11-30", "items": ["ระหว่างรอให้ภาพที่วาดขยับได้ มีรูปยิ้มบอกว่ากำลังทำอยู่ข้างภาพ แตะดูขั้นที่ทำอยู่ และกด ยกเลิก ได้ ภาพที่วาดยังอยู่ที่เดิม"]}, {"id": 46, "date": "2026-11-30", "items": ["ในห้องเรียนสด หน้าของครูบนเครื่องนักเรียนบอกเลขหน้าของครู เช่น ครู 7 แม้นักเรียนเพิ่มหน้าจดเอง หน้าที่นักเรียนเพิ่มบอกว่า ของฉัน", "ครูกด พาผู้เรียนมาหน้านี้ ในแผงห้องสด ผู้เรียนทุกคนไปหน้าที่ครูเปิด คนที่กำลังเขียนได้ปุ่มไปหน้านั้นแทน", "นักเรียนกด ไปหน้าที่ครูอยู่ ในแถบห้องเรียนได้ทุกเมื่อ"]}, {"id": 45, "date": "2026-11-30", "items": ["นักเรียนซ่อนลายมือครูได้ เพื่อจดเองในสมุด โจทย์และสิ่งที่ครูเพิ่มยังขึ้นตามปกติ", "เปิดลายมือครูกลับมาได้ทุกเมื่อ ที่ลิ้นชักหน้า หัวข้อ ลายมือครู หรือแตะป้าย ซ่อนลายมือครูอยู่ แล้วเห็นทุกเส้นที่ครูเขียน รวมเส้นที่เขียนระหว่างซ่อน", "ลายมือครูทับกับที่จดไว้ แตะ เทียบข้างกัน แล้วลายมือครูกับโจทย์ไปอยู่ในหน้าต่างข้างหน้ากระดาษ ไม่ทับกันอีก"]}, {"id": 44, "date": "2026-11-29", "items": ["เลือกยางลบแล้ว แถบเครื่องมือมีขนาดยางลบห้าขนาดให้แตะได้ทันที ขนาดใหญ่ที่สุดลบกระดานได้ทีละบริเวณกว้าง", "แตะขนาดที่เลือกอยู่อีกครั้ง แล้วเลื่อนแถบเพื่อเลือกขนาดใดก็ได้ ระหว่างเลื่อนเห็นวงขนาดจริงบนจอ", "เลเซอร์บนเครื่องผู้สอนค้างอยู่จนยกปากกา"]}, {"id": 43, "date": "2026-11-29", "items": ["ห้องเรียนสด ผู้สอนเพิ่มหน้าแล้ว ผู้เรียนที่อยู่หน้าเดียวกับผู้สอนไปหน้าใหม่เอง แม้ไม่ได้กด ตามผู้สอน", "ผู้เรียนที่อยู่หน้าอื่นหรือกำลังเขียน เห็นแถบ ผู้สอนเพิ่มหน้าแล้ว พร้อมปุ่มไปหน้านั้น"]}, {"id": 42, "date": "2026-11-29", "items": ["โจทย์ที่ครูวางระหว่างห้องเรียนสด ไม่ทับลายมือที่นักเรียนเขียนไว้แล้ว บนเครื่องนักเรียน โจทย์เลื่อนลงไปที่ว่างถัดไปเอง ลายมือของนักเรียนอยู่ที่เดิม", "โจทย์ที่วางในหน้าเดิมเหลือที่เขียนใต้ข้อตามที่ตั้งไว้ ถ้าไม่พอ ขึ้นหน้าใหม่ต่อจากหน้านี้", "โจทย์ที่ดึงจากคลังทีละข้อ เลขข้อต่อจากข้อก่อนหน้าในสมุด"]}, {"id": 41, "date": "2026-11-27", "items": ["ในแอป BURIN บน iPad เปิด PDF รูป และไฟล์สำรอง .burin จาก Google Drive OneDrive Dropbox แอปไฟล์ อีเมล และ LINE ได้เลย แตะ แชร์ หรือ เปิดใน แล้วเลือก BURIN", "PDF ขึ้นแผ่นนำเข้า PDF แบบเดิม รูปแทรกในหน้าที่เปิดอยู่ หลายรูปเรียงกันและเลิกทำได้ในครั้งเดียว ไฟล์สำรองนำคืนเฉพาะส่วนที่ยังไม่มี"]}, {"id": 40, "date": "2026-11-27", "items": ["แถบ จอผู้ชม เหลือปุ่มเล็กที่มุมจอ แตะแล้วจึงมีคำสั่ง ทั้งหน้า พักจอ และ ปิด แล้วหุบเองใน 4 วินาที", "นิ้วหรือฝ่ามือที่วางบนแถบ จอผู้ชม ขณะเขียนด้วยปากกาไม่กดปุ่ม และปุ่ม ปิด ต้องแตะสองครั้ง"]}, {"id": 39, "date": "2026-11-26", "items": ["ย้ายหน้าได้ด้วยการลากภาพหน้าในลิ้นชักหน้า แตะค้างแล้วลากไปวางที่หน้าที่ต้องการ เมาส์ลากได้เลย", "เลือกหลายหน้าแล้วลากหน้าใดหน้าหนึ่ง หน้าที่เลือกทั้งหมดย้ายไปด้วยกัน ลากค้างไว้ชิดขอบล่างหรือขอบบน รายการเลื่อนตามเอง", "สร้าง PDF บอกว่ากำลังทำหน้าไหน มีแถบความคืบหน้าและปุ่ม หยุด ไม่นิ่งเงียบอีก", "ปุ่ม วิดีโอ ในแผ่นแทรกใส่ไฟล์วิดีโอได้แล้ว และปุ่ม วิเคราะห์วิดีโอ เปิดห้องวิเคราะห์ได้ตามชื่อ"]}, {"id": 38, "date": "2026-11-25", "items": ["สร้างบัญชีบนคลาวด์ BURIN ถามช่วงอายุ ผู้ใช้ที่อายุต่ำกว่า 20 ปี ต้องได้ความยินยอมจากผู้ปกครอง และกดยอมรับข้อตกลงการใช้กับนโยบายความเป็นส่วนตัว", "ก่อนใช้ AI ของผู้ให้บริการแต่ละรายครั้งแรก แอปบอกว่าส่งอะไรไปที่ไหน และให้เลือกได้ว่าจะใช้หรือยัง", "อ่านนโยบายความเป็นส่วนตัวและข้อตกลงการใช้ได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 37, "date": "2026-11-25", "items": ["ห้องเรียนสด เปิดสมุดวิชาอื่นแล้ว ผู้เรียนยังเห็นสมุดเดิม และรหัสห้องของแต่ละสมุดคงเดิมทุกคาบ", "ลิ้นชักหน้าของสมุดที่มีหลายร้อยหน้า เลื่อนดูได้นิ่ง ไม่เด้งกลับระหว่างที่หน้ายังโหลด", "ฝั่งนักเรียน การบ้านที่ส่งแล้ว มีปุ่ม แก้ไขการส่ง เปิดมาพร้อมคำตอบเดิม", "ฝั่งนักเรียน แอปเตือนเมื่อการบ้านเหลือไม่ถึงหนึ่งวัน และไม่ถึงหนึ่งชั่วโมง", "กด ออกจากระบบเครื่องนี้ แล้ว เครื่องอื่นของบัญชีไม่หลุดตาม"]}, {"id": 36, "date": "2026-11-24", "items": ["บนคอมพิวเตอร์ กดปุ่มรูปมือแล้ว ลากเมาส์เลื่อนหน้าได้ เมื่อใช้ปากกาหรือปากกาเน้นข้อความ กดอีกครั้งเมาส์กลับมาเขียน", "ช่องรหัสผ่านกับปุ่มเข้าสู่ระบบไม่ชิดกันแล้ว และเมนูไม่มีแถบเลื่อนแนวนอน"]}, {"id": 35, "date": "2026-11-24", "items": ["มอบหมายการบ้านตอนเตรียมสอนแล้วเลือกได้ว่าผู้เรียนเห็นงานเมื่อไร ทันที หลังปิดห้องเรียนสด หรือตั้งเวลา ผู้เรียนจึงไม่ทำก่อนเรียนหรือทำระหว่างเรียน ครูกด ให้ผู้เรียนเห็นตอนนี้ หรือเปลี่ยนเวลาได้ในหน้ารายละเอียดของงาน"]}, {"id": 34, "date": "2026-11-23", "items": ["ห้องที่เคยเข้า ในหน้าเข้าห้องเรียน แสดงชื่อวิชาครบทุกห้อง และมีปุ่ม ลบ ท้ายแต่ละห้อง เลือกเอาออกจากรายการโดยสมุดที่จดยังอยู่ หรือลบห้องพร้อมสมุดไปถังขยะ กู้คืนได้ภายใน 30 วัน", "การบ้านที่ครูมอบหมายตอนเตรียมสอน นักเรียนเห็นได้เลยโดยไม่ต้องรอครูเปิดห้องเรียนสด ตัวเลขบนปุ่ม งานของฉัน ขึ้นเองเมื่อเปิดแอปหรือกลับมาที่แอป พร้อมข้อความแจ้งว่ามีการบ้านใหม่"]}, {"id": 33, "date": "2026-11-23", "items": ["สตอรี่บอร์ด วงภาพร่างและข้อความด้วยบ่วงบาศก์ แล้วกด สตอรี่บอร์ด ในกลุ่ม เห็นภาพ ได้เรื่องเป็นช่องตามลำดับ แต่ละช่องมีภาพ คำบรรยาย บทพูด และมุมกล้อง แก้ ย้าย ลบ หรือเพิ่มช่องได้", "กด ต่อเป็นแอนิเมชัน แล้วช่องเล่นต่อกัน ไอลอย อากาศไหลตามลูกศร เทอร์โมมิเตอร์ลดลงตามเวลาที่แอปคำนวณเองตามกฎการเย็นตัวของนิวตัน วางเป็นหน้าใหม่แล้วกด เล่น หรือ แก้ไข ที่มุมกล่องได้ทุกเมื่อ", "ไม่มี AI ก็ทำได้ ข้อความที่พิมพ์แบ่งเป็นช่องให้ คำในเครื่องหมายคำพูดเป็นบทพูด และภาพที่วาดเป็นภาพของช่องแรก"]}, {"id": 32, "date": "2026-11-23", "items": ["เขียนเส้นทับตัวสัตว์ สัตว์ตกใจแล้วเดินพ้นเส้น ไม่ยืนติดอยู่บนเส้นที่เขียนทับ", "แมวย่องเข้าหานกแล้วกระโจนจับ นกบินหนี สัตว์ผู้ล่าหลายชนิดมีเหยื่อเพิ่มตามธรรมชาติ"]}, {"id": 31, "date": "2026-11-23", "items": ["ภาพถ่ายกระดาน ที่ปุ่ม แทรก ถ่ายกระดานไวท์บอร์ด กระดานดำ หรือจอฉาย แอปหามุมให้ ลากปรับมุมได้ ดึงภาพให้ตรง และล้างพื้นหลัง เงา และแสงสะท้อนในเครื่อง ได้หน้าใหม่ที่เขียนทับได้ทันที", "ให้ AI อ่านกระดานแล้ววางข้อความ สมการ ตาราง กราฟ และรูปที่ตัดจากภาพเป็นกล่องที่แก้ได้ในตำแหน่งเดิม ภาพกระดานจางอยู่ข้างหลังให้เทียบ เลือกดูชัด จาง ภาพถ่ายจริง หรือซ่อน ได้ที่แถบ หน้านี้ ในลิ้นชักหน้า"]}, {"id": 30, "date": "2026-11-23", "items": ["แก้การบ้านหลังมอบหมายแล้วได้ในแผงเดียว กด แก้ไขหรือลบ ที่งาน แล้วเลือก แก้ไขการบ้าน เปลี่ยนชื่อ ย้ายห้อง เลื่อนวันเวลาส่งออกหรือเข้า ขยายเวลาทั้งห้องหรือรายคน เพิ่มข้อหรือหน้าที่ต้องทำต่อท้าย และฝากข้อความถึงนักเรียน", "นักเรียนเห็นแถบ ครูแก้การบ้านนี้ ในรายการงานและในหน้างาน แล้วกด รับทราบ คนที่ส่งไปแล้วส่งเพิ่มเฉพาะข้อที่ครูเพิ่ม ครูดูได้ในหน้ารายละเอียดของงานว่าใครรับทราบแล้ว"]}, {"id": 29, "date": "2026-11-23", "items": ["แบบจำลองที่สร้างจากโจทย์ที่เขียนหรือจากภาพวาด เช่น ลูกบอลที่ขว้าง เริ่มแบบไม่มีกรอบ ลูกบอลออกจากกล่องไปตกบนเส้นที่วาดหรือบนกล่องบนหน้าได้ ถ้าใส่กรอบก็ยังเห็นทั้งลูกเมื่อเลยกรอบออกไป", "สั่งให้ภาพเคลื่อนไหวด้วยคำพูดก็รู้จักสัตว์บนหน้า เช่น นกบินโฉบไปที่วัว ภาพที่ไปตามทางรอเมื่อสัตว์ขวาง และเดินขึ้นกล่องเตี้ยระหว่างทางได้", "ทุกอย่างบนหน้าตอบสนองเหมือนจริง แตะนกที่วาดแล้วบินหนี แตะหมาที่วาดแล้วกระโดดถอยหรือวิ่งหนี แตะลูกบอลแล้วกลิ้งออกจากนิ้ว นกที่วาดบินหนีก่อนสิ่งที่เข้ามาใกล้จะถึงตัว และของที่ตกลงมาวางบนภาพวาดที่อยู่ข้างใต้ได้"]}, {"id": 28, "date": "2026-11-23", "items": ["ภาพวาดที่ทำให้มีชีวิต เช่น หมาที่วาด รถ นก ปลา และลูกบอล ออกไปได้ทั่วหน้าเหมือนสัตว์ ยืนและเดินบนเส้นที่วาดทีหลังและบนกล่องที่เตี้ย เจอกล่องที่สูงแล้วหันกลับ และเห็นเต็มตัวตลอดไม่ขาดที่ขอบ", "ภาพวาดเจอสัตว์แล้วทำตามจริง หมาที่วาดกระโดดถอยแล้วหันกลับ นกบินขึ้นหนี รถหยุดรอให้สัตว์ผ่าน ลูกบอลถูกสัตว์ที่เดินชนดันกลิ้งไป ภาพที่ยืนอยู่สะดุ้งเมื่อสัตว์เข้ามาใกล้", "ภาพที่ขยับตามหลักฟิสิกส์ตกลงบนเส้นที่วาดทีหลังและบนตัวหนังสือในกล่องข้อความ คนที่วาดเดินขึ้นกล่องเตี้ยได้ และขว้างสูงขึ้นไปก็ยังเห็นทั้งลูก"]}, {"id": 27, "date": "2026-11-22", "items": ["สัตว์แบบไม่มีกรอบออกมาเดินบนหน้ากระดาษได้ทั่วหน้า ยืนและเดินบนเส้นที่วาดหรือบนกล่อง ขึ้นลงเนินตามเส้น เจอด้านข้างของกล่อง รูป หรือเส้นชันแล้วหยุดและหันกลับ นกบินข้ามของเตี้ย ๆ ได้ สัตว์สองตัวเจอกันแล้วหยุดมองกันหรือตัวเล็กวิ่งหนี", "อยากให้สัตว์อยู่กับที่แบบเดิม แตะปุ่มสามจุดของสัตว์แล้วกด อยู่กับที่", "สัตว์เห็นเต็มตัวตลอด ส่วนที่เดินเลยกรอบออกไปไม่ขาดหาย นกที่บินหนีสูงและหมึกที่ปลาหมึกพ่นก็ไม่ขาด", "เขียนด้วยปากกาชิดสัตว์หรือรูปสามมิติที่ไม่มีกรอบได้เลย ปากกาหมุนรูปเฉพาะเมื่อแตะตรงตัวรูป", "สัตว์เจอกันแล้วทำตามธรรมชาติ ผู้ล่าย่องแล้ววิ่งไล่ เหยื่อหนีหรือหลบ จับได้ก็กินแล้วมีตัวใหม่เดินเข้ามา ช้างไล่สิงโต ฝูงเดินไปด้วยกัน ตัวที่หวงถิ่นขู่กัน อยู่คนละบรรทัดถ้ากระโดดถึงก็กระโดด ถ้าไม่ถึงก็แค่มอง และสัตว์ตอบสนองกับคน รถ และลูกบอลที่ขยับได้บนหน้าด้วย", "แต่ละชนิดมีท่าของตัวเอง เสือและแมวย่องแล้วกระโจนตะครุบ จระเข้และกบซุ่มนิ่งแล้วพุ่งงับ สุนัขเห่าก่อนวิ่งไล่ กวางยืนนิ่งมองก่อนกระโจนหนี ม้าลายเตะสู้ ฝูงควายวิ่งเข้าใส่ แพะชนหัวประลองกัน ตัวกินมดเดินไปเลียมด", "ยามว่างสัตว์แต่ละชนิดทำสิ่งที่ชอบกับของบนหน้า แมวกระโดดขึ้นไปนั่งบนกล่องข้อความ ลิงปีนสำรวจ สุนัขและหมูดมเส้นที่วาด หนูวิ่งไปหลบชิดขอบกล่อง จระเข้และเต่านอนอาบแดด ฝูงเดินไปรวมกัน สิงโตนอนพักรวมฝูง", "แต่ละชนิดทำหลายอย่างสลับกันไม่ซ้ำลำดับ นกบินไปเกาะที่อื่น ตกใจแล้วระแวงมองรอบตัวสักพัก ผู้ล่าไล่ไม่ทันก็หอบพัก กินอิ่มแล้วนอน"]}, {"id": 26, "date": "2026-11-22", "items": ["เขียนด้วยปากกาบนกล่องได้ทุกกล่อง ทั้งแบบจำลอง สัตว์ กราฟ วิดีโอ ข้อความ และรูป เส้นที่เขียนอยู่เหนือกล่องและติดไปกับกล่องเวลาย้าย ย่อขยาย ทำสำเนา หรือลบ นิ้วยังใช้หมุน ลาก และกดเล่นแบบเดิม", "ทุกกล่องใส่กรอบหรือเอากรอบออกได้ เลือกกล่องแล้วกด แสดงกรอบ หรือ ไม่มีกรอบ ในแถบที่ขึ้นมา"]}, {"id": 25, "date": "2026-11-21", "items": ["สัตว์ในหลักสูตร เป็นสามมิติแบบสีไม้ที่ใช้ชีวิตเองเป็นวง เช่น วัวเดินแล้วก้มกินหญ้า กบพองคอร้องแล้วกระโดด ผีเสื้อบินไปดูดน้ำหวาน งูดินมุดดิน แตะตัวสัตว์แล้วมันตอบสนองเหมือนตัวจริง เช่น วิ่งหนี บินหนี หดเข้าเปลือก พ่นหมึก ลากเพื่อหมุนดูรอบตัว", "เพิ่มสัตว์ที่ข้อสอบแข่งขันและสอบเข้าชอบถามอีก 20 ชนิด เช่น ฟองน้ำ ไฮดรา แมงกะพรุน พลานาเรีย ปลิง หมึกยักษ์ ดาวทะเล แมงมุม แมงป่อง ตะขาบ กิ้งกือ ฉลาม ม้าน้ำ โลมา ตุ่นปากเป็ด จิงโจ้ เพนกวิน งูเห่า ใต้ตัวสัตว์ทุกตัวมีบรรทัด จุดเด่น บอกลักษณะที่มักออกสอบ ค้นด้วยคำอย่าง ไม่ใช่แมลง หรือ ออกลูกเป็นไข่ ก็เจอ", "สัตว์ขยับลื่นขึ้น ใช้แรงเครื่องน้อยลงมาก", "เครื่องมือรูปทรงมีแท็บ สัตว์ เรียงตามกลุ่มสัตว์พร้อมภาพเล็กของแต่ละตัว และช่องค้นหา แตะสัตว์แล้วแตะหรือลากบนหน้าเพื่อวาง", "เพิ่มนกที่บินไม่ได้ (นกกระจอกเทศ นกอีมู นกคาสโซวารี นกกีวี) ตัวกินมด ตัวนิ่ม ตัวกินมดหนาม และสัตว์ที่พบบ่อยในสวนสัตว์ (ยีราฟ ม้าลาย สิงโต เสือโคร่ง หมี หมีแพนด้า ฮิปโปโปเตมัส แรด อูฐ กวาง ลิง อุรังอุตัง แมวน้ำ นกยูง นกฟลามิงโก นกแก้ว) รวมเป็น 87 ชนิด", "สัตว์เลี้ยงลูกด้วยน้ำนมและนกแยกเป็นกลุ่มย่อยตามที่เรียน เช่น ออกลูกเป็นไข่ มีกระเป๋าหน้าท้อง มีกีบ กินเนื้อ ไพรเมต นกที่บินไม่ได้", "เพิ่มอีก 16 ชนิด ได้แก่ ม้า หมู แพะ หนู จระเข้ กิ้งก่า วาฬ ปลาดุก ปลาตีน หนอนผีเสื้อ ลูกอ๊อด แมลงวัน ด้วงกว่าง ดอกไม้ทะเล เม่นทะเล นกฮูก", "หาสัตว์ด้วยชื่อไทยในแผ่นแบบจำลอง หมวดชีววิทยา ก็ได้ เลือกสีของสัตว์ได้ที่ปุ่มสามจุด"]}, {"id": 24, "date": "2026-11-21", "items": ["แถบคำสั่งหลังเลือกด้วยบ่วงบาศก์ ปุ่ม ขยับได้ เป็นปุ่มแรกทุกครั้งที่ใช้ได้ ตามด้วยคำสั่งที่ใช้บ่อยกับสิ่งที่เลือกสามปุ่มข้างหน้า ที่เหลืออยู่ในกลุ่ม แปลง เห็นภาพ ตรวจและแก้ จัดวาง แตะกลุ่มแล้วคำสั่งขึ้นในแถบเดิม บน iPad แถบเหลือแถวเดียว บนมือถือสองแถว", "ออร์บิทัล s p d และ sp³ ที่วาดด้วยเครื่องมือรูปทรง เป็นสามมิติแล้ว ลากเพื่อหมุนดูได้ทุกทิศ ใช้สองนิ้วย่อขยาย แตะสองครั้งกลับมุมเดิม", "รูปเวกเตอร์สามมิติ ย่อขยายด้วยสองนิ้วได้ และแตะสองครั้งกลับมุมเดิม", "วาดโครงสร้างเคมีแล้วต่อกันเอง แตะหรือลากจากปลายพันธะเดิมได้พันธะใหม่ที่ต่อกัน ไม่หยิบพันธะเดิมไปแล้ว พันธะที่เริ่มหรือจบใกล้อักษรอะตอมที่เขียนหรือพิมพ์ ต่อที่ขอบอักษรนั้น มุมพันธะเข้า 109.5 120 หรือ 180 องศาเมื่อลากใกล้ แตะกลางด้านของวงได้วงที่เชื่อมกัน ทั้งโมเลกุลย้ายไปด้วยกัน กด ไม่ต่อกัน ที่ขึ้นด้านล่างถ้าไม่ต้องการให้ต่อ", "ลายมือที่เคยแปลงเป็นตัวพิมพ์แล้ว สร้างรูปและตรวจหน่วยได้ทันที แอปคำนวณเองโดยไม่ต้องรอ AI ทั้งกราฟของฟังก์ชัน เวกเตอร์ และบรรทัดคำนวณ ใช้ได้แม้ยังไม่ได้เชื่อม AI", "เลือกสัญลักษณ์ธาตุ ไอออน หรือการเปลี่ยนระดับพลังงาน เช่น Fe3+ หรือ n = 3 ไป n = 2 แล้วกด สร้างรูป ได้การจัดเรียงอิเล็กตรอน กล่องออร์บิทัล เลขควอนตัม หรือแผนภาพระดับพลังงานพร้อมความยาวคลื่นทันที แอปคำนวณเองไม่ใช้ AI และตรวจการจัดเรียงที่เขียนได้", "แก้สมการแล้วกด แสดงวิธีทำ ได้ขั้นตอนทันทีโดยไม่ต้องรอ AI ทั้งสมการเชิงเส้น สมการกำลังสอง ระบบสมการสองและสามตัวแปร และอนุพันธ์กับปริพันธ์ของพหุนาม วางลงหน้าได้", "เลือกค่าที่ให้ของสามเหลี่ยม ตัวต้านทานที่ต่ออนุกรมหรือขนาน หรือแรงที่บอกขนาดและทิศ แล้วกด สร้างรูป ได้รูปตามมาตราส่วนพร้อมค่าที่คำนวณทันทีโดยไม่ใช้ AI", "เลือกชื่อสาร สูตร หรือสมการเคมี เช่น เอทานอล หรือ CH4 + 2O2 -> CO2 + 2H2O แล้วกด สร้างรูป ได้โครงสร้างโมเลกุลทันทีจากตารางสารในแอปโดยไม่ใช้ AI", "หน้าที่พิมพ์ชื่อหัวข้อในหลักสูตร กด หาสื่อ แล้วได้ภาพ GIF และวิดีโอของหัวข้อนั้นทันทีโดยไม่ต้องรอ AI", "พิมพ์โจทย์การเคลื่อนที่ เช่น ขว้างลูกบอล 20 m/s ทำมุม 30 องศา ในแผ่นแบบจำลอง ได้แบบจำลองที่ขยับได้ทันทีพร้อมเวลา ระยะ และจุดสูงสุดที่คำนวณแล้ว โดยไม่ใช้ AI", "ออร์บิทัลสามมิติแบบไม่มีกรอบ แตะปุ่มสามจุดแล้วเลือกคู่สีของสองเฟสได้ห้าแบบ และปุ่มย่อขยายจางหายเองเมื่อไม่ได้ใช้"]}, {"id": 20, "date": "2026-11-20", "items": ["ต่อสาย จอสะอาด แบบ ทั้งหน้า เห็นหน้าครบถึงขอบล่าง พอดีความสูงจอ และพื้นรอบหน้าเป็นสีดำ โปรเจกเตอร์จึงฉายแสงเฉพาะหน้ากระดาษ"]}, {"id": 19, "date": "2026-11-20", "items": ["ขยายหน้าจออยู่ มีปุ่ม หน้าใหม่ ข้างเลขหน้าที่มุมล่าง แตะครั้งเดียวได้หน้าใหม่ต่อจากหน้านี้ ขยายเท่าเดิม พร้อมเขียนที่มุมบนซ้าย"]}, {"id": 18, "date": "2026-11-19", "items": ["เขียนตอนขยายหน้าจอ เส้นไม่หดตรงมุมเมื่อยกปากกาแล้ว ตัวอักษรอยู่ตรงที่เขียนเหมือนตอนกำลังเขียน", "ขยายหน้าจอแล้วพักปากกาครู่หนึ่งขณะเขียน ตัวอักษรไม่ถูกเปลี่ยนเป็นรูปทรงอีก วาดค้างไว้ให้เป็นรูปทรงยังใช้ได้กับรูปที่ใหญ่กว่าลายมือบนหน้า", "ห้องเรียนสดที่ครูเปิด PDF แอปของนักเรียนไม่ปิดเองเพราะหน่วยความจำเต็มอีก"]}, {"id": 17, "date": "2026-11-18", "items": ["มอบหมายการบ้าน กดปุ่มแล้วขึ้น กำลังมอบหมาย และ มอบหมายแล้ว กดซ้ำไม่ได้ จึงไม่มีการบ้านซ้ำ ลิงก์กับ QR เลื่อนขึ้นมาให้เห็นทันที"]}, {"id": 16, "date": "2026-11-18", "items": ["ตั้งค่าคลาวด์ใหม่ ที่เมนู แท็บ บัญชี ซิงก์ และ AI ใช้คลาวด์ BURIN ได้ทันทีโดยไม่ต้องตั้งค่า", "ใช้ Supabase ของตัวเองได้ในหัวข้อ ขั้นสูง และสลับกลับมาคลาวด์ BURIN ได้ทุกเมื่อ สมุดทั้งสองที่ไม่หาย"]}, {"id": 15, "date": "2026-11-18", "items": ["ลืมรหัสผ่าน ตั้งรหัสใหม่ได้จากหน้าเข้าสู่ระบบ กด ลืมรหัสผ่าน แล้วทำตามอีเมลที่ได้รับ", "สมัครบัญชีใหม่แล้วยืนยันอีเมลได้ในแอป และกดส่งอีเมลยืนยันอีกครั้งได้"]}, {"id": 14, "date": "2026-11-18", "items": ["ห้องเรียนสดที่ลืมปิดปิดเอง เมื่อกลับมาที่แอปหลังห่างไปเกิน 1 ชั่วโมง ห้องไม่เปิดต่อเองและไม่ส่งสิ่งที่เขียนให้ผู้เรียน แตะ เปิดห้องเดิมอีกครั้ง ได้รหัสเดิม", "ห้องที่ไม่มีผู้เรียนและครูไม่ได้ใช้แอปนาน 30 นาทีปิดเอง มีแถบบอกก่อน 1 นาที ครูที่กำลังสอนห้องไม่ปิด แม้ผู้เรียนล็อกจอ", "ปิดห้องแล้วผู้เรียนยังส่งการบ้านได้ถึงเวลาที่กำหนด และเห็นปุ่มไปที่งานของฉัน"]}, {"id": 13, "date": "2026-11-17", "items": ["ข้อความที่พิมพ์ไม่ต้องรอ AI สมการที่พิมพ์ เช่น y = 2x + 1 สร้างกราฟได้ทันที ตารางที่พิมพ์เป็นข้อมูลได้ทันที และตรวจหน่วยของบรรทัดคำนวณที่พิมพ์ได้ทันที ใช้ได้แม้ไม่มีอินเทอร์เน็ต", "วาดใหม่ จัดเส้นตรง สี่เหลี่ยม วงกลม ในภาพร่างให้เรียบร้อยทันทีโดยไม่ใช้ AI ตัวอักษรยังเป็นลายมือเดิม ถ้าต้องการให้แก้ตามเนื้อหา กด ให้ AI วาดใหม่ตามเนื้อหา", "หลังทำแบบฝึก บทที่ยังอ่อนบอกชนิดข้อที่พลาด และความเข้าใจที่ควรแก้จากตัวเลือกที่ตอบ"]}, {"id": 12, "date": "2026-11-17", "items": ["ลายมือที่ AI อ่านแล้วไม่ต้องอ่านซ้ำ แปลงเป็นตัวพิมพ์ แก้สมการ สร้างรูป ตรวจหน่วย และสร้างโจทย์ จากลายมือเดิมใช้คำที่อ่านไว้ เร็วขึ้นและไม่ส่งภาพซ้ำ ถ้าอ่านผิด สั่งงานเดิมอีกครั้ง AI จะอ่านใหม่", "ค้นหาในทุกสมุดพบลายมือที่ AI เคยอ่านแล้วด้วย"]}, {"id": 11, "date": "2026-11-17", "items": ["ทดลองวางวัตถุสามมิติบนโต๊ะจริง (AR) ได้ที่ ปุ่ม สมุดทั้งหมด แท็บ ภาษา การเขียน และจอ หัวข้อ ลองดูในห้องจริง ใช้ได้บน iPad และ iPhone แอปสร้างไฟล์ในเครื่องเอง ไม่ใช้ AI"]}, {"id": 10, "date": "2026-11-17", "items": ["คอมที่ต่อจอที่สอง เลือก จอที่สอง ผู้ชมไม่เห็นแถบ ในเมนู นำเสนอ ครูใช้ได้ทุกคำสั่ง จอใหญ่เห็นแต่หน้ากระดาษ ไม่ต้องใช้อินเทอร์เน็ต", "ระหว่างเปิดจอผู้ชม ครูมีแถบเล็ก จอผู้ชม เลือกให้จอใหญ่เห็นทั้งหน้า พักจอ หรือปิด (ปุ่ม B บนคีย์บอร์ดหรือรีโมตก็พักจอได้)", "ต่อ iPad ออกทีวีด้วยสาย ใช้ ต่อสาย จอสะอาด ในเมนู นำเสนอ (ปุ่ม สอนและนำเสนอ)", "เริ่มแล้วจอเห็นแต่หน้ากระดาษ ไม่มีแถบหรือปุ่มใดขึ้นเลย ทั้งบน iPad และทีวี", "ก่อนเริ่ม เลือกปากกาให้แต่ละขอบจอ (สี ไฮไลต์ ยางลบ หรือเลเซอร์) ระหว่างนำเสนอ แตะขอบจอด้วยนิ้วเพื่อหยิบปากกาของขอบนั้น", "เลือกได้ว่าให้เห็นทั้งหน้า และเริ่มด้วยม่านบังครึ่งล่างที่ใช้นิ้วลากลงเพื่อเปิดทีละบรรทัด", "แตะค้างสามนิ้ว 1 วินาที เพื่อออก ใช้รีโมตนำเสนอเปลี่ยนหน้า ปุ่ม B พักจอ ปุ่ม Esc ออก", "เมนู นำเสนอ เหลือสามข้อ จอแสดงผลแบบนักเรียนบนอีกเครื่องและบนจอที่สองรวมเป็นข้อเดียว"]}, {"id": 9, "date": "2026-11-17", "items": ["แถบบนเหลือปุ่มน้อยลง ปุ่มที่ใช้นาน ๆ ครั้ง รวมอยู่ในสองกลุ่ม", "ปุ่ม ต่อยอดจากหน้า มี แปลงเป็นตัวพิมพ์ สร้างโจทย์ และ ชุดโจทย์", "ปุ่ม สอนและนำเสนอ มี ห้องสด นำเสนอ และ ห้องเรียนและโจทย์ (ฝั่งนักเรียนชื่อ ห้องเรียน มี สแกน QR และ เข้าห้องเรียน ด้วย)", "เลือกด้วยบ่วงแล้ว แถบเหนือส่วนที่เลือก แสดงคำสั่งที่ใช้บ่อยก่อน คำสั่งอื่นอยู่ที่ปุ่ม เพิ่มเติม", "หาคำสั่งไม่เจอ พิมพ์ชื่อในช่องค้นหาที่เมนู เช่น PDF หรือ สามมิติ แล้วแตะคำสั่งที่ขึ้นมา"]}, {"id": 8, "date": "2026-11-16", "items": ["สร้างโจทย์ด้วย AI จากกี่หน้าก็ได้ ทั้งเล่ม ตามบท หรือเป็นช่วงหน้า", "อยู่ที่ปุ่ม สร้างโจทย์ด้วย AI หัวข้อ หน้าที่ใช้สร้างโจทย์ แตะ ทั้งเล่ม หรือแตะชื่อบท หรือใส่ช่วงหน้า แล้วกด เลือกช่วงนี้", "หน้าที่ AI อ่านแล้ว เก็บไว้ในเครื่องนี้ ครั้งต่อไป ไม่ต้องอ่านซ้ำ จึงเร็วขึ้น และประหยัดค่า AI"]}, {"id": 7, "date": "2026-11-16", "items": ["ลบผิด หรือเขียนทับผิด ดึงหน้า เมื่อไม่กี่นาทีก่อน หรือเมื่อวาน กลับมาได้", "อยู่ที่ ลิ้นชักหน้า แตะแถบ หน้านี้ ด้านล่าง แล้วกดปุ่ม รุ่นก่อนของหน้านี้ เลือกรุ่น ดูภาพหน้าก่อน แล้วกด คืนหน้าเป็นรุ่นนี้", "หน้าก่อนคืน ถูกเก็บไว้ด้วย จึงย้อนกลับได้ แอปเก็บรุ่นก่อน ไว้ในเครื่องนี้ 30 วัน"]}, {"id": 6, "date": "2026-11-16", "items": ["บัญชีคลาวด์ ส่งออกข้อมูลทั้งบัญชี เป็นไฟล์เดียวได้ ทั้งสมุด หน้า หมึก รูป วิดีโอ เลคเชอร์ที่แชร์ การบ้าน และงานที่นักเรียนส่ง", "อยู่ที่ เมนู แท็บตั้งค่า หัวข้อ ข้อมูลทั้งบัญชี กดปุ่ม ส่งออกทั้งบัญชี", "นำเข้าไฟล์นี้ ในบัญชีอื่น หรือเครื่องใหม่ได้ การนำเข้า เพิ่มเฉพาะส่วนที่ยังไม่มี ไม่ทับ และไม่ลบ ของที่มีอยู่"]}, {"id": 5, "date": "2026-11-15", "items": ["ลบสมุด หรือลบหน้าแล้ว ยังกู้คืนได้ ภายใน 30 วัน สิ่งที่ลบ ไปอยู่ในถังขยะ ก่อนถูกลบจริง", "เปิดถังขยะ ได้ที่ เมนู สมุดทั้งหมด ปุ่มถังขยะ ใต้รายการสมุด กดกู้คืน แล้วสมุดกลับไป ที่เดิม หน้ากลับไป ตำแหน่งเดิม ในสมุด", "ลบถาวร ทีละรายการ หรือลบทั้งหมด ในถังขยะได้ ครบ 30 วัน แล้วแอปลบให้เอง"]}, {"id": 4, "date": "2026-11-15", "items": ["สำรองสมุด ทั้งหมดเป็นไฟล์เดียว ได้ที่ เมนู แท็บตั้งค่า หัวข้อ สมุดในเครื่องนี้ ไฟล์เก็บสมุดทุกเล่ม รูป และวิดีโอ ในเครื่องนี้", "นำสมุดคืน จากไฟล์สำรอง ได้ที่เดียวกัน การนำคืน เพิ่มเฉพาะส่วน ที่ยังไม่มีในเครื่อง ไม่ทับ และไม่ลบ ของที่มีอยู่", "แอปขอให้เบราว์เซอร์ เก็บสมุดในเครื่อง ไว้ถาวร และเตือนให้สำรองสมุด ที่หน้ารายการสมุด เมื่อสมุดเปลี่ยนไป ตั้งแต่สำรองครั้งล่าสุด", "บน iPad และ iPhone ใน Safari แอปชวนให้ เพิ่มลงหน้าจอโฮม เพื่อไม่ให้ Safari ลบสมุด ที่ไม่ได้เปิดนาน ให้สำรองสมุดก่อน แล้วนำคืน ในแอปบนหน้าจอโฮม"]}, {"id": 3, "date": "2026-11-14", "items": ["สารบัญ ของสมุด แตะปุ่มหน้าในสมุด ที่มุมซ้ายบน แล้วเลือก สารบัญ จะเห็นหัวเรื่อง ของทุกหน้า แตะหัวเรื่อง เพื่อไปที่หน้านั้น ได้ทันที", "หัวเรื่อง มาจากข้อความที่พิมพ์ไว้ บนสุดของหน้า หรือบรรทัด ที่ขึ้นต้นด้วย ## ลายมือที่ยังไม่ได้แปลง เป็นตัวพิมพ์ ไม่ขึ้นในสารบัญ", "ที่คั่นหน้า แตะ ปักที่คั่นหน้านี้ ในหน้าสารบัญ แล้วตั้งชื่อเองได้ หน้าที่มีที่คั่น จะมีริบบิ้นสีแดง ที่ภาพหน้า", "ที่คั่นหน้า อยู่กับสมุด ของเราเท่านั้น ผู้เรียนในห้องสด ไม่เห็นที่คั่นหน้า ของครู"]}, {"id": 2, "date": "2026-11-14", "items": ["ค้นหาข้อความ ในทุกสมุดได้แล้ว พิมพ์คำในช่องค้นหาที่เมนู แอปจะค้นทั้งชื่อสมุด ข้อความที่พิมพ์ ลายมือที่แปลงเป็นตัวพิมพ์แล้ว หัวเรื่องของหน้า และข้อความในกล่องต่าง ๆ", "แตะผลการค้นหา เพื่อไปที่หน้านั้น กล่องที่มีคำนั้นจะเรืองแสงสักครู่ ให้เห็นตำแหน่ง", "พิมพ์คำไทย ติดกันหรือเว้นวรรค ก็ค้นเจอเหมือนกัน การค้นหาอ่านสมุดอย่างเดียว ไม่แก้ไขอะไรในสมุด"]}, {"id": 1, "date": "2026-11-13", "items": ["ดูเวอร์ชันของแอปได้ที่เมนู แท็บตั้งค่า หัวข้อเกี่ยวกับแอป", "เมื่อมีเวอร์ชันใหม่ระหว่างใช้งาน แอปจะไม่รีโหลดเอง รวมถึงจอผู้ชม เวอร์ชันใหม่จะมีผล เมื่อเปิดแอปครั้งถัดไป หรือเมื่อแตะแถบ มีเวอร์ชันใหม่", "หน้าที่เปิดค้างไว้ ใช้ส่วนต่าง ๆ ของแอป จากเวอร์ชันเดียวกับตัวเองเสมอ ไม่ปนกับเวอร์ชันใหม่", "เมื่อแอปทำงานผิดพลาด แอปจะส่งรายงาน ให้ผู้พัฒนา โดยส่งเฉพาะ ข้อความแจ้งข้อผิดพลาด ตำแหน่งในโค้ด รุ่นเครื่อง และเวอร์ชันของแอป ไม่ส่งเนื้อหาสมุด ชื่อ หรืออีเมล"]}];
 const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 function thDay(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? (+m[3]) + ' ' + TH_MON[+m[2] - 1] + ' ' + (+m[1] + 543) : ''; }
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
@@ -27096,6 +27218,24 @@ function vxSetShow() {
 /* task 3.11: may this person make programs here? The selection bar and the boxes ask at once, so the last answer is kept
    and what is on the screen follows when it changes */
 const PTO = { ok: false, busy: false };
+/* a program was asked for before an AI was connected, and signing in took the page away: it starts by itself on the way back */
+/* this device's ink written on a program's box, or right beside it, that it has not been changed by yet (m/proto.js, pnFromBox).
+   Not the drawing the program was made from (proto.b), nor what stood there before (proto.k) */
+function protoInkOf(it) {
+  const p = it.proto || {}, k = new Set(Array.isArray(p.k) ? p.k : []), b = Array.isArray(p.b) ? p.b : null, x1 = it.x + (it.w || 500), y1 = it.y + (it.w || 500) * (it.ar || 0.7);
+  return S.mine.filter((s) => { if (k.has(s.id)) return false; if (s.on) return s.on === it.id; const q = sbox(s), x = (q[0] + q[2]) / 2, y = (q[1] + q[3]) / 2; if (b && x > b[0] - 8 && x < b[2] + 8 && y > b[1] - 8 && y < b[3] + 8) return false; return x > it.x - 110 && x < x1 + 110 && y > it.y - 50 && y < y1 + 50; });
+}
+function protoInk() { for (const it of ((S.page && S.page.items) || [])) if (it.proto) { const b = itemsEl.querySelector('.item[data-id="' + it.id + '"] .pmk'); if (b) b.hidden = !protoInkOf(it).length; } }
+function protoWant() {
+  let w = null, n = 0; try { w = JSON.parse(store_ls.get('tp-proto-want') || 'null'); } catch (e) { w = null; } if (!w) return;
+  const end = () => store_ls.set('tp-proto-want', ''); if (!(now() - w.at < 15 * 60000) || S.present || S.show || S.student) { end(); return; }
+  const go = () => {
+    if (++n > 300 || !store_ls.get('tp-proto-want')) { end(); return; } const st = $('#aiSetup');
+    if (!protoSee() || !S.pid || S.pageLoaded !== S.pid || !AI.ready('gen') || !$('#menu').hidden || (!st.hidden && !st.querySelector('#qsMsg .note.ok'))) { setTimeout(go, 1000); return; }
+    end(); st.hidden = true; need('proto').then(() => paWanted(w)).catch(() => {});
+  };
+  setTimeout(go, 1500);
+}
 function protoSee() {
   if (!PTO.busy) {
     PTO.busy = true;
@@ -27547,7 +27687,7 @@ function renderSide() {
   b.title = S.student ? 'เข้าห้องในฐานะผู้เข้าร่วม' : 'เครื่องนี้ใช้' + (st ? 'ฝั่งผู้เข้าร่วม' : 'ฝั่งผู้นำเสนอ') + ' แตะเพื่อสลับ';
 }
 function renderAcct() {
-  renderSide();
+  renderSide(); planRow();
   try { renderAIState(); } catch (e) { /* early */ }
   const inClaude = !!(window.claude && window.claude.use), on = !!(CLOUD.state === 'on' && CLOUD.user), can = CLOUD.ready() || on, em = on ? CLOUD.user.email || 'บัญชีคลาวด์' : '';
   const b = $('#bAcct');
@@ -27579,6 +27719,11 @@ function acctPop() {
     else if (st.key) { b.textContent = 'ยกเลิก'; b.onclick = () => popMenu(b, 'ยกเลิกการเชื่อมต่อ AI ของบัญชีนี้ทุกเครื่อง', [['ยืนยันยกเลิก', () => { aiDisconnect(); p.hidden = true; }], ['ไม่ยกเลิก', () => {}]]); }
     else { b.textContent = 'ตั้งค่า'; b.onclick = () => { p.hidden = true; openAISetup(); }; }
     line.appendChild(b); p.insertBefore(line, row); }
+  if (planEntry()) {
+    const line = document.createElement('div'); line.className = 'ailine planline'; line.innerHTML = '<span><b></b></span><button type="button" class="btn" id="bPopPlan">ดูแผนและราคา</button>';
+    line.querySelector('b').textContent = 'แผน ' + PLAN_NAMES[planNow()]; line.querySelector('button').onclick = () => { p.hidden = true; planGo(); };
+    p.insertBefore(line, p.querySelector('.ailine'));
+  }
   p.hidden = false;
 }
 /* AI connected: a quiet green label at the top, and in the menu a clear line with change and disconnect */
@@ -27694,23 +27839,34 @@ function buyBoot() {
   setTimeout(go, 7000);
   window.addEventListener('burin-store', go);
 }
+/* the way to the plans and prices (owner 22 Dec 2026: hard to find; switch planrow): one line in the menu, seen as soon as it
+   opens, and one in the pop-up of the account picture. The plan now and one button, quieter for a paid plan; also in the
+   search of the menu (cmds.js). Nothing on the writing screen, on the participants' side, on a screen that only shows */
+function planGo() { need('buy').then(() => planPageOpen()).catch(() => {}); }
+function planEntry() { return flagOn('planrow') && flagOn('planpage') && plansOn() && !S.student && !S.present && !S.show && !isStudentSide() && !(window.claude && window.claude.use); }
+function planRow() {
+  const m = $('#menuPlan'); if (!m) return; m.hidden = !planEntry(); if (m.hidden) return;
+  const p = planNow(); m.classList.toggle('quiet', p !== 'free');
+  m.innerHTML = '<span></span><button type="button" class="btn" id="bMenuPlan">ดูแผนและราคา</button>';
+  m.querySelector('span').textContent = 'แผน ' + PLAN_NAMES[p]; $('#bMenuPlan').onclick = planGo;
+}
 /* the plan of the account in its sheet (task 4.1); buying in the apps (task 4.4) */
 function planCard(box) {
   const d = exEl('div', 'plancard'); box.appendChild(d);
   const draw = () => {
     const p = planNow(), on = planCloud(), end = PLAN.until ? Date.parse(PLAN.until) : NaN;
-    let t = '<b>แผน ' + esc(PLAN_NAMES[p]) + '</b>';
+    let t = '<span><b>แผน ' + esc(PLAN_NAMES[p]) + '</b>';
     if (on && p !== 'free' && isFinite(end)) t += '<small>ใช้ได้ถึง ' + '<span class="nw">' + esc(new Date(end).toLocaleDateString(LOC, { dateStyle: 'long' })) + '</span>' + '</small>';
     else if (on && p !== 'free') t += '<small>ไม่มีวันหมดอายุ</small>';
     else if (on && PLAN.paid && PLAN.paid !== 'free' && isFinite(end)) t += '<small>แผน ' + esc(PLAN_NAMES[PLAN.paid] || PLAN.paid) + ' หมดอายุแล้วเมื่อ ' + '<span class="nw">' + esc(new Date(end).toLocaleDateString(LOC, { dateStyle: 'long' })) + '</span>' + ' สมุดและงานทั้งหมดยังอยู่ เปิดอ่านและส่งออกได้ตามเดิม</small>';
     else if (!on) t += '<small>เข้าระบบบัญชีที่มีแผนเพื่อใช้ความสามารถของแผนนั้น</small>';
-    d.innerHTML = t;
+    d.innerHTML = t + '</span>';
     /* buying in the installed apps, restoring, where to buy on the website (task 4.4, m/buy.js) */
     if (buyOn()) need('buy').then(() => { if (d.isConnected) buyCard(d); }).catch(() => {});
     /* the plans page (task 4.3, m/buy.js planpage.js): every plan, the prices, buying in the apps */
     if (flagOn('planpage') && !S.student) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'bPlanPage'; b.textContent = 'ดูแผนและราคา';
-      b.style.marginTop = '8px'; b.onclick = () => need('buy').then(() => planPageOpen()).catch(() => {}); d.appendChild(b);
+      b.onclick = planGo; d.insertBefore(b, d.querySelector('.buyarea'));
     }
   };
   PLAN.redraw = () => { if (d.isConnected) draw(); };
@@ -27754,8 +27910,8 @@ function openAcct() {
   card.querySelector('i').textContent = on ? em.slice(0, 1).toUpperCase() : '?';
   card.querySelector('b').textContent = on ? em : 'ยังไม่ได้เข้าระบบ';
   card.querySelector('small').textContent = on ? 'สมุด คะแนน และการเชื่อมต่อ AI ของบัญชีนี้ใช้ได้ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้' : 'สมุดบนเครื่องนี้เก็บไว้ในเครื่องเท่านั้น เข้าระบบเพื่อใช้ได้ทุกเครื่อง';
+  if (plansOn() && !S.student) planCard(box); /* first: people look for the plan here */
   box.appendChild(card);
-  if (plansOn() && !S.student) planCard(box);
   if (on && admOn()) admRow(box);
   const nm = exEl('label', 'field'); nm.innerHTML = '<span>ชื่อเครื่องนี้ ตั้งให้จำง่าย เช่น iPad ห้อง 2 หรือ ทีวีห้องฟิสิกส์</span><input maxlength="40">';
   const inp = nm.querySelector('input'); inp.value = devName(); inp.onchange = () => { const v = inp.value.trim().slice(0, 40); if (v) store_ls.set('tp-devname', v); else store_ls.set('tp-devname', ''); devSeenAt = 0; devSeen(); renderAcct(); };
@@ -27895,7 +28051,7 @@ function sheadTyped(sh) {
   });
 }
 function sheadWatch() {
-  const mo = new MutationObserver((ms) => ms.forEach((m) => { const t = m.target; if (t.classList && t.classList.contains('sheet') && !t.hidden) { t.__shTyped = false; sheadMark(t); requestAnimationFrame(() => sheadMark(t)); } }));
+  const mo = new MutationObserver((ms) => ms.forEach((m) => { const t = m.target; if (t.classList && t.classList.contains('sheet') && !t.hidden) { vuSync(); t.__shTyped = false; sheadMark(t); requestAnimationFrame(() => sheadMark(t)); } }));
   mo.observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
   Object.keys(SHEAD.out).forEach((id) => {
     const sh = $('#' + id); if (!sh) return; let down = false;
@@ -28087,6 +28243,33 @@ function zoomTo(z) {
 }
 $('#zIn').onclick = () => zoomTo(S.zoom * 1.4);
 $('#zOut').onclick = () => zoomTo(S.zoom / 1.4);
+/* the magnifier (owner 22 Dec 2026, switch "loupe", part m/loupe.js). Its button is always in the opened page bar; in the folded
+   one only when the page has something too fine for the zoom on screen, and while the magnifier is open */
+const lpToggle = withMod('loupe', () => lpOpen());
+$('#bLoupe').onclick = () => lpToggle();
+/* LPB.u: how fine the page is, in page units: the middle height of its strokes, or of the lines of a page picture (PDF). It is
+   measured once for a page and again only after it has grown; a zoom change then costs one multiplication */
+const LPB = { pid: '', n: -1, pic: false, u: 1e9, pics: new Map() };
+function lpPicLine(img, it) {
+  if (LPB.pics.has(it.id)) return LPB.pics.get(it.id);
+  const w = 800, h = Math.min(1600, Math.round(w * img.naturalHeight / img.naturalWidth)), c = document.createElement('canvas'); c.width = w; c.height = h; let u = 1e9;
+  try {
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, at = (i) => d[i] + d[i + 1] + d[i + 2], some = []; for (let i = 0; i < 400; i++) some.push(at(Math.floor(i * w * h / 400) * 4)); const bg = some.sort((a, b) => a - b)[200], runs = [];
+    for (let s = 40; s + 60 <= w; s += 100) { let r = 0; for (let y = 0; y < h; y++) { let n = 0; for (let q = s; q < s + 60; q++) { const i = (y * w + q) * 4; if (Math.abs(at(i) - bg) > 150) n++; } if (n > 1) r++; else { if (r > 2 && r < 60) runs.push(r); r = 0; } } }
+    if (runs.length >= 12) u = runs.sort((a, b) => a - b)[runs.length >> 1] * (it.w || W) / w;
+  } catch (e) { /* a picture that may not be read */ }
+  c.width = c.height = 0; LPB.pics.set(it.id, u); if (LPB.pics.size > 300) LPB.pics.delete(LPB.pics.keys().next().value); return u;
+}
+function lpBtnSync() {
+  const cl = document.body.classList, b = $('#bLoupe'); if (!S.nb || !S.pid || P.size || cl.contains('writing') || cl.contains('pfoc') || S.pageLoaded !== S.pid || !S.ownLoaded) return;
+  const l = shownStrokes(), same = LPB.pid === S.pid; if (!same) { LPB.pid = S.pid; LPB.n = -1; LPB.pic = false; LPB.u = 1e9; }
+  if (l.length >= 120 && (LPB.n < 0 || l.length > LPB.n * 1.25)) { const st = Math.ceil(l.length / 300), hs = []; for (let i = 0; i < l.length; i += st) { const q = sbox(l[i].s); hs.push(q[3] - q[1]); } LPB.n = l.length; LPB.u = Math.min(LPB.u, hs.sort((x, y) => x - y)[hs.length >> 1]); }
+  if (!LPB.pic) { const it = ((S.page && S.page.items) || []).find((x) => isPicBg(x)), img = it && underImgEl(it); if (it && !(img && img.complete && img.naturalWidth)) return; LPB.pic = true; if (it) LPB.u = Math.min(LPB.u, lpPicLine(img, it) * 0.7); }
+  const on = LPB.u * S.base * S.zoom < (b.classList.contains('fine') ? 11 : 9); if (on === b.classList.contains('fine')) return;
+  b.classList.toggle('fine', on); b.classList.remove('lpnew');
+  if (on && !store_ls.get('tp-loupe-hint')) { store_ls.set('tp-loupe-hint', '1'); b.classList.add('lpnew'); setTimeout(() => b.classList.remove('lpnew'), 4000); }
+}
+flagsReady().then(() => { if (!flagOn('loupe')) $('#bLoupe').hidden = true; else if (!S.present && !S.show) setInterval(() => { try { lpBtnSync(); } catch (e) { /* the page is not ready */ } }, 700); });
 $('#zNum').onclick = () => { zoomTo(1); const z = $('#zNum'); z.classList.add('said'); clearTimeout(z._t); z._t = setTimeout(() => z.classList.remove('said'), 1200); };
 /* a hand resting on the corner while the pen writes (or a palm) does not press the page and zoom buttons */
 { const nav = document.querySelector('.pagenav'); let block = 0;
@@ -28610,6 +28793,7 @@ function setupRoom(room) {
     if (roomNearOk()) { inkFeed(d, (id) => pvHold(id, d), m.near ? INK_LAG_NEAR : undefined); return; }
     inkFeed(d, (id) => { const gone = () => { if (!PV.ink[id]) return; if (allStrokes().some((r) => r.s.id === id) || now() - t0 > (S.present ? 1000 : 15000)) { delete PV.ink[id]; drawPresentLive(); } else setTimeout(gone, 400); }; const t0 = now(); setTimeout(gone, 600); });
   }, () => {});
+  room.on('loupe', (m) => { if (S.present && !m.sameTab && m.data && flagOn('loupe')) need('loupe').then(() => lpGot(m.data, false), () => {}); }, () => {});
   room.on('inkdrop', (m) => { if (!m.sameTab && m.data) inkDropGot(m.data); }, () => {});
   room.on('inksv', (m) => {
     const d = m.data; if (!d || d.pid !== S.pid || typeof d.ly !== 'string' || !isFinite(d.rev) || !roomNearOk()) return;
@@ -28823,7 +29007,7 @@ async function logOut(t) {
     sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'logSheet'; sh.hidden = true;
     sh.innerHTML = '<div class="panel" role="dialog" aria-label="บันทึกสำหรับผู้พัฒนา"><div class="histtop"><h2>บันทึกสำหรับผู้พัฒนา</h2><button class="btn" id="bLogX" type="button">ปิด</button></div>'
       + '<div class="note">ส่งได้สามทาง <span class="nowrap">ถ่ายภาพหน้าจอนี้</span> <span class="nowrap">กดคัดลอก</span> หรือ <span class="nowrap">ส่งไปแอปอื่น</span></div>'
-      + '<textarea id="logText" readonly spellcheck="false" style="width:100%;box-sizing:border-box;height:min(56vh,520px);font:12px/1.35 ui-monospace,Menlo,monospace;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto"></textarea>'
+      + '<textarea id="logText" readonly spellcheck="false" style="width:100%;box-sizing:border-box;height:min(calc(56 * var(--vh, 1vh)),520px);font:12px/1.35 ui-monospace,Menlo,monospace;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto"></textarea>'
       + '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn solid" id="bLogCopy" type="button">คัดลอก</button><button class="btn" id="bLogShare" type="button">ส่งไปแอปอื่น</button></div></div>';
     document.body.appendChild(sh);
     sh.addEventListener('click', (e) => { if (e.target === sh) sh.hidden = true; });
@@ -28927,6 +29111,7 @@ $('#bDelPage').onclick = () => { $('#delConfirmT').textContent = trashOn() ? '�
 $('#bDelNo').onclick = () => { $('#delConfirm').hidden = true; };
 $('#bDelYes').onclick = () => { $('#delConfirm').hidden = true; deletePage(); };
 function menuTab(t) {
+  planRow();
   if (t === 'nb' && LIBV.stale) renderLibrary();
   $('#menuTabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === t ? 'true' : 'false'));
   document.querySelectorAll('#menu [data-mp]').forEach((p) => { p.hidden = p.dataset.mp !== t; });
@@ -29423,7 +29608,7 @@ function keysOn() { return flagOn('ipadkeys'); }
 const KEY_LIST = [
   ['แก้ไข', [['cmd Z', 'ย้อนกลับ'], ['shift cmd Z', 'ทำซ้ำ'], ['cmd A', 'เลือกทั้งหน้า'], ['cmd C', 'คัดลอก'], ['cmd X', 'ตัด'], ['cmd V', 'วาง'], ['cmd D', 'ทำสำเนา'], ['Delete', 'ลบที่เลือก'], ['Esc', 'ปิดแผ่น หรือเลิกเลือก']]],
   ['เครื่องมือ', [['P', 'ปากกา'], ['H', 'ปากกาเน้นข้อความ'], ['E', 'ยางลบ'], ['L', 'บ่วงเลือก'], ['S', 'รูปทรง'], ['T', 'ข้อความ'], ['K', 'เลเซอร์']]],
-  ['หน้าและการดู', [['ซ้าย ขวา', 'หน้าก่อน ถัดไป'], ['ขึ้น ลง', 'เลื่อนหน้า'], ['Home End', 'หน้าแรก สุดท้าย'], ['N', 'เพิ่มหน้า'], ['cmd F', 'ค้นหา'], ['cmd +', 'ขยาย'], ['cmd -', 'ย่อ'], ['cmd 0', 'พอดีหน้า']]]
+  ['หน้าและการดู', [['ซ้าย ขวา', 'หน้าก่อน ถัดไป'], ['ขึ้น ลง', 'เลื่อนหน้า'], ['Home End', 'หน้าแรก สุดท้าย'], ['N', 'เพิ่มหน้า'], ['cmd F', 'ค้นหา'], ['cmd +', 'ขยาย'], ['cmd -', 'ย่อ'], ['cmd 0', 'พอดีหน้า'], ['M', 'แว่นขยาย']]]
 ];
 function keysSeen() { if (KEYS.on) return; KEYS.on = true; store_ls.set('tp-keys', '1'); keysRow(); }
 function keysLikely() { if (KEYS.on) return true; try { return matchMedia('(pointer: fine) and (hover: hover)').matches; } catch (e) { return false; } }
@@ -29494,6 +29679,7 @@ function keysDown(e) {
   const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'lasso', t: 'text', k: 'laser', s: 'shape' }, pages = (S.nb && S.nb.pages) || [], b = String(e.key || '');
   if (map[k] && !e.shiftKey) { if (!e.repeat) setTool(map[k]); }
   else if (k === 'n' && !e.shiftKey) go(() => addPage());
+  else if (k === 'm' && !e.shiftKey && flagOn('loupe')) go(() => lpToggle());
   else if (b === '?' || (e.shiftKey && e.code === 'Slash')) go(keysOpen);
   else if ((b === 'Delete' || b === 'Backspace') && S.sel) { e.preventDefault(); deleteSel(); }
   else if (b === 'ArrowRight' || b === 'PageDown') stepPage(1);
@@ -29713,7 +29899,7 @@ async function boot() {
   if (CLOUD.state === 'signedout' && !S.present && !S.student) openStart();
   else if (!S.student && !S.present && !store_ls.get('tp-role') && CLOUD.state === 'on') setTimeout(() => { if (!store_ls.get('tp-role')) { closeSheets(); $('#roleSheet').hidden = false; } }, 900);
   setTimeout(newsCheck, 2500);
-  setTimeout(pdLoginCheck, 1500);
+  setTimeout(pdLoginCheck, 1500); protoWant();
   setTimeout(keepCheck, 5000);
   setTimeout(trashCheck, 8000);
   setTimeout(movedBoot, 3000);
