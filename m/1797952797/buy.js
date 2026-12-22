@@ -166,7 +166,7 @@ function buyCard(box) {
     sp.id = 'bBuySpace';
     Promise.resolve(BUY.info || sh.storeInfo([BUY_SPACE])).then((l) => {
       BUY.info = l; const p = (l || []).filter((x) => x.id === BUY_SPACE)[0];
-      if (p && p.price && sp.isConnected) sp.textContent = 'ซื้อพื้นที่เพิ่ม 20\u00a0GB ต่อปี ' + p.price;
+      if (p && p.price && sp.isConnected) sp.textContent = 'ซื้อพื้นที่เพิ่ม 20\u00a0GB ต่อปี ' + ppShow(p.price);
     }).catch(() => {});
   }
   btn('กู้คืนการซื้อ', () => buySync(true)).id = 'bBuyRestore';
@@ -189,22 +189,28 @@ function buyCard(box) {
 const PP_P = 'com.burinwebapp.burin.';
 /* the plans and what each gives (PLAN.md step 4, Plans and prices); the price in baht when the store does not say */
 const PP_PLANS = [
-  { id: 'free', name: 'เริ่มต้น', price: 'ฟรี', lead: 'สำหรับเข้าร่วมห้องของผู้นำเสนอ และจดบันทึกพื้นฐาน',
-    has: ['รับสมุดจากห้องของผู้นำเสนอไม่จำกัด เขียนบนหน้าของผู้นำเสนอได้', 'สมุดของตัวเอง 3\u00a0เล่ม เล่มละ 300\u00a0หน้า รวมหน้า PDF', 'ส่งการบ้าน ทำแบบฝึก เข้าห้องเรียนสด', 'ใช้ได้เครื่องเดียว', 'AI ที่เชื่อมเอง กราฟ ตาราง ตรวจหน่วย แก้สมการ', 'สอนห้องสดไม่เกิน 10\u00a0คน ครั้งละ 30\u00a0นาที', 'การบ้าน 1\u00a0ห้อง เปิดรับ 3\u00a0งาน', 'แบบจำลอง 3\u00a0แบบต่อสมุด สัตว์ 5\u00a0ชนิด'] },
-  { id: 'learner', name: 'ผู้เรียน', month: 49, year: 490, lead: 'สำหรับนักเรียนที่อยากเรียนเองและสร้างสรรค์เอง',
+  { id: 'free', name: 'เริ่มต้น', price: 'ฟรี', who: 'เข้าร่วมห้องและจดบันทึก',
+    cmp: ['3\u00a0เล่ม เล่มละ 300\u00a0หน้า', 'ใช้ได้เครื่องเดียว', '10\u00a0คน ครั้งละ 30\u00a0นาที', 'การบ้าน 1\u00a0ห้อง เปิดรับ 3\u00a0งาน', '3\u00a0แบบต่อสมุด สัตว์ 5\u00a0ชนิด'],
+    has: ['รับสมุดจากผู้นำเสนอ ไม่จำกัดเล่ม เขียนบนหน้านั้นได้', 'สมุดของตัวเอง 3\u00a0เล่ม เล่มละ 300\u00a0หน้า รวมหน้า PDF', 'ส่งการบ้าน ทำแบบฝึก เข้าห้องเรียนสด', 'ใช้ได้เครื่องเดียว', 'AI ที่เชื่อมเอง กราฟ ตาราง ตรวจหน่วย แก้สมการ', 'สอนห้องสดไม่เกิน 10\u00a0คน ครั้งละ 30\u00a0นาที', 'การบ้าน 1\u00a0ห้อง เปิดรับ 3\u00a0งาน', 'แบบจำลอง 3\u00a0แบบต่อสมุด สัตว์ 5\u00a0ชนิด'] },
+  { id: 'learner', name: 'ผู้เรียน', month: 49, year: 490, who: 'เรียนเองและสร้างสรรค์เอง',
+    cmp: ['ไม่จำกัดเล่มและหน้า', '2\u00a0เครื่อง ซิงก์ 2\u00a0GB', '10\u00a0คน ครั้งละ 30\u00a0นาที', 'ฝึกเองจากคลังข้อสอบ', 'ไม่จำกัด สัตว์ครบ 87\u00a0ชนิด คนอื่นเห็นเป็นภาพนิ่ง'],
     has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดของตัวเองไม่จำกัด ไม่จำกัดหน้า เพิ่มหน้าในสมุดของผู้นำเสนอได้', 'ใช้ได้ 2\u00a0เครื่อง ซิงก์ 2\u00a0GB', 'วิธีทำ ระดับพลังงาน รูปจากตัวเลข และโครงสร้างสารที่แอปคำนวณเอง', 'แบบฝึกที่ทำให้ตัวเองจากคลังข้อสอบ ถ่ายกระดานให้ AI อ่าน', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด สัตว์เดินบนหน้า สตอรี่บอร์ด AR', 'งานที่สร้างขยับได้ในสมุดของตัวเอง ส่งให้คนอื่นเห็นเป็นภาพนิ่ง', 'เครื่องมือสอนเท่าแผนเริ่มต้น'] },
-  { id: 'presenter', name: 'ผู้นำเสนอ', month: 99, year: 890, lead: 'สำหรับครูและผู้นำเสนอที่ใช้ทุกสัปดาห์',
+  { id: 'presenter', name: 'ผู้นำเสนอ', month: 99, year: 890, who: 'สอนหรือนำเสนอทุกสัปดาห์',
+    cmp: ['ไม่จำกัดเล่มและหน้า', '3\u00a0เครื่อง ซิงก์ 5\u00a0GB', 'ไม่จำกัดเวลา มีจอผู้ชม', 'ชุดโจทย์ คลังข้อสอบ ตรวจอัตโนมัติ', '3\u00a0แบบต่อสมุด สัตว์ 5\u00a0ชนิด'],
     has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดและหน้าไม่จำกัด ใช้ได้ 3\u00a0เครื่อง ซิงก์ 5\u00a0GB', 'จอผู้ชมและจอแสดงผลของห้อง', 'ห้องสดไม่จำกัดเวลา ห้องและงานไม่จำกัด', 'ชุดโจทย์ แบบฝึก คลังข้อสอบ ตรวจอัตโนมัติ', 'ตั้งเวลาเห็นงาน เพิ่มข้อหลังมอบงาน', 'สร้างโจทย์ทั้งเล่ม AI อ่านกระดาน', 'ระดับพลังงาน รูปจากตัวเลข ชื่อสารเป็นโครงสร้าง'] },
-  { id: 'creator', name: 'ผู้สร้างสื่อ', month: 199, year: 1790, lead: 'สำหรับคนที่ทำสื่อที่ขยับได้', trial: 30,
-    has: ['ทุกอย่างของแผนผู้นำเสนอ', 'ซิงก์ 20\u00a0GB', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด', 'สัตว์และภาพเดินบนหน้ากระดาษ', 'โจทย์การเคลื่อนที่ที่พิมพ์เป็นแบบจำลอง', 'สตอรี่บอร์ด คำค้นสื่อ ลองดูในห้องจริง (AR)'] }
+  { id: 'creator', name: 'ผู้สร้างสื่อ', month: 199, year: 1790, who: 'ทำสื่อที่เคลื่อนที่ได้',
+    cmp: ['ไม่จำกัดเล่มและหน้า', '3\u00a0เครื่อง ซิงก์ 20\u00a0GB', 'ไม่จำกัดเวลา มีจอผู้ชม', 'ชุดโจทย์ คลังข้อสอบ ตรวจอัตโนมัติ', 'ไม่จำกัด สัตว์ครบ 87\u00a0ชนิด คนอื่นเห็นเคลื่อนที่ได้'], trial: 30,
+    has: ['ทุกอย่างของแผนผู้นำเสนอ', 'ซิงก์ 20\u00a0GB', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด', 'สัตว์และภาพเดินบนหน้ากระดาษ', 'พิมพ์โจทย์การเคลื่อนที่ แล้วได้แบบจำลอง', 'สตอรี่บอร์ด คำค้นสื่อ ลองดูในห้องจริง (AR)'] }
 ];
+/* the lines compared on every card, in this order (cmp above); everything else of a plan (has) is under ดูทั้งหมด */
+const PP_CMP = ['สมุดของตัวเอง', 'เครื่องและพื้นที่', 'ห้องเรียนสด', 'โจทย์และการบ้าน', 'แบบจำลองและสัตว์'];
 /* the learner plan shows with its switch on (owner 2 Dec 2026) */
 const ppPlans = () => PP_PLANS.filter((p) => p.id !== 'learner' || flagOn('learner'));
 const PP_LIFE = { id: PP_P + 'lifetime', price: 2990 };
 /* AI เสริม (task 3.3, owner 2 Dec 2026): more of AI of BURIN each month, with any plan; its own subscription group */
 const PP_AI = { month: 39, year: 390 };
 const ppAIProd = (per) => PP_P + 'ai.' + per;
-const PP = { per: 'year', info: {}, offer: null, subs: null, own: null, acts: [], ask: null };
+const PP = { per: 'year', info: {}, offer: null, subs: null, own: null, acts: [], ask: null, all: false, open: '', mode: '' };
 /* ---- changing plans (owner 2 Dec 2026: every case closed) ----
    PP.subs: the purchases of the account as the server knows them (my_store, 012_change.sql): which subscription runs,
    whether it renews, what it changes to at its next renewal. PP.own: the products the store account of this device
@@ -252,9 +258,12 @@ function ppCtx() {
   return c;
 }
 /* what is lost going from one plan to another: the things of PLAN_NEED, in plain words */
+/* things only the owner sees so far (ownerTry in the main file): never named to a customer as something a plan gives or
+   takes away. Take the name out of here when it opens for everyone */
+const PP_SOON = { proto: 1 };
 function ppLost(from, to) {
   const out = [];
-  Object.keys(PLAN_NEED).forEach((k) => { if (planHas(from, k) && !planHas(to, k)) { const t = PLAN_NEED[k][1]; if (out.indexOf(t) < 0) out.push(t); } });
+  Object.keys(PLAN_NEED).forEach((k) => { if (!PP_SOON[k] && planHas(from, k) && !planHas(to, k)) { const t = PLAN_NEED[k][1]; if (out.indexOf(t) < 0) out.push(t); } });
   return out;
 }
 /* what pressing a card does; null: no button */
@@ -345,47 +354,100 @@ function ppGo(act) {
   return buyStart(act.prod, act.o).then(after);
 }
 const ppProd = (plan, per) => PP_P + plan + '.' + per;
-const ppBaht = (n) => n.toLocaleString('th-TH') + ' บาท';
+const ppBaht = (n) => n.toLocaleString('th-TH') + '\u00a0บาท';
 /* an amount in a store currency: baht as the list writes it, any other with its own sign */
 function ppMoney(n, cur) {
   if (!cur || cur === 'THB') return Math.round(n).toLocaleString('th-TH') + '\u00a0บาท';
   try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n); } catch (e) { return n.toFixed(2) + '\u00a0' + cur; }
 }
-/* how many cards side by side, from the width the cards really have (owner found 18 Dec 2026 four cramped columns on
-   an iPad whose sheet came out narrower than in the tests): four when each card gets about 210 points, else two, else one */
-function ppCols() {
-  const g = $('#ppBody .ppgrid'); if (!g) return;
-  const n = g.children.length, w = g.clientWidth; if (!w) return;
-  const k = w >= 860 ? Math.min(n, 4) : n === 3 && w >= 640 ? 3 : w >= 430 ? Math.min(n, 2) : 1;
-  g.style.gridTemplateColumns = 'repeat(' + k + ', minmax(0, 1fr))';
+/* a price from the store: whole baht as the list writes it (฿490.00 is 490 บาท), any other money as the store wrote it */
+function ppShow(s) {
+  const m = /^\s*(?:฿|THB)\s*([\d,]+)(\.\d+)?\s*$/.exec(String(s || ''));
+  return m ? m[1] + (m[2] && +m[2] ? m[2] : '') + '\u00a0บาท' : String(s || '');
 }
+/* the page for the room it really has (never the unit vw, which an iPad keeps from before a split screen): all plans side
+   by side ('row'), two by two on an iPad held upright ('two'), and in half a screen or on a phone a list with one plan
+   open ('list'), so that every name and price is seen at once and the button is near */
+function ppRoom() {
+  const b = $('#ppBody'), d = document.documentElement, w = (b && b.clientWidth) || d.clientWidth - 68, n = ppPlans().length;
+  if (w < 640 || d.clientHeight < 500) return 'list';
+  return w >= 860 || (n === 3 && w >= 680) ? 'row' : 'two';
+}
+/* what lines up across the cards beside each other: the same line of every card gets the height of the tallest */
+function ppEven() {
+  const cs = [...document.querySelectorAll('#ppBody .ppcard')], k = PP.mode === 'row' ? cs.length : PP.mode === 'two' ? 2 : 1;
+  const parts = ['.pphead', '.ppsub', '.ppact'].concat(PP_CMP.map((x, i) => '.ppl' + i));
+  for (let i = 0; i < cs.length && k > 1; i += k) parts.forEach((q) => {
+    const e = cs.slice(i, i + k).map((c) => c.querySelector(q)).filter(Boolean); e.forEach((x) => { x.style.minHeight = ''; });
+    const h = Math.max(0, ...e.map((x) => x.getBoundingClientRect().height)); e.forEach((x) => { x.style.minHeight = Math.ceil(h) + 'px'; });
+  });
+}
+/* Thai breaks only at its spaces, everywhere on this page (rule 4; owner 22 Dec 2026: ผู้นำเสนอได้ was cut inside the word):
+   every piece between two spaces is kept whole, and only one wider than its own line is let go */
+function ppWhole(box) {
+  if (UI_LANG !== 'th') return;
+  const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) l.push(w.currentNode);
+  l.forEach((n) => {
+    if (!/[ก-๙]/.test(n.data) || n.parentNode.closest('.nw, button.btn, .ppper')) return;
+    const f = document.createDocumentFragment();
+    n.data.split(/( )/).forEach((s) => { if (!s) return; if (s === ' ') { f.appendChild(document.createTextNode(s)); return; } const e = document.createElement('span'); e.className = 'nw'; e.textContent = s; f.appendChild(e); });
+    n.parentNode.replaceChild(f, n);
+  });
+}
+function ppLoose() {
+  document.querySelectorAll('#ppBody .nw').forEach((e) => {
+    e.style.whiteSpace = ''; let b = e.parentNode; while (b && getComputedStyle(b).display === 'inline') b = b.parentNode;
+    if (!b || !b.clientWidth) return;
+    const c = getComputedStyle(b); if (e.offsetWidth > b.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1) {
+      e.style.whiteSpace = 'normal'; /* let go, though never inside these words (a word joiner between their parts) */
+      const t = e.textContent.replace(/ผู้นำเสนอ(ได้)?|ผู้สร้างสื่อ|ของตัวเอง|หน้ากระดาษ|ไม่จำกัด|เริ่มต้น/g, (x) => x.replace(/(ผู้|นำ|สร้าง|ของ|ตัว|หน้า|ไม่|เริ่ม|เสนอ)(?=.)/g, '$1\u2060'));
+      if (t !== e.textContent) e.textContent = t;
+    }
+  });
+}
+function ppCols() { if (ppRoom() !== PP.mode) ppRender(); else { ppLoose(); ppEven(); } }
 /* phrases kept whole on one line, so Thai never breaks inside a name or a number with its unit */
 const ppNw = (t) => '<span class="nw">' + esc(t) + '</span>';
 /* Thai text that breaks only at its spaces (each phrase whole, as in the start sheet) */
-const ppPh = (t) => String(t).split(' ').map((w) => (w.length <= 22 ? ppNw(w) : esc(w))).join(' ');
+/* only Thai is cut into pieces: other languages are matched and wrapped as whole sentences */
+const ppPh = (t) => UI_LANG !== 'th' ? esc(t) : String(t).split(' ').map((w) => (w.length <= 22 ? ppNw(w) : esc(w))).join(' ');
 function ppOn() { return flagOn('planpage') && plansOn() && !S.student && !S.present && !S.show && !isStudentSide(); }
 
 function ppStyle() {
   if ($('#ppStyle')) return;
   const s = document.createElement('style'); s.id = 'ppStyle';
-  s.textContent = '#ppSheet .panel { width: 980px; max-width: calc(100vw - 32px); box-sizing: border-box; }\n'
-    + '#ppSheet .pplead { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0 0 10px; }\n'
+  s.textContent = '#ppSheet .panel { width: min(1160px, 100%); }\n'
+    + '#ppSheet .pptop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 0 12px; }\n'
+    + '#ppSheet .pplead { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; flex: 1 1 300px; max-width: 640px; }\n#ppSheet .pptop + .pplead, #ppSheet .ppgrid + .pplead { margin: 0 0 12px; }\n#ppSheet .ppgrid + .pplead { margin-top: 12px; }\n'
     + '#ppSheet .nw { white-space: nowrap; }\n'
-    + '#ppSheet .ppper { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; margin: 2px 0 12px; }\n'
-    + '#ppSheet .ppper button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; }\n'
-    + '#ppSheet .ppper button.on { background: var(--accent); color: #fff; }\n'
-    + '#ppSheet .ppgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }\n'
-    + '#ppSheet .ppgrid.pp4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }\n'
-    + '@media (max-width: 1000px) { #ppSheet .ppgrid.pp4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }\n'
-    + '@media (max-width: 760px) { #ppSheet .ppgrid, #ppSheet .ppgrid.pp4 { grid-template-columns: 1fr; } }\n'
-    + '#ppSheet .ppcard { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }\n'
-    + '#ppSheet .ppcard.now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }\n'
-    + '#ppSheet .ppcard h3 { margin: 0; font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n'
-    + '#ppSheet .ppcard h3 small { font-size: 12px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px; }\n'
-    + '#ppSheet .ppprice { font-size: 20px; font-weight: 700; }\n#ppSheet .ppprice small { font-size: 13px; font-weight: 400; color: var(--muted); }\n'
-    + '#ppSheet .ppsub { font-size: 13px; color: var(--muted); line-height: 1.5; min-height: 20px; }\n'
-    + '#ppSheet .ppcard ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.6; flex: 1; }\n'
-    + '#ppSheet .ppcard .btn { min-height: 44px; margin-top: 6px; }\n'
+    + '#ppSheet .ppper { display: inline-flex; border: 1px solid var(--line); border-radius: 14px; padding: 3px; gap: 3px; }\n'
+    + '#ppSheet .ppper button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 11px; background: transparent; color: var(--fg); font: inherit; font-size: 14px; }\n'
+    + '#ppSheet .ppper button.on { background: var(--accent); color: var(--accent-fg); }\n'
+    /* one sheet ruled into columns, not a card for each: the hairlines run through every plan at the same height */
+    + '#ppSheet .ppgrid { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }\n'
+    + '#ppSheet .ppcard { display: flex; flex-direction: column; min-width: 0; padding: 14px 14px 6px; background: var(--surface); }\n'
+    + '#ppSheet .ppcard.now { background: var(--accent-soft); }\n'
+    + '#ppSheet .pphead { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }\n'
+    + '#ppSheet .ppcard h3 { margin: 0; color: var(--fg); font-size: 17px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }\n'
+    + '#ppSheet .ppcard h3 small { font-size: 12px; font-weight: 600; line-height: 1.6; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0 8px; white-space: nowrap; }\n'
+    + '#ppSheet .ppcard h3 small.pprec { border-color: transparent; background: var(--accent-soft); }\n'
+    + '#ppSheet .ppwho { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); }\n'
+    + '#ppSheet .ppprice { display: block; margin-top: 6px; font-size: 23px; line-height: 1.35; font-weight: 700; white-space: nowrap; }\n#ppSheet .ppprice small { font-size: 13px; font-weight: 400; color: var(--muted); }\n'
+    + '#ppSheet .ppsub { font-size: 13px; color: var(--muted); line-height: 1.5; }\n'
+    + '#ppSheet .ppact { padding: 8px 0 10px; box-sizing: border-box; }\n'
+    + '#ppSheet .ppact .btn { width: 100%; min-height: 44px; padding: 4px 8px; }\n#ppSheet .ppact .ppsub { margin-top: 4px; }\n'
+    + '#ppSheet .ppr { padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; box-sizing: border-box; }\
+'
+    + '#ppSheet .ppr small { display: block; font-size: 12px; color: var(--muted); }\n'
+    + '#ppBody:not([data-m="row"]) .ppr { display: flex; gap: 10px; align-items: baseline; }\n#ppBody:not([data-m="row"]) .ppr small { flex: 0 0 112px; font-size: 13px; }\n#ppBody:not([data-m="row"]) .ppr > span { flex: 1 1 0; min-width: 0; }\n'
+    + '#ppSheet .ppcard ul { margin: 0; padding: 8px 0 8px 18px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.6; }\n'
+    + '#ppSheet .ppmore { width: 100%; min-height: 44px; margin-top: 4px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; }\n'
+    /* the list: name and price on one line, one plan open */
+    + '#ppBody[data-m="list"] .ppcard { padding: 0 14px; }\n#ppBody[data-m="list"] .pphead { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 0; }\n'
+    + '#ppBody[data-m="list"] .pphead > span:first-child { flex: 1 1 0; min-width: 0; }\n#ppBody[data-m="list"] .ppprice { margin: 0; font-size: 18px; text-align: right; }\n'
+    + '#ppBody[data-m="list"] .pphead svg { flex: none; width: 16px; height: 16px; color: var(--muted); }\n#ppBody[data-m="list"] .open .pphead svg { transform: rotate(180deg); }\n'
+    + '@media (max-height: 500px) { #ppSheet .pptop { margin-bottom: 6px; } #ppBody[data-m="list"] .pphead { min-height: 44px; padding: 2px 0; } #ppBody[data-m="list"] .ppact { padding-top: 4px; } }\n'
+    + '#ppSheet .pphead:focus-visible, #ppSheet .ppmore:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }\n'
     + '#ppSheet .pplife { margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }\n'
     + '#ppSheet .pplife div { flex: 1 1 260px; font-size: 14px; line-height: 1.6; }\n#ppSheet .pplife .btn { min-height: 44px; }\n'
     + '#ppSheet .ppfoot { margin-top: 12px; font-size: 12.5px; color: var(--muted); line-height: 1.7; }\n'
@@ -402,11 +464,12 @@ function ppSheet() {
   let sh = $('#ppSheet'); if (sh) return sh;
   ppStyle();
   sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'ppSheet'; sh.hidden = true;
-  sh.innerHTML = '<div class="panel" style="width: 980px; max-width: calc(100vw - 32px)" role="dialog" aria-label="แผนและราคา"><div class="histtop"><h2>แผนและราคา</h2><button class="btn" id="bPpClose" type="button">ปิด</button></div><div id="ppBody"></div></div>';
+  sh.innerHTML = '<div class="panel" role="dialog" aria-label="แผนและราคา"><div class="histtop"><h2>แผนและราคา</h2><button class="btn" id="bPpClose" type="button">ปิด</button></div><div id="ppBody"></div></div>';
   document.body.appendChild(sh);
   sh.addEventListener('click', (e) => { if (e.target === sh) ppClose(); });
-  window.addEventListener('resize', () => { if (!sh.hidden) ppCols(); });
-  if (window.ResizeObserver) { try { new ResizeObserver(() => { if (!sh.hidden) ppCols(); }).observe(sh.querySelector('.panel')); } catch (e) { /* resize above */ } }
+  let w = 0; const fit = () => { if (sh.hidden) return; const b = $('#ppBody'), k = b.clientWidth + 'x' + document.documentElement.clientHeight; if (k !== w) { w = k; ppCols(); } };
+  window.addEventListener('resize', fit);
+  if (window.ResizeObserver) { try { new ResizeObserver(fit).observe(sh.querySelector('.panel')); } catch (e) { /* resize above */ } }
   $('#bPpClose').onclick = ppClose;
   return sh;
 }
@@ -453,51 +516,65 @@ function ppSaveMax() {
 function ppPriceOf(p) {
   if (!p.month) return { main: esc(p.price), sub: '' };
   const x = PP.info[ppProd(p.id, PP.per)], base = PP.per === 'year' ? p.year : p.month;
-  const main = (x && x.price ? esc(x.price) : ppBaht(base)) + ' <small>ต่อ' + (PP.per === 'year' ? 'ปี' : 'เดือน') + '</small>';
+  const main = (x && x.price ? esc(ppShow(x.price)) : ppBaht(base)) + ' <small>ต่อ' + (PP.per === 'year' ? 'ปี' : 'เดือน') + '</small>';
   let sub = '';
   if (PP.per === 'year') {
     /* the month it comes to and the saving, in the money of the price shown: the store's own prices when it gave them
        (a store account of another country shows dollars, owner found 18 Dec 2026), else the baht of the list */
     const { y, m, money } = ppYear(p);
     const save = y && m ? Math.round((1 - y / (m * 12)) * 100) : 0;
-    if (y) sub = 'เท่ากับ ' + ppNw('เดือนละ ' + money(y / 12)) + (save > 0 ? ' ' + ppNw('ประหยัด ' + save + '%') + ' ' + ppNw('จากรายเดือน') : '');
+    if (y) sub = ppNw('เดือนละ ' + money(y / 12)) + (save > 0 ? ' ' + ppNw('ประหยัด ' + save + '%') : '');
   }
   const trial = x ? +x.trial || 0 : (buyShell() ? 0 : p.trial || 0);
-  if (trial > 0) sub += (sub ? ' ' : '') + ppNw('ทดลองฟรี ' + trial + ' วัน') + ' ' + (buyShell() ? ppPh('ร้านจะเก็บเงินเมื่อครบวันทดลอง ยกเลิกก่อนครบได้') : '');
-  return { main, sub };
+  if (trial > 0) sub += (sub ? ' ' : '') + ppNw('ทดลองฟรี ' + trial + ' วัน');
+  return { main, sub, trial: trial > 0 && !!buyShell() };
 }
+const ppMore = () => '<button type="button" class="ppmore" aria-expanded="' + PP.all + '">' + (PP.all ? 'ย่อรายละเอียด' : 'ดูทั้งหมดที่ได้') + '</button>';
 function ppRender() {
   const box = $('#ppBody'); if (!box) return;
   const now0 = planNow(), app = buyShell() && buyOn(), cloud = planCloud(), L = ppPlans();
-  let h = '<p class="pplead">' + (app ? 'เลือกแผนแล้วซื้อผ่าน ' + ppNw(buyShell().platform === 'android' ? 'Google Play' : 'App Store') + ' แผนผูกกับบัญชีนี้ ใช้ได้ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้ รวมเว็บบนคอม'
+  PP.mode = ppRoom(); box.dataset.m = PP.mode;
+  /* what buying does: beside the choice of month or year, and in the list under the plans, so all of them are on screen */
+  const lead = '<p class="pplead">' + (app ? 'เลือกแผนแล้วซื้อผ่าน ' + ppNw(buyShell().platform === 'android' ? 'Google Play' : 'App Store') + ' แผนผูกกับบัญชีนี้ ใช้ได้ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้ รวมเว็บบนคอม'
     : 'ซื้อแผนได้ในแอป ' + ppNw('BURIN') + ' บน ' + ppNw('iPad') + ' ' + ppNw('iPhone') + ' และ ' + ppNw('Android') + ' แล้วเข้าระบบด้วยบัญชีเดียวกัน แผนจะใช้ได้ที่นี่ทันที') + '</p>';
-  if (!cloud) h += '<p class="pplead">ตอนนี้ยังไม่ได้เข้าระบบบัญชีคลาวด์ของ ' + ppNw('BURIN') + ' แผนใช้ได้เมื่อเข้าระบบบัญชีที่มีแผนนั้น</p>';
+  let h = '<div class="pptop">' + (PP.mode === 'list' ? '' : lead);
   h += '<div class="ppper" role="radiogroup" aria-label="รอบการจ่าย"><button type="button" data-per="month" role="radio" aria-checked="' + (PP.per === 'month') + '" class="' + (PP.per === 'month' ? 'on' : '') + '">รายเดือน</button>'
-    + '<button type="button" data-per="year" role="radio" aria-checked="' + (PP.per === 'year') + '" class="' + (PP.per === 'year' ? 'on' : '') + '">รายปี' + (ppSaveMax() > 0 ? ' ' + ppNw('ประหยัดถึง ' + ppSaveMax() + '%') : '') + '</button></div>';
+    + '<button type="button" data-per="year" role="radio" aria-checked="' + (PP.per === 'year') + '" class="' + (PP.per === 'year' ? 'on' : '') + '">รายปี' + (ppSaveMax() > 0 ? ' ' + ppNw('ประหยัดถึง ' + ppSaveMax() + '%') : '') + '</button></div></div>';
+  if (!cloud) h += '<p class="pplead">ตอนนี้ยังไม่ได้เข้าระบบบัญชีคลาวด์ของ ' + ppNw('BURIN') + ' แผนใช้ได้เมื่อเข้าระบบบัญชีที่มีแผนนั้น</p>';
   const C = ppCtx(); PP.acts = [];
   if (PP.ask) h += ppAskBox(PP.ask.ask);
   h += ppBanner(C);
-  h += '<div class="ppgrid' + (L.length > 3 ? ' pp4' : '') + '">';
+  /* the plan that stands out (owner 22 Dec 2026): the presenter's, for those not on it or above yet. It has the one filled
+     button and says for whom it is recommended; nobody is pointed to a plan below their own. In the list the plan of this
+     account comes first and then that one, which is open */
+  const list = PP.mode === 'list', rec = PLAN_RANK[now0] < PLAN_RANK.presenter ? 'presenter' : '', open = PP.open || rec || now0;
+  if (list) L.sort((a, b) => (b.id === now0) - (a.id === now0) || (b.id === rec) - (a.id === rec));
+  let trial = false;
+  h += '<div class="ppgrid" style="grid-template-columns: repeat(' + (list ? 1 : PP.mode === 'two' ? 2 : L.length) + ', minmax(0, 1fr))">';
   for (const p of L) {
-    const pr = ppPriceOf(p), mine = cloud && now0 === p.id, act = ppAct(p, C);
-    h += '<div class="ppcard' + (mine ? ' now' : '') + '" data-plan="' + p.id + '"><h3>' + esc(p.name) + (mine ? ' <small>แผนตอนนี้</small>' : '') + '</h3>'
-      + '<div class="ppprice">' + pr.main + '</div><div class="ppsub">' + pr.sub + '</div><div class="ppsub">' + ppPh(p.lead) + '</div>'
-      + '<ul>' + p.has.map((t) => '<li>' + ppPh(t) + '</li>').join('') + '</ul>';
-    if (mine && cloud && p.id !== 'free') h += '<div class="ppsub ppstate">' + ppStatus(C) + '</div>';
+    const pr = ppPriceOf(p), mine = cloud && now0 === p.id, act = ppAct(p, C), on = !list || p.id === open; trial = trial || pr.trial;
+    h += '<div class="ppcard' + (mine ? ' now' : '') + (list && on ? ' open' : '') + '" data-plan="' + p.id + '"><' + (list ? 'button type="button" aria-expanded="' + on + '"' : 'div') + ' class="pphead"><span><h3>' + esc(p.name) + (mine ? ' <small>แผนตอนนี้</small>' : p.id === rec ? ' <small class="pprec">แนะนำสำหรับครู</small>' : '') + '</h3><span class="ppwho">' + ppPh(p.who) + '</span></span>'
+      + '<span class="ppprice">' + pr.main + '</span>' + (list ? '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '</div>')
+      + '<div class="ppin"' + (on ? '' : ' hidden') + '><div class="ppsub">' + pr.sub + '</div><div class="ppact">';
     if (act) {
       PP.acts.push(act);
-      h += '<button type="button" class="btn ' + (act.manage != null ? '' : 'solid ') + 'ppbuy" data-i="' + (PP.acts.length - 1) + '" data-prod="' + esc(act.prod || act.manage || '') + '">' + esc(act.label) + '</button>'
+      h += '<button type="button" class="btn ' + (p.id === rec && act.manage == null ? 'solid ' : '') + 'ppbuy" data-i="' + (PP.acts.length - 1) + '" data-prod="' + esc(act.prod || act.manage || '') + '">' + ppNw(act.label) + '</button>'
         + (act.note ? '<div class="ppsub ppnote2">' + act.note + '</div>' : '');
     }
-    h += '</div>';
+    /* under the button, so that the buttons of all plans stay in one line */
+    if (mine && p.id !== 'free') h += '<div class="ppsub ppstate">' + ppStatus(C) + '</div>';
+    h += '</div>' + PP_CMP.map((c, i) => '<div class="ppr ppl' + i + '"><small>' + esc(c) + '</small><span>' + ppPh(p.cmp[i]) + '</span></div>').join('')
+      + '<ul' + (PP.all ? '' : ' hidden') + '>' + p.has.map((t) => '<li>' + ppPh(t) + '</li>').join('') + '</ul>' + (list ? ppMore() : '') + '</div></div>';
   }
-  h += '</div>';
+  h += '</div>' + (list ? '' : ppMore());
+  if (list) h += lead;
+  if (trial) h += '<div class="ppsub pptrial">' + ppPh('แผนที่ทดลองฟรีได้ ร้านจะเก็บเงินเมื่อครบวันทดลอง ยกเลิกก่อนครบได้') + '</div>';
   if (ppAIOn()) h += ppAIHtml(app, C);
   if (app && PP.offer && PP.offer.open && !(planLife()) && !C.block) {
     const x = PP.info[PP_LIFE.id];
-    h += '<div class="pplife" id="ppLife"><div><b>ข้อเสนอรุ่นแรก ซื้อครั้งเดียว ' + (x && x.price ? esc(x.price) : ppBaht(PP_LIFE.price)) + '</b><br>ได้เท่าแผนผู้สร้างสื่อตลอดไป พื้นที่ ' + ppNw('5 GB') + ' ซื้อพื้นที่เพิ่มรายปีได้'
+    h += '<div class="pplife" id="ppLife"><div><b>ข้อเสนอรุ่นแรก ซื้อครั้งเดียว ' + ppNw(x && x.price ? ppShow(x.price) : ppBaht(PP_LIFE.price)) + '</b><br>ได้เท่าแผนผู้สร้างสื่อตลอดไป พื้นที่ ' + ppNw('5 GB') + ' ซื้อพื้นที่เพิ่มรายปีได้'
       + (PP.offer.left != null ? ' เหลือ ' + ppNw(PP.offer.left + ' สิทธิ์') : '') + (isFinite(PP.offer.until) ? ' ถึง ' + ppNw(new Date(PP.offer.until).toLocaleDateString(LOC, { dateStyle: 'long' })) : '')
-      + ' ความสามารถใหม่ที่มีค่าบริการรายเดือนไม่รวม' + (C.cur ? ' ' + ppPh('ซื้อแล้วยกเลิกการสมัครแผน' + (PLAN_NAMES[C.cur.plan] || '') + 'เดิมในร้านด้วย ไม่งั้นร้านยังเก็บเงินต่อ') : '') + '</div><button type="button" class="btn solid ppbuy" data-prod="' + PP_LIFE.id + '">ซื้อครั้งเดียว</button></div>';
+      + ' ความสามารถใหม่ที่มีค่าบริการรายเดือนไม่รวม' + (C.cur ? ' ' + ppPh('ซื้อแล้วยกเลิกการสมัครแผน' + (PLAN_NAMES[C.cur.plan] || '') + 'เดิมในร้านด้วย ไม่งั้นร้านยังเก็บเงินต่อ') : '') + '</div><button type="button" class="btn ppbuy" data-prod="' + PP_LIFE.id + '">ซื้อครั้งเดียว</button></div>';
   }
   h += '<div class="ppfoot">' + (app ? 'การสมัครรายเดือนและรายปีต่ออายุอัตโนมัติ ร้านเก็บเงินจากบัญชีร้านของคุณทุกรอบจนกว่าจะยกเลิก ยกเลิกได้ทุกเมื่ออย่างน้อย ' + ppNw('24 ชั่วโมง') + ' ก่อนสิ้นรอบ '
       + (buyShell().platform === 'android' ? 'ใน ' + ppNw('Google Play') + ' หัวข้อ ' + ppNw('การชำระเงินและการสมัครใช้บริการ') : 'ในการตั้งค่าของเครื่อง แตะชื่อของคุณ แล้วเลือก ' + ppNw('การสมัครสมาชิก')) + ' ' : '')
@@ -505,7 +582,9 @@ function ppRender() {
     + '<div class="pprow">' + (app ? '<button type="button" class="btn" id="bPpRestore">กู้คืนการซื้อ</button>' : '')
     + '<button type="button" class="btn" id="bPpTerms">ข้อตกลงการใช้</button><button type="button" class="btn" id="bPpPriv">นโยบายความเป็นส่วนตัว</button></div>';
   box.innerHTML = h;
-  ppCols();
+  ppWhole(box); ppLoose(); ppEven();
+  box.querySelectorAll('.ppmore').forEach((b) => { b.onclick = () => { PP.all = !PP.all; ppRender(); }; });
+  if (list) box.querySelectorAll('.pphead').forEach((b) => { b.onclick = () => { const id = b.parentNode.dataset.plan; PP.open = id === open ? 'none' : id; ppRender(); const f = $('#ppBody .ppcard[data-plan="' + id + '"] .pphead'); if (f) f.focus({ preventScroll: true }); }; });
   box.querySelectorAll('.ppper button').forEach((b) => { b.onclick = () => { PP.per = b.dataset.per; try { store_ls.set('tp-ppper', PP.per); } catch (e) { /* only a choice */ } ppRender(); }; });
   box.querySelectorAll('.ppbuy').forEach((b) => {
     b.onclick = () => {
@@ -530,8 +609,8 @@ function ppDoc(kind) {
 async function planPageOpen(at) {
   const sh = ppSheet(); closeSheets();
   const per = store_ls.get('tp-ppper'); if (per === 'month' || per === 'year') PP.per = per;
-  ppRender(); sh.hidden = false; ppCols();
-  PP.ask = null;
+  PP.ask = null; PP.all = false; PP.open = '';
+  sh.hidden = false; ppRender();
   const go = () => { const a = at === 'ai' && $('#ppAI'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'center' }); };
   go();
   await Promise.all([ppPrices(), ppOffer(), planLoad(true).catch(() => {}), ppSubs(), ppOwn(), baiLoad(true).then(() => ppAIPrices())]);
@@ -541,7 +620,7 @@ async function planPageOpen(at) {
 function ppAIOn() { return flagOn('burinai') && typeof baiThere === 'function' && baiThere(); }
 function ppAIHtml(app, c) {
   const x = PP.info[ppAIProd(PP.per)], base = PP.per === 'year' ? PP_AI.year : PP_AI.month;
-  const price = (x && x.price ? esc(x.price) : ppBaht(base)) + ' ต่อ' + (PP.per === 'year' ? 'ปี' : 'เดือน');
+  const price = (x && x.price ? ppShow(x.price) : ppBaht(base)) + ' ต่อ' + (PP.per === 'year' ? 'ปี' : 'เดือน');
   const sub = (PP.subs || []).filter((s) => s.kind === 'ai' && s.live)[0] || null, st = BAI.st || {};
   let h = '<div class="ppai" id="ppAI"><div><b>AI เสริม ' + ppNw(price) + '</b><br>'
     + ppPh('ใช้ AI ของ BURIN ได้มากขึ้นทุกเดือน อ่านลายมือด้วย AI ที่แม่นยำกว่า สร้างโจทย์ ตรวจงาน โดยไม่ต้องสมัครหรือเชื่อมต่อ AI เอง ซื้อเพิ่มได้กับทุกแผน รวมแผนเริ่มต้น')
@@ -552,7 +631,7 @@ function ppAIHtml(app, c) {
   if (!app) return h + '</div>';
   if (st.paid && sub && sub.store === c.mine) h += '<button type="button" class="btn ppmanage" data-prod="' + esc(sub.product) + '">จัดการ AI เสริม</button>';
   else if (st.paid && sub) h += '<span class="ppsub">' + ppPh('ซื้อไว้ใน ' + ppStoreName(sub.store) + ' จัดการได้ที่ร้านนั้น') + '</span>';
-  else if (!st.paid) h += '<button type="button" class="btn solid ppbuy" data-prod="' + esc(ppAIProd(PP.per)) + '">ซื้อ AI เสริม</button>';
+  else if (!st.paid) h += '<button type="button" class="btn ppbuy" data-prod="' + esc(ppAIProd(PP.per)) + '">ซื้อ AI เสริม</button>';
   return h + '</div>';
 }
 /* a plan given for a time (not a store subscription, which renews by itself): told 7 days and 1 day before it ends */
