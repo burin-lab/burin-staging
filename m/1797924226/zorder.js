@@ -53,7 +53,7 @@ function zoKind(it) {
   if (it.diary) return zoT('คำตอบของสมุด', 'Notebook reply');
   switch (it.type) {
     case 'img': return it.bd ? zoT('ภาพกระดาน', 'Board photo') : zoT('รูป', 'Picture');
-    case 'svg': return it.story ? zoT('สตอรี่บอร์ด', 'Storyboard') : it.vec3 ? zoT('รูปเวกเตอร์', 'Vector figure') : zoT('รูปวาด', 'Drawing');
+    case 'svg': return it.story ? zoT('สตอรี่บอร์ด', 'Storyboard') : it.proto ? zoT('ต้นแบบโปรแกรม', 'Program prototype') : it.vec3 ? zoT('รูปเวกเตอร์', 'Vector figure') : zoT('รูปวาด', 'Drawing');
     case 'graph': return zoT('กราฟ', 'Graph');
     case 'video': return zoT('วิดีโอ', 'Video');
     case 'sim': return zoT('แบบจำลอง', 'Model');

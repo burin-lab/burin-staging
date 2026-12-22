@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-1ym0/UfLWy3SNUg+j9xkOBdpS0B3+GBAvIiGFxvLnzo=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-EqhcV/NDCljk92elpfgZSmxb5h/cq1j5Tyz611+4WwA=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -307,6 +307,8 @@ body.shellaud #presentExit, body.shellaud #presentWait, body.showscr #livePill, 
 /* a question's figure sits on its own white card: its graph lines do not mix with the lines of the paper */
 .item.exq.svg { background: #FFFFFF; border-radius: 6px; box-shadow: 0 0 0 1px rgba(20, 24, 31, 0.08); }
 .item.svg svg { width: 100%; height: auto; display: block; }
+.item.tptx { font-family: var(--ui); }
+.item.tptx:not(.editing) b, .item.tptx:not(.editing) strong { font-weight: 600; }
 .item.diary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .item.editing { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; cursor: text; outline: 2px dashed #2F4BB8; background: rgba(229, 234, 250, 0.6); white-space: pre-wrap; font-family: var(--doc); }
 .item mjx-container { display: inline-block; }
@@ -701,6 +703,13 @@ body.inapp #app { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
 body.inapp.focus #app { padding-top: env(safe-area-inset-top, 0px); }
 body.focus #viewport { border-radius: 0; }
 body.fs-ios .dock { left: 96px; }
+.keycols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 6px 28px; } .keycols dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; margin: 8px 0 4px; } .keycols dt { display: flex; gap: 4px; } .keycols dd { margin: 0; font-size: 15px; white-space: nowrap; }
+.keycols kbd { min-width: 28px; height: 28px; box-sizing: border-box; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); font: 600 13px/1 var(--ui); }
+#keySheet .panel { width: min(900px, 100%); }
+/* the keyboard on the screen (task 2.2, switch kbroom): a sheet ends above it, so its last fields and its buttons can be reached */
+html.kbup .sheet { padding-top: 10px; padding-bottom: calc(6px + var(--kb, 0px)); } html.kbup .sheet .panel, html.kbup .lsnpanel { max-height: 100% !important; }
+html.kbup #paSheet { bottom: var(--kb, 0px) !important; } html.kbup .drawer .body { padding-bottom: calc(16px + var(--kb, 0px)); }
+html.kbup .solvep { max-height: calc(100vh - 100px - var(--kb, 0px)); }
 /* top right, away from the resting hand of a right- or left-handed writer; only the symbol until it is touched */
 .exitfull { position: absolute; right: 12px; top: max(10px, env(safe-area-inset-top, 0px)); z-index: 6; min-width: 44px; height: 44px; padding: 0 12px; gap: 6px; font-size: 14px; font-weight: 600; border-radius: 12px; border: 0; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0.85; }
 .exitfull svg { width: 20px; height: 20px; }
@@ -741,6 +750,22 @@ body.focus #fqInsert, body.focus #fqConvert, body.focus #fqAI, body.focus #fqPag
 /* a narrower screen: the three quick line widths step aside (the width button stays), so colours keep their room */
 @media (min-width: 701px) and (max-width: 1000px) { .dock:not(.vert):not(.mini) > #dockWidths { display: none !important; } }
 @media (min-width: 701px) and (max-width: 900px) { body.focus .dock:not(.vert) .tool, body.focus .dock:not(.vert) .curc { width: 38px; min-width: 38px; } body.focus .dock:not(.vert) > #recent { min-width: 76px; } }
+/* the tool bar fits the width it has (task 2.2, switch splitw): an iPad split in two or a Stage Manager window is a width no
+   rule by screen size foresaw. dockSq() adds these one after another only while the bar does not fit: 1 the quick widths
+   go, 2 one colour at least stays of the quick colours, 3 narrower buttons, 4 the quick colours go, 5 buttons as on a phone.
+   Everything taken away is still in the colour and width buttons */
+.dock.dsq:not(.vert):not(.mini) > #toolRow { flex: 0 0 auto !important; flex-wrap: nowrap !important; overflow: visible !important; }
+.dock.dsq:not(.vert):not(.mini) > #recent { flex: 0 0 auto; min-width: 0; overflow: visible; }
+.dock.dfit > #recent { padding: 4px 2px; margin: -4px 0; } /* the ring of the colour in use was cut on its left */
+.dock.dsq1:not(.vert):not(.mini) > #dockWidths, .dock.dsq1:not(.vert):not(.mini) > #wSep { display: none !important; }
+.dock.dsq.dsq2:not(.vert):not(.mini) > #recent { flex: 0 1 auto; min-width: 46px; overflow: hidden; }
+.dock.dsq3:not(.vert):not(.mini) .tool, .dock.dsq3:not(.vert):not(.mini) .curc { width: 38px !important; min-width: 0 !important; }
+.dock.dsq4:not(.vert):not(.mini) > #recent, .dock.dsq4:not(.vert):not(.mini) > .sep { display: none !important; }
+.dock.dsq5:not(.vert):not(.mini) .tool, .dock.dsq5:not(.vert):not(.mini) .curc { width: 34px !important; height: 40px; border-radius: 10px; }
+.dock.dsq5:not(.vert):not(.mini) { gap: 0; padding: 3px; } .dock.dsq5:not(.vert):not(.mini) > #toolRow { gap: 0 !important; }
+/* three rows of tools in a window as narrow as Slide Over (320): two rows, every button still there */
+.dock.dsq6:not(.vert):not(.mini) .tool, .dock.dsq6:not(.vert):not(.mini) .curc { width: 31px !important; min-width: 0 !important; }
+.dock.dsq7:not(.vert):not(.mini) > #curWidth { display: none !important; }
 /* the way out of full screen is the one button at the top right (#bExitFull), not in the toolbar under the hand */
 body.focus #fqExit, #fqExit { display: none !important; }
 .dock.vert.mini #toolRow { grid-template-columns: 46px; }
@@ -2690,7 +2715,7 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
     </div>
     <div id="helpSet" hidden>
     <h3>ช่วยเหลือ</h3>
-    <div class="row2"><button class="btn" id="bHelpPage" type="button" title="วิธีใช้และคำตอบของเรื่องที่ถามบ่อย เปิดในหน้าต่างใหม่" hidden>คู่มือการใช้</button><button class="btn" id="bReport" type="button" title="บอกผู้พัฒนาเมื่อมีอะไรผิดปกติ หรืออยากให้มีอะไร" hidden>แจ้งปัญหา</button><button class="btn" id="bSample" type="button" title="สมุดสี่หน้าที่พาลองใช้ภายในหนึ่งนาที" hidden>เปิดสมุดตัวอย่าง</button></div>
+    <div class="row2"><button class="btn" id="bKeys" type="button" hidden>ปุ่มลัดของแป้นพิมพ์</button><button class="btn" id="bHelpPage" type="button" title="วิธีใช้และคำตอบของเรื่องที่ถามบ่อย เปิดในหน้าต่างใหม่" hidden>คู่มือการใช้</button><button class="btn" id="bReport" type="button" title="บอกผู้พัฒนาเมื่อมีอะไรผิดปกติ หรืออยากให้มีอะไร" hidden>แจ้งปัญหา</button><button class="btn" id="bSample" type="button" title="สมุดสี่หน้าที่พาลองใช้ภายในหนึ่งนาที" hidden>เปิดสมุดตัวอย่าง</button></div>
     </div>
     <h3>เกี่ยวกับแอป</h3>
     <div class="note" id="verNote"></div>
@@ -2801,6 +2826,7 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
       <button class="insb wide" id="iPrep"><b>เตรียมคาบสอน</b><span>เลือกบทเดียว ได้หน้าเปิดคาบ บทเรียนสรุป แบบจำลอง โจทย์ท้ายคาบ และเฉลยสำหรับครู เรียงเป็นชุดพร้อมสอน</span></button>
       <button class="insb wide" id="iPdf"><b>นำเข้า PDF</b><span>เอกสารประกอบการสอน ใบงาน หรือสไลด์ แต่ละหน้าของ PDF กลายเป็นหน้ากระดาษที่เขียนทับได้ ส่งออกพร้อมลายมือได้</span></button>
       <button class="insb wide" id="iMedia"><b>สื่อประกอบ รูป GIF และวิดีโอ</b><span>จัดชุดให้อัตโนมัติจากสิ่งที่เขียน ค้นจากเว็บ หรือเลือกจากเครื่องนี้</span></button>
+      <button class="insb wide" id="iTpl"><b>แม่แบบหน้า</b><span>คอร์เนลล์ แก้โจทย์ทีละขั้น สมุดข้อผิดพลาด รายงานการทดลอง แผนการจัดการเรียนรู้ ใบงาน แผนสัปดาห์ บันทึกการประชุม และแม่แบบของคุณเอง</span></button>
       <button class="insb wide" id="iBoard"><b>ภาพถ่ายกระดาน</b><span>ถ่ายกระดานหรือจอฉาย แอปหามุม ดึงภาพให้ตรง ล้างแสงสะท้อน ได้หน้าใหม่ และให้ AI อ่านเป็นข้อความ สมการ ตาราง และรูปที่แก้ได้</span></button>
       <button class="insb" id="iImg"><b>รูปภาพ</b><span>จากคลังภาพ กล้อง หรือไฟล์ วางจากคลิปบอร์ดหรือลากมาวางก็ได้</span></button>
       <button class="insb" id="iVid"><b>วิดีโอ</b><span>ไฟล์ MP4 ขนาดไม่เกิน 20 MB</span></button>
@@ -3141,6 +3167,13 @@ function debounce(fn, ms) { let t = null; const f = (...a) => { clearTimeout(t);
 /* a PDF from someone else must not run code: pdf.js 3.11 builds font outlines with new Function, which a crafted font
    can turn into a script (CVE-2024-4367), so every PDF is opened with that turned off (task 1.9) */
 const pdfOpts = (data) => ({ data, isEvalSupported: false });
+/* the memory of PDFs (task 5.3, 22 Dec 2026, switch "pdffree"). pdf.js keeps the decoded picture of every page it has drawn
+   (each under 10 MB: a scanned A4 page is about 8) until that page is cleaned or the PDF closed, and every open PDF has a
+   worker of its own with the whole file. Neither was ever done: 50 scanned pages looked at held over 400 MB, and an iPad
+   ends the page that holds too much. A page still being drawn is cleaned when that is over (pdf.js sees to it) */
+function pdfFreeOn() { try { return flagOn('pdffree'); } catch (e) { return false; } }
+function pdfPageDone(pg) { if (pdfFreeOn()) try { pg.cleanup(); } catch (e) { /* closed meanwhile */ } }
+function pdfDocEnd(d) { if (d && pdfFreeOn()) try { Promise.resolve(d.destroy()).catch(() => {}); } catch (e) { /* gone */ } }
 const libPromises = {};
 function loadLib(name) {
   if (!libPromises[name]) {
@@ -4225,7 +4258,7 @@ function pdfPicMake(id, src) {
     const cv = document.createElement('canvas'); cv.width = Math.round(vw.width); cv.height = Math.round(vw.height);
     const c = cv.getContext('2d'); if (!c) return null; c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height);
     await pg.render({ canvasContext: c, viewport: vw }).promise;
-    const b = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.86)); cv.width = cv.height = 1;
+    const b = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.86)); cv.width = cv.height = 1; pdfPageDone(pg);
     if (!b) return null;
     try { await IDB.put('blobs', id, b); } catch (e) { /* shown now, drawn again next time */ }
     pdfPicGot(); return b;
@@ -4816,47 +4849,117 @@ function langDirective(prompt, o) {
   if (L === 'th') return '';
   return '\n\nOUTPUT LANGUAGE: write every piece of human-readable text you produce (titles, questions, choices, explanations, notes, advice, slide text, speaker notes, search terms meant for people) in ' + langName(L) + ', even where the instructions above say Thai. Keep the reply format, the @@ markers and field names, LaTeX, and answer letters such as ก ข ค ง exactly as specified.';
 }
-const I18N = { dict: null, re: null, keys: null, skip: '.item, .exq, .exopt > span, mjx-container, #deckView, .s, textarea, input, [data-c], .shelf .nbname, .handopt span, .pdfchip, .tocname', busy: false };
+const I18N = { dict: null, re: null, keys: null, skip: '.item, .exq, .exopt > span, mjx-container, #deckView, .s, textarea, input, [data-c], .shelf .nbname, .handopt span, .pdfchip, .tocname, .jrt, .adnb > span, #tplOwn .tplgo, .tplpic', busy: false, extra: null, loading: null, was: new WeakMap(), names: null };
 function i18nLoad() {
-  try { I18N.dict = JSON.parse(document.getElementById('i18nEn').textContent); } catch (e) { I18N.dict = {}; }
-  I18N.en = Object.assign({}, I18N.dict);
-  /* another language: its translations over the English ones (anything not translated yet shows in English) */
-  if (UI_LANG !== 'en') { try { const x = JSON.parse(store_ls.get('tp-i18n-' + UI_LANG) || 'null'); if (x && x.d) { Object.assign(I18N.dict, x.d); I18N.missing = Object.keys(I18N.en).filter((k) => !(k in x.d)).length; } else I18N.missing = Object.keys(I18N.en).length; } catch (e) { I18N.missing = Object.keys(I18N.en).length; } }
-  I18N.trim = new Map(); for (const [k, v] of Object.entries(I18N.dict)) { const t = k.trim(); if (t && !I18N.trim.has(t)) I18N.trim.set(t, v.trim()); }
-  const frags = Object.keys(I18N.dict).filter((k) => k.trim().length >= 2).sort((a, b) => b.length - a.length);
-  I18N.re = frags.length ? new RegExp(frags.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+  try { I18N.core = JSON.parse(document.getElementById('i18nEn').textContent); } catch (e) { I18N.core = {}; }
+  i18nBuild();
 }
+/* the dictionary in the page, then the rest of the English when it has arrived (i18nFull), then the chosen language over both */
+function i18nBuild() {
+  const x = I18N.extra, dict = Object.assign({}, I18N.core);
+  if (x) { Object.assign(dict, x.d); for (const k of x.drop) delete dict[k]; }
+  I18N.en = Object.assign({}, dict); I18N.dict = dict;
+  /* another language: its translations over the English ones (anything not translated yet shows in English) */
+  if (UI_LANG !== 'en') { try { const y = JSON.parse(store_ls.get('tp-i18n-' + UI_LANG) || 'null'); if (y && y.d) { Object.assign(dict, y.d); I18N.missing = Object.keys(I18N.en).filter((k) => !(k in y.d)).length; } else I18N.missing = Object.keys(I18N.en).length; } catch (e) { I18N.missing = Object.keys(I18N.en).length; } }
+  I18N.trim = new Map(); for (const [k, v] of Object.entries(dict)) { const t = k.trim(); if (t && !I18N.trim.has(t)) I18N.trim.set(t, v.trim()); }
+  /* the keys by their first two letters, longest first: the same result as one big pattern of all keys, without building that pattern first */
+  I18N.at = new Map();
+  for (const k of Object.keys(dict).filter((k) => k.trim().length >= 2).sort((a, b) => b.length - a.length)) { const h = k.slice(0, 2), l = I18N.at.get(h); if (l) l.push(k); else I18N.at.set(h, [k]); }
+}
+/* app/i18n_en.json, a part of its own (m/<build>/i18n.js) fetched only when the app is not in Thai, so Thai users never
+   download it. The page works with its own dictionary meanwhile, and stays so if the file cannot be had. Off with "i18nfull" */
+function i18nFull() {
+  if (I18N.extra || I18N.loading) return I18N.loading || Promise.resolve();
+  const url = /^\d+$/.test(BUILD) ? 'm/' + BUILD + '/i18n.js' : 'm/i18n.js';
+  return (I18N.loading = Promise.all([fetch(url).then((r) => (r.ok ? r.text() : Promise.reject(new Error('i18n')))), flagsReady()]).then(([code]) => {
+    if (!flagOn('i18nfull')) return;
+    I18N.extra = JSON.parse(code.slice(code.indexOf('=') + 1, code.lastIndexOf(';')));
+    i18nBuild(); i18nRedo();
+    /* keep it for offline use, also on the first visit when the service worker did not see the request */
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.ready.then((reg) => { const w = navigator.serviceWorker.controller || reg.active; if (w) w.postMessage({ warm: [new URL(url, location.href).href] }); }).catch(() => {});
+  }).catch(() => { I18N.loading = null; window.addEventListener('online', () => i18nFull(), { once: true }); }));
+}
+/* what was already translated with the smaller dictionary is done again from the Thai, and what stayed Thai is tried again */
+function i18nRedo() {
+  I18N.names = null;
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = walk.currentNode; n; n = walk.nextNode()) {
+    const was = I18N.was.get(n); if (!was) continue;
+    if (n.nodeType === 3) { if (n.data === was.n[1]) { const o = i18nText(was.n[0], n.parentElement); n.data = o != null ? o : was.n[0]; } }
+    else for (const a in was) if (n.getAttribute(a) === was[a][1]) { const o = i18nText(was[a][0], n); n.setAttribute(a, o != null ? o : was[a][0]); }
+  }
+  I18N.was = new WeakMap(); i18nNode(document.body);
+}
+const i18nKeep = (node, what, th, out) => { if (I18N.extra) return; let w = I18N.was.get(node); if (!w) I18N.was.set(node, (w = {})); w[what] = [th, out]; };
 const THC = /[฀-๿]/g;
+const thaiAt = (t, i) => { const c = t.charCodeAt(i); return c >= 0x0e01 && c <= 0x0e5b; };
+/* what people wrote themselves (notebook, folder, class, student, work and bookmark names, messages) is never translated.
+   The names the app itself gives a new notebook are its own words */
+function i18nNames() {
+  if (I18N.names) return I18N.names;
+  const set = new Set(), own = ['สมุด', 'สมุดเล่มแรก', 'สมุดจดของฉัน', 'สมุดตัวอย่าง'];
+  const add = (v) => { v = v.trim(); if (v.length > 1 && /[฀-๿]/.test(v) && !own.includes(v)) set.add(v); };
+  const walk = (o, depth) => { if (!o || typeof o !== 'object' || depth > 5) return; for (const k in o) { const v = o[k]; if (typeof v === 'string') { if (k === 'title' || k === 'name' || k === 't' || k === 'msg' || k === 'subjectName' || k === 'teacher') add(v); } else walk(v, depth + 1); } };
+  try {
+    walk(S.nbs, 0); add(String((S.nb && S.nb.title) || '')); walk(FOLDERS.list, 0); walk(CLS.list, 0); walk(HW.list, 0); walk(LIVE.peers, 0); add(String(LIVE.name || '')); add(store_ls.get('tp-sname') || '');
+    walk(JSON.parse(store_ls.get('tp-myhw') || '[]'), 0);
+  } catch (e) { /* still opening */ }
+  I18N.names = [...set].sort((a, b) => b.length - a.length); I18N.names.has = (v) => set.has(v);
+  return I18N.names;
+}
 function i18nText(t, el) {
   if (!t || !/[฀-๿]/.test(t)) return null;
   const tr = t.trim();
   if (tr.length === 1 && 'กขคง'.includes(tr)) return el && el.tagName === 'B' && el.closest('.exopt, .sqq, .exrev') ? t.replace(tr, 'ABCD'['กขคง'.indexOf(tr)]) : null;
-  if (I18N.dict[t] != null) return I18N.dict[t];
-  if (I18N.trim.has(tr)) return t.replace(tr, I18N.trim.get(tr));
-  if (!I18N.re) return null;
-  const n0 = (t.match(THC) || []).length;
-  const out = t.replace(I18N.re, (m) => I18N.dict[m]);
-  const n1 = (out.match(THC) || []).length;
-  return n1 === 0 ? out : null;
+  const full = !!I18N.extra, names = full ? i18nNames() : null;
+  /* a name alone, outside the app's own buttons and headings */
+  if (full && names.has(tr) && !(el && el.closest('button[id], label, h2, .seg'))) return null;
+  const one = (o) => (full && UI_LANG === 'en' ? o.replace(/(^|[^\d.,:\/-])1([ \u00a0])(pages|notebooks|items|questions|times|people|days|devices|images|files|classes|sets|rooms|tasks|parts|screens|rows|values|points|columns|links|slides|boxes|entries|hours|minutes|weeks)(?![a-z])/g, (m, a, sp, w) => a + '1' + sp + (w === 'people' ? 'person' : w === 'entries' ? 'entry' : w.replace(/(ss|x)es$/, '$1').replace(/s$/, ''))) : o);
+  if (I18N.dict[t] != null) return one(I18N.dict[t]);
+  if (I18N.trim.has(tr)) return one(t.replace(tr, I18N.trim.get(tr)));
+  let src = t; const kept = [];
+  if (full) for (const n of names) {
+    let i = src.indexOf(n);
+    while (i >= 0) {
+      if (!thaiAt(src, i - 1) && !thaiAt(src, i + n.length)) { src = src.slice(0, i) + String.fromCharCode(0xe000 + kept.length) + src.slice(i + n.length); kept.push(n); }
+      i = src.indexOf(n, i + 1);
+    }
+  }
+  /* at each place the longest key that starts there. With the full English a key never counts where Thai letters touch it,
+     so it cannot hit inside a longer Thai word ("ห้องสมุด" is not "Class" and "Notebook") */
+  let out = '', last = 0;
+  for (let i = 0; i < src.length - 1;) {
+    const l = I18N.at.get(src.substr(i, 2)); let hit = null;
+    if (l) for (const k of l) if (src.startsWith(k, i) && !(full && ((thaiAt(k, 0) && thaiAt(src, i - 1)) || (thaiAt(k, k.length - 1) && thaiAt(src, i + k.length))))) { hit = k; break; }
+    if (hit === null) { i++; continue; }
+    out += src.slice(last, i) + I18N.dict[hit]; i += hit.length; last = i;
+  }
+  if (!last && !kept.length) return null;
+  out += src.slice(last);
+  if (THC.test(out)) { THC.lastIndex = 0; return null; }
+  THC.lastIndex = 0;
+  if (kept.length) out = out.replace(/[\ue000-\uf8ff]/g, (c) => kept[c.charCodeAt(0) - 0xe000]);
+  return out === t ? null : one(out);
 }
 function i18nNode(root) {
-  if (root.nodeType === 3) { const p = root.parentElement; if (!p || (p.closest && p.closest(I18N.skip)) || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') return; const o = i18nText(root.data, p); if (o != null && o !== root.data) root.data = o; return; }
+  if (root.nodeType === 3) { const p = root.parentElement; if (!p || (p.closest && p.closest(I18N.skip)) || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') return; const o = i18nText(root.data, p); if (o != null && o !== root.data) { i18nKeep(root, 'n', root.data, o); root.data = o; } return; }
   if (root.nodeType !== 1) return;
-  if ((root.tagName === 'INPUT' || root.tagName === 'TEXTAREA') && root.placeholder) { const o = i18nText(root.placeholder); if (o != null) root.placeholder = o; return; }
-  if (root.matches && root.matches(I18N.skip)) return;
+  if ((root.tagName === 'INPUT' || root.tagName === 'TEXTAREA') && root.placeholder) { const o = i18nText(root.placeholder); if (o != null) { i18nKeep(root, 'placeholder', root.placeholder, o); root.placeholder = o; } return; }
+  if (root.closest && root.closest(I18N.skip)) return;
   if (root.tagName === 'SCRIPT' || root.tagName === 'STYLE') return;
-  for (const a of ['aria-label', 'title', 'placeholder']) { const v = root.getAttribute && root.getAttribute(a); if (v) { const o = i18nText(v); if (o != null && o !== v) root.setAttribute(a, o); } }
+  for (const a of ['aria-label', 'title', 'placeholder']) { const v = root.getAttribute && root.getAttribute(a); if (v) { const o = i18nText(v, root); if (o != null && o !== v) { i18nKeep(root, a, v, o); root.setAttribute(a, o); } } }
   for (let c = root.firstChild; c; c = c.nextSibling) i18nNode(c);
 }
 function i18nStart() {
   if (UI_LANG === 'th') return;
   document.documentElement.lang = UI_LANG; document.body.classList.add('lang-en'); if (UI_LANG === 'ar') document.documentElement.dir = 'auto';
-  i18nLoad(); i18nNode(document.body);
+  i18nLoad(); i18nNode(document.body); i18nFull();
   new MutationObserver((ms) => {
+    I18N.names = null;   /* read again, once, for each batch of changes */
     for (const m of ms) {
       if (m.type === 'childList') m.addedNodes.forEach(i18nNode);
       else if (m.type === 'characterData') i18nNode(m.target);
-      else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); const o = v && i18nText(v); if (o != null && o !== v) m.target.setAttribute(m.attributeName, o); }
+      else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); const o = v && !m.target.closest('.item, .exq, #deckView, .s') && i18nText(v, m.target); if (o && o !== v) { i18nKeep(m.target, m.attributeName, v, o); m.target.setAttribute(m.attributeName, o); } }
     }
   }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'title', 'placeholder'] });
 }
@@ -4892,6 +4995,8 @@ async function uiTranslate(l, more) {
   if (!more) { try { const d = S.store && S.store.kind === 'cloud' ? await S.store.get('settings/i18n-' + l) : null; if (d && d.d) { store_ls.set('tp-i18n-' + l, JSON.stringify({ d: d.d })); store_ls.set('tp-lang', l); location.reload(); return; } } catch (e) { /* translate here */ } }
   if (!AI.anyReady()) { toast('การเปลี่ยนเป็น' + name + ' ต้องเชื่อมต่อ AI ครั้งแรกครั้งเดียว เพื่อแปลปุ่มและเมนู', 4500); openAISetup(); return; }
   let en = {}; try { en = JSON.parse(document.getElementById('i18nEn').textContent); } catch (e) { return; }
+  /* asked for in the settings: the rest of the English too */
+  if (more) { await i18nFull(); if (I18N.extra) en = I18N.en; }
   let have = {}; try { have = (JSON.parse(store_ls.get('tp-i18n-' + l) || 'null') || {}).d || {}; } catch (e) { have = {}; }
   const keys = Object.keys(en).filter((k) => !(k in have));
   const host = document.createElement('div'); host.className = 'sheet'; host.innerHTML = '<div class="panel" role="dialog" aria-label="แปลภาษา"><h2>' + esc(name) + '</h2><div class="tx"></div></div>'; document.body.appendChild(host);
@@ -5036,11 +5141,19 @@ const S = {
 /* ---------- elements ---------- */
 const vp = $('#viewport'), wrapEl = $('#wrap'), pageEl = $('#page');
 const itemsBgEl = $('#itemsBg');
-const isBgItem = (it) => !!(it && it.lock && it.type === 'img');
+const isBgItem = (it) => !!(it && it.lock && (it.type === 'img' || (it.type === 'svg' && it.tp))); /* tp: the lines of a page template (task 8.4), under the ink like a PDF page */
+const isPicBg = (it) => isBgItem(it) && it.type === 'img';
+/* the lines of a template as a picture, for the canvases that copy a page (made when the page is shown) */
+const TPIMG = new Map();
+function tpImg(it) {
+  let im = TPIMG.get(it.svg); if (im) return im;
+  im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent((cleanSvg(it.svg) || '').replace('<svg ', '<svg width="' + (it.w || W) + '" height="' + Math.round((it.w || W) * (it.ar || 1.414)) + '" '));
+  TPIMG.set(it.svg, im); if (TPIMG.size > 12) TPIMG.delete(TPIMG.keys().next().value); return im;
+}
 /* a picture placed on the page shows under the writing, like an imported PDF page: the box keeps its place in the boxes
    layer (handles, selection, moving) while the picture itself is shown again in a layer under the ink */
 const isUnderImg = (it) => !!(it && it.type === 'img' && !it.lock && !(it.zk != null && zoOn())), isUnderItem = (it) => isBgItem(it) || isUnderImg(it);
-function underImgEl(it) { return isBgItem(it) ? itemsBgEl.querySelector('[data-id="' + it.id + '"] img') : (document.getElementById('itemsUnder') || itemsBgEl).querySelector('[data-mirror="' + it.id + '"] img'); }
+function underImgEl(it) { return isBgItem(it) && it.type === 'svg' ? tpImg(it) : isBgItem(it) ? itemsBgEl.querySelector('[data-id="' + it.id + '"] img') : (document.getElementById('itemsUnder') || itemsBgEl).querySelector('[data-mirror="' + it.id + '"] img'); }
 function imgUnderSync() {
   let u = document.getElementById('itemsUnder');
   if (!u) { u = document.createElement('div'); u.id = 'itemsUnder'; u.setAttribute('aria-hidden', 'true'); itemsBgEl.after(u); itemsXf(); }
@@ -5195,6 +5308,7 @@ async function peekBuild(pid, lo) {
   return out;
 }
 async function renderPeeks() {
+  if (PICK && PICK.on) return;
   const P1 = $('#peekPrev'), P2 = $('#peekNext'); if (!P1) return; const v = ++FLOW.ver;
   const off = !flowWanted() || !S.nb;
   document.body.classList.toggle('flow', !off);
@@ -5261,7 +5375,7 @@ function flowGo(d) {
   return true;
 }
 function flowCheck() {
-  if (!FLOW.on || S.present || S.show || FLOW.busy || !S.nb) return;
+  if (!FLOW.on || S.present || S.show || FLOW.busy || !S.nb || KB.dy) return;
   for (const p of P.values()) if (p.mode && p.mode !== 'pan') return;
   /* after writing moved onto a page, stay on it until the page is actually scrolled */
   if (FLOW.lockTy != null) { if (Math.abs(S.ty - FLOW.lockTy) < 60) return; FLOW.lockTy = null; }
@@ -5343,18 +5457,96 @@ function nbsGo(f) {
    stays one screen pixel sharp wherever the page sits; while the zoom changes they are smoothed as usual */
 function pxSync() { try { pageEl.classList.toggle('px1', !!S.inkExact && Math.abs((S.zoom || 1) - 1) < 1e-4); pageEl.classList.toggle('pxs', !!S.sharpExact && S.sharpZoom === S.zoom); } catch (e) { /* not ready */ } }
 function applyT() { if (typeof PALM !== 'undefined' && PALM.v) palmView(); if (FLOW.on) flowCheckLater(); zaddSync(); const zn = document.getElementById('zNum'); if (zn) { const pc = Math.round(S.zoom * 100); if (!panSmoothOn() || zn.__pc !== pc) { zn.__pc = pc; zn.classList.toggle('off', Math.abs(pc - 100) > 1); zn.title = pc === 100 ? 'พอดีหน้า' : 'ตอนนี้ ' + pc + '% แตะเพื่อกลับมาพอดีหน้า'; zn.setAttribute('aria-label', zn.title); } } /* written only when the zoom changed (switch pansmooth): every frame of a scroll wrote the same name again */ { const hk = (1 / ((S.base || 1) * (S.zoom || 1))).toFixed(3); if (hk !== S.hk) { S.hk = hk; itemsEl.style.setProperty('--hk', hk); } } /* set only when the zoom changed: setting it restyled every box on the page each frame */ wrapEl.style.willChange = 'transform'; S.lastT = performance.now(); if (typeof JK !== 'undefined' && !JK.raf && panMoving()) jkStart(); /* var: applyT runs before that line */ pxSync(); if (!(typeof GLIDE !== 'undefined' && GLIDE.ca && caSync())) { const dpr = window.devicePixelRatio || 1, rx = Math.round(S.tx * dpr) / dpr, ry = Math.round((S.ty + rubber(S.pull || 0) + (BNC ? BNC.y : 0)) * dpr) / dpr; wrapEl.style.transform = 'translate(' + rx + 'px,' + ry + 'px) scale(' + S.zoom + ')'; } if ((S.watchers || liveDisplays()) && !S.present && !(PF && PF.mv)) emitView(); /* throttled inside, with a last update when the movement stops: the audience screen follows while the teacher is still scrolling, not only after */ sharpLater(); if (NBS.on) nbsSync(); }
-function topY() { return (S.tv || S.clean ? 12 : 72) + (PF && PF.dy ? PF.dy : 0); } /* penfocus: the page area grew upward by PF.dy while the bars are away, so the resting top is that much lower in it */
+function topY() { return (S.tv || S.clean ? 12 : 72 + (DKH ? DKH.top : 0)) + (PF && PF.dy ? PF.dy : 0); } /* penfocus: the page area grew upward by PF.dy while the bars are away, so the resting top is that much lower in it */
 function bounds() {
   const vw = vp.clientWidth, vh = vp.clientHeight;
   const pw = W * S.base * S.zoom, ph = H * S.base * S.zoom + 100;
   const mx = Math.min(80, vw / 3);
   return {
     x0: pw < vw ? mx - pw * 0.5 : vw - pw - mx, x1: pw < vw ? vw - mx - pw * 0.5 : mx,
-    y0: Math.min(vh - ph - 16, topY()) - (flowWanted() && FLOW.dims.next ? (FLOW.dims.next[1] * S.base + FLOW.gap) * S.zoom : 0),
+    y0: Math.min(vh - ph - 16, topY()) - KB.dy - (flowWanted() && FLOW.dims.next ? (FLOW.dims.next[1] * S.base + FLOW.gap) * S.zoom : 0),
     y1: topY() + (flowWanted() && FLOW.dims.prev ? (FLOW.dims.prev[1] * S.base + FLOW.gap) * S.zoom : 0)
   };
 }
 function clampT() { const b = bounds(); S.tx = clamp(S.tx, b.x0, b.x1); S.ty = clamp(S.ty, b.y0, b.y1); }
+/* ---------- room for the keyboard on the screen (task 2.2, switch kbroom) ----------
+   An iPad keyboard takes half the screen and only visualViewport gets smaller: a text box low on the page was typed in
+   unseen (the installed app cannot scroll at all, and the page area undoes any scroll of its own). While a field has the
+   keyboard, the page moves up by just what the caret needs (KB.dy, counted in bounds()) and comes back by exactly that when
+   the typing ends; what the class and the audience see does not change (emitView takes KB.dy away). A sheet is made to end
+   above the keyboard and its field is scrolled into sight inside it. A floating or split keyboard, or the small bar of a
+   keyboard that is attached, leaves the caret in sight, so nothing moves. */
+const KB = { dy: 0, pid: null, up: false, vh: 0, tall: 0, w: 0, raf: 0, t: 0, all: false };
+function kbOn() { return flagOn('kbroom') && !S.present && !S.show && !!window.visualViewport; }
+function kbField() {
+  const a = document.activeElement; if (!a || a === document.body) return null;
+  if (a.isContentEditable || a.tagName === 'TEXTAREA') return a;
+  return a.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range|file|color|image|reset)$/.test(a.type) ? a : null;
+}
+function kbSee() {
+  const v = window.visualViewport, w = window.innerWidth, lay = document.documentElement.clientHeight || window.innerHeight;
+  if (Math.abs(w - KB.w) > 1) { KB.w = w; KB.tall = 0; KB.vh = 0; }
+  if (v.scale > 1.05) return null; /* the browser itself is zoomed in: its own business */
+  const bot = Math.min(v.offsetTop + v.height, window.innerHeight); KB.tall = Math.max(KB.tall, window.innerHeight, bot);
+  return { top: v.offsetTop, bot, gone: KB.tall - bot, over: Math.max(0, lay - bot) };
+}
+/* where the caret is on the screen; a box still empty, or a field, by its own edges */
+function kbCaret(f) {
+  const r = f.getBoundingClientRect();
+  if (f.isContentEditable) {
+    try {
+      const s = getSelection(); if (s.rangeCount && f.contains(s.focusNode)) {
+        const g = document.createRange(); g.setStart(s.focusNode, s.focusOffset); g.collapse(true); let q = [...g.getClientRects()].pop();
+        if (!q && s.focusNode.nodeType === 1) { const c = s.focusNode.childNodes[Math.max(0, s.focusOffset - 1)]; if (c && c.getBoundingClientRect) q = c.getBoundingClientRect(); }
+        if (q && (q.height || q.top)) return { top: q.top, bottom: q.bottom };
+      }
+    } catch (e) { /* its edges */ }
+    const lh = Math.min(r.height, 40); return r.height > 60 ? { top: r.bottom - lh, bottom: r.bottom } : r;
+  }
+  return r;
+}
+function kbMove(d) { if (!d) return; S.ty -= d; KB.dy += d; if (Math.abs(KB.dy) < 0.01) KB.dy = 0; KB.pid = S.pid; PF.mv = true; try { applyT(); } finally { PF.mv = false; } }
+function kbBack() {
+  clearTimeout(KB.t); if (!KB.dy) return;
+  if (P.size) { KB.t = setTimeout(kbBack, 120); return; } /* a line is being written: the page does not slide under the pen */
+  kbMove(-KB.dy); KB.pid = null; const y = S.ty; clampT(); if (S.ty !== y) applyT();
+}
+function kbSync(all) {
+  try {
+    const f = kbField(), de = document.documentElement;
+    const m = f && kbOn() ? kbSee() : null, up = !!m && m.gone > 30, big = !!m && m.gone > 100;
+    if (!f && kbOn()) kbSee(); /* the height without a keyboard, known before the first one opens */
+    if (!KB.up && !up) KB.vh = vp.clientHeight;
+    KB.up = up;
+    const kb = big ? Math.round(m.over) : 0; if (kb !== KB.kb) { KB.kb = kb; de.style.setProperty('--kb', kb + 'px'); de.classList.toggle('kbup', kb > 0); }
+    if (!up) { kbBack(); return; }
+    if (itemsEl.contains(f)) {
+      if (KB.dy && KB.pid !== S.pid) KB.dy = 0;
+      const v = vp.getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), c = kbCaret(f);
+      const bot = Math.min(m.bot, v.bottom) - 18, top = Math.max(m.top, v.top, dk.width > v.width * 0.5 && dk.top - v.top < 60 ? dk.bottom : 0) + 8;
+      if (c.bottom > bot) kbMove(Math.max(0, Math.min(c.bottom - bot, c.top - top)));
+      else if (KB.dy > 0 && c.top < top) kbMove(-Math.min(KB.dy, top - c.top, Math.max(0, bot - c.bottom)));
+      return;
+    }
+    if (!all) return; /* moving the caret or scrolling by hand never pulls a sheet back */
+    let c = kbCaret(f);
+    for (let p = f.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (p.scrollHeight <= p.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+      const q = p.getBoundingClientRect(), hd = p.querySelector(':scope > .shhd'), bot = Math.min(q.bottom, m.bot) - 14, top = Math.max(q.top, m.top) + (hd ? hd.offsetHeight : 0) + 6;
+      const d = c.bottom > bot ? Math.min(c.bottom - bot, c.top - top) : c.top < top ? c.top - top : 0;
+      if (Math.abs(d) > 1) { p.scrollTop += d; c = kbCaret(f); }
+    }
+  } catch (e) { /* typing goes on as it was */ }
+}
+function kbSoon(all) { if (all) KB.all = true; if (!KB.raf) KB.raf = requestAnimationFrame(() => { KB.raf = 0; const a = KB.all; KB.all = false; kbSync(a); }); }
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', () => kbSoon(true)); visualViewport.addEventListener('scroll', () => kbSoon());
+  window.addEventListener('resize', () => kbSoon(true));
+  document.addEventListener('focusin', () => { kbSoon(true); setTimeout(() => kbSoon(true), 350); }); /* and once the keyboard has come all the way */
+  document.addEventListener('focusout', () => setTimeout(() => { if (!kbField()) kbSoon(); }, 180)); /* on to the next field: no there and back */
+  document.addEventListener('input', () => kbSoon(true)); document.addEventListener('selectionchange', () => { if (KB.up) kbSoon(); });
+  setTimeout(() => { try { kbSync(); } catch (e) { /* first field */ } }, 600);
+}
 /* pull past the last page to add one, past the top to go back */
 const PULL = 120;
 function setVirtualY(v) { const b = bounds(); S.ty = clamp(v, b.y0, b.y1); S.pull = v - S.ty; showPull(); }
@@ -5509,7 +5701,7 @@ document.addEventListener('keydown', (e) => { if (TGRP.open && e.key === 'Escape
 }
 grpApply(true);
 function fit() {
-  fitTop();
+  fitTop(); requestAnimationFrame(() => { try { fitRecent(); } catch (e) { /* later */ } }); if (KB.dy) { KB.dy = 0; kbSoon(true); }
   if (S.present || S.show) { presentFit(); return; }
   const vw = vp.clientWidth || 800;
   S.base = Math.max(0.25, Math.min((vw - 24) / W, S.tv ? 2.4 : 1.3));
@@ -5604,7 +5796,9 @@ function paper(c, kind, bg) {
    at full screen sharpness into one screen-sized canvas that sits over the paper and ink */
 var cSharp = document.getElementById('cSharp'), sharpT = 0;
 function drawSharp() {
+  if (PICK && PICK.on) return; /* the camera or a picker is over the app: its memory stays free (task 5.3) */
   if (!cSharp) return;
+  pdfVecStale();
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   const vecs = ((S.page && S.page.items) || []).filter((it) => isBgItem(it) && it.pdf && it.pdf.a);
   /* a page from a PDF is drawn from the PDF itself whenever its stored picture is coarser than the screen (zoomed in, or a wide
@@ -5641,7 +5835,11 @@ function drawSharp() {
   if (!penBusy()) liveFit(true, (x0 - pr.left) / (pr.width / W), (y0 - pr.top) / (pr.height / H), (x1 - x0) / (pr.width / W), (y1 - y0) / (pr.height / H), k, (x0 - pr.left) / sc, (y0 - pr.top) / sc, (x1 - x0) / sc, (y1 - y0) / sc);
 }
 /* ---------- PDF pages drawn from the PDF itself (the stored picture is only for overviews and slow moments) ---------- */
-const PDFV = { docs: new Map(), last: null, task: null, tok: 0 };
+const PDFV = { docs: new Map(), last: null, task: null, tok: 0, pgs: [] };
+/* the last two pages drawn stay decoded (zooming in and out of them is as quick as before), those before are given back */
+function pdfVecKeep(pg) { if (!pdfFreeOn()) return; const l = PDFV.pgs, i = l.indexOf(pg); if (i >= 0) l.splice(i, 1); l.push(pg); while (l.length > 2) pdfPageDone(l.shift()); }
+/* the sharp picture of a page that is no longer open can never be used again: up to 28 MB */
+function pdfVecStale() { const x = PDFV.last; if (x && pdfFreeOn() && x.key.indexOf(S.pid + '|') !== 0) { x.cv.width = x.cv.height = 0; PDFV.last = null; } }
 async function pdfVecDoc(asset) {
   if (PDFV.docs.has(asset)) { const d = PDFV.docs.get(asset); PDFV.docs.delete(asset); PDFV.docs.set(asset, d); return d; }
   const pr = (async () => {
@@ -5657,11 +5855,12 @@ function pdfVecLater(vecs, vkey, bw, bh, k, ox, oy) {
   const tok = ++PDFV.tok; if (PDFV.task) { try { PDFV.task.cancel(); } catch (e) { /* done */ } PDFV.task = null; }
   setTimeout(async () => {
     if (tok !== PDFV.tok || P.size) return;
+    let cv = null;
     try {
-      const cv = document.createElement('canvas'); cv.width = bw; cv.height = bh; const c = cv.getContext('2d'); if (!c) return;
+      cv = document.createElement('canvas'); cv.width = bw; cv.height = bh; const c = cv.getContext('2d'); if (!c) return;
       for (const it of vecs) {
         const doc = await pdfVecDoc(it.pdf.a); if (!doc || tok !== PDFV.tok) return;
-        const pg = await doc.getPage(it.pdf.p), v1 = pg.getViewport({ scale: 1 }), iw = it.w || 1000, ih = iw * (it.ar || v1.height / v1.width), sc = iw / v1.width * k;
+        const pg = await doc.getPage(it.pdf.p), v1 = pg.getViewport({ scale: 1 }), iw = it.w || 1000, ih = iw * (it.ar || v1.height / v1.width), sc = iw / v1.width * k; pdfVecKeep(pg);
         const px = it.x * k + ox, py = it.y * k + oy;
         if (px > bw || py > bh || px + iw * k < 0 || py + ih * k < 0) continue;
         c.fillStyle = '#FFFFFF'; c.fillRect(px, py, iw * k, ih * k);
@@ -5671,7 +5870,7 @@ function pdfVecLater(vecs, vkey, bw, bh, k, ox, oy) {
       if (PDFV.last && PDFV.last.cv !== cv) { PDFV.last.cv.width = PDFV.last.cv.height = 0; }
       PDFV.last = { key: vkey, cv };
       if (!cSharp.hidden) drawSharp();
-    } catch (e) { PDFV.task = null; /* the stored picture stays */ }
+    } catch (e) { PDFV.task = null; /* the stored picture stays */ } finally { if (cv && pdfFreeOn() && !(PDFV.last && PDFV.last.cv === cv)) cv.width = cv.height = 0; } /* given up half way: its memory back at once */
   }, 60);
 }
 function redrawLiveBoxes() { try { if (typeof SCN !== 'undefined') for (const [id, r] of SCN) { const it = findItem(id); if (it && r.cv && r.cv.isConnected) scRender(it, r); } for (const el of itemsEl.querySelectorAll('.item.sim')) { const it = findItem(el.dataset.id), cv = el.querySelector('canvas.simcv:not(.scncv)'); if (it && it.type === 'sim' && cv) simRender(it, cv, el.querySelector('.sro')); } } catch (e) { /* not ready yet */ } }
@@ -6351,7 +6550,7 @@ function renderItems0() {
     if (el && el._sig === sig) { old.delete(it.id); el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; el.style.width = (it.w || 600) + 'px'; }
     else { el = buildItemEl(it, false); el._sig = sig; fresh.push(el); }
     /* page pictures go under the ink, everything else over it */
-    if (isBgItem(it)) { if (itemsBgEl.children[j] !== el) itemsBgEl.insertBefore(el, itemsBgEl.children[j] || null); j++; }
+    if (isBgItem(it)) { if (it.type === 'svg') tpImg(it); if (itemsBgEl.children[j] !== el) itemsBgEl.insertBefore(el, itemsBgEl.children[j] || null); j++; }
     else { if (itemsEl.children[i] !== el) itemsEl.insertBefore(el, itemsEl.children[i] || null); i++; }
   }
   for (const el of old.values()) el.remove();
@@ -6435,6 +6634,7 @@ function buildItemEl(it, forExport) {
   if (zoHid(it)) d.classList.add('zhid'); if (zoPin(it)) d.classList.add('zpin'); /* task 2.31: hidden boxes are left out of every picture of the page, locked ones have no handles */
   d.style.left = it.x + 'px'; d.style.top = it.y + 'px'; d.style.width = (it.w || 600) + 'px';
   if (it.fs) d.style.fontSize = clamp(+it.fs || 24, 12, 80) + 'px';
+  if (it.tp && !it.lock && flagOn('tpl')) { d.classList.add('tptx'); if (okHex(it.ink) && (lum(it.ink) > 0.4) === !!darkBg(curBg())) d.style.color = it.ink; } /* the printed words of a page template (task 8.4) */
   d.dataset.id = it.id;
   if (it.type === 'svg') { if (it.vec3) buildVecFig(d, it, forExport); else d.innerHTML = cleanSvg(it.svg) || ''; }
   else if (it.type === 'img') {
@@ -7544,6 +7744,7 @@ function updUndo() { $('#bUndo').disabled = $('#fqUndo').disabled = !S.undo.leng
 function layerArr(lid) { if (lid === DEV) return S.mine; if (!S.others[lid]) S.others[lid] = []; return S.others[lid]; }
 function applyOp(op, dir) {
   if (op.pid !== S.pid) return;
+  if (op.t === 'tpl') { tplUndo(op, dir); return; } /* pages made from a template (task 8.4) */
   if (op.t === 'combo') { for (const o of (dir < 0 ? op.ops.slice().reverse() : op.ops)) applyOp(Object.assign({}, o, { pid: op.pid }), dir); return; }
   const touched = new Set();
   if (op.t === 'add') {
@@ -9779,6 +9980,9 @@ function placeSelbar() {
   if (y + bh > hr.height - 8) y = Math.max(8, hr.height - bh - 8);
   if (hitsDock(y)) y = Math.max(y, dock[3] + 8);
   y = clamp(y, 8, Math.max(8, hr.height - bh - 8));
+  { /* a narrow window: above the page number bar when there is room for both (switch splitw) */
+    const nv = document.querySelector('.pagenav'), n = nv && nv.offsetParent && flagOn('splitw') ? nv.getBoundingClientRect() : null;
+    if (n && n.width && x < n.right - hr.left && x + bw > n.left - hr.left && y + bh > n.top - hr.top) { const y2 = n.top - hr.top - bh - 6; if (y2 >= 8 && !hitsDock(y2)) y = y2; } }
   bar.style.left = x + 'px'; bar.style.top = y + 'px';
 }
 function dupSel() {
@@ -9936,6 +10140,7 @@ function openPage(pid) {
   if (flagOn('inkend')) for (const q of [...P.values()]) if (/^(draw|erase|palm|lasso|shape|move|scale)$/.test(q.mode)) ptLost(q);
   saveMine.flush(); savePage.flush();
   if (editing) commitEdit();
+  if (KB.dy) { S.ty += KB.dy; KB.dy = 0; }
   histPoke('leave');
   S.pid = pid; store_ls.set('tp-last-page-' + S.nid, pid);
   /* audience screens turn with the teacher at once, over the live channel (the saved 'current page' follows later as a fallback) */
@@ -10993,7 +11198,7 @@ async function proofSelection() {
   const texts = S.sel.items.map(findItem).filter((it) => it && (!it.type || it.type === 'text') && it.md).map((it) => it.md).join('\n').slice(0, 3000);
   const useImg = !AI.limits('gen') || !!AI.limits('gen').images, images = [];
   if (useImg && refs.length) { const img = await inkBlob(refs); if (img) images.push(img.blob); }
-  if (useImg && (S.page.items || []).some(isBgItem)) { const sh = await pageShot(S.pid, refs.map(findStroke).filter(Boolean)); if (sh) images.push(sh.blob); }
+  if (useImg && (S.page.items || []).some(isPicBg)) { const sh = await pageShot(S.pid, refs.map(findStroke).filter(Boolean)); if (sh) images.push(sh.blob); }
   if (!images.length && !texts) { toast('วงรูปหรือโจทย์ที่จะพิสูจน์ก่อน', 2200); return; }
   openAI();
   const B = busyCard('อ่านรูปและพิสูจน์');
@@ -11066,7 +11271,7 @@ function renderAIPages() {
 /* a picture of a whole page as the AI should read it: the page picture of an imported PDF with the writing on top */
 async function pageShot(pid, strokes) {
   const pg = pid === S.pid ? S.page : await S.store.get('pages/' + pid).catch(() => null);
-  const bgs = ((pg && pg.items) || []).filter(isBgItem); if (!bgs.length) return null;
+  const bgs = ((pg && pg.items) || []).filter(isPicBg); if (!bgs.length) return null;
   const [pw, ph] = pageDims(pg), k = Math.min(1.4, 1400 / pw), cv = document.createElement('canvas'); cv.width = Math.round(pw * k); cv.height = Math.round(ph * k);
   const c = cv.getContext('2d'); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, 0, 0);
   for (const it of bgs) {
@@ -11913,22 +12118,70 @@ function assetErr(e) {
   if (c === 'rate_limited') return 'อัปโหลดถี่เกินไป รอสักครู่แล้วลองใหม่';
   return 'แทรกไฟล์ไม่สำเร็จ ลองอีกครั้ง' + (c ? ' (รหัส ' + c + ')' : '') + (e && e.message ? ' ' + String(e.message).slice(0, 80) : '');
 }
-async function prepImage(file) {
-  const keep = file.type === 'image/gif' || ((file.type === 'image/png' || file.type === 'image/webp') && file.size < 3e6);
-  const url = URL.createObjectURL(file);
+/* the size of a picture from its first bytes, without decoding it (a photo of 48 megapixels is 190 MB once decoded):
+   { w, h } as shown, o its turn from the camera (1 none), or null when the kind is not known here */
+async function picSize(file) {
   try {
-    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    const w0 = im.naturalWidth, h0 = im.naturalHeight;
+    const d = new DataView(await new Response(file.slice(0, 262144)).arrayBuffer()), n = d.byteLength, u4 = (i) => String.fromCharCode(d.getUint8(i), d.getUint8(i + 1), d.getUint8(i + 2), d.getUint8(i + 3));
+    if (n > 24 && d.getUint32(0) === 0x89504E47) return { w: d.getUint32(16), h: d.getUint32(20), o: 1 };
+    if (n > 30 && u4(0) === 'RIFF' && u4(8) === 'WEBP') {
+      const k = u4(12); if (k === 'VP8X') return { w: 1 + (d.getUint32(24, true) & 0xFFFFFF), h: 1 + (d.getUint16(27, true) | (d.getUint8(29) << 16)), o: 1 };
+      if (k === 'VP8L') { const v = d.getUint32(21, true); return { w: 1 + (v & 0x3FFF), h: 1 + ((v >>> 14) & 0x3FFF), o: 1 }; }
+      return k === 'VP8 ' ? { w: d.getUint16(26, true) & 0x3FFF, h: d.getUint16(28, true) & 0x3FFF, o: 1 } : null;
+    }
+    if (n > 4 && d.getUint16(0) === 0xFFD8) {
+      let i = 2, o = 1;
+      while (i + 9 < n) {
+        if (d.getUint8(i) !== 0xFF) return null; const m = d.getUint8(i + 1); if (m === 0xFF) { i++; continue; } const len = d.getUint16(i + 2);
+        if (m === 0xE1 && i + 18 < n && u4(i + 4) === 'Exif') { try { const t = i + 10, le = d.getUint16(t) === 0x4949, f = t + d.getUint32(t + 4, le), c = d.getUint16(f, le); for (let q = 0; q < c; q++) if (d.getUint16(f + 2 + q * 12, le) === 0x0112) o = d.getUint16(f + 10 + q * 12, le) || 1; } catch (e) { return null; } }
+        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) { const h = d.getUint16(i + 5), w = d.getUint16(i + 7); return o > 4 ? { w: h, h: w, o } : { w, h, o }; }
+        i += 2 + len;
+      }
+    }
+  } catch (e) { /* not read: the whole picture is opened as before */ }
+  return null;
+}
+/* decoded no larger than needed where the browser can: null when it cannot, or when it did not turn the photo the way the
+   camera held it (told by its shape; upside down or square cannot be told, so those are opened the old way) */
+async function picSmall(file, q, k) {
+  if (!window.createImageBitmap || !q || k > 0.95 || q.o === 2 || q.o === 3 || q.o === 4 || (q.o > 4 && Math.abs(q.w / q.h - 1) < 0.02)) return null;
+  let bm = null; const w = Math.max(1, Math.round(q.w * k)), h = Math.max(1, Math.round(q.h * k));
+  try { bm = await createImageBitmap(file, { resizeWidth: w, resizeQuality: 'high' }); } catch (e) { return null; }
+  if (bm.width !== w || Math.abs(bm.height - h) > 2) { bm.close && bm.close(); return null; }
+  return bm;
+}
+/* Task 5.3 (switch picshrink): the full-size picture is let go as soon as the small one is drawn, the canvas as soon as it is
+   written, and a PNG or WebP kept as it is only while it is not far larger than the page can show (a small file can still be
+   tens of megapixels, decoded again every time its page opens) */
+const PIC_KEEP = 9e6, PIC_BIG = 6e6;
+async function prepImage(file) {
+  const fit = flagOn('picshrink');
+  let keep = file.type === 'image/gif' || ((file.type === 'image/png' || file.type === 'image/webp') && file.size < 3e6), big = false;
+  const q = fit && file.type !== 'image/gif' ? await picSize(file) : null;
+  if (keep && q && q.w > 0 && q.h > 0) { if (q.w * q.h <= PIC_KEEP) return { blob: file, type: file.type, ar: q.h / q.w }; keep = false; big = true; }
+  const url = URL.createObjectURL(file); let im = null, bm = null, cv = null;
+  try {
+    const kOf = (w, h) => (big ? Math.sqrt(PIC_BIG / (w * h)) : Math.min(1, 1600 / Math.max(w, h)));
+    if (q && !keep) bm = await picSmall(file, q, kOf(q.w, q.h));
+    if (!bm) im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const w0 = bm ? q.w : im.naturalWidth, h0 = bm ? q.h : im.naturalHeight;
     if (!w0 || !h0) throw { code: 'unsupported_type' };
     if (keep) return { blob: file, type: file.type, ar: h0 / w0 };
-    const k = Math.min(1, 1600 / Math.max(w0, h0));
-    const cv = document.createElement('canvas'); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
-    const c = cv.getContext('2d'); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(im, 0, 0, cv.width, cv.height);
-    const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.85));
+    const k = kOf(w0, h0), src = bm || im;
+    cv = document.createElement('canvas'); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
+    const c = cv.getContext('2d');
+    if (!big) { c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height); } c.drawImage(src, 0, 0, cv.width, cv.height);
+    if (fit) { if (bm && bm.close) bm.close(); if (im) { im.onload = im.onerror = null; im.src = ''; } bm = im = null; }
+    let type = 'image/jpeg';
+    if (big) { /* see-through parts stay see-through */
+      const t = document.createElement('canvas'); t.width = t.height = 96; const g = t.getContext('2d'); g.drawImage(cv, 0, 0, 96, 96);
+      const a = g.getImageData(0, 0, 96, 96).data; for (let i = 3; i < a.length; i += 4) if (a[i] < 250) { type = 'image/png'; break; } t.width = t.height = 0;
+    }
+    const blob = await new Promise((res) => cv.toBlob(res, type, big ? 0.92 : 0.85));
     if (!blob) throw { code: 'unsupported_type' };
-    return { blob, type: 'image/jpeg', ar: h0 / w0 };
-  } catch (e) { throw (e && e.code) ? e : { code: 'unsupported_type' }; }
-  finally { URL.revokeObjectURL(url); }
+    return { blob, type: blob.type || type, ar: h0 / w0 };
+  } catch (e) { throw (e && e.code && typeof e.code === 'string') ? e : { code: 'unsupported_type' }; }
+  finally { URL.revokeObjectURL(url); if (fit) { if (cv) cv.width = cv.height = 0; if (bm && bm.close) bm.close(); if (im) im.src = ''; } }
 }
 async function insertImage(file) {
   const A = await getAssets();
@@ -12429,7 +12682,7 @@ async function thumbPaint(c, page, strokes, w, pw, ph, dpr, pic) {
     const x = it.x || 0, y = it.y || 0, iw = it.w || 600;
     if (it.type === 'img' || it.type === 'video' || it.type === 'graph' || it.type === 'svg' || it.type === 'sim' || it.type === 'lab') {
       const ih = it.type === 'graph' ? 440 : it.type === 'sim' ? 560 : it.type === 'lab' ? 900 : iw * (it.ar || 0.62);
-      let p = it.type === 'img' ? pic(it) : it.proto && it.type === 'svg' && flagOn('proto') ? { p: svgPic(it.svg) } : null; if (p && p.then) p = { p }; /* pic gives a picture to come, or { p, alpha, blank } */
+      let p = it.type === 'img' ? pic(it) : it.proto && it.type === 'svg' && flagOn('proto') ? { p: svgPic(it.svg) } : isBgItem(it) ? { p: svgPic(it.svg), blank: 1 } : null; if (p && p.then) p = { p }; /* pic gives a picture to come, or { p, alpha, blank } */
       c.fillStyle = it.type === 'video' ? '#2A313C' : '#E8ECF2'; if (!(p && p.blank)) c.fillRect(x, y, iw, ih);
       if (p && p.p) { const im = await p.p; if (im) { try { c.globalAlpha = p.alpha || 1; c.drawImage(im, x, y, iw, ih); } catch (e) { /* skip */ } c.globalAlpha = 1; } }
       if (it.type === 'graph') { c.strokeStyle = '#2F4BB8'; c.lineWidth = 6; c.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; c.lineTo(x + 30 + t * (iw - 60), y + ih / 2 - Math.sin(t * Math.PI * 2) * ih * 0.3); } c.stroke(); }
@@ -14875,7 +15128,7 @@ function researchTemplate() {
 /* parts that are not needed to open a notebook and write are loaded the first time they are used (moving models,
    the equation solver, drawing from a reference, statistics), so the app opens fast and stays fast however much is added.
    Each part is kept for offline use by the service worker */
-const MODS = { scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js' }, MODP = {}, MODOK = {}, MODEV = {};
+const MODS = { scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js' }, MODP = {}, MODOK = {}, MODEV = {};
 /* switches to turn a part of the app off without putting a new release up: flags.json next to index.html,
    for example {"off": ["video"]}. Read once when the app opens; when it cannot be read, everything stays on */
 const FLAGS = { off: {}, told: {} };
@@ -14886,6 +15139,7 @@ function flagOn(name) { return !FLAGS.off[name]; }
 /* the switch of task 2.20 is needed before the switches of an opening arrive: kept for the next opening (offOn) */
 FLAGS.ready.then(() => { if (!FLAGS.read) return; if (flagOn('offline')) store_ls.del('tp-offline-off'); else store_ls.set('tp-offline-off', '1'); });
 flagsReady().then(expBtnSync).catch(() => {});
+{ const f = () => { FLAGS.seen = true; try { requestAnimationFrame(fitRecent); } catch (e) { /* the next change of the bar */ } }; FLAGS.ready.then(f, f); }
 function flagsReady() { return Promise.race([FLAGS.ready, new Promise((r) => setTimeout(r, 2500))]); }
 /* ----- plans (task 4.1): free (เริ่มต้น), presenter (ผู้นำเสนอ), creator (ผู้สร้างสื่อ). Only on a site whose config.js says
    plans: true (the central cloud), and off with "plans" in flags.json: everywhere else everything stays open as before.
@@ -15044,11 +15298,12 @@ function need(name) {
 let rcCheck, rcView, rcOpen, rcPrompt, rcSize;
 let vxOpen;
 let paFromSel, paOpen;
-let igCardOffer, igPinOffer, igMake, igLayout, igPrice, igSource, igModel, zoOpen, zoRefresh, zoMark, uzRun, uzFlush, uzAsk, uzBox, adOpen, adOffer, adLearnPull, adIdentKept, inRun, arpOpen, arpFlush, rpOpen, rpFlush, ugOpen, smMake, smOpen, buyStart, buySync, buyCard, planPageOpen, planWarn, buyManage, pdDoc, pdSignAsk, pdLoginAsk, pdAIAsk, sbFromSel, sbPlay, sbEdit, bdOpen, bdRead, bdView, qnFigure, qnParse, fgFigure, mlParse, mlSmiles, AN_LIST, anDraw, anTick, anTap, anSpec, anThumb, anPage, anVis;
+let tplOpen, tplUndo, igCardOffer, igPinOffer, igMake, igLayout, igPrice, igSource, igModel, zoOpen, zoRefresh, zoMark, uzRun, uzFlush, uzAsk, uzBox, adOpen, adOffer, adLearnPull, adIdentKept, inRun, arpOpen, arpFlush, rpOpen, rpFlush, ugOpen, smMake, smOpen, buyStart, buySync, buyCard, planPageOpen, planWarn, buyManage, pdDoc, pdSignAsk, pdLoginAsk, pdAIAsk, sbFromSel, sbPlay, sbEdit, bdOpen, bdRead, bdView, qnFigure, qnParse, fgFigure, mlParse, mlSmiles, AN_LIST, anDraw, anTick, anTap, anSpec, anThumb, anPage, anVis;
 let SCENE_TPL, SCN, LIFE, renderScenePicker, scClean, scRender, restoreInk, openMotionPick, insertScene, buildScene, buildLife, sceneDomainFor, lifeBox, animKick, scReset, orb3Mark, ipActors, pwTap;
 let findShow, findRun, findGo, tocShow, tocHeads, tocMark, keepBoot, keepRender, keepSave, keepLoad, keepBanner, trashShow, trashPurge, trashRestore, trashDrop, trashList, expRender, expSave, expLoad, histNote, histOpen, histPurge, histRestore, histVersions, apRender, apSource, apWanted, apReading, ikGet, ikPut, ikPage, ikPageKeep, ikIndex, ikTexts, ikBoard, cmdShow, cmdList, cmdFind, cmdRun, cleanStart, cleanEnd, cleanFit, arOpen, arBuild, tyGraph, tyTable, tySteps, tyTidy, tyAdvice, acStep, acSay, acVerify, acForgot, acNewPw, acDelSection, devList, devFullOpen, csRender, csUsage, csSwitch;
 let texToCas, casVars, casWithUnits, casRun, casRowTex, casReady, solveSelection, openBgCut, openSketch, ST, openStats, openVideoLab, dataSelection, poolSection, poolShow, poolGot, poolEnd, openMeasure, openImgMeasure, unitCheck, openCite, captionSel, captionRenumber, hwHubOpen, hwStudentOpen, hwAssignOpen, hwBoard, hwDetail, hwPollRun, hwTaskCheck;
 const MOD_EXPORTS = {
+  tpl: ['tplOpen', 'tplUndo'],
   recipe: ['rcCheck', 'rcView', 'rcOpen', 'rcPrompt', 'rcSize'],
   voice: ['vxOpen'],
   proto: ['paFromSel', 'paOpen'],
@@ -15061,6 +15316,7 @@ const MOD_EXPORTS = {
 };
 function modSet(name, x) {
   if (name === 'scene') { SCENE_TPL = x.SCENE_TPL; SCN = x.SCN; LIFE = x.LIFE; renderScenePicker = x.renderScenePicker; scClean = x.scClean; scRender = x.scRender; restoreInk = x.restoreInk; openMotionPick = x.openMotionPick; insertScene = x.insertScene; buildScene = x.buildScene; buildLife = x.buildLife; sceneDomainFor = x.sceneDomainFor; lifeBox = x.lifeBox; animKick = x.animKick; scReset = x.scReset; orb3Mark = x.orb3Mark; ipActors = x.ipActors; pwTap = x.pwTap; }
+  else if (name === 'tpl') { tplOpen = x.tplOpen; tplUndo = x.tplUndo; }
   else if (name === 'board') { bdOpen = x.bdOpen; bdRead = x.bdRead; bdView = x.bdView; }
   else if (name === 'story') { sbFromSel = x.sbFromSel; sbPlay = x.sbPlay; sbEdit = x.sbEdit; }
   else if (name === 'openin') { inRun = x.inRun; }
@@ -23574,7 +23830,7 @@ function placeNear(src, w, h, opt) {
   }
   return null;
 }
-function onPdfPage() { return !!(S.page && (S.page.items || []).some(isBgItem)); }
+function onPdfPage() { return !!(S.page && (S.page.items || []).some(isPicBg)); }
 /* a picture made by the AI: next to its source, or smaller, or anywhere free on this page, never over anything; null when the page is full */
 function picSpot(box, w, h, opt) {
   /* close to the source first, even a little smaller; a free place further away only when nothing close is free */
@@ -23865,7 +24121,12 @@ function qmChips() {
 
 
 /* ---------- import a PDF: every page becomes a paper page with the PDF locked underneath ---------- */
-const PDFI = { doc: null, name: '' };
+const PDFI = { doc: null, name: '', busy: 0 };
+/* the PDF of the import sheet is closed when the sheet is done with it (switch pdffree), after an import still running */
+function pdfiEnd() {
+  const d = PDFI.doc; PDFI.doc = null; if (!d || !pdfFreeOn()) return;
+  const go = () => { if (PDFI.busy) setTimeout(go, 1000); else pdfDocEnd(d); }; go();
+}
 async function openPdfFile(file) {
   closeSheets();
   if (!(await getAssets())) { toast('มุมมองนี้นำเข้า PDF ไม่ได้', 3000); return; }
@@ -23873,7 +24134,7 @@ async function openPdfFile(file) {
   try {
   try {
     await loadLib('pdfjs'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfw;
-    PDFI.doc = await window.pdfjsLib.getDocument(pdfOpts(await file.arrayBuffer())).promise; PDFI.file = file; PDFI.name = String(file.name || 'เอกสาร').replace(/\.pdf$/i, '');
+    const d1 = await window.pdfjsLib.getDocument(pdfOpts(await file.arrayBuffer())).promise; pdfiEnd(); PDFI.doc = d1; PDFI.file = file; PDFI.name = String(file.name || 'เอกสาร').replace(/\.pdf$/i, '');
   } catch (e) { toast(/password/i.test(String(e && e.name)) ? 'PDF นี้มีรหัสผ่าน ปลดรหัสก่อนแล้วนำเข้าใหม่' : 'เปิด PDF ไม่ได้ ไฟล์อาจเสียหาย', 4000); return; }
   const n = PDFI.doc.numPages;
   $('#pdfInfo').textContent = PDFI.name + ' มี ' + n + ' หน้า';
@@ -23906,7 +24167,7 @@ function pdfRangeUI() {
     try {
       const pg = await doc.getPage(+el.dataset.n), v = pg.getViewport({ scale: 96 / pg.getViewport({ scale: 1 }).width });
       const cv = el.querySelector('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
-      await pg.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise;
+      await pg.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise; pdfPageDone(pg);
       const tc = await pg.getTextContent(); const tx = tc.items.map((t) => t.str).join('').replace(/\u0E4D\u0E32/g, '\u0E33').replace(/[\uF700-\uF71F]/g, '');
       if (KW.test(tx)) { const m = tx.match(/ตัวอย?่?าง|example/i) ? 'ตัวอย่าง' : 'แบบฝึก'; el.appendChild(exEl('i', 'pkw', m)); }
     } catch (e) { /* page could not be drawn */ }
@@ -23975,6 +24236,7 @@ async function pdfImport(newNb) {
     b = a + left - 1;
   }
   PDFI.fit = null;
+  PDFI.busy++;
   const A = await getAssets(); $('#pdfHere').disabled = $('#pdfNew').disabled = true;
   PDFI.stop = false;
   const msg = (t) => { $('#pdfMsg').innerHTML = '<div class="note">' + esc(t) + ' <button class="btn sm" type="button" id="pdfStop">หยุด</button></div>'; const st = $('#pdfStop'); if (st) st.onclick = () => { PDFI.stop = true; st.disabled = true; st.textContent = 'กำลังหยุด'; }; };
@@ -24004,18 +24266,18 @@ async function pdfImport(newNb) {
         for (const t of tc.items) { if (!String(t.str || '').trim()) continue; const m = t.transform, fh = Math.hypot(m[2], m[3]) || 10, x0 = m[4] / v1.width * 1000, x1 = (m[4] + (t.width || 10)) / v1.width * 1000, yb = (v1.height - m[5]) / v1.width * 1000, yt = yb - fh / v1.width * 1000 * 1.1;
           const r0 = rows.find((r) => Math.abs(r[3] - yb) < 6 && x0 < r[2] + 30 && x1 > r[0] - 30); if (r0) { r0[0] = Math.min(r0[0], x0); r0[2] = Math.max(r0[2], x1); r0[1] = Math.min(r0[1], yt); } else rows.push([x0, yt, x1, yb]); }
         tb = rows.slice(0, 400).map((r) => r.map((v) => Math.round(clamp(v, 0, 2000)))); } catch (e) { tb = []; }
-      tb = tb.concat(gb).slice(0, 700); /* pictures, frames and scanned writing count as taken too, not only the text */
+      pdfPageDone(pg); tb = tb.concat(gb).slice(0, 700); /* pictures, frames and scanned writing count as taken too, not only the text */
       const pid = (i === a && firstSpare) ? firstSpare : 'p' + uid(); firstPid = firstPid || pid;
       await S.store.set('pages/' + pid, Object.assign({ nb: nid, paper: 'blank', items: [Object.assign({ id: 'i' + uid(), by: DEV, type: 'img', asset: up.id, x: Math.round((PW - w) / 2), y, w, ar: Math.round(ar * 1000) / 1000, lock: true, gbv: 1 }, tb.length ? { tb } : {}, vec ? { pdf: { a: vec, p: i } } : {})], rev: now() }, land ? { orient: 'land' } : {}));
       pages.splice(++at, 0, pid);
       if (newNb || i === b || (i - a) % 5 === 4) await S.store.update('notebooks/' + nid, { pages: pages.slice(), updatedAt: now() });
       if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0)); /* the screen stays responsive through a long book */
     }
-    $('#pdfSheet').hidden = true; PDFI.doc = null;
+    $('#pdfSheet').hidden = true; pdfiEnd();
     if (newNb) openNotebook(nid, firstPid); else { S.nb = Object.assign({}, S.nb, { pages }); openPage(firstPid); renderPageList(); renderTitle(); }
     await S.store.update('notebooks/' + nid, { pages: pages.slice(), updatedAt: now() }).catch(() => {});
     toast('นำเข้า ' + Math.max(0, last - a + 1) + ' หน้าแล้ว เขียนทับได้เลย', 3000);
-  } catch (e) { $('#pdfMsg').innerHTML = '<div class="note err">นำเข้าไม่สำเร็จ ' + esc(assetErr(e)) + '</div>'; $('#pdfHere').disabled = $('#pdfNew').disabled = false; }
+  } catch (e) { $('#pdfMsg').innerHTML = '<div class="note err">นำเข้าไม่สำเร็จ ' + esc(assetErr(e)) + '</div>'; $('#pdfHere').disabled = $('#pdfNew').disabled = false; } finally { PDFI.busy--; }
 }
 
 /* ---------- a PDF of worked examples or exercises: split it into questions, keep each one as a picture cut from the original, answer every one in the five-step form ---------- */
@@ -24027,7 +24289,7 @@ async function pqPage(doc, i) {
   const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), vw = pg.getViewport({ scale: PQ_W / v1.width });
   const cv = document.createElement('canvas'); cv.width = Math.round(vw.width); cv.height = Math.round(vw.height);
   const c = cv.getContext('2d'); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height);
-  await pg.render({ canvasContext: c, viewport: vw }).promise;
+  await pg.render({ canvasContext: c, viewport: vw }).promise; pdfPageDone(pg);
   const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.86));
   const out = { n: i, blob, w: cv.width, h: cv.height, lines: [], text: '' }; cv.width = cv.height = 1;
   /* the printed text lines (none on a scanned page) as boxes in 0..1000 of the page */
@@ -24157,6 +24419,7 @@ async function pqSplit() {
   const per = Math.max(1, Math.min(3, ((AI.limits('read') || {}).images || { maxCount: 3 }).maxCount || 3));
   const nb = Math.ceil((b - a + 1) / per);
   const B = waitCard(box, 'กำลังแยกข้อจาก PDF', ['เปิดหน้า ' + a + ' ถึง ' + b, 'AI อ่านและแยกข้อ ทีละ ' + per + ' หน้า (' + nb + ' รอบ)', 'ตัดภาพแต่ละข้อจากต้นฉบับ', 'ให้ครูตรวจก่อนบันทึก'], { cancelText: 'หยุด', onCancel: () => { stop = true; } });
+  PDFI.busy++;
   try {
     for (let i = a; i <= b && !stop; i++) PQ.pages.push(await pqPage(doc, i));
     B.step(1);
@@ -24186,7 +24449,7 @@ async function pqSplit() {
     pqReview();
     /* the problems found are under the page picker: the sheet moves down to them */
     if (qsavedOn()) setTimeout(() => { try { box.scrollIntoView({ block: 'start' }); } catch (e) { /* old browser */ } }, 60);
-  } catch (e) { B.stop(); box.innerHTML = '<div class="note err">แยกข้อไม่สำเร็จ ' + esc(aiErr(e)) + '</div>'; $('#pdfHere').disabled = $('#pdfNew').disabled = $('#pdfSplit').disabled = false; }
+  } catch (e) { B.stop(); box.innerHTML = '<div class="note err">แยกข้อไม่สำเร็จ ' + esc(aiErr(e)) + '</div>'; $('#pdfHere').disabled = $('#pdfNew').disabled = $('#pdfSplit').disabled = false; } finally { PDFI.busy--; }
 }
 /* ---------- problems from a PDF into the question bank: kept in the teacher's own bank, and they count only after the key is checked ---------- */
 /* a PDF problem reaches practice sets and students only when its key is confirmed: the printed key plus an independent solve that agrees, or the teacher's own check */
@@ -24273,7 +24536,7 @@ function pqSetTrack(t) {
   PQ.track = t;
   for (const q of PQ.qs) { q.t = t; if (!q.chFixed) { const ch = detectFromText(q.q, t); q.ch = ch.length ? ch[0] : 0; } if (!CURRIC[t][1][q.ch]) q.ch = 0; }
 }
-function pqDone() { $('#pdfSheet').hidden = true; $('#pdfSheet .panel').classList.remove('wide'); PDFI.doc = null; PQ.pages = []; PQ.qs = []; for (const k of Object.keys(pqBmp)) delete pqBmp[k]; }
+function pqDone() { $('#pdfSheet').hidden = true; $('#pdfSheet .panel').classList.remove('wide'); pdfiEnd(); PQ.pages = []; PQ.qs = []; for (const k of Object.keys(pqBmp)) delete pqBmp[k]; }
 function verBadge(q) {
   const v = verOf(q); let h = '<span class="vb ' + verClass(v.st) + '">' + esc(VER_NAME[v.st] || VER_NAME.raw) + '</span>';
   if (q.verAI && q.verAI.note && !q.tchk) h += '<div class="note small">' + esc(q.verAI.note) + '</div>';
@@ -24384,7 +24647,7 @@ async function pqSave(btn) {
     if (!EX.loaded) await exLoad();
     EX.sets = (EX.sets || []).concat([set]);
     await S.store.set('exs/' + id, Object.assign({}, set, { id: undefined })).catch(onStoreError);
-    $('#pdfSheet').hidden = true; $('#pdfSheet .panel').classList.remove('wide'); PDFI.doc = null; PQ.pages = []; PQ.qs = []; for (const k of Object.keys(pqBmp)) delete pqBmp[k];
+    $('#pdfSheet').hidden = true; $('#pdfSheet .panel').classList.remove('wide'); pdfiEnd(); PQ.pages = []; PQ.qs = []; for (const k of Object.keys(pqBmp)) delete pqBmp[k];
     TRAY.placed[set.id] = {}; openTray(set.id);
     toast('ได้ชุดโจทย์ ' + qs.length + ' ข้อ กดวางข้อถัดไปเพื่อสอนทีละข้อ เฉลยละเอียดกำลังเขียนให้', 3600);
     solQueue(set);
@@ -26283,6 +26546,7 @@ async function hwFileBlobs(s, a) {
     if (/pdf/i.test(data.type) || /\.pdf$/i.test(path)) {
       try { await loadLib('pdfjs'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfw; const doc = await window.pdfjsLib.getDocument(pdfOpts(await data.arrayBuffer())).promise;
         for (let i = 1; i <= Math.min(doc.numPages, 4); i++) { const pg = await doc.getPage(i), v = pg.getViewport({ scale: 1400 / pg.getViewport({ scale: 1 }).width }); const cv = document.createElement('canvas'); cv.width = v.width; cv.height = v.height; const c = cv.getContext('2d'); c.fillStyle = '#FFF'; c.fillRect(0, 0, cv.width, cv.height); await pg.render({ canvasContext: c, viewport: v }).promise; out.push(await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.85))); labels.push(what); cv.width = cv.height = 1; }
+        pdfDocEnd(doc);
       } catch (e) { /* unreadable pdf */ }
     } else { out.push(data); labels.push(what); }
     if (out.length >= 14) break;
@@ -26660,7 +26924,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1797919843';
+const BUILD = '1797924226';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -26686,8 +26950,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261222-57fd2493';
-const NEWS = [{"id": 89, "date": "2026-12-22", "items": ["รูปและหน้า PDF ขึ้นคลาวด์ครบ แม้ปิดแอประหว่างส่ง เปิดแอปครั้งหน้าส่งต่อเอง"]}, {"id": 88, "date": "2026-12-22", "items": ["วางโจทย์ บทเรียน หรือแบบจำลองลงหน้าแล้ว แตะ กลับไปที่โจทย์ ในแถบเลขหน้า กลับไปที่ข้อเดิมได้ทันที ผลค้นหาในเมนูก็กลับได้", "ใส่รหัสห้องเดิมซ้ำ หรือย้ายห้อง เข้าได้ตามปกติ", "เบราว์เซอร์รุ่นเก่าเข้าสู่ระบบ และเข้าห้องเรียนได้"]}, {"id": 87, "date": "2026-12-22", "items": ["เขียนด้วยปากกาแล้ว แถบด้านบนหลบขึ้นไปเอง ได้พื้นที่เขียนมากขึ้น หน้ากระดาษไม่ขยับ ยกปากกาครู่หนึ่ง หรือแตะด้วยนิ้ว แถบกลับมา"]}, {"id": 86, "date": "2026-12-21", "items": ["เลเซอร์อยู่หน้าสุดเสมอ ไม่ถูกรูป แบบจำลอง หรือลายมือบัง ทั้งบนจอผู้นำเสนอ จอผู้ชม และเครื่องผู้เข้าร่วม", "ชี้เลเซอร์บนแบบจำลองและสัตว์สามมิติด้วยปากกาหรือเมาส์ได้ โดยภาพไม่หมุน"]}, {"id": 85, "date": "2026-12-21", "items": ["สีปากกาที่เลือกใหม่ขึ้นเป็นสีแรกในแถบ เห็นทุกครั้งแม้แถบแคบ"]}, {"id": 84, "date": "2026-12-20", "items": ["รูปที่ AI วาดสวยขึ้น สีนุ่ม มีมิติ ป้ายอ่านง่าย", "รูปของสิ่งจริง เช่น อวัยวะ เซลล์ สัตว์ อุปกรณ์ ทำเป็นภาพเหมือนจริงได้ แอปวางป้ายภาษาไทยให้เอง"]}, {"id": 83, "date": "2026-12-20", "items": ["AI ที่เชื่อมต่อเองเลือกโมเดลให้เหมาะกับงานเอง อ่านลายมือใช้รุ่นที่ถูก สร้างโจทย์และวาดรูปใช้รุ่นที่เก่งกว่า ไม่ใช้รุ่นที่แพงกว่าที่คุณยอมรับ"]}, {"id": 82, "date": "2026-12-20", "items": ["ผลแบบฝึกในห้องสดอ่านง่ายขึ้น เฉลยที่มีหน่วยเป็นสมการ ข้อที่ไม่มีตัวเลือกให้เขียนคำตอบในสมุด", "สมุดตอบได้ใช้ในสมุดของตัวเองได้ แม้เปิดแอปจากลิงก์ห้องเรียน"]}, {"id": 81, "date": "2026-12-19", "items": ["คำตอบแบบฝึกในห้องสดถึงผู้นำเสนอครบ แม้เน็ตช้าตอนเปิดห้อง หรือผู้เข้าร่วมเข้าห้องก่อน"]}, {"id": 80, "date": "2026-12-19", "items": ["เลือกกล่องแล้วกด ขึ้นหนึ่งชั้น หรือ ลงหนึ่งชั้น ได้ ในกลุ่ม จัดวาง", "แผงเลเยอร์ของหน้า ลากเรียงลำดับ ซ่อน และล็อกกล่องได้ เปิดจากปุ่ม เลเยอร์", "เลือกได้ทีละกล่อง ว่าลายมืออยู่บนรูป หรือรูปบังลายมือ"]}, {"id": 79, "date": "2026-12-17", "items": ["ส่งห้องเรียนสดขึ้น Chromecast หรือ Google TV ได้จากแอป BURIN", "เปิดห้องสดแล้วไปเปิดสมุดอื่น ทีวียังแสดงสมุดของห้องเหมือนผู้เข้าร่วม", "ผู้เข้าร่วมเลือกดูแบบอิสระ หรือตามผู้นำเสนอ ได้ที่ป้ายห้อง", "แอปเรียกผู้ใช้ว่า ผู้นำเสนอ และ ผู้เข้าร่วม ส่วนการบ้านและสมุดคะแนนยังใช้ ครู และ นักเรียน"]}, {"id": 78, "date": "2026-12-16", "items": ["แตะสองนิ้วเพื่อย้อนกลับ ใช้ได้บน iPad แม้เพิ่งเขียนเสร็จ", "ลากเส้นแล้วค้างปากกา เป็นเส้นตรงได้ง่ายขึ้นแม้มือสั่น", "สมุดตอบได้ ขอให้วาดแล้ววาดเลย ตอนสอนหรือสั่งงานทำตามสั่งไม่ชวนคุย ตอนคุยตอบตามเรื่องที่คุยอยู่", "ต่อทีวีแล้ว แอปบอกว่าทำไมทีวีเห็นทั้งจอ และแผนไหนให้เห็นแต่หน้ากระดาษ"]}, {"id": 77, "date": "2026-12-15", "items": ["สองนิ้ววางซ้ายขวาซูมได้ง่ายเท่าวางบนล่าง รวมตอนใช้นิ้วโป้งที่แนบจอ"]}, {"id": 76, "date": "2026-12-15", "items": ["ขีดทับเพื่อลบตอนต่อทีวี ลายมือที่ลบหายจากทีวีด้วย ไม่มีเส้นขีดค้างบนจอทีวี", "เส้นสั้นและเส้นที่เขียนเร็วไม่หดตอนยกปากกา และปลายเส้นตามปากกาตลอดระหว่างเขียน"]}, {"id": 75, "date": "2026-12-14", "items": ["หน้าไหลหลังปัดลื่นเท่าการเลื่อนของ iPad แม้แอปกำลังทำงานอื่นอยู่", "หน้า PDF ที่รูปของหน้ายังไม่มา วาดจากไฟล์ PDF เอง ภาพย่อหน้าขึ้นครบ", "แตะป้าย ออฟไลน์ เพื่อซิงก์ทันทีและดูเหตุที่ยังซิงก์ไม่ได้"]}, {"id": 74, "date": "2026-12-14", "items": ["สมุดในบัญชีคลาวด์เก็บรูปทุกหน้าลงเครื่องไว้ก่อน เปิดตอนไม่มีเน็ตได้ครบ", "สองนิ้วซูมได้ทันทีหลังเขียน และซูมต่อได้เมื่อวางนิ้วใหม่", "จอทีวีตามหน้าที่ครูเปิดอยู่เสมอ เส้นที่เขียนไม่หาย"]}, {"id": 73, "date": "2026-12-14", "items": ["เลื่อนหน้าลื่นขึ้นตั้งแต่เริ่มปัดจนหน้าหยุด ไม่สะดุดตอนเริ่มปัดครั้งถัดไป"]}, {"id": 72, "date": "2026-12-13", "items": ["ปัดเลื่อนหน้าขึ้นลงไหลลื่นตามแรงปัดแบบแอปจดบันทึกบน iPad", "ปัดซ้ำระหว่างหน้ายังไหลอยู่ยิ่งไปเร็ว และแตะเพื่อหยุดได้", "ถึงหน้าแรกหรือหน้าสุดท้ายแล้วหน้าเด้งกลับอย่างนุ่มนวล"]}, {"id": 71, "date": "2026-12-13", "items": ["เลื่อนผ่านจากหน้าหนึ่งไปอีกหน้าลื่นขึ้น ไม่สะดุดตอนข้ามหน้า", "เปลี่ยนหน้าด้วยปุ่มหรือจากลิ้นชักหน้า หน้าใหม่ขึ้นทันที ไม่กะพริบ"]}, {"id": 70, "date": "2026-12-13", "items": ["เลื่อนหน้าขึ้นลงด้วยนิ้ว หน้าไม่ไหลไปซ้ายขวาแล้ว และไหลต่อหลังปัดนุ่มขึ้น", "ส่งออกไฟล์ บันทึกลงคอมพิวเตอร์ เลือกโฟลเดอร์ได้ และพิมพ์ได้จากแผ่นส่งออก"]}, {"id": 69, "date": "2026-12-12", "items": ["โจทย์ที่แยกจาก PDF ได้รูปและกราฟติดมาด้วย ทั้งในแบบฝึก ชุดโจทย์ ใบงาน และการบ้านของผู้เรียน", "เก็บโจทย์เข้าคลังแล้ว แอปพาไปที่ข้อที่เพิ่งเก็บ ติ๊กไว้ให้ ใช้ต่อได้ทันที"]}, {"id": 68, "date": "2026-12-12", "items": ["ส่งออกเป็น PDF รูปภาพ PowerPoint หรือไฟล์สมุดให้คนอื่นเปิดต่อใน BURIN ได้", "ไฟล์ที่สร้างแล้วเลือกได้ว่าจะส่งไปแอปอื่น เช่น LINE Google Drive อีเมล บันทึกลงเครื่อง หรือเปิดดู แล้วกลับมาเขียนและย่อขยายหน้าได้ทันที"]}, {"id": 67, "date": "2026-12-10", "items": ["สมุดที่เขียนในเครื่องก่อนเข้าระบบ ย้ายขึ้นบัญชีได้ครบทุกเล่ม หยุดกลางทางแล้วทำต่อได้ สมุดในเครื่องยังอยู่", "สองเครื่องแก้สมุดเล่มเดียวกันตอนออฟไลน์ งานของทั้งสองเครื่องรวมกันไม่หาย", "ผู้เรียนผูกห้องเรียนเข้าบัญชีด้วยรหัสประจำตัวจากครู แล้วเห็นงานที่ส่งแล้วจากทุกเครื่อง"]}, {"id": 66, "date": "2026-12-10", "items": ["บัญชีที่เข้าระบบช่วยปรับปรุง BURIN ได้ด้วยสถิติการใช้งาน นับเฉพาะชื่อปุ่มและจำนวนครั้ง ไม่มีเนื้อหาในสมุด ปิดได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 65, "date": "2026-12-10", "items": ["แผ่นที่ยาวเลื่อนลงไปแล้ว ปุ่ม ปิด ยังอยู่บนสุดเสมอ ไม่ต้องเลื่อนกลับขึ้นไป", "วางโจทย์ทีละข้อจากชุดโจทย์แล้ว มีปุ่ม กลับไปเขียนบนหน้า ตรงข้อที่วาง แผ่นยังเปิดไว้ให้วางข้อถัดไป", "แตะนอกแผ่นห้องเรียนและชุดโจทย์ แบบจำลอง แทรกสื่อ และบัญชี เพื่อปิดได้ ถ้ายังไม่ได้พิมพ์อะไรค้างไว้"]}, {"id": 64, "date": "2026-12-09", "items": ["คลังโจทย์ทุกวิชาตรวจตามหลักการออกข้อสอบแล้ว โจทย์อ่านจบในข้อเดียว คำตอบไม่ยาวกว่าตัวเลือกอื่นจนเดาได้ และวิธีทำทุกขั้นคำนวณถูกและจบที่คำตอบ", "ตัวเลือกที่เป็นตัวเลขเรียงจากน้อยไปมากตามค่าจริง รวมเลขยกกำลังสิบ เศษส่วน และรากที่สอง ทั้งในแบบฝึกและเมื่อวางลงหน้า", "โจทย์ที่บรรยายกราฟเป็นตัวเลขมีรูปกราฟประกอบ"]}, {"id": 63, "date": "2026-12-09", "items": ["วางมือบนจอขณะเขียนแล้วหน้าไม่เลื่อนหรือซูมเอง ฝ่ามือที่แตะก่อนปากกาหยุดเลื่อนหน้าทันทีที่ปากกาแตะจอ มือบนแถบเครื่องมือไม่ทำให้ทั้งแอปเด้ง และปากกาที่เครื่องมองเป็นนิ้วเขียนได้โดยฝ่ามือไม่วาดเส้นแทน"]}, {"id": 62, "date": "2026-12-07", "items": ["โจทย์จากคลังไม่บอกคำตอบด้วยตำแหน่งตัวเลือกอีก เฉลยกระจายทุกตัวอักษร ทั้งตอนเปิดดูคลัง ตัวอย่างข้อสอบ และชุดที่วางลงหน้า ชุดเก่าที่เฉลยเป็น ก. ทุกข้อทำสำเนาที่สลับตัวเลือกได้ในหน้าชุดโจทย์"]}, {"id": 61, "date": "2026-12-06", "items": ["ผู้เรียนแจ้งหรือบล็อกห้องเรียนที่มีเนื้อหาไม่เหมาะสมได้ ที่ปุ่ม แจ้งหรือบล็อก ในแถบห้องเรียน ห้องที่บล็อกแล้วไม่ส่งอะไรมาที่เครื่องนี้อีก"]}, {"id": 60, "date": "2026-12-05", "items": ["ภาพย่อหน้าในลิ้นชักหน้าขึ้นเร็วหลังเปิดแอปใหม่ สมุดที่นำ PDF เข้ามาเห็นภาพของทุกหน้าทันที ไม่เป็นกล่องเทา"]}, {"id": 59, "date": "2026-12-04", "items": ["สลับแอปหรือล็อกจอระหว่างเขียน เส้นที่เขียนอยู่ไม่หาย และนิ้วเลื่อนหน้าได้ตามปกติ", "ยางลบแบบลบทั้งเส้น ลบเส้นตรงตรงกลางเส้นได้ ลบบนหน้าที่มีลายมือมากไม่หน่วง", "ป้าย ซิงก์แล้ว ไม่กระพริบระหว่างเขียนอีกแล้ว เปลี่ยนเฉพาะเมื่อมีปัญหา", "เขียนทับลายมือเดิมไม่กลายเป็นการลบ ขีดทับเพื่อลบลบเฉพาะเส้นที่ขีดโดนจริง", "ปากกาเน้นข้อความมีแถวสีของตัวเอง สีอ่อนสี่สี ไม่ปนกับสีปากกา", "โหมดจิตรกร ลบบางส่วนแล้วยังเป็นสีน้ำ สีน้ำมัน สเปรย์ ยางลบลบได้ตรงที่เห็นสี สเปรย์เส้นยาวไม่หน่วง"]}, {"id": 58, "date": "2026-12-04", "items": ["เน็ตช้าหรือไม่มีเน็ต แอปเปิดได้ในไม่กี่วินาที ใช้ของที่เก็บไว้ในเครื่อง", "บัญชีคลาวด์ เปิดสมุดที่เคยโหลดได้แม้ไม่มีเน็ต สิ่งที่เขียนส่งขึ้นเองเมื่อเน็ตกลับมา"]}, {"id": 57, "date": "2026-12-04", "items": ["มือถือแนวนอน แถบแท็บกับแถบบนอยู่แถวเดียวกัน หน้ากระดาษจึงเห็นมากขึ้น", "มือถือ แผงปรับภาพเคลื่อนไหว ตัวหนังสือและปุ่มขนาดเท่าจอ กดง่ายขึ้น"]}, {"id": 56, "date": "2026-12-03", "items": ["คู่มือการใช้ เปิดได้จากหัวข้อ ช่วยเหลือ ในแท็บตั้งค่า ชื่อปุ่มในคู่มือตรงกับในแอป"]}, {"id": 55, "date": "2026-12-03", "items": ["แจ้งปัญหา หรือบอกสิ่งที่อยากให้มี ได้ในแอป ที่เมนู แท็บตั้งค่า หัวข้อ ช่วยเหลือ แนบภาพหน้าที่เปิดอยู่ได้ถ้าต้องการ", "เครื่องใหม่ได้สมุดตัวอย่างสี่หน้า ที่พาลองใช้ภายในหนึ่งนาที เปิดอีกครั้งได้ที่ หัวข้อ ช่วยเหลือ"]}, {"id": 54, "date": "2026-12-01", "items": ["ครูมอบหมายรายงาน โครงงาน ชิ้นงาน หรืองานอื่นเป็นการบ้านได้ ตั้งเกณฑ์ให้คะแนน นักเรียนพิมพ์งานหรือแนบไฟล์ Word PowerPoint PDF และ AI ช่วยเสนอคะแนนตามเกณฑ์ให้ครูยืนยัน ที่แท็บการบ้าน"]}, {"id": 53, "date": "2026-11-30", "items": ["บัญชี BURIN สำหรับผู้ที่อายุ 13 ปีขึ้นไป นักเรียนที่อายุน้อยกว่านั้นใช้ผ่านห้องเรียนของครูได้โดยไม่ต้องมีบัญชี", "ในแอปที่ติดตั้ง ลิงก์ห้องเรียนและการบ้านเปิดในแอปได้เลย และบน iPad แชร์รูปจากแอปรูปภาพมาที่ BURIN ได้"]}, {"id": 52, "date": "2026-11-30", "items": ["แจ้งผู้พัฒนาได้ในแอปเมื่อสิ่งที่ AI สร้างไม่เหมาะสม เลือกกล่องแล้วแตะ แจ้งเนื้อหา AI ในกลุ่ม ตรวจและแก้ หรือที่หัวข้อ ผู้ช่วย AI ในเมนู"]}, {"id": 51, "date": "2026-11-30", "items": ["กดปุ่มข้างปากกาหรือใช้หางยางลบของปากกา (S Pen Surface Wacom) แตะหน้าแล้วลบได้ทันที ไม่ต้องเปลี่ยนเครื่องมือ"]}, {"id": 50, "date": "2026-11-30", "items": ["ขยี้ทับลายมือด้วยปากกาหรือดินสอเพื่อลบ แบบ GoodNotes ถูไปมาทางไหนก็ได้หรือวนถู แตะสองนิ้วเพื่อย้อนกลับ"]}, {"id": 49, "date": "2026-11-30", "items": ["เครื่องที่มี AI มาในตัว เช่น Chrome รุ่นใหม่ ใช้ AI ได้โดยไม่ต้องสมัครหรือเสียเงิน ข้อมูลไม่ออกนอกเครื่อง ดูได้ที่เมนู แท็บบัญชี หัวข้อผู้ช่วย AI"]}, {"id": 48, "date": "2026-11-30", "items": ["สมุดตอบได้เห็นทุกอย่างในหน้าก่อนตอบ ทั้งโจทย์ รูป กราฟ และหน้า PDF เขียนว่า เฉลยข้อนี้ หรือ วาดรูปจากโจทย์นี้ ได้เลย"]}, {"id": 47, "date": "2026-11-30", "items": ["ระหว่างรอให้ภาพที่วาดขยับได้ มีรูปยิ้มบอกว่ากำลังทำอยู่ข้างภาพ แตะดูขั้นที่ทำอยู่ และกด ยกเลิก ได้ ภาพที่วาดยังอยู่ที่เดิม"]}, {"id": 46, "date": "2026-11-30", "items": ["ในห้องเรียนสด หน้าของครูบนเครื่องนักเรียนบอกเลขหน้าของครู เช่น ครู 7 แม้นักเรียนเพิ่มหน้าจดเอง หน้าที่นักเรียนเพิ่มบอกว่า ของฉัน", "ครูกด พาผู้เรียนมาหน้านี้ ในแผงห้องสด ผู้เรียนทุกคนไปหน้าที่ครูเปิด คนที่กำลังเขียนได้ปุ่มไปหน้านั้นแทน", "นักเรียนกด ไปหน้าที่ครูอยู่ ในแถบห้องเรียนได้ทุกเมื่อ"]}, {"id": 45, "date": "2026-11-30", "items": ["นักเรียนซ่อนลายมือครูได้ เพื่อจดเองในสมุด โจทย์และสิ่งที่ครูเพิ่มยังขึ้นตามปกติ", "เปิดลายมือครูกลับมาได้ทุกเมื่อ ที่ลิ้นชักหน้า หัวข้อ ลายมือครู หรือแตะป้าย ซ่อนลายมือครูอยู่ แล้วเห็นทุกเส้นที่ครูเขียน รวมเส้นที่เขียนระหว่างซ่อน", "ลายมือครูทับกับที่จดไว้ แตะ เทียบข้างกัน แล้วลายมือครูกับโจทย์ไปอยู่ในหน้าต่างข้างหน้ากระดาษ ไม่ทับกันอีก"]}, {"id": 44, "date": "2026-11-29", "items": ["เลือกยางลบแล้ว แถบเครื่องมือมีขนาดยางลบห้าขนาดให้แตะได้ทันที ขนาดใหญ่ที่สุดลบกระดานได้ทีละบริเวณกว้าง", "แตะขนาดที่เลือกอยู่อีกครั้ง แล้วเลื่อนแถบเพื่อเลือกขนาดใดก็ได้ ระหว่างเลื่อนเห็นวงขนาดจริงบนจอ", "เลเซอร์บนเครื่องผู้สอนค้างอยู่จนยกปากกา"]}, {"id": 43, "date": "2026-11-29", "items": ["ห้องเรียนสด ผู้สอนเพิ่มหน้าแล้ว ผู้เรียนที่อยู่หน้าเดียวกับผู้สอนไปหน้าใหม่เอง แม้ไม่ได้กด ตามผู้สอน", "ผู้เรียนที่อยู่หน้าอื่นหรือกำลังเขียน เห็นแถบ ผู้สอนเพิ่มหน้าแล้ว พร้อมปุ่มไปหน้านั้น"]}, {"id": 42, "date": "2026-11-29", "items": ["โจทย์ที่ครูวางระหว่างห้องเรียนสด ไม่ทับลายมือที่นักเรียนเขียนไว้แล้ว บนเครื่องนักเรียน โจทย์เลื่อนลงไปที่ว่างถัดไปเอง ลายมือของนักเรียนอยู่ที่เดิม", "โจทย์ที่วางในหน้าเดิมเหลือที่เขียนใต้ข้อตามที่ตั้งไว้ ถ้าไม่พอ ขึ้นหน้าใหม่ต่อจากหน้านี้", "โจทย์ที่ดึงจากคลังทีละข้อ เลขข้อต่อจากข้อก่อนหน้าในสมุด"]}, {"id": 41, "date": "2026-11-27", "items": ["ในแอป BURIN บน iPad เปิด PDF รูป และไฟล์สำรอง .burin จาก Google Drive OneDrive Dropbox แอปไฟล์ อีเมล และ LINE ได้เลย แตะ แชร์ หรือ เปิดใน แล้วเลือก BURIN", "PDF ขึ้นแผ่นนำเข้า PDF แบบเดิม รูปแทรกในหน้าที่เปิดอยู่ หลายรูปเรียงกันและเลิกทำได้ในครั้งเดียว ไฟล์สำรองนำคืนเฉพาะส่วนที่ยังไม่มี"]}, {"id": 40, "date": "2026-11-27", "items": ["แถบ จอผู้ชม เหลือปุ่มเล็กที่มุมจอ แตะแล้วจึงมีคำสั่ง ทั้งหน้า พักจอ และ ปิด แล้วหุบเองใน 4 วินาที", "นิ้วหรือฝ่ามือที่วางบนแถบ จอผู้ชม ขณะเขียนด้วยปากกาไม่กดปุ่ม และปุ่ม ปิด ต้องแตะสองครั้ง"]}, {"id": 39, "date": "2026-11-26", "items": ["ย้ายหน้าได้ด้วยการลากภาพหน้าในลิ้นชักหน้า แตะค้างแล้วลากไปวางที่หน้าที่ต้องการ เมาส์ลากได้เลย", "เลือกหลายหน้าแล้วลากหน้าใดหน้าหนึ่ง หน้าที่เลือกทั้งหมดย้ายไปด้วยกัน ลากค้างไว้ชิดขอบล่างหรือขอบบน รายการเลื่อนตามเอง", "สร้าง PDF บอกว่ากำลังทำหน้าไหน มีแถบความคืบหน้าและปุ่ม หยุด ไม่นิ่งเงียบอีก", "ปุ่ม วิดีโอ ในแผ่นแทรกใส่ไฟล์วิดีโอได้แล้ว และปุ่ม วิเคราะห์วิดีโอ เปิดห้องวิเคราะห์ได้ตามชื่อ"]}, {"id": 38, "date": "2026-11-25", "items": ["สร้างบัญชีบนคลาวด์ BURIN ถามช่วงอายุ ผู้ใช้ที่อายุต่ำกว่า 20 ปี ต้องได้ความยินยอมจากผู้ปกครอง และกดยอมรับข้อตกลงการใช้กับนโยบายความเป็นส่วนตัว", "ก่อนใช้ AI ของผู้ให้บริการแต่ละรายครั้งแรก แอปบอกว่าส่งอะไรไปที่ไหน และให้เลือกได้ว่าจะใช้หรือยัง", "อ่านนโยบายความเป็นส่วนตัวและข้อตกลงการใช้ได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 37, "date": "2026-11-25", "items": ["ห้องเรียนสด เปิดสมุดวิชาอื่นแล้ว ผู้เรียนยังเห็นสมุดเดิม และรหัสห้องของแต่ละสมุดคงเดิมทุกคาบ", "ลิ้นชักหน้าของสมุดที่มีหลายร้อยหน้า เลื่อนดูได้นิ่ง ไม่เด้งกลับระหว่างที่หน้ายังโหลด", "ฝั่งนักเรียน การบ้านที่ส่งแล้ว มีปุ่ม แก้ไขการส่ง เปิดมาพร้อมคำตอบเดิม", "ฝั่งนักเรียน แอปเตือนเมื่อการบ้านเหลือไม่ถึงหนึ่งวัน และไม่ถึงหนึ่งชั่วโมง", "กด ออกจากระบบเครื่องนี้ แล้ว เครื่องอื่นของบัญชีไม่หลุดตาม"]}, {"id": 36, "date": "2026-11-24", "items": ["บนคอมพิวเตอร์ กดปุ่มรูปมือแล้ว ลากเมาส์เลื่อนหน้าได้ เมื่อใช้ปากกาหรือปากกาเน้นข้อความ กดอีกครั้งเมาส์กลับมาเขียน", "ช่องรหัสผ่านกับปุ่มเข้าสู่ระบบไม่ชิดกันแล้ว และเมนูไม่มีแถบเลื่อนแนวนอน"]}, {"id": 35, "date": "2026-11-24", "items": ["มอบหมายการบ้านตอนเตรียมสอนแล้วเลือกได้ว่าผู้เรียนเห็นงานเมื่อไร ทันที หลังปิดห้องเรียนสด หรือตั้งเวลา ผู้เรียนจึงไม่ทำก่อนเรียนหรือทำระหว่างเรียน ครูกด ให้ผู้เรียนเห็นตอนนี้ หรือเปลี่ยนเวลาได้ในหน้ารายละเอียดของงาน"]}, {"id": 34, "date": "2026-11-23", "items": ["ห้องที่เคยเข้า ในหน้าเข้าห้องเรียน แสดงชื่อวิชาครบทุกห้อง และมีปุ่ม ลบ ท้ายแต่ละห้อง เลือกเอาออกจากรายการโดยสมุดที่จดยังอยู่ หรือลบห้องพร้อมสมุดไปถังขยะ กู้คืนได้ภายใน 30 วัน", "การบ้านที่ครูมอบหมายตอนเตรียมสอน นักเรียนเห็นได้เลยโดยไม่ต้องรอครูเปิดห้องเรียนสด ตัวเลขบนปุ่ม งานของฉัน ขึ้นเองเมื่อเปิดแอปหรือกลับมาที่แอป พร้อมข้อความแจ้งว่ามีการบ้านใหม่"]}, {"id": 33, "date": "2026-11-23", "items": ["สตอรี่บอร์ด วงภาพร่างและข้อความด้วยบ่วงบาศก์ แล้วกด สตอรี่บอร์ด ในกลุ่ม เห็นภาพ ได้เรื่องเป็นช่องตามลำดับ แต่ละช่องมีภาพ คำบรรยาย บทพูด และมุมกล้อง แก้ ย้าย ลบ หรือเพิ่มช่องได้", "กด ต่อเป็นแอนิเมชัน แล้วช่องเล่นต่อกัน ไอลอย อากาศไหลตามลูกศร เทอร์โมมิเตอร์ลดลงตามเวลาที่แอปคำนวณเองตามกฎการเย็นตัวของนิวตัน วางเป็นหน้าใหม่แล้วกด เล่น หรือ แก้ไข ที่มุมกล่องได้ทุกเมื่อ", "ไม่มี AI ก็ทำได้ ข้อความที่พิมพ์แบ่งเป็นช่องให้ คำในเครื่องหมายคำพูดเป็นบทพูด และภาพที่วาดเป็นภาพของช่องแรก"]}, {"id": 32, "date": "2026-11-23", "items": ["เขียนเส้นทับตัวสัตว์ สัตว์ตกใจแล้วเดินพ้นเส้น ไม่ยืนติดอยู่บนเส้นที่เขียนทับ", "แมวย่องเข้าหานกแล้วกระโจนจับ นกบินหนี สัตว์ผู้ล่าหลายชนิดมีเหยื่อเพิ่มตามธรรมชาติ"]}, {"id": 31, "date": "2026-11-23", "items": ["ภาพถ่ายกระดาน ที่ปุ่ม แทรก ถ่ายกระดานไวท์บอร์ด กระดานดำ หรือจอฉาย แอปหามุมให้ ลากปรับมุมได้ ดึงภาพให้ตรง และล้างพื้นหลัง เงา และแสงสะท้อนในเครื่อง ได้หน้าใหม่ที่เขียนทับได้ทันที", "ให้ AI อ่านกระดานแล้ววางข้อความ สมการ ตาราง กราฟ และรูปที่ตัดจากภาพเป็นกล่องที่แก้ได้ในตำแหน่งเดิม ภาพกระดานจางอยู่ข้างหลังให้เทียบ เลือกดูชัด จาง ภาพถ่ายจริง หรือซ่อน ได้ที่แถบ หน้านี้ ในลิ้นชักหน้า"]}, {"id": 30, "date": "2026-11-23", "items": ["แก้การบ้านหลังมอบหมายแล้วได้ในแผงเดียว กด แก้ไขหรือลบ ที่งาน แล้วเลือก แก้ไขการบ้าน เปลี่ยนชื่อ ย้ายห้อง เลื่อนวันเวลาส่งออกหรือเข้า ขยายเวลาทั้งห้องหรือรายคน เพิ่มข้อหรือหน้าที่ต้องทำต่อท้าย และฝากข้อความถึงนักเรียน", "นักเรียนเห็นแถบ ครูแก้การบ้านนี้ ในรายการงานและในหน้างาน แล้วกด รับทราบ คนที่ส่งไปแล้วส่งเพิ่มเฉพาะข้อที่ครูเพิ่ม ครูดูได้ในหน้ารายละเอียดของงานว่าใครรับทราบแล้ว"]}, {"id": 29, "date": "2026-11-23", "items": ["แบบจำลองที่สร้างจากโจทย์ที่เขียนหรือจากภาพวาด เช่น ลูกบอลที่ขว้าง เริ่มแบบไม่มีกรอบ ลูกบอลออกจากกล่องไปตกบนเส้นที่วาดหรือบนกล่องบนหน้าได้ ถ้าใส่กรอบก็ยังเห็นทั้งลูกเมื่อเลยกรอบออกไป", "สั่งให้ภาพเคลื่อนไหวด้วยคำพูดก็รู้จักสัตว์บนหน้า เช่น นกบินโฉบไปที่วัว ภาพที่ไปตามทางรอเมื่อสัตว์ขวาง และเดินขึ้นกล่องเตี้ยระหว่างทางได้", "ทุกอย่างบนหน้าตอบสนองเหมือนจริง แตะนกที่วาดแล้วบินหนี แตะหมาที่วาดแล้วกระโดดถอยหรือวิ่งหนี แตะลูกบอลแล้วกลิ้งออกจากนิ้ว นกที่วาดบินหนีก่อนสิ่งที่เข้ามาใกล้จะถึงตัว และของที่ตกลงมาวางบนภาพวาดที่อยู่ข้างใต้ได้"]}, {"id": 28, "date": "2026-11-23", "items": ["ภาพวาดที่ทำให้มีชีวิต เช่น หมาที่วาด รถ นก ปลา และลูกบอล ออกไปได้ทั่วหน้าเหมือนสัตว์ ยืนและเดินบนเส้นที่วาดทีหลังและบนกล่องที่เตี้ย เจอกล่องที่สูงแล้วหันกลับ และเห็นเต็มตัวตลอดไม่ขาดที่ขอบ", "ภาพวาดเจอสัตว์แล้วทำตามจริง หมาที่วาดกระโดดถอยแล้วหันกลับ นกบินขึ้นหนี รถหยุดรอให้สัตว์ผ่าน ลูกบอลถูกสัตว์ที่เดินชนดันกลิ้งไป ภาพที่ยืนอยู่สะดุ้งเมื่อสัตว์เข้ามาใกล้", "ภาพที่ขยับตามหลักฟิสิกส์ตกลงบนเส้นที่วาดทีหลังและบนตัวหนังสือในกล่องข้อความ คนที่วาดเดินขึ้นกล่องเตี้ยได้ และขว้างสูงขึ้นไปก็ยังเห็นทั้งลูก"]}, {"id": 27, "date": "2026-11-22", "items": ["สัตว์แบบไม่มีกรอบออกมาเดินบนหน้ากระดาษได้ทั่วหน้า ยืนและเดินบนเส้นที่วาดหรือบนกล่อง ขึ้นลงเนินตามเส้น เจอด้านข้างของกล่อง รูป หรือเส้นชันแล้วหยุดและหันกลับ นกบินข้ามของเตี้ย ๆ ได้ สัตว์สองตัวเจอกันแล้วหยุดมองกันหรือตัวเล็กวิ่งหนี", "อยากให้สัตว์อยู่กับที่แบบเดิม แตะปุ่มสามจุดของสัตว์แล้วกด อยู่กับที่", "สัตว์เห็นเต็มตัวตลอด ส่วนที่เดินเลยกรอบออกไปไม่ขาดหาย นกที่บินหนีสูงและหมึกที่ปลาหมึกพ่นก็ไม่ขาด", "เขียนด้วยปากกาชิดสัตว์หรือรูปสามมิติที่ไม่มีกรอบได้เลย ปากกาหมุนรูปเฉพาะเมื่อแตะตรงตัวรูป", "สัตว์เจอกันแล้วทำตามธรรมชาติ ผู้ล่าย่องแล้ววิ่งไล่ เหยื่อหนีหรือหลบ จับได้ก็กินแล้วมีตัวใหม่เดินเข้ามา ช้างไล่สิงโต ฝูงเดินไปด้วยกัน ตัวที่หวงถิ่นขู่กัน อยู่คนละบรรทัดถ้ากระโดดถึงก็กระโดด ถ้าไม่ถึงก็แค่มอง และสัตว์ตอบสนองกับคน รถ และลูกบอลที่ขยับได้บนหน้าด้วย", "แต่ละชนิดมีท่าของตัวเอง เสือและแมวย่องแล้วกระโจนตะครุบ จระเข้และกบซุ่มนิ่งแล้วพุ่งงับ สุนัขเห่าก่อนวิ่งไล่ กวางยืนนิ่งมองก่อนกระโจนหนี ม้าลายเตะสู้ ฝูงควายวิ่งเข้าใส่ แพะชนหัวประลองกัน ตัวกินมดเดินไปเลียมด", "ยามว่างสัตว์แต่ละชนิดทำสิ่งที่ชอบกับของบนหน้า แมวกระโดดขึ้นไปนั่งบนกล่องข้อความ ลิงปีนสำรวจ สุนัขและหมูดมเส้นที่วาด หนูวิ่งไปหลบชิดขอบกล่อง จระเข้และเต่านอนอาบแดด ฝูงเดินไปรวมกัน สิงโตนอนพักรวมฝูง", "แต่ละชนิดทำหลายอย่างสลับกันไม่ซ้ำลำดับ นกบินไปเกาะที่อื่น ตกใจแล้วระแวงมองรอบตัวสักพัก ผู้ล่าไล่ไม่ทันก็หอบพัก กินอิ่มแล้วนอน"]}, {"id": 26, "date": "2026-11-22", "items": ["เขียนด้วยปากกาบนกล่องได้ทุกกล่อง ทั้งแบบจำลอง สัตว์ กราฟ วิดีโอ ข้อความ และรูป เส้นที่เขียนอยู่เหนือกล่องและติดไปกับกล่องเวลาย้าย ย่อขยาย ทำสำเนา หรือลบ นิ้วยังใช้หมุน ลาก และกดเล่นแบบเดิม", "ทุกกล่องใส่กรอบหรือเอากรอบออกได้ เลือกกล่องแล้วกด แสดงกรอบ หรือ ไม่มีกรอบ ในแถบที่ขึ้นมา"]}, {"id": 25, "date": "2026-11-21", "items": ["สัตว์ในหลักสูตร เป็นสามมิติแบบสีไม้ที่ใช้ชีวิตเองเป็นวง เช่น วัวเดินแล้วก้มกินหญ้า กบพองคอร้องแล้วกระโดด ผีเสื้อบินไปดูดน้ำหวาน งูดินมุดดิน แตะตัวสัตว์แล้วมันตอบสนองเหมือนตัวจริง เช่น วิ่งหนี บินหนี หดเข้าเปลือก พ่นหมึก ลากเพื่อหมุนดูรอบตัว", "เพิ่มสัตว์ที่ข้อสอบแข่งขันและสอบเข้าชอบถามอีก 20 ชนิด เช่น ฟองน้ำ ไฮดรา แมงกะพรุน พลานาเรีย ปลิง หมึกยักษ์ ดาวทะเล แมงมุม แมงป่อง ตะขาบ กิ้งกือ ฉลาม ม้าน้ำ โลมา ตุ่นปากเป็ด จิงโจ้ เพนกวิน งูเห่า ใต้ตัวสัตว์ทุกตัวมีบรรทัด จุดเด่น บอกลักษณะที่มักออกสอบ ค้นด้วยคำอย่าง ไม่ใช่แมลง หรือ ออกลูกเป็นไข่ ก็เจอ", "สัตว์ขยับลื่นขึ้น ใช้แรงเครื่องน้อยลงมาก", "เครื่องมือรูปทรงมีแท็บ สัตว์ เรียงตามกลุ่มสัตว์พร้อมภาพเล็กของแต่ละตัว และช่องค้นหา แตะสัตว์แล้วแตะหรือลากบนหน้าเพื่อวาง", "เพิ่มนกที่บินไม่ได้ (นกกระจอกเทศ นกอีมู นกคาสโซวารี นกกีวี) ตัวกินมด ตัวนิ่ม ตัวกินมดหนาม และสัตว์ที่พบบ่อยในสวนสัตว์ (ยีราฟ ม้าลาย สิงโต เสือโคร่ง หมี หมีแพนด้า ฮิปโปโปเตมัส แรด อูฐ กวาง ลิง อุรังอุตัง แมวน้ำ นกยูง นกฟลามิงโก นกแก้ว) รวมเป็น 87 ชนิด", "สัตว์เลี้ยงลูกด้วยน้ำนมและนกแยกเป็นกลุ่มย่อยตามที่เรียน เช่น ออกลูกเป็นไข่ มีกระเป๋าหน้าท้อง มีกีบ กินเนื้อ ไพรเมต นกที่บินไม่ได้", "เพิ่มอีก 16 ชนิด ได้แก่ ม้า หมู แพะ หนู จระเข้ กิ้งก่า วาฬ ปลาดุก ปลาตีน หนอนผีเสื้อ ลูกอ๊อด แมลงวัน ด้วงกว่าง ดอกไม้ทะเล เม่นทะเล นกฮูก", "หาสัตว์ด้วยชื่อไทยในแผ่นแบบจำลอง หมวดชีววิทยา ก็ได้ เลือกสีของสัตว์ได้ที่ปุ่มสามจุด"]}, {"id": 24, "date": "2026-11-21", "items": ["แถบคำสั่งหลังเลือกด้วยบ่วงบาศก์ ปุ่ม ขยับได้ เป็นปุ่มแรกทุกครั้งที่ใช้ได้ ตามด้วยคำสั่งที่ใช้บ่อยกับสิ่งที่เลือกสามปุ่มข้างหน้า ที่เหลืออยู่ในกลุ่ม แปลง เห็นภาพ ตรวจและแก้ จัดวาง แตะกลุ่มแล้วคำสั่งขึ้นในแถบเดิม บน iPad แถบเหลือแถวเดียว บนมือถือสองแถว", "ออร์บิทัล s p d และ sp³ ที่วาดด้วยเครื่องมือรูปทรง เป็นสามมิติแล้ว ลากเพื่อหมุนดูได้ทุกทิศ ใช้สองนิ้วย่อขยาย แตะสองครั้งกลับมุมเดิม", "รูปเวกเตอร์สามมิติ ย่อขยายด้วยสองนิ้วได้ และแตะสองครั้งกลับมุมเดิม", "วาดโครงสร้างเคมีแล้วต่อกันเอง แตะหรือลากจากปลายพันธะเดิมได้พันธะใหม่ที่ต่อกัน ไม่หยิบพันธะเดิมไปแล้ว พันธะที่เริ่มหรือจบใกล้อักษรอะตอมที่เขียนหรือพิมพ์ ต่อที่ขอบอักษรนั้น มุมพันธะเข้า 109.5 120 หรือ 180 องศาเมื่อลากใกล้ แตะกลางด้านของวงได้วงที่เชื่อมกัน ทั้งโมเลกุลย้ายไปด้วยกัน กด ไม่ต่อกัน ที่ขึ้นด้านล่างถ้าไม่ต้องการให้ต่อ", "ลายมือที่เคยแปลงเป็นตัวพิมพ์แล้ว สร้างรูปและตรวจหน่วยได้ทันที แอปคำนวณเองโดยไม่ต้องรอ AI ทั้งกราฟของฟังก์ชัน เวกเตอร์ และบรรทัดคำนวณ ใช้ได้แม้ยังไม่ได้เชื่อม AI", "เลือกสัญลักษณ์ธาตุ ไอออน หรือการเปลี่ยนระดับพลังงาน เช่น Fe3+ หรือ n = 3 ไป n = 2 แล้วกด สร้างรูป ได้การจัดเรียงอิเล็กตรอน กล่องออร์บิทัล เลขควอนตัม หรือแผนภาพระดับพลังงานพร้อมความยาวคลื่นทันที แอปคำนวณเองไม่ใช้ AI และตรวจการจัดเรียงที่เขียนได้", "แก้สมการแล้วกด แสดงวิธีทำ ได้ขั้นตอนทันทีโดยไม่ต้องรอ AI ทั้งสมการเชิงเส้น สมการกำลังสอง ระบบสมการสองและสามตัวแปร และอนุพันธ์กับปริพันธ์ของพหุนาม วางลงหน้าได้", "เลือกค่าที่ให้ของสามเหลี่ยม ตัวต้านทานที่ต่ออนุกรมหรือขนาน หรือแรงที่บอกขนาดและทิศ แล้วกด สร้างรูป ได้รูปตามมาตราส่วนพร้อมค่าที่คำนวณทันทีโดยไม่ใช้ AI", "เลือกชื่อสาร สูตร หรือสมการเคมี เช่น เอทานอล หรือ CH4 + 2O2 -> CO2 + 2H2O แล้วกด สร้างรูป ได้โครงสร้างโมเลกุลทันทีจากตารางสารในแอปโดยไม่ใช้ AI", "หน้าที่พิมพ์ชื่อหัวข้อในหลักสูตร กด หาสื่อ แล้วได้ภาพ GIF และวิดีโอของหัวข้อนั้นทันทีโดยไม่ต้องรอ AI", "พิมพ์โจทย์การเคลื่อนที่ เช่น ขว้างลูกบอล 20 m/s ทำมุม 30 องศา ในแผ่นแบบจำลอง ได้แบบจำลองที่ขยับได้ทันทีพร้อมเวลา ระยะ และจุดสูงสุดที่คำนวณแล้ว โดยไม่ใช้ AI", "ออร์บิทัลสามมิติแบบไม่มีกรอบ แตะปุ่มสามจุดแล้วเลือกคู่สีของสองเฟสได้ห้าแบบ และปุ่มย่อขยายจางหายเองเมื่อไม่ได้ใช้"]}, {"id": 20, "date": "2026-11-20", "items": ["ต่อสาย จอสะอาด แบบ ทั้งหน้า เห็นหน้าครบถึงขอบล่าง พอดีความสูงจอ และพื้นรอบหน้าเป็นสีดำ โปรเจกเตอร์จึงฉายแสงเฉพาะหน้ากระดาษ"]}, {"id": 19, "date": "2026-11-20", "items": ["ขยายหน้าจออยู่ มีปุ่ม หน้าใหม่ ข้างเลขหน้าที่มุมล่าง แตะครั้งเดียวได้หน้าใหม่ต่อจากหน้านี้ ขยายเท่าเดิม พร้อมเขียนที่มุมบนซ้าย"]}, {"id": 18, "date": "2026-11-19", "items": ["เขียนตอนขยายหน้าจอ เส้นไม่หดตรงมุมเมื่อยกปากกาแล้ว ตัวอักษรอยู่ตรงที่เขียนเหมือนตอนกำลังเขียน", "ขยายหน้าจอแล้วพักปากกาครู่หนึ่งขณะเขียน ตัวอักษรไม่ถูกเปลี่ยนเป็นรูปทรงอีก วาดค้างไว้ให้เป็นรูปทรงยังใช้ได้กับรูปที่ใหญ่กว่าลายมือบนหน้า", "ห้องเรียนสดที่ครูเปิด PDF แอปของนักเรียนไม่ปิดเองเพราะหน่วยความจำเต็มอีก"]}, {"id": 17, "date": "2026-11-18", "items": ["มอบหมายการบ้าน กดปุ่มแล้วขึ้น กำลังมอบหมาย และ มอบหมายแล้ว กดซ้ำไม่ได้ จึงไม่มีการบ้านซ้ำ ลิงก์กับ QR เลื่อนขึ้นมาให้เห็นทันที"]}, {"id": 16, "date": "2026-11-18", "items": ["ตั้งค่าคลาวด์ใหม่ ที่เมนู แท็บ บัญชี ซิงก์ และ AI ใช้คลาวด์ BURIN ได้ทันทีโดยไม่ต้องตั้งค่า", "ใช้ Supabase ของตัวเองได้ในหัวข้อ ขั้นสูง และสลับกลับมาคลาวด์ BURIN ได้ทุกเมื่อ สมุดทั้งสองที่ไม่หาย"]}, {"id": 15, "date": "2026-11-18", "items": ["ลืมรหัสผ่าน ตั้งรหัสใหม่ได้จากหน้าเข้าสู่ระบบ กด ลืมรหัสผ่าน แล้วทำตามอีเมลที่ได้รับ", "สมัครบัญชีใหม่แล้วยืนยันอีเมลได้ในแอป และกดส่งอีเมลยืนยันอีกครั้งได้"]}, {"id": 14, "date": "2026-11-18", "items": ["ห้องเรียนสดที่ลืมปิดปิดเอง เมื่อกลับมาที่แอปหลังห่างไปเกิน 1 ชั่วโมง ห้องไม่เปิดต่อเองและไม่ส่งสิ่งที่เขียนให้ผู้เรียน แตะ เปิดห้องเดิมอีกครั้ง ได้รหัสเดิม", "ห้องที่ไม่มีผู้เรียนและครูไม่ได้ใช้แอปนาน 30 นาทีปิดเอง มีแถบบอกก่อน 1 นาที ครูที่กำลังสอนห้องไม่ปิด แม้ผู้เรียนล็อกจอ", "ปิดห้องแล้วผู้เรียนยังส่งการบ้านได้ถึงเวลาที่กำหนด และเห็นปุ่มไปที่งานของฉัน"]}, {"id": 13, "date": "2026-11-17", "items": ["ข้อความที่พิมพ์ไม่ต้องรอ AI สมการที่พิมพ์ เช่น y = 2x + 1 สร้างกราฟได้ทันที ตารางที่พิมพ์เป็นข้อมูลได้ทันที และตรวจหน่วยของบรรทัดคำนวณที่พิมพ์ได้ทันที ใช้ได้แม้ไม่มีอินเทอร์เน็ต", "วาดใหม่ จัดเส้นตรง สี่เหลี่ยม วงกลม ในภาพร่างให้เรียบร้อยทันทีโดยไม่ใช้ AI ตัวอักษรยังเป็นลายมือเดิม ถ้าต้องการให้แก้ตามเนื้อหา กด ให้ AI วาดใหม่ตามเนื้อหา", "หลังทำแบบฝึก บทที่ยังอ่อนบอกชนิดข้อที่พลาด และความเข้าใจที่ควรแก้จากตัวเลือกที่ตอบ"]}, {"id": 12, "date": "2026-11-17", "items": ["ลายมือที่ AI อ่านแล้วไม่ต้องอ่านซ้ำ แปลงเป็นตัวพิมพ์ แก้สมการ สร้างรูป ตรวจหน่วย และสร้างโจทย์ จากลายมือเดิมใช้คำที่อ่านไว้ เร็วขึ้นและไม่ส่งภาพซ้ำ ถ้าอ่านผิด สั่งงานเดิมอีกครั้ง AI จะอ่านใหม่", "ค้นหาในทุกสมุดพบลายมือที่ AI เคยอ่านแล้วด้วย"]}, {"id": 11, "date": "2026-11-17", "items": ["ทดลองวางวัตถุสามมิติบนโต๊ะจริง (AR) ได้ที่ ปุ่ม สมุดทั้งหมด แท็บ ภาษา การเขียน และจอ หัวข้อ ลองดูในห้องจริง ใช้ได้บน iPad และ iPhone แอปสร้างไฟล์ในเครื่องเอง ไม่ใช้ AI"]}, {"id": 10, "date": "2026-11-17", "items": ["คอมที่ต่อจอที่สอง เลือก จอที่สอง ผู้ชมไม่เห็นแถบ ในเมนู นำเสนอ ครูใช้ได้ทุกคำสั่ง จอใหญ่เห็นแต่หน้ากระดาษ ไม่ต้องใช้อินเทอร์เน็ต", "ระหว่างเปิดจอผู้ชม ครูมีแถบเล็ก จอผู้ชม เลือกให้จอใหญ่เห็นทั้งหน้า พักจอ หรือปิด (ปุ่ม B บนคีย์บอร์ดหรือรีโมตก็พักจอได้)", "ต่อ iPad ออกทีวีด้วยสาย ใช้ ต่อสาย จอสะอาด ในเมนู นำเสนอ (ปุ่ม สอนและนำเสนอ)", "เริ่มแล้วจอเห็นแต่หน้ากระดาษ ไม่มีแถบหรือปุ่มใดขึ้นเลย ทั้งบน iPad และทีวี", "ก่อนเริ่ม เลือกปากกาให้แต่ละขอบจอ (สี ไฮไลต์ ยางลบ หรือเลเซอร์) ระหว่างนำเสนอ แตะขอบจอด้วยนิ้วเพื่อหยิบปากกาของขอบนั้น", "เลือกได้ว่าให้เห็นทั้งหน้า และเริ่มด้วยม่านบังครึ่งล่างที่ใช้นิ้วลากลงเพื่อเปิดทีละบรรทัด", "แตะค้างสามนิ้ว 1 วินาที เพื่อออก ใช้รีโมตนำเสนอเปลี่ยนหน้า ปุ่ม B พักจอ ปุ่ม Esc ออก", "เมนู นำเสนอ เหลือสามข้อ จอแสดงผลแบบนักเรียนบนอีกเครื่องและบนจอที่สองรวมเป็นข้อเดียว"]}, {"id": 9, "date": "2026-11-17", "items": ["แถบบนเหลือปุ่มน้อยลง ปุ่มที่ใช้นาน ๆ ครั้ง รวมอยู่ในสองกลุ่ม", "ปุ่ม ต่อยอดจากหน้า มี แปลงเป็นตัวพิมพ์ สร้างโจทย์ และ ชุดโจทย์", "ปุ่ม สอนและนำเสนอ มี ห้องสด นำเสนอ และ ห้องเรียนและโจทย์ (ฝั่งนักเรียนชื่อ ห้องเรียน มี สแกน QR และ เข้าห้องเรียน ด้วย)", "เลือกด้วยบ่วงแล้ว แถบเหนือส่วนที่เลือก แสดงคำสั่งที่ใช้บ่อยก่อน คำสั่งอื่นอยู่ที่ปุ่ม เพิ่มเติม", "หาคำสั่งไม่เจอ พิมพ์ชื่อในช่องค้นหาที่เมนู เช่น PDF หรือ สามมิติ แล้วแตะคำสั่งที่ขึ้นมา"]}, {"id": 8, "date": "2026-11-16", "items": ["สร้างโจทย์ด้วย AI จากกี่หน้าก็ได้ ทั้งเล่ม ตามบท หรือเป็นช่วงหน้า", "อยู่ที่ปุ่ม สร้างโจทย์ด้วย AI หัวข้อ หน้าที่ใช้สร้างโจทย์ แตะ ทั้งเล่ม หรือแตะชื่อบท หรือใส่ช่วงหน้า แล้วกด เลือกช่วงนี้", "หน้าที่ AI อ่านแล้ว เก็บไว้ในเครื่องนี้ ครั้งต่อไป ไม่ต้องอ่านซ้ำ จึงเร็วขึ้น และประหยัดค่า AI"]}, {"id": 7, "date": "2026-11-16", "items": ["ลบผิด หรือเขียนทับผิด ดึงหน้า เมื่อไม่กี่นาทีก่อน หรือเมื่อวาน กลับมาได้", "อยู่ที่ ลิ้นชักหน้า แตะแถบ หน้านี้ ด้านล่าง แล้วกดปุ่ม รุ่นก่อนของหน้านี้ เลือกรุ่น ดูภาพหน้าก่อน แล้วกด คืนหน้าเป็นรุ่นนี้", "หน้าก่อนคืน ถูกเก็บไว้ด้วย จึงย้อนกลับได้ แอปเก็บรุ่นก่อน ไว้ในเครื่องนี้ 30 วัน"]}, {"id": 6, "date": "2026-11-16", "items": ["บัญชีคลาวด์ ส่งออกข้อมูลทั้งบัญชี เป็นไฟล์เดียวได้ ทั้งสมุด หน้า หมึก รูป วิดีโอ เลคเชอร์ที่แชร์ การบ้าน และงานที่นักเรียนส่ง", "อยู่ที่ เมนู แท็บตั้งค่า หัวข้อ ข้อมูลทั้งบัญชี กดปุ่ม ส่งออกทั้งบัญชี", "นำเข้าไฟล์นี้ ในบัญชีอื่น หรือเครื่องใหม่ได้ การนำเข้า เพิ่มเฉพาะส่วนที่ยังไม่มี ไม่ทับ และไม่ลบ ของที่มีอยู่"]}, {"id": 5, "date": "2026-11-15", "items": ["ลบสมุด หรือลบหน้าแล้ว ยังกู้คืนได้ ภายใน 30 วัน สิ่งที่ลบ ไปอยู่ในถังขยะ ก่อนถูกลบจริง", "เปิดถังขยะ ได้ที่ เมนู สมุดทั้งหมด ปุ่มถังขยะ ใต้รายการสมุด กดกู้คืน แล้วสมุดกลับไป ที่เดิม หน้ากลับไป ตำแหน่งเดิม ในสมุด", "ลบถาวร ทีละรายการ หรือลบทั้งหมด ในถังขยะได้ ครบ 30 วัน แล้วแอปลบให้เอง"]}, {"id": 4, "date": "2026-11-15", "items": ["สำรองสมุด ทั้งหมดเป็นไฟล์เดียว ได้ที่ เมนู แท็บตั้งค่า หัวข้อ สมุดในเครื่องนี้ ไฟล์เก็บสมุดทุกเล่ม รูป และวิดีโอ ในเครื่องนี้", "นำสมุดคืน จากไฟล์สำรอง ได้ที่เดียวกัน การนำคืน เพิ่มเฉพาะส่วน ที่ยังไม่มีในเครื่อง ไม่ทับ และไม่ลบ ของที่มีอยู่", "แอปขอให้เบราว์เซอร์ เก็บสมุดในเครื่อง ไว้ถาวร และเตือนให้สำรองสมุด ที่หน้ารายการสมุด เมื่อสมุดเปลี่ยนไป ตั้งแต่สำรองครั้งล่าสุด", "บน iPad และ iPhone ใน Safari แอปชวนให้ เพิ่มลงหน้าจอโฮม เพื่อไม่ให้ Safari ลบสมุด ที่ไม่ได้เปิดนาน ให้สำรองสมุดก่อน แล้วนำคืน ในแอปบนหน้าจอโฮม"]}, {"id": 3, "date": "2026-11-14", "items": ["สารบัญ ของสมุด แตะปุ่มหน้าในสมุด ที่มุมซ้ายบน แล้วเลือก สารบัญ จะเห็นหัวเรื่อง ของทุกหน้า แตะหัวเรื่อง เพื่อไปที่หน้านั้น ได้ทันที", "หัวเรื่อง มาจากข้อความที่พิมพ์ไว้ บนสุดของหน้า หรือบรรทัด ที่ขึ้นต้นด้วย ## ลายมือที่ยังไม่ได้แปลง เป็นตัวพิมพ์ ไม่ขึ้นในสารบัญ", "ที่คั่นหน้า แตะ ปักที่คั่นหน้านี้ ในหน้าสารบัญ แล้วตั้งชื่อเองได้ หน้าที่มีที่คั่น จะมีริบบิ้นสีแดง ที่ภาพหน้า", "ที่คั่นหน้า อยู่กับสมุด ของเราเท่านั้น ผู้เรียนในห้องสด ไม่เห็นที่คั่นหน้า ของครู"]}, {"id": 2, "date": "2026-11-14", "items": ["ค้นหาข้อความ ในทุกสมุดได้แล้ว พิมพ์คำในช่องค้นหาที่เมนู แอปจะค้นทั้งชื่อสมุด ข้อความที่พิมพ์ ลายมือที่แปลงเป็นตัวพิมพ์แล้ว หัวเรื่องของหน้า และข้อความในกล่องต่าง ๆ", "แตะผลการค้นหา เพื่อไปที่หน้านั้น กล่องที่มีคำนั้นจะเรืองแสงสักครู่ ให้เห็นตำแหน่ง", "พิมพ์คำไทย ติดกันหรือเว้นวรรค ก็ค้นเจอเหมือนกัน การค้นหาอ่านสมุดอย่างเดียว ไม่แก้ไขอะไรในสมุด"]}, {"id": 1, "date": "2026-11-13", "items": ["ดูเวอร์ชันของแอปได้ที่เมนู แท็บตั้งค่า หัวข้อเกี่ยวกับแอป", "เมื่อมีเวอร์ชันใหม่ระหว่างใช้งาน แอปจะไม่รีโหลดเอง รวมถึงจอผู้ชม เวอร์ชันใหม่จะมีผล เมื่อเปิดแอปครั้งถัดไป หรือเมื่อแตะแถบ มีเวอร์ชันใหม่", "หน้าที่เปิดค้างไว้ ใช้ส่วนต่าง ๆ ของแอป จากเวอร์ชันเดียวกับตัวเองเสมอ ไม่ปนกับเวอร์ชันใหม่", "เมื่อแอปทำงานผิดพลาด แอปจะส่งรายงาน ให้ผู้พัฒนา โดยส่งเฉพาะ ข้อความแจ้งข้อผิดพลาด ตำแหน่งในโค้ด รุ่นเครื่อง และเวอร์ชันของแอป ไม่ส่งเนื้อหาสมุด ชื่อ หรืออีเมล"]}];
+const VERSION = '20261222-dcd81006';
+const NEWS = [{"id": 91, "date": "2026-12-22", "items": ["iPad แป้นพิมพ์บนจอไม่บังช่องที่กำลังพิมพ์", "แบ่งจอแล้วแถบเครื่องมือครบ หน้าไม่กระโดด", "ปุ่มลัดเมื่อต่อแป้นพิมพ์ คัดลอก วาง ค้นหา เปลี่ยนเครื่องมือ ดูรายการได้ใน ช่วยเหลือ"]}, {"id": 90, "date": "2026-12-22", "items": ["แม่แบบหน้า ในแผ่นแทรก หน้าพร้อมเขียนด้วยมือ แปดแบบ และเก็บหน้าที่จัดเองไว้ใช้ซ้ำได้"]}, {"id": 89, "date": "2026-12-22", "items": ["รูปและหน้า PDF ขึ้นคลาวด์ครบ แม้ปิดแอประหว่างส่ง เปิดแอปครั้งหน้าส่งต่อเอง"]}, {"id": 88, "date": "2026-12-22", "items": ["วางโจทย์ บทเรียน หรือแบบจำลองลงหน้าแล้ว แตะ กลับไปที่โจทย์ ในแถบเลขหน้า กลับไปที่ข้อเดิมได้ทันที ผลค้นหาในเมนูก็กลับได้", "ใส่รหัสห้องเดิมซ้ำ หรือย้ายห้อง เข้าได้ตามปกติ", "เบราว์เซอร์รุ่นเก่าเข้าสู่ระบบ และเข้าห้องเรียนได้"]}, {"id": 87, "date": "2026-12-22", "items": ["เขียนด้วยปากกาแล้ว แถบด้านบนหลบขึ้นไปเอง ได้พื้นที่เขียนมากขึ้น หน้ากระดาษไม่ขยับ ยกปากกาครู่หนึ่ง หรือแตะด้วยนิ้ว แถบกลับมา"]}, {"id": 86, "date": "2026-12-21", "items": ["เลเซอร์อยู่หน้าสุดเสมอ ไม่ถูกรูป แบบจำลอง หรือลายมือบัง ทั้งบนจอผู้นำเสนอ จอผู้ชม และเครื่องผู้เข้าร่วม", "ชี้เลเซอร์บนแบบจำลองและสัตว์สามมิติด้วยปากกาหรือเมาส์ได้ โดยภาพไม่หมุน"]}, {"id": 85, "date": "2026-12-21", "items": ["สีปากกาที่เลือกใหม่ขึ้นเป็นสีแรกในแถบ เห็นทุกครั้งแม้แถบแคบ"]}, {"id": 84, "date": "2026-12-20", "items": ["รูปที่ AI วาดสวยขึ้น สีนุ่ม มีมิติ ป้ายอ่านง่าย", "รูปของสิ่งจริง เช่น อวัยวะ เซลล์ สัตว์ อุปกรณ์ ทำเป็นภาพเหมือนจริงได้ แอปวางป้ายภาษาไทยให้เอง"]}, {"id": 83, "date": "2026-12-20", "items": ["AI ที่เชื่อมต่อเองเลือกโมเดลให้เหมาะกับงานเอง อ่านลายมือใช้รุ่นที่ถูก สร้างโจทย์และวาดรูปใช้รุ่นที่เก่งกว่า ไม่ใช้รุ่นที่แพงกว่าที่คุณยอมรับ"]}, {"id": 82, "date": "2026-12-20", "items": ["ผลแบบฝึกในห้องสดอ่านง่ายขึ้น เฉลยที่มีหน่วยเป็นสมการ ข้อที่ไม่มีตัวเลือกให้เขียนคำตอบในสมุด", "สมุดตอบได้ใช้ในสมุดของตัวเองได้ แม้เปิดแอปจากลิงก์ห้องเรียน"]}, {"id": 81, "date": "2026-12-19", "items": ["คำตอบแบบฝึกในห้องสดถึงผู้นำเสนอครบ แม้เน็ตช้าตอนเปิดห้อง หรือผู้เข้าร่วมเข้าห้องก่อน"]}, {"id": 80, "date": "2026-12-19", "items": ["เลือกกล่องแล้วกด ขึ้นหนึ่งชั้น หรือ ลงหนึ่งชั้น ได้ ในกลุ่ม จัดวาง", "แผงเลเยอร์ของหน้า ลากเรียงลำดับ ซ่อน และล็อกกล่องได้ เปิดจากปุ่ม เลเยอร์", "เลือกได้ทีละกล่อง ว่าลายมืออยู่บนรูป หรือรูปบังลายมือ"]}, {"id": 79, "date": "2026-12-17", "items": ["ส่งห้องเรียนสดขึ้น Chromecast หรือ Google TV ได้จากแอป BURIN", "เปิดห้องสดแล้วไปเปิดสมุดอื่น ทีวียังแสดงสมุดของห้องเหมือนผู้เข้าร่วม", "ผู้เข้าร่วมเลือกดูแบบอิสระ หรือตามผู้นำเสนอ ได้ที่ป้ายห้อง", "แอปเรียกผู้ใช้ว่า ผู้นำเสนอ และ ผู้เข้าร่วม ส่วนการบ้านและสมุดคะแนนยังใช้ ครู และ นักเรียน"]}, {"id": 78, "date": "2026-12-16", "items": ["แตะสองนิ้วเพื่อย้อนกลับ ใช้ได้บน iPad แม้เพิ่งเขียนเสร็จ", "ลากเส้นแล้วค้างปากกา เป็นเส้นตรงได้ง่ายขึ้นแม้มือสั่น", "สมุดตอบได้ ขอให้วาดแล้ววาดเลย ตอนสอนหรือสั่งงานทำตามสั่งไม่ชวนคุย ตอนคุยตอบตามเรื่องที่คุยอยู่", "ต่อทีวีแล้ว แอปบอกว่าทำไมทีวีเห็นทั้งจอ และแผนไหนให้เห็นแต่หน้ากระดาษ"]}, {"id": 77, "date": "2026-12-15", "items": ["สองนิ้ววางซ้ายขวาซูมได้ง่ายเท่าวางบนล่าง รวมตอนใช้นิ้วโป้งที่แนบจอ"]}, {"id": 76, "date": "2026-12-15", "items": ["ขีดทับเพื่อลบตอนต่อทีวี ลายมือที่ลบหายจากทีวีด้วย ไม่มีเส้นขีดค้างบนจอทีวี", "เส้นสั้นและเส้นที่เขียนเร็วไม่หดตอนยกปากกา และปลายเส้นตามปากกาตลอดระหว่างเขียน"]}, {"id": 75, "date": "2026-12-14", "items": ["หน้าไหลหลังปัดลื่นเท่าการเลื่อนของ iPad แม้แอปกำลังทำงานอื่นอยู่", "หน้า PDF ที่รูปของหน้ายังไม่มา วาดจากไฟล์ PDF เอง ภาพย่อหน้าขึ้นครบ", "แตะป้าย ออฟไลน์ เพื่อซิงก์ทันทีและดูเหตุที่ยังซิงก์ไม่ได้"]}, {"id": 74, "date": "2026-12-14", "items": ["สมุดในบัญชีคลาวด์เก็บรูปทุกหน้าลงเครื่องไว้ก่อน เปิดตอนไม่มีเน็ตได้ครบ", "สองนิ้วซูมได้ทันทีหลังเขียน และซูมต่อได้เมื่อวางนิ้วใหม่", "จอทีวีตามหน้าที่ครูเปิดอยู่เสมอ เส้นที่เขียนไม่หาย"]}, {"id": 73, "date": "2026-12-14", "items": ["เลื่อนหน้าลื่นขึ้นตั้งแต่เริ่มปัดจนหน้าหยุด ไม่สะดุดตอนเริ่มปัดครั้งถัดไป"]}, {"id": 72, "date": "2026-12-13", "items": ["ปัดเลื่อนหน้าขึ้นลงไหลลื่นตามแรงปัดแบบแอปจดบันทึกบน iPad", "ปัดซ้ำระหว่างหน้ายังไหลอยู่ยิ่งไปเร็ว และแตะเพื่อหยุดได้", "ถึงหน้าแรกหรือหน้าสุดท้ายแล้วหน้าเด้งกลับอย่างนุ่มนวล"]}, {"id": 71, "date": "2026-12-13", "items": ["เลื่อนผ่านจากหน้าหนึ่งไปอีกหน้าลื่นขึ้น ไม่สะดุดตอนข้ามหน้า", "เปลี่ยนหน้าด้วยปุ่มหรือจากลิ้นชักหน้า หน้าใหม่ขึ้นทันที ไม่กะพริบ"]}, {"id": 70, "date": "2026-12-13", "items": ["เลื่อนหน้าขึ้นลงด้วยนิ้ว หน้าไม่ไหลไปซ้ายขวาแล้ว และไหลต่อหลังปัดนุ่มขึ้น", "ส่งออกไฟล์ บันทึกลงคอมพิวเตอร์ เลือกโฟลเดอร์ได้ และพิมพ์ได้จากแผ่นส่งออก"]}, {"id": 69, "date": "2026-12-12", "items": ["โจทย์ที่แยกจาก PDF ได้รูปและกราฟติดมาด้วย ทั้งในแบบฝึก ชุดโจทย์ ใบงาน และการบ้านของผู้เรียน", "เก็บโจทย์เข้าคลังแล้ว แอปพาไปที่ข้อที่เพิ่งเก็บ ติ๊กไว้ให้ ใช้ต่อได้ทันที"]}, {"id": 68, "date": "2026-12-12", "items": ["ส่งออกเป็น PDF รูปภาพ PowerPoint หรือไฟล์สมุดให้คนอื่นเปิดต่อใน BURIN ได้", "ไฟล์ที่สร้างแล้วเลือกได้ว่าจะส่งไปแอปอื่น เช่น LINE Google Drive อีเมล บันทึกลงเครื่อง หรือเปิดดู แล้วกลับมาเขียนและย่อขยายหน้าได้ทันที"]}, {"id": 67, "date": "2026-12-10", "items": ["สมุดที่เขียนในเครื่องก่อนเข้าระบบ ย้ายขึ้นบัญชีได้ครบทุกเล่ม หยุดกลางทางแล้วทำต่อได้ สมุดในเครื่องยังอยู่", "สองเครื่องแก้สมุดเล่มเดียวกันตอนออฟไลน์ งานของทั้งสองเครื่องรวมกันไม่หาย", "ผู้เรียนผูกห้องเรียนเข้าบัญชีด้วยรหัสประจำตัวจากครู แล้วเห็นงานที่ส่งแล้วจากทุกเครื่อง"]}, {"id": 66, "date": "2026-12-10", "items": ["บัญชีที่เข้าระบบช่วยปรับปรุง BURIN ได้ด้วยสถิติการใช้งาน นับเฉพาะชื่อปุ่มและจำนวนครั้ง ไม่มีเนื้อหาในสมุด ปิดได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 65, "date": "2026-12-10", "items": ["แผ่นที่ยาวเลื่อนลงไปแล้ว ปุ่ม ปิด ยังอยู่บนสุดเสมอ ไม่ต้องเลื่อนกลับขึ้นไป", "วางโจทย์ทีละข้อจากชุดโจทย์แล้ว มีปุ่ม กลับไปเขียนบนหน้า ตรงข้อที่วาง แผ่นยังเปิดไว้ให้วางข้อถัดไป", "แตะนอกแผ่นห้องเรียนและชุดโจทย์ แบบจำลอง แทรกสื่อ และบัญชี เพื่อปิดได้ ถ้ายังไม่ได้พิมพ์อะไรค้างไว้"]}, {"id": 64, "date": "2026-12-09", "items": ["คลังโจทย์ทุกวิชาตรวจตามหลักการออกข้อสอบแล้ว โจทย์อ่านจบในข้อเดียว คำตอบไม่ยาวกว่าตัวเลือกอื่นจนเดาได้ และวิธีทำทุกขั้นคำนวณถูกและจบที่คำตอบ", "ตัวเลือกที่เป็นตัวเลขเรียงจากน้อยไปมากตามค่าจริง รวมเลขยกกำลังสิบ เศษส่วน และรากที่สอง ทั้งในแบบฝึกและเมื่อวางลงหน้า", "โจทย์ที่บรรยายกราฟเป็นตัวเลขมีรูปกราฟประกอบ"]}, {"id": 63, "date": "2026-12-09", "items": ["วางมือบนจอขณะเขียนแล้วหน้าไม่เลื่อนหรือซูมเอง ฝ่ามือที่แตะก่อนปากกาหยุดเลื่อนหน้าทันทีที่ปากกาแตะจอ มือบนแถบเครื่องมือไม่ทำให้ทั้งแอปเด้ง และปากกาที่เครื่องมองเป็นนิ้วเขียนได้โดยฝ่ามือไม่วาดเส้นแทน"]}, {"id": 62, "date": "2026-12-07", "items": ["โจทย์จากคลังไม่บอกคำตอบด้วยตำแหน่งตัวเลือกอีก เฉลยกระจายทุกตัวอักษร ทั้งตอนเปิดดูคลัง ตัวอย่างข้อสอบ และชุดที่วางลงหน้า ชุดเก่าที่เฉลยเป็น ก. ทุกข้อทำสำเนาที่สลับตัวเลือกได้ในหน้าชุดโจทย์"]}, {"id": 61, "date": "2026-12-06", "items": ["ผู้เรียนแจ้งหรือบล็อกห้องเรียนที่มีเนื้อหาไม่เหมาะสมได้ ที่ปุ่ม แจ้งหรือบล็อก ในแถบห้องเรียน ห้องที่บล็อกแล้วไม่ส่งอะไรมาที่เครื่องนี้อีก"]}, {"id": 60, "date": "2026-12-05", "items": ["ภาพย่อหน้าในลิ้นชักหน้าขึ้นเร็วหลังเปิดแอปใหม่ สมุดที่นำ PDF เข้ามาเห็นภาพของทุกหน้าทันที ไม่เป็นกล่องเทา"]}, {"id": 59, "date": "2026-12-04", "items": ["สลับแอปหรือล็อกจอระหว่างเขียน เส้นที่เขียนอยู่ไม่หาย และนิ้วเลื่อนหน้าได้ตามปกติ", "ยางลบแบบลบทั้งเส้น ลบเส้นตรงตรงกลางเส้นได้ ลบบนหน้าที่มีลายมือมากไม่หน่วง", "ป้าย ซิงก์แล้ว ไม่กระพริบระหว่างเขียนอีกแล้ว เปลี่ยนเฉพาะเมื่อมีปัญหา", "เขียนทับลายมือเดิมไม่กลายเป็นการลบ ขีดทับเพื่อลบลบเฉพาะเส้นที่ขีดโดนจริง", "ปากกาเน้นข้อความมีแถวสีของตัวเอง สีอ่อนสี่สี ไม่ปนกับสีปากกา", "โหมดจิตรกร ลบบางส่วนแล้วยังเป็นสีน้ำ สีน้ำมัน สเปรย์ ยางลบลบได้ตรงที่เห็นสี สเปรย์เส้นยาวไม่หน่วง"]}, {"id": 58, "date": "2026-12-04", "items": ["เน็ตช้าหรือไม่มีเน็ต แอปเปิดได้ในไม่กี่วินาที ใช้ของที่เก็บไว้ในเครื่อง", "บัญชีคลาวด์ เปิดสมุดที่เคยโหลดได้แม้ไม่มีเน็ต สิ่งที่เขียนส่งขึ้นเองเมื่อเน็ตกลับมา"]}, {"id": 57, "date": "2026-12-04", "items": ["มือถือแนวนอน แถบแท็บกับแถบบนอยู่แถวเดียวกัน หน้ากระดาษจึงเห็นมากขึ้น", "มือถือ แผงปรับภาพเคลื่อนไหว ตัวหนังสือและปุ่มขนาดเท่าจอ กดง่ายขึ้น"]}, {"id": 56, "date": "2026-12-03", "items": ["คู่มือการใช้ เปิดได้จากหัวข้อ ช่วยเหลือ ในแท็บตั้งค่า ชื่อปุ่มในคู่มือตรงกับในแอป"]}, {"id": 55, "date": "2026-12-03", "items": ["แจ้งปัญหา หรือบอกสิ่งที่อยากให้มี ได้ในแอป ที่เมนู แท็บตั้งค่า หัวข้อ ช่วยเหลือ แนบภาพหน้าที่เปิดอยู่ได้ถ้าต้องการ", "เครื่องใหม่ได้สมุดตัวอย่างสี่หน้า ที่พาลองใช้ภายในหนึ่งนาที เปิดอีกครั้งได้ที่ หัวข้อ ช่วยเหลือ"]}, {"id": 54, "date": "2026-12-01", "items": ["ครูมอบหมายรายงาน โครงงาน ชิ้นงาน หรืองานอื่นเป็นการบ้านได้ ตั้งเกณฑ์ให้คะแนน นักเรียนพิมพ์งานหรือแนบไฟล์ Word PowerPoint PDF และ AI ช่วยเสนอคะแนนตามเกณฑ์ให้ครูยืนยัน ที่แท็บการบ้าน"]}, {"id": 53, "date": "2026-11-30", "items": ["บัญชี BURIN สำหรับผู้ที่อายุ 13 ปีขึ้นไป นักเรียนที่อายุน้อยกว่านั้นใช้ผ่านห้องเรียนของครูได้โดยไม่ต้องมีบัญชี", "ในแอปที่ติดตั้ง ลิงก์ห้องเรียนและการบ้านเปิดในแอปได้เลย และบน iPad แชร์รูปจากแอปรูปภาพมาที่ BURIN ได้"]}, {"id": 52, "date": "2026-11-30", "items": ["แจ้งผู้พัฒนาได้ในแอปเมื่อสิ่งที่ AI สร้างไม่เหมาะสม เลือกกล่องแล้วแตะ แจ้งเนื้อหา AI ในกลุ่ม ตรวจและแก้ หรือที่หัวข้อ ผู้ช่วย AI ในเมนู"]}, {"id": 51, "date": "2026-11-30", "items": ["กดปุ่มข้างปากกาหรือใช้หางยางลบของปากกา (S Pen Surface Wacom) แตะหน้าแล้วลบได้ทันที ไม่ต้องเปลี่ยนเครื่องมือ"]}, {"id": 50, "date": "2026-11-30", "items": ["ขยี้ทับลายมือด้วยปากกาหรือดินสอเพื่อลบ แบบ GoodNotes ถูไปมาทางไหนก็ได้หรือวนถู แตะสองนิ้วเพื่อย้อนกลับ"]}, {"id": 49, "date": "2026-11-30", "items": ["เครื่องที่มี AI มาในตัว เช่น Chrome รุ่นใหม่ ใช้ AI ได้โดยไม่ต้องสมัครหรือเสียเงิน ข้อมูลไม่ออกนอกเครื่อง ดูได้ที่เมนู แท็บบัญชี หัวข้อผู้ช่วย AI"]}, {"id": 48, "date": "2026-11-30", "items": ["สมุดตอบได้เห็นทุกอย่างในหน้าก่อนตอบ ทั้งโจทย์ รูป กราฟ และหน้า PDF เขียนว่า เฉลยข้อนี้ หรือ วาดรูปจากโจทย์นี้ ได้เลย"]}, {"id": 47, "date": "2026-11-30", "items": ["ระหว่างรอให้ภาพที่วาดขยับได้ มีรูปยิ้มบอกว่ากำลังทำอยู่ข้างภาพ แตะดูขั้นที่ทำอยู่ และกด ยกเลิก ได้ ภาพที่วาดยังอยู่ที่เดิม"]}, {"id": 46, "date": "2026-11-30", "items": ["ในห้องเรียนสด หน้าของครูบนเครื่องนักเรียนบอกเลขหน้าของครู เช่น ครู 7 แม้นักเรียนเพิ่มหน้าจดเอง หน้าที่นักเรียนเพิ่มบอกว่า ของฉัน", "ครูกด พาผู้เรียนมาหน้านี้ ในแผงห้องสด ผู้เรียนทุกคนไปหน้าที่ครูเปิด คนที่กำลังเขียนได้ปุ่มไปหน้านั้นแทน", "นักเรียนกด ไปหน้าที่ครูอยู่ ในแถบห้องเรียนได้ทุกเมื่อ"]}, {"id": 45, "date": "2026-11-30", "items": ["นักเรียนซ่อนลายมือครูได้ เพื่อจดเองในสมุด โจทย์และสิ่งที่ครูเพิ่มยังขึ้นตามปกติ", "เปิดลายมือครูกลับมาได้ทุกเมื่อ ที่ลิ้นชักหน้า หัวข้อ ลายมือครู หรือแตะป้าย ซ่อนลายมือครูอยู่ แล้วเห็นทุกเส้นที่ครูเขียน รวมเส้นที่เขียนระหว่างซ่อน", "ลายมือครูทับกับที่จดไว้ แตะ เทียบข้างกัน แล้วลายมือครูกับโจทย์ไปอยู่ในหน้าต่างข้างหน้ากระดาษ ไม่ทับกันอีก"]}, {"id": 44, "date": "2026-11-29", "items": ["เลือกยางลบแล้ว แถบเครื่องมือมีขนาดยางลบห้าขนาดให้แตะได้ทันที ขนาดใหญ่ที่สุดลบกระดานได้ทีละบริเวณกว้าง", "แตะขนาดที่เลือกอยู่อีกครั้ง แล้วเลื่อนแถบเพื่อเลือกขนาดใดก็ได้ ระหว่างเลื่อนเห็นวงขนาดจริงบนจอ", "เลเซอร์บนเครื่องผู้สอนค้างอยู่จนยกปากกา"]}, {"id": 43, "date": "2026-11-29", "items": ["ห้องเรียนสด ผู้สอนเพิ่มหน้าแล้ว ผู้เรียนที่อยู่หน้าเดียวกับผู้สอนไปหน้าใหม่เอง แม้ไม่ได้กด ตามผู้สอน", "ผู้เรียนที่อยู่หน้าอื่นหรือกำลังเขียน เห็นแถบ ผู้สอนเพิ่มหน้าแล้ว พร้อมปุ่มไปหน้านั้น"]}, {"id": 42, "date": "2026-11-29", "items": ["โจทย์ที่ครูวางระหว่างห้องเรียนสด ไม่ทับลายมือที่นักเรียนเขียนไว้แล้ว บนเครื่องนักเรียน โจทย์เลื่อนลงไปที่ว่างถัดไปเอง ลายมือของนักเรียนอยู่ที่เดิม", "โจทย์ที่วางในหน้าเดิมเหลือที่เขียนใต้ข้อตามที่ตั้งไว้ ถ้าไม่พอ ขึ้นหน้าใหม่ต่อจากหน้านี้", "โจทย์ที่ดึงจากคลังทีละข้อ เลขข้อต่อจากข้อก่อนหน้าในสมุด"]}, {"id": 41, "date": "2026-11-27", "items": ["ในแอป BURIN บน iPad เปิด PDF รูป และไฟล์สำรอง .burin จาก Google Drive OneDrive Dropbox แอปไฟล์ อีเมล และ LINE ได้เลย แตะ แชร์ หรือ เปิดใน แล้วเลือก BURIN", "PDF ขึ้นแผ่นนำเข้า PDF แบบเดิม รูปแทรกในหน้าที่เปิดอยู่ หลายรูปเรียงกันและเลิกทำได้ในครั้งเดียว ไฟล์สำรองนำคืนเฉพาะส่วนที่ยังไม่มี"]}, {"id": 40, "date": "2026-11-27", "items": ["แถบ จอผู้ชม เหลือปุ่มเล็กที่มุมจอ แตะแล้วจึงมีคำสั่ง ทั้งหน้า พักจอ และ ปิด แล้วหุบเองใน 4 วินาที", "นิ้วหรือฝ่ามือที่วางบนแถบ จอผู้ชม ขณะเขียนด้วยปากกาไม่กดปุ่ม และปุ่ม ปิด ต้องแตะสองครั้ง"]}, {"id": 39, "date": "2026-11-26", "items": ["ย้ายหน้าได้ด้วยการลากภาพหน้าในลิ้นชักหน้า แตะค้างแล้วลากไปวางที่หน้าที่ต้องการ เมาส์ลากได้เลย", "เลือกหลายหน้าแล้วลากหน้าใดหน้าหนึ่ง หน้าที่เลือกทั้งหมดย้ายไปด้วยกัน ลากค้างไว้ชิดขอบล่างหรือขอบบน รายการเลื่อนตามเอง", "สร้าง PDF บอกว่ากำลังทำหน้าไหน มีแถบความคืบหน้าและปุ่ม หยุด ไม่นิ่งเงียบอีก", "ปุ่ม วิดีโอ ในแผ่นแทรกใส่ไฟล์วิดีโอได้แล้ว และปุ่ม วิเคราะห์วิดีโอ เปิดห้องวิเคราะห์ได้ตามชื่อ"]}, {"id": 38, "date": "2026-11-25", "items": ["สร้างบัญชีบนคลาวด์ BURIN ถามช่วงอายุ ผู้ใช้ที่อายุต่ำกว่า 20 ปี ต้องได้ความยินยอมจากผู้ปกครอง และกดยอมรับข้อตกลงการใช้กับนโยบายความเป็นส่วนตัว", "ก่อนใช้ AI ของผู้ให้บริการแต่ละรายครั้งแรก แอปบอกว่าส่งอะไรไปที่ไหน และให้เลือกได้ว่าจะใช้หรือยัง", "อ่านนโยบายความเป็นส่วนตัวและข้อตกลงการใช้ได้ที่แท็บตั้งค่า หัวข้อ เกี่ยวกับแอป"]}, {"id": 37, "date": "2026-11-25", "items": ["ห้องเรียนสด เปิดสมุดวิชาอื่นแล้ว ผู้เรียนยังเห็นสมุดเดิม และรหัสห้องของแต่ละสมุดคงเดิมทุกคาบ", "ลิ้นชักหน้าของสมุดที่มีหลายร้อยหน้า เลื่อนดูได้นิ่ง ไม่เด้งกลับระหว่างที่หน้ายังโหลด", "ฝั่งนักเรียน การบ้านที่ส่งแล้ว มีปุ่ม แก้ไขการส่ง เปิดมาพร้อมคำตอบเดิม", "ฝั่งนักเรียน แอปเตือนเมื่อการบ้านเหลือไม่ถึงหนึ่งวัน และไม่ถึงหนึ่งชั่วโมง", "กด ออกจากระบบเครื่องนี้ แล้ว เครื่องอื่นของบัญชีไม่หลุดตาม"]}, {"id": 36, "date": "2026-11-24", "items": ["บนคอมพิวเตอร์ กดปุ่มรูปมือแล้ว ลากเมาส์เลื่อนหน้าได้ เมื่อใช้ปากกาหรือปากกาเน้นข้อความ กดอีกครั้งเมาส์กลับมาเขียน", "ช่องรหัสผ่านกับปุ่มเข้าสู่ระบบไม่ชิดกันแล้ว และเมนูไม่มีแถบเลื่อนแนวนอน"]}, {"id": 35, "date": "2026-11-24", "items": ["มอบหมายการบ้านตอนเตรียมสอนแล้วเลือกได้ว่าผู้เรียนเห็นงานเมื่อไร ทันที หลังปิดห้องเรียนสด หรือตั้งเวลา ผู้เรียนจึงไม่ทำก่อนเรียนหรือทำระหว่างเรียน ครูกด ให้ผู้เรียนเห็นตอนนี้ หรือเปลี่ยนเวลาได้ในหน้ารายละเอียดของงาน"]}, {"id": 34, "date": "2026-11-23", "items": ["ห้องที่เคยเข้า ในหน้าเข้าห้องเรียน แสดงชื่อวิชาครบทุกห้อง และมีปุ่ม ลบ ท้ายแต่ละห้อง เลือกเอาออกจากรายการโดยสมุดที่จดยังอยู่ หรือลบห้องพร้อมสมุดไปถังขยะ กู้คืนได้ภายใน 30 วัน", "การบ้านที่ครูมอบหมายตอนเตรียมสอน นักเรียนเห็นได้เลยโดยไม่ต้องรอครูเปิดห้องเรียนสด ตัวเลขบนปุ่ม งานของฉัน ขึ้นเองเมื่อเปิดแอปหรือกลับมาที่แอป พร้อมข้อความแจ้งว่ามีการบ้านใหม่"]}, {"id": 33, "date": "2026-11-23", "items": ["สตอรี่บอร์ด วงภาพร่างและข้อความด้วยบ่วงบาศก์ แล้วกด สตอรี่บอร์ด ในกลุ่ม เห็นภาพ ได้เรื่องเป็นช่องตามลำดับ แต่ละช่องมีภาพ คำบรรยาย บทพูด และมุมกล้อง แก้ ย้าย ลบ หรือเพิ่มช่องได้", "กด ต่อเป็นแอนิเมชัน แล้วช่องเล่นต่อกัน ไอลอย อากาศไหลตามลูกศร เทอร์โมมิเตอร์ลดลงตามเวลาที่แอปคำนวณเองตามกฎการเย็นตัวของนิวตัน วางเป็นหน้าใหม่แล้วกด เล่น หรือ แก้ไข ที่มุมกล่องได้ทุกเมื่อ", "ไม่มี AI ก็ทำได้ ข้อความที่พิมพ์แบ่งเป็นช่องให้ คำในเครื่องหมายคำพูดเป็นบทพูด และภาพที่วาดเป็นภาพของช่องแรก"]}, {"id": 32, "date": "2026-11-23", "items": ["เขียนเส้นทับตัวสัตว์ สัตว์ตกใจแล้วเดินพ้นเส้น ไม่ยืนติดอยู่บนเส้นที่เขียนทับ", "แมวย่องเข้าหานกแล้วกระโจนจับ นกบินหนี สัตว์ผู้ล่าหลายชนิดมีเหยื่อเพิ่มตามธรรมชาติ"]}, {"id": 31, "date": "2026-11-23", "items": ["ภาพถ่ายกระดาน ที่ปุ่ม แทรก ถ่ายกระดานไวท์บอร์ด กระดานดำ หรือจอฉาย แอปหามุมให้ ลากปรับมุมได้ ดึงภาพให้ตรง และล้างพื้นหลัง เงา และแสงสะท้อนในเครื่อง ได้หน้าใหม่ที่เขียนทับได้ทันที", "ให้ AI อ่านกระดานแล้ววางข้อความ สมการ ตาราง กราฟ และรูปที่ตัดจากภาพเป็นกล่องที่แก้ได้ในตำแหน่งเดิม ภาพกระดานจางอยู่ข้างหลังให้เทียบ เลือกดูชัด จาง ภาพถ่ายจริง หรือซ่อน ได้ที่แถบ หน้านี้ ในลิ้นชักหน้า"]}, {"id": 30, "date": "2026-11-23", "items": ["แก้การบ้านหลังมอบหมายแล้วได้ในแผงเดียว กด แก้ไขหรือลบ ที่งาน แล้วเลือก แก้ไขการบ้าน เปลี่ยนชื่อ ย้ายห้อง เลื่อนวันเวลาส่งออกหรือเข้า ขยายเวลาทั้งห้องหรือรายคน เพิ่มข้อหรือหน้าที่ต้องทำต่อท้าย และฝากข้อความถึงนักเรียน", "นักเรียนเห็นแถบ ครูแก้การบ้านนี้ ในรายการงานและในหน้างาน แล้วกด รับทราบ คนที่ส่งไปแล้วส่งเพิ่มเฉพาะข้อที่ครูเพิ่ม ครูดูได้ในหน้ารายละเอียดของงานว่าใครรับทราบแล้ว"]}, {"id": 29, "date": "2026-11-23", "items": ["แบบจำลองที่สร้างจากโจทย์ที่เขียนหรือจากภาพวาด เช่น ลูกบอลที่ขว้าง เริ่มแบบไม่มีกรอบ ลูกบอลออกจากกล่องไปตกบนเส้นที่วาดหรือบนกล่องบนหน้าได้ ถ้าใส่กรอบก็ยังเห็นทั้งลูกเมื่อเลยกรอบออกไป", "สั่งให้ภาพเคลื่อนไหวด้วยคำพูดก็รู้จักสัตว์บนหน้า เช่น นกบินโฉบไปที่วัว ภาพที่ไปตามทางรอเมื่อสัตว์ขวาง และเดินขึ้นกล่องเตี้ยระหว่างทางได้", "ทุกอย่างบนหน้าตอบสนองเหมือนจริง แตะนกที่วาดแล้วบินหนี แตะหมาที่วาดแล้วกระโดดถอยหรือวิ่งหนี แตะลูกบอลแล้วกลิ้งออกจากนิ้ว นกที่วาดบินหนีก่อนสิ่งที่เข้ามาใกล้จะถึงตัว และของที่ตกลงมาวางบนภาพวาดที่อยู่ข้างใต้ได้"]}, {"id": 28, "date": "2026-11-23", "items": ["ภาพวาดที่ทำให้มีชีวิต เช่น หมาที่วาด รถ นก ปลา และลูกบอล ออกไปได้ทั่วหน้าเหมือนสัตว์ ยืนและเดินบนเส้นที่วาดทีหลังและบนกล่องที่เตี้ย เจอกล่องที่สูงแล้วหันกลับ และเห็นเต็มตัวตลอดไม่ขาดที่ขอบ", "ภาพวาดเจอสัตว์แล้วทำตามจริง หมาที่วาดกระโดดถอยแล้วหันกลับ นกบินขึ้นหนี รถหยุดรอให้สัตว์ผ่าน ลูกบอลถูกสัตว์ที่เดินชนดันกลิ้งไป ภาพที่ยืนอยู่สะดุ้งเมื่อสัตว์เข้ามาใกล้", "ภาพที่ขยับตามหลักฟิสิกส์ตกลงบนเส้นที่วาดทีหลังและบนตัวหนังสือในกล่องข้อความ คนที่วาดเดินขึ้นกล่องเตี้ยได้ และขว้างสูงขึ้นไปก็ยังเห็นทั้งลูก"]}, {"id": 27, "date": "2026-11-22", "items": ["สัตว์แบบไม่มีกรอบออกมาเดินบนหน้ากระดาษได้ทั่วหน้า ยืนและเดินบนเส้นที่วาดหรือบนกล่อง ขึ้นลงเนินตามเส้น เจอด้านข้างของกล่อง รูป หรือเส้นชันแล้วหยุดและหันกลับ นกบินข้ามของเตี้ย ๆ ได้ สัตว์สองตัวเจอกันแล้วหยุดมองกันหรือตัวเล็กวิ่งหนี", "อยากให้สัตว์อยู่กับที่แบบเดิม แตะปุ่มสามจุดของสัตว์แล้วกด อยู่กับที่", "สัตว์เห็นเต็มตัวตลอด ส่วนที่เดินเลยกรอบออกไปไม่ขาดหาย นกที่บินหนีสูงและหมึกที่ปลาหมึกพ่นก็ไม่ขาด", "เขียนด้วยปากกาชิดสัตว์หรือรูปสามมิติที่ไม่มีกรอบได้เลย ปากกาหมุนรูปเฉพาะเมื่อแตะตรงตัวรูป", "สัตว์เจอกันแล้วทำตามธรรมชาติ ผู้ล่าย่องแล้ววิ่งไล่ เหยื่อหนีหรือหลบ จับได้ก็กินแล้วมีตัวใหม่เดินเข้ามา ช้างไล่สิงโต ฝูงเดินไปด้วยกัน ตัวที่หวงถิ่นขู่กัน อยู่คนละบรรทัดถ้ากระโดดถึงก็กระโดด ถ้าไม่ถึงก็แค่มอง และสัตว์ตอบสนองกับคน รถ และลูกบอลที่ขยับได้บนหน้าด้วย", "แต่ละชนิดมีท่าของตัวเอง เสือและแมวย่องแล้วกระโจนตะครุบ จระเข้และกบซุ่มนิ่งแล้วพุ่งงับ สุนัขเห่าก่อนวิ่งไล่ กวางยืนนิ่งมองก่อนกระโจนหนี ม้าลายเตะสู้ ฝูงควายวิ่งเข้าใส่ แพะชนหัวประลองกัน ตัวกินมดเดินไปเลียมด", "ยามว่างสัตว์แต่ละชนิดทำสิ่งที่ชอบกับของบนหน้า แมวกระโดดขึ้นไปนั่งบนกล่องข้อความ ลิงปีนสำรวจ สุนัขและหมูดมเส้นที่วาด หนูวิ่งไปหลบชิดขอบกล่อง จระเข้และเต่านอนอาบแดด ฝูงเดินไปรวมกัน สิงโตนอนพักรวมฝูง", "แต่ละชนิดทำหลายอย่างสลับกันไม่ซ้ำลำดับ นกบินไปเกาะที่อื่น ตกใจแล้วระแวงมองรอบตัวสักพัก ผู้ล่าไล่ไม่ทันก็หอบพัก กินอิ่มแล้วนอน"]}, {"id": 26, "date": "2026-11-22", "items": ["เขียนด้วยปากกาบนกล่องได้ทุกกล่อง ทั้งแบบจำลอง สัตว์ กราฟ วิดีโอ ข้อความ และรูป เส้นที่เขียนอยู่เหนือกล่องและติดไปกับกล่องเวลาย้าย ย่อขยาย ทำสำเนา หรือลบ นิ้วยังใช้หมุน ลาก และกดเล่นแบบเดิม", "ทุกกล่องใส่กรอบหรือเอากรอบออกได้ เลือกกล่องแล้วกด แสดงกรอบ หรือ ไม่มีกรอบ ในแถบที่ขึ้นมา"]}, {"id": 25, "date": "2026-11-21", "items": ["สัตว์ในหลักสูตร เป็นสามมิติแบบสีไม้ที่ใช้ชีวิตเองเป็นวง เช่น วัวเดินแล้วก้มกินหญ้า กบพองคอร้องแล้วกระโดด ผีเสื้อบินไปดูดน้ำหวาน งูดินมุดดิน แตะตัวสัตว์แล้วมันตอบสนองเหมือนตัวจริง เช่น วิ่งหนี บินหนี หดเข้าเปลือก พ่นหมึก ลากเพื่อหมุนดูรอบตัว", "เพิ่มสัตว์ที่ข้อสอบแข่งขันและสอบเข้าชอบถามอีก 20 ชนิด เช่น ฟองน้ำ ไฮดรา แมงกะพรุน พลานาเรีย ปลิง หมึกยักษ์ ดาวทะเล แมงมุม แมงป่อง ตะขาบ กิ้งกือ ฉลาม ม้าน้ำ โลมา ตุ่นปากเป็ด จิงโจ้ เพนกวิน งูเห่า ใต้ตัวสัตว์ทุกตัวมีบรรทัด จุดเด่น บอกลักษณะที่มักออกสอบ ค้นด้วยคำอย่าง ไม่ใช่แมลง หรือ ออกลูกเป็นไข่ ก็เจอ", "สัตว์ขยับลื่นขึ้น ใช้แรงเครื่องน้อยลงมาก", "เครื่องมือรูปทรงมีแท็บ สัตว์ เรียงตามกลุ่มสัตว์พร้อมภาพเล็กของแต่ละตัว และช่องค้นหา แตะสัตว์แล้วแตะหรือลากบนหน้าเพื่อวาง", "เพิ่มนกที่บินไม่ได้ (นกกระจอกเทศ นกอีมู นกคาสโซวารี นกกีวี) ตัวกินมด ตัวนิ่ม ตัวกินมดหนาม และสัตว์ที่พบบ่อยในสวนสัตว์ (ยีราฟ ม้าลาย สิงโต เสือโคร่ง หมี หมีแพนด้า ฮิปโปโปเตมัส แรด อูฐ กวาง ลิง อุรังอุตัง แมวน้ำ นกยูง นกฟลามิงโก นกแก้ว) รวมเป็น 87 ชนิด", "สัตว์เลี้ยงลูกด้วยน้ำนมและนกแยกเป็นกลุ่มย่อยตามที่เรียน เช่น ออกลูกเป็นไข่ มีกระเป๋าหน้าท้อง มีกีบ กินเนื้อ ไพรเมต นกที่บินไม่ได้", "เพิ่มอีก 16 ชนิด ได้แก่ ม้า หมู แพะ หนู จระเข้ กิ้งก่า วาฬ ปลาดุก ปลาตีน หนอนผีเสื้อ ลูกอ๊อด แมลงวัน ด้วงกว่าง ดอกไม้ทะเล เม่นทะเล นกฮูก", "หาสัตว์ด้วยชื่อไทยในแผ่นแบบจำลอง หมวดชีววิทยา ก็ได้ เลือกสีของสัตว์ได้ที่ปุ่มสามจุด"]}, {"id": 24, "date": "2026-11-21", "items": ["แถบคำสั่งหลังเลือกด้วยบ่วงบาศก์ ปุ่ม ขยับได้ เป็นปุ่มแรกทุกครั้งที่ใช้ได้ ตามด้วยคำสั่งที่ใช้บ่อยกับสิ่งที่เลือกสามปุ่มข้างหน้า ที่เหลืออยู่ในกลุ่ม แปลง เห็นภาพ ตรวจและแก้ จัดวาง แตะกลุ่มแล้วคำสั่งขึ้นในแถบเดิม บน iPad แถบเหลือแถวเดียว บนมือถือสองแถว", "ออร์บิทัล s p d และ sp³ ที่วาดด้วยเครื่องมือรูปทรง เป็นสามมิติแล้ว ลากเพื่อหมุนดูได้ทุกทิศ ใช้สองนิ้วย่อขยาย แตะสองครั้งกลับมุมเดิม", "รูปเวกเตอร์สามมิติ ย่อขยายด้วยสองนิ้วได้ และแตะสองครั้งกลับมุมเดิม", "วาดโครงสร้างเคมีแล้วต่อกันเอง แตะหรือลากจากปลายพันธะเดิมได้พันธะใหม่ที่ต่อกัน ไม่หยิบพันธะเดิมไปแล้ว พันธะที่เริ่มหรือจบใกล้อักษรอะตอมที่เขียนหรือพิมพ์ ต่อที่ขอบอักษรนั้น มุมพันธะเข้า 109.5 120 หรือ 180 องศาเมื่อลากใกล้ แตะกลางด้านของวงได้วงที่เชื่อมกัน ทั้งโมเลกุลย้ายไปด้วยกัน กด ไม่ต่อกัน ที่ขึ้นด้านล่างถ้าไม่ต้องการให้ต่อ", "ลายมือที่เคยแปลงเป็นตัวพิมพ์แล้ว สร้างรูปและตรวจหน่วยได้ทันที แอปคำนวณเองโดยไม่ต้องรอ AI ทั้งกราฟของฟังก์ชัน เวกเตอร์ และบรรทัดคำนวณ ใช้ได้แม้ยังไม่ได้เชื่อม AI", "เลือกสัญลักษณ์ธาตุ ไอออน หรือการเปลี่ยนระดับพลังงาน เช่น Fe3+ หรือ n = 3 ไป n = 2 แล้วกด สร้างรูป ได้การจัดเรียงอิเล็กตรอน กล่องออร์บิทัล เลขควอนตัม หรือแผนภาพระดับพลังงานพร้อมความยาวคลื่นทันที แอปคำนวณเองไม่ใช้ AI และตรวจการจัดเรียงที่เขียนได้", "แก้สมการแล้วกด แสดงวิธีทำ ได้ขั้นตอนทันทีโดยไม่ต้องรอ AI ทั้งสมการเชิงเส้น สมการกำลังสอง ระบบสมการสองและสามตัวแปร และอนุพันธ์กับปริพันธ์ของพหุนาม วางลงหน้าได้", "เลือกค่าที่ให้ของสามเหลี่ยม ตัวต้านทานที่ต่ออนุกรมหรือขนาน หรือแรงที่บอกขนาดและทิศ แล้วกด สร้างรูป ได้รูปตามมาตราส่วนพร้อมค่าที่คำนวณทันทีโดยไม่ใช้ AI", "เลือกชื่อสาร สูตร หรือสมการเคมี เช่น เอทานอล หรือ CH4 + 2O2 -> CO2 + 2H2O แล้วกด สร้างรูป ได้โครงสร้างโมเลกุลทันทีจากตารางสารในแอปโดยไม่ใช้ AI", "หน้าที่พิมพ์ชื่อหัวข้อในหลักสูตร กด หาสื่อ แล้วได้ภาพ GIF และวิดีโอของหัวข้อนั้นทันทีโดยไม่ต้องรอ AI", "พิมพ์โจทย์การเคลื่อนที่ เช่น ขว้างลูกบอล 20 m/s ทำมุม 30 องศา ในแผ่นแบบจำลอง ได้แบบจำลองที่ขยับได้ทันทีพร้อมเวลา ระยะ และจุดสูงสุดที่คำนวณแล้ว โดยไม่ใช้ AI", "ออร์บิทัลสามมิติแบบไม่มีกรอบ แตะปุ่มสามจุดแล้วเลือกคู่สีของสองเฟสได้ห้าแบบ และปุ่มย่อขยายจางหายเองเมื่อไม่ได้ใช้"]}, {"id": 20, "date": "2026-11-20", "items": ["ต่อสาย จอสะอาด แบบ ทั้งหน้า เห็นหน้าครบถึงขอบล่าง พอดีความสูงจอ และพื้นรอบหน้าเป็นสีดำ โปรเจกเตอร์จึงฉายแสงเฉพาะหน้ากระดาษ"]}, {"id": 19, "date": "2026-11-20", "items": ["ขยายหน้าจออยู่ มีปุ่ม หน้าใหม่ ข้างเลขหน้าที่มุมล่าง แตะครั้งเดียวได้หน้าใหม่ต่อจากหน้านี้ ขยายเท่าเดิม พร้อมเขียนที่มุมบนซ้าย"]}, {"id": 18, "date": "2026-11-19", "items": ["เขียนตอนขยายหน้าจอ เส้นไม่หดตรงมุมเมื่อยกปากกาแล้ว ตัวอักษรอยู่ตรงที่เขียนเหมือนตอนกำลังเขียน", "ขยายหน้าจอแล้วพักปากกาครู่หนึ่งขณะเขียน ตัวอักษรไม่ถูกเปลี่ยนเป็นรูปทรงอีก วาดค้างไว้ให้เป็นรูปทรงยังใช้ได้กับรูปที่ใหญ่กว่าลายมือบนหน้า", "ห้องเรียนสดที่ครูเปิด PDF แอปของนักเรียนไม่ปิดเองเพราะหน่วยความจำเต็มอีก"]}, {"id": 17, "date": "2026-11-18", "items": ["มอบหมายการบ้าน กดปุ่มแล้วขึ้น กำลังมอบหมาย และ มอบหมายแล้ว กดซ้ำไม่ได้ จึงไม่มีการบ้านซ้ำ ลิงก์กับ QR เลื่อนขึ้นมาให้เห็นทันที"]}, {"id": 16, "date": "2026-11-18", "items": ["ตั้งค่าคลาวด์ใหม่ ที่เมนู แท็บ บัญชี ซิงก์ และ AI ใช้คลาวด์ BURIN ได้ทันทีโดยไม่ต้องตั้งค่า", "ใช้ Supabase ของตัวเองได้ในหัวข้อ ขั้นสูง และสลับกลับมาคลาวด์ BURIN ได้ทุกเมื่อ สมุดทั้งสองที่ไม่หาย"]}, {"id": 15, "date": "2026-11-18", "items": ["ลืมรหัสผ่าน ตั้งรหัสใหม่ได้จากหน้าเข้าสู่ระบบ กด ลืมรหัสผ่าน แล้วทำตามอีเมลที่ได้รับ", "สมัครบัญชีใหม่แล้วยืนยันอีเมลได้ในแอป และกดส่งอีเมลยืนยันอีกครั้งได้"]}, {"id": 14, "date": "2026-11-18", "items": ["ห้องเรียนสดที่ลืมปิดปิดเอง เมื่อกลับมาที่แอปหลังห่างไปเกิน 1 ชั่วโมง ห้องไม่เปิดต่อเองและไม่ส่งสิ่งที่เขียนให้ผู้เรียน แตะ เปิดห้องเดิมอีกครั้ง ได้รหัสเดิม", "ห้องที่ไม่มีผู้เรียนและครูไม่ได้ใช้แอปนาน 30 นาทีปิดเอง มีแถบบอกก่อน 1 นาที ครูที่กำลังสอนห้องไม่ปิด แม้ผู้เรียนล็อกจอ", "ปิดห้องแล้วผู้เรียนยังส่งการบ้านได้ถึงเวลาที่กำหนด และเห็นปุ่มไปที่งานของฉัน"]}, {"id": 13, "date": "2026-11-17", "items": ["ข้อความที่พิมพ์ไม่ต้องรอ AI สมการที่พิมพ์ เช่น y = 2x + 1 สร้างกราฟได้ทันที ตารางที่พิมพ์เป็นข้อมูลได้ทันที และตรวจหน่วยของบรรทัดคำนวณที่พิมพ์ได้ทันที ใช้ได้แม้ไม่มีอินเทอร์เน็ต", "วาดใหม่ จัดเส้นตรง สี่เหลี่ยม วงกลม ในภาพร่างให้เรียบร้อยทันทีโดยไม่ใช้ AI ตัวอักษรยังเป็นลายมือเดิม ถ้าต้องการให้แก้ตามเนื้อหา กด ให้ AI วาดใหม่ตามเนื้อหา", "หลังทำแบบฝึก บทที่ยังอ่อนบอกชนิดข้อที่พลาด และความเข้าใจที่ควรแก้จากตัวเลือกที่ตอบ"]}, {"id": 12, "date": "2026-11-17", "items": ["ลายมือที่ AI อ่านแล้วไม่ต้องอ่านซ้ำ แปลงเป็นตัวพิมพ์ แก้สมการ สร้างรูป ตรวจหน่วย และสร้างโจทย์ จากลายมือเดิมใช้คำที่อ่านไว้ เร็วขึ้นและไม่ส่งภาพซ้ำ ถ้าอ่านผิด สั่งงานเดิมอีกครั้ง AI จะอ่านใหม่", "ค้นหาในทุกสมุดพบลายมือที่ AI เคยอ่านแล้วด้วย"]}, {"id": 11, "date": "2026-11-17", "items": ["ทดลองวางวัตถุสามมิติบนโต๊ะจริง (AR) ได้ที่ ปุ่ม สมุดทั้งหมด แท็บ ภาษา การเขียน และจอ หัวข้อ ลองดูในห้องจริง ใช้ได้บน iPad และ iPhone แอปสร้างไฟล์ในเครื่องเอง ไม่ใช้ AI"]}, {"id": 10, "date": "2026-11-17", "items": ["คอมที่ต่อจอที่สอง เลือก จอที่สอง ผู้ชมไม่เห็นแถบ ในเมนู นำเสนอ ครูใช้ได้ทุกคำสั่ง จอใหญ่เห็นแต่หน้ากระดาษ ไม่ต้องใช้อินเทอร์เน็ต", "ระหว่างเปิดจอผู้ชม ครูมีแถบเล็ก จอผู้ชม เลือกให้จอใหญ่เห็นทั้งหน้า พักจอ หรือปิด (ปุ่ม B บนคีย์บอร์ดหรือรีโมตก็พักจอได้)", "ต่อ iPad ออกทีวีด้วยสาย ใช้ ต่อสาย จอสะอาด ในเมนู นำเสนอ (ปุ่ม สอนและนำเสนอ)", "เริ่มแล้วจอเห็นแต่หน้ากระดาษ ไม่มีแถบหรือปุ่มใดขึ้นเลย ทั้งบน iPad และทีวี", "ก่อนเริ่ม เลือกปากกาให้แต่ละขอบจอ (สี ไฮไลต์ ยางลบ หรือเลเซอร์) ระหว่างนำเสนอ แตะขอบจอด้วยนิ้วเพื่อหยิบปากกาของขอบนั้น", "เลือกได้ว่าให้เห็นทั้งหน้า และเริ่มด้วยม่านบังครึ่งล่างที่ใช้นิ้วลากลงเพื่อเปิดทีละบรรทัด", "แตะค้างสามนิ้ว 1 วินาที เพื่อออก ใช้รีโมตนำเสนอเปลี่ยนหน้า ปุ่ม B พักจอ ปุ่ม Esc ออก", "เมนู นำเสนอ เหลือสามข้อ จอแสดงผลแบบนักเรียนบนอีกเครื่องและบนจอที่สองรวมเป็นข้อเดียว"]}, {"id": 9, "date": "2026-11-17", "items": ["แถบบนเหลือปุ่มน้อยลง ปุ่มที่ใช้นาน ๆ ครั้ง รวมอยู่ในสองกลุ่ม", "ปุ่ม ต่อยอดจากหน้า มี แปลงเป็นตัวพิมพ์ สร้างโจทย์ และ ชุดโจทย์", "ปุ่ม สอนและนำเสนอ มี ห้องสด นำเสนอ และ ห้องเรียนและโจทย์ (ฝั่งนักเรียนชื่อ ห้องเรียน มี สแกน QR และ เข้าห้องเรียน ด้วย)", "เลือกด้วยบ่วงแล้ว แถบเหนือส่วนที่เลือก แสดงคำสั่งที่ใช้บ่อยก่อน คำสั่งอื่นอยู่ที่ปุ่ม เพิ่มเติม", "หาคำสั่งไม่เจอ พิมพ์ชื่อในช่องค้นหาที่เมนู เช่น PDF หรือ สามมิติ แล้วแตะคำสั่งที่ขึ้นมา"]}, {"id": 8, "date": "2026-11-16", "items": ["สร้างโจทย์ด้วย AI จากกี่หน้าก็ได้ ทั้งเล่ม ตามบท หรือเป็นช่วงหน้า", "อยู่ที่ปุ่ม สร้างโจทย์ด้วย AI หัวข้อ หน้าที่ใช้สร้างโจทย์ แตะ ทั้งเล่ม หรือแตะชื่อบท หรือใส่ช่วงหน้า แล้วกด เลือกช่วงนี้", "หน้าที่ AI อ่านแล้ว เก็บไว้ในเครื่องนี้ ครั้งต่อไป ไม่ต้องอ่านซ้ำ จึงเร็วขึ้น และประหยัดค่า AI"]}, {"id": 7, "date": "2026-11-16", "items": ["ลบผิด หรือเขียนทับผิด ดึงหน้า เมื่อไม่กี่นาทีก่อน หรือเมื่อวาน กลับมาได้", "อยู่ที่ ลิ้นชักหน้า แตะแถบ หน้านี้ ด้านล่าง แล้วกดปุ่ม รุ่นก่อนของหน้านี้ เลือกรุ่น ดูภาพหน้าก่อน แล้วกด คืนหน้าเป็นรุ่นนี้", "หน้าก่อนคืน ถูกเก็บไว้ด้วย จึงย้อนกลับได้ แอปเก็บรุ่นก่อน ไว้ในเครื่องนี้ 30 วัน"]}, {"id": 6, "date": "2026-11-16", "items": ["บัญชีคลาวด์ ส่งออกข้อมูลทั้งบัญชี เป็นไฟล์เดียวได้ ทั้งสมุด หน้า หมึก รูป วิดีโอ เลคเชอร์ที่แชร์ การบ้าน และงานที่นักเรียนส่ง", "อยู่ที่ เมนู แท็บตั้งค่า หัวข้อ ข้อมูลทั้งบัญชี กดปุ่ม ส่งออกทั้งบัญชี", "นำเข้าไฟล์นี้ ในบัญชีอื่น หรือเครื่องใหม่ได้ การนำเข้า เพิ่มเฉพาะส่วนที่ยังไม่มี ไม่ทับ และไม่ลบ ของที่มีอยู่"]}, {"id": 5, "date": "2026-11-15", "items": ["ลบสมุด หรือลบหน้าแล้ว ยังกู้คืนได้ ภายใน 30 วัน สิ่งที่ลบ ไปอยู่ในถังขยะ ก่อนถูกลบจริง", "เปิดถังขยะ ได้ที่ เมนู สมุดทั้งหมด ปุ่มถังขยะ ใต้รายการสมุด กดกู้คืน แล้วสมุดกลับไป ที่เดิม หน้ากลับไป ตำแหน่งเดิม ในสมุด", "ลบถาวร ทีละรายการ หรือลบทั้งหมด ในถังขยะได้ ครบ 30 วัน แล้วแอปลบให้เอง"]}, {"id": 4, "date": "2026-11-15", "items": ["สำรองสมุด ทั้งหมดเป็นไฟล์เดียว ได้ที่ เมนู แท็บตั้งค่า หัวข้อ สมุดในเครื่องนี้ ไฟล์เก็บสมุดทุกเล่ม รูป และวิดีโอ ในเครื่องนี้", "นำสมุดคืน จากไฟล์สำรอง ได้ที่เดียวกัน การนำคืน เพิ่มเฉพาะส่วน ที่ยังไม่มีในเครื่อง ไม่ทับ และไม่ลบ ของที่มีอยู่", "แอปขอให้เบราว์เซอร์ เก็บสมุดในเครื่อง ไว้ถาวร และเตือนให้สำรองสมุด ที่หน้ารายการสมุด เมื่อสมุดเปลี่ยนไป ตั้งแต่สำรองครั้งล่าสุด", "บน iPad และ iPhone ใน Safari แอปชวนให้ เพิ่มลงหน้าจอโฮม เพื่อไม่ให้ Safari ลบสมุด ที่ไม่ได้เปิดนาน ให้สำรองสมุดก่อน แล้วนำคืน ในแอปบนหน้าจอโฮม"]}, {"id": 3, "date": "2026-11-14", "items": ["สารบัญ ของสมุด แตะปุ่มหน้าในสมุด ที่มุมซ้ายบน แล้วเลือก สารบัญ จะเห็นหัวเรื่อง ของทุกหน้า แตะหัวเรื่อง เพื่อไปที่หน้านั้น ได้ทันที", "หัวเรื่อง มาจากข้อความที่พิมพ์ไว้ บนสุดของหน้า หรือบรรทัด ที่ขึ้นต้นด้วย ## ลายมือที่ยังไม่ได้แปลง เป็นตัวพิมพ์ ไม่ขึ้นในสารบัญ", "ที่คั่นหน้า แตะ ปักที่คั่นหน้านี้ ในหน้าสารบัญ แล้วตั้งชื่อเองได้ หน้าที่มีที่คั่น จะมีริบบิ้นสีแดง ที่ภาพหน้า", "ที่คั่นหน้า อยู่กับสมุด ของเราเท่านั้น ผู้เรียนในห้องสด ไม่เห็นที่คั่นหน้า ของครู"]}, {"id": 2, "date": "2026-11-14", "items": ["ค้นหาข้อความ ในทุกสมุดได้แล้ว พิมพ์คำในช่องค้นหาที่เมนู แอปจะค้นทั้งชื่อสมุด ข้อความที่พิมพ์ ลายมือที่แปลงเป็นตัวพิมพ์แล้ว หัวเรื่องของหน้า และข้อความในกล่องต่าง ๆ", "แตะผลการค้นหา เพื่อไปที่หน้านั้น กล่องที่มีคำนั้นจะเรืองแสงสักครู่ ให้เห็นตำแหน่ง", "พิมพ์คำไทย ติดกันหรือเว้นวรรค ก็ค้นเจอเหมือนกัน การค้นหาอ่านสมุดอย่างเดียว ไม่แก้ไขอะไรในสมุด"]}, {"id": 1, "date": "2026-11-13", "items": ["ดูเวอร์ชันของแอปได้ที่เมนู แท็บตั้งค่า หัวข้อเกี่ยวกับแอป", "เมื่อมีเวอร์ชันใหม่ระหว่างใช้งาน แอปจะไม่รีโหลดเอง รวมถึงจอผู้ชม เวอร์ชันใหม่จะมีผล เมื่อเปิดแอปครั้งถัดไป หรือเมื่อแตะแถบ มีเวอร์ชันใหม่", "หน้าที่เปิดค้างไว้ ใช้ส่วนต่าง ๆ ของแอป จากเวอร์ชันเดียวกับตัวเองเสมอ ไม่ปนกับเวอร์ชันใหม่", "เมื่อแอปทำงานผิดพลาด แอปจะส่งรายงาน ให้ผู้พัฒนา โดยส่งเฉพาะ ข้อความแจ้งข้อผิดพลาด ตำแหน่งในโค้ด รุ่นเครื่อง และเวอร์ชันของแอป ไม่ส่งเนื้อหาสมุด ชื่อ หรืออีเมล"]}];
 const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 function thDay(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? (+m[3]) + ' ' + TH_MON[+m[2] - 1] + ' ' + (+m[1] + 543) : ''; }
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
@@ -26907,7 +27171,18 @@ window.addEventListener('unhandledrejection', (e) => { const r = e && e.reason; 
    Going to the background or closing normally marks the note. The next open that finds a note of a window that was
    on screen and stopped without that mark sends "unclean exit" with the note through errReport (same limits, same
    table). Never notebook content, names, codes or ids. Turned off with "exitlog" in flags.json (or "errors") */
-const EXIT = { on: false, pg: null, pgAt: 0, opens: 0, t0: Date.now() };
+/* 22 Dec 2026: what tells a page ended by the system from one the person put away (swiped away from the app switcher, the
+   battery; iOS gives no sign of either). act: the last touch, pen or key (idle= seconds before the note stopped); nofocus:
+   the window had lost the front; cv= the megabytes of the canvases the app holds, pic= pictures, doc= PDFs, z= the zoom;
+   app, home or browser; and in the iPad app end= from the app itself (page: the web page was ended while the app went on;
+   active, inactive, background, closed: how the app was when its last run stopped). How to read them: docs/error_rounds.md */
+const EXIT = { on: false, pg: null, pgAt: 0, opens: 0, t0: Date.now(), act: Date.now() };
+for (const k of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(k, () => { EXIT.act = Date.now(); }, { capture: true, passive: true });
+function exitCanvas() {
+  const l = new Set(document.querySelectorAll('canvas')), add = (c) => { if (c && c.tagName === 'CANVAS') l.add(c); };
+  PEEKS.forEach((pk) => { if (pk && pk.nodes) pk.nodes.forEach(add); }); PEEK_FREE.forEach(add); add(drawInkSoon.buf); if (PDFV.last) add(PDFV.last.cv);
+  let n = 0; l.forEach((c) => { n += c.width * c.height * 4; }); return Math.round(n / 1048576);
+}
 function exitRead() { try { const m = JSON.parse(store_ls.get('tp-alive') || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch (e) { return {}; } }
 function exitNote() {
   const now = Date.now(), page = S.page || {}, items = page.items || [], pages = (S.nb && S.nb.pages) || [];
@@ -26918,9 +27193,10 @@ function exitNote() {
     : /^(class|lecture|hw|term|mywork)$/.test(hs) ? hs : isStudentSide() ? 'student' : 'own';
   let mem = 0; try { mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0; } catch (e) { mem = 0; }
   let home = false; try { home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) { home = false; }
-  const s = ['w=' + where, 'p=' + (pages.indexOf(S.pid) + 1) + '/' + pages.length + (String(S.pid || '').charAt(0) === 'T' ? 'T' : ''), 'ink=' + (S.mine || []).length, 'oth=' + oth, 'tch=' + tch,
+  const s = ['w=' + where, PICK.on ? 'pick' : '', 'p=' + (pages.indexOf(S.pid) + 1) + '/' + pages.length + (String(S.pid || '').charAt(0) === 'T' ? 'T' : ''), 'ink=' + (S.mine || []).length, 'oth=' + oth, 'tch=' + tch,
     'it=' + items.length, 'img=' + kind('img'), 'pdf=' + items.filter((it) => it && it.pdf).length, 'vid=' + kind('video'), LIVE.role === 'teacher' ? 'peers=' + (LIVE.peers || []).length : '',
-    'up=' + Math.round((now - EXIT.t0) / 6e4) + 'm', 'opens=' + EXIT.opens, 'onpg=' + Math.round((now - (EXIT.pgAt || now)) / 6e4) + 'm', mem ? 'mem=' + mem + 'MB' : '', home ? 'home' : 'browser'];
+    'up=' + Math.round((now - EXIT.t0) / 6e4) + 'm', 'opens=' + EXIT.opens, 'onpg=' + Math.round((now - (EXIT.pgAt || now)) / 6e4) + 'm', mem ? 'mem=' + mem + 'MB' : '', window.BurinShell ? 'app' : home ? 'home' : 'browser'];
+  try { s.push('z=' + (Math.round((S.zoom || 1) * 10) / 10), 'cv=' + exitCanvas() + 'MB', 'pic=' + blobUrls.size, 'doc=' + PDFV.docs.size, 'idle=' + Math.min(9999, Math.round((now - EXIT.act) / 1000)) + 's', document.hasFocus() ? '' : 'nofocus'); } catch (e) { /* the rest is enough */ }
   return { t: now, v: VERSION.slice(0, 40), s: s.filter(Boolean).join(' ') };
 }
 function exitBeat(away) {
@@ -26929,8 +27205,16 @@ function exitBeat(away) {
     const m = exitRead(), r = exitNote(); if (away || document.hidden) r.h = 1;
     m[TAB] = r;
     const ks = Object.keys(m); if (ks.length > 8) ks.sort((a, b) => ((m[a] && m[a].t) || 0) - ((m[b] && m[b].t) || 0)).slice(0, ks.length - 8).forEach((k) => { delete m[k]; });
-    store_ls.set('tp-alive', JSON.stringify(m));
+    /* a full localStorage kept the note of before, without the mark: every normal close then looked like an exit */
+    try { localStorage.setItem('tp-alive', JSON.stringify(m)); } catch (e) { store_ls.del('tp-alive'); }
   } catch (e) { /* noting must never break the app */ }
+}
+/* the iPad app knows how it ended (BurinShell.ended, asked at most 2 seconds); elsewhere the report goes at once */
+function exitSend(place) {
+  const sh = window.BurinShell; let sent = false;
+  const go = (r) => { if (sent) return; sent = true; const e = r && +r.pages > 0 ? 'page' + Math.min(99, Math.round(+r.pages)) : r && /^(active|inactive|background|closed)$/.test(r.before) ? r.before : ''; errReport('unclean exit', place + (e ? ' end=' + e : '')); };
+  if (!sh || typeof sh.ended !== 'function') { go(null); return; }
+  setTimeout(() => go(null), 2000); try { sh.ended().then(go, () => go(null)); } catch (e) { go(null); }
 }
 /* a window still open elsewhere keeps its note fresh; a note on screen that stopped more than 12 seconds ago is an exit
    that was not clean. When a fresh one is there (reopened right after), look again a little later */
@@ -26947,7 +27231,7 @@ function exitCheck(n) {
   if (last) {
     const g = Math.max(0, now - last.t), gap = g < 12e4 ? Math.round(g / 1000) + 's' : g < 72e5 ? Math.round(g / 6e4) + 'm' : Math.round(g / 36e5) + 'h';
     const v = String(last.v || '').replace(/[^\w.-]/g, '').slice(0, 40);
-    errReport('unclean exit', String(last.s || '').replace(/[^\w.=\/ -]/g, '').slice(0, 220) + ' gap=' + gap + (v && v !== VERSION ? ' was=' + v : ''));
+    exitSend(String(last.s || '').replace(/[^\w.=\/ -]/g, '').slice(0, 220) + ' gap=' + gap + (v && v !== VERSION ? ' was=' + v : ''));
   }
   if (fresh && (n || 0) < 3) setTimeout(() => exitCheck((n || 0) + 1), 15000);
   return last;
@@ -26960,8 +27244,70 @@ flagsReady().then(() => {
 });
 document.addEventListener('visibilitychange', () => exitBeat(document.hidden));
 window.addEventListener('pagehide', () => exitBeat(true));
+for (const k of ['blur', 'focus']) window.addEventListener(k, () => exitBeat(document.hidden));
 window.addEventListener('pageshow', (e) => { if (e && e.persisted) exitBeat(false); });
 
+/* ---------- the camera and the picker of pictures or files (task 5.3, switch picksafe) ----------
+   While the system shows its camera or picker over the app, it needs the memory and may end the web page behind it: the app
+   opened again without the picture and without a word (13 exits in 30 days, some with a photo about to be taken). Before it
+   opens: what is written is saved, and the caches that can be made again are given back (the pages above and below, the
+   sharp layer, spare canvases, decoded PDF pages). They are made again when the picker closes. If the page was ended
+   meanwhile, the same page of the same notebook opens and a short message says to pick again */
+var PICK = { on: 0, el: null, t: 0, ch: null };
+function pickOn() { return flagOn('picksafe') && !S.present && !S.show; }
+function pickOpen(el) {
+  try {
+    if (!pickOn() || (PICK.on && Date.now() - PICK.on < 700)) return;
+    PICK.on = Date.now(); PICK.el = el; clearTimeout(PICK.t);
+    const m = JSON.stringify({ at: PICK.on, tab: TAB, nid: S.nid || '', pid: S.pid || '', pic: /image|video/.test(el.accept || '') && !/pdf/.test(el.accept || '') ? 1 : 0 });
+    store_ls.set('tp-pick', m); try { sessionStorage.setItem('tp-pick', m); } catch (e) { /* the ping below tells */ }
+    ptLostAll(); if (editing) commitEdit(); saveMine.flush(); savePage.flush(); exitBeat();
+    el.addEventListener('change', pickDone, { once: true }); el.addEventListener('cancel', pickDone, { once: true });
+    setTimeout(pickFree, 0); /* after the click itself, which must open the picker at once */
+  } catch (e) { /* the picker opens anyway */ }
+}
+function pickFree() {
+  if (!PICK.on) return;
+  try {
+    for (const q of ['#peekPrev', '#peekNext']) { const e = $(q); if (e) { e.querySelectorAll('canvas').forEach((c) => { c.width = c.height = 0; }); e.innerHTML = ''; e.dataset.pid = ''; } }
+    FLOW.ver++; PEEKS.forEach((pk) => { if (pk && pk.nodes) pk.nodes.forEach((n) => { if (n && n.tagName === 'CANVAS') n.width = n.height = 0; }); }); PEEKS.clear();
+    PEEK_FREE.splice(0).forEach((n) => { n.width = n.height = 0; });
+    if (drawInkSoon.buf) { drawInkSoon.buf.width = drawInkSoon.buf.height = 0; drawInkSoon.buf = null; }
+    PDFV.tok++; if (PDFV.task) { try { PDFV.task.cancel(); } catch (e) { /* done */ } PDFV.task = null; }
+    PDFV.pgs.splice(0).forEach((g) => { try { pdfPageDone(g); } catch (e) { /* gone */ } });
+    if (PDFV.last) { PDFV.last.cv.width = PDFV.last.cv.height = 0; PDFV.last = null; }
+    PDFV.docs.forEach((d) => Promise.resolve(d).then((x) => { try { if (x) x.destroy(); } catch (e) { /* gone */ } })); PDFV.docs.clear();
+    if (!cSharp.hidden) { cSharp.hidden = true; cSharp.width = cSharp.height = 1; if (cTop && cTop.classList.contains('sharp')) topDraw(); pxSync(); }
+    thumbImgs.clear();
+  } catch (e) { /* what could be given back is */ }
+  exitBeat();
+}
+function pickDone(e) {
+  if (!PICK.on) return; PICK.on = 0; PICK.el = null;
+  /* with a picture chosen the note stays a few seconds more: opening a large photo is the heaviest moment of all */
+  const gone = () => { if (PICK.on) return; store_ls.del('tp-pick'); try { sessionStorage.removeItem('tp-pick'); } catch (x) { /* none */ } };
+  clearTimeout(PICK.n); if (e && e.type === 'change') PICK.n = setTimeout(gone, 5000); else gone();
+  exitBeat(); clearTimeout(PICK.t); PICK.t = setTimeout(() => { if (PICK.on) return; sharpLater(); if (flowWanted()) renderPeeksLater(); }, 900); /* the picture just taken is made smaller first */
+}
+/* every picker of the app, the parts in m/ too, also an input that is not on the page */
+document.addEventListener('click', (e) => { const t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'file') pickOpen(t); }, true);
+{ const c0 = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') pickOpen(this); return c0.apply(this, arguments); }; }
+/* older Safari does not say that a picker was closed with nothing picked: the next touch on the app does */
+document.addEventListener('pointerdown', (e) => { if (PICK.on && Date.now() - PICK.on > 800) pickDone(e); }, true);
+try { PICK.ch = new BroadcastChannel('burin-pick'); PICK.ch.onmessage = (e) => { if (PICK.on && e.data && e.data.ask) PICK.ch.postMessage({ here: TAB }); }; } catch (e) { PICK.ch = null; }
+/* opened again after the page was ended with a picker open (called first thing in boot) */
+function pickBack() {
+  let m = null, own = false; try { m = JSON.parse(store_ls.get('tp-pick') || 'null'); own = !!sessionStorage.getItem('tp-pick'); sessionStorage.removeItem('tp-pick'); } catch (e) { m = null; }
+  if (!m || (location.hash || '').length > 1 || !(Date.now() - m.at < 15 * 6e4)) { if (m) store_ls.del('tp-pick'); return; }
+  if (own && m.nid) { store_ls.set('tp-last-nb', m.nid); if (m.pid) store_ls.set('tp-last-page-' + m.nid, m.pid); }
+  let alive = false; const ch = PICK.ch, hear = (e) => { if (e.data && e.data.here === m.tab) alive = true; };
+  if (ch && !own) { ch.addEventListener('message', hear); ch.postMessage({ ask: TAB }); }
+  flagsReady().then(() => new Promise((r) => setTimeout(r, 1500))).then(() => {
+    if (ch) ch.removeEventListener('message', hear); if (alive) return; /* another window has its picker open */
+    store_ls.del('tp-pick'); if (!pickOn()) return;
+    let n = 0; const say = () => { if (!S.pid && n++ < 12) { setTimeout(say, 500); return; } if (S.pid) toast(m.pic ? 'เครื่องปิดหน้าแอปขณะเลือกรูป งานที่เขียนยังอยู่ครบ เลือกรูปอีกครั้งได้เลย' : 'เครื่องปิดหน้าแอปขณะเลือกไฟล์ งานที่เขียนยังอยู่ครบ เลือกไฟล์อีกครั้งได้เลย', 7000); }; say();
+  });
+}
 /* ---------- cloud account UI ---------- */
 /* the audience screen (a TV that only shows) and the room screen never sign in: a sheet there could not be closed (owner
    report 30 Nov 2026, the sheet stayed on the TV after switching account on the iPad) */
@@ -27814,6 +28160,8 @@ $('#iText').onclick = () => { closeSheets(); setTool('text'); toast('แตะ�
 $('#iPdf').onclick = () => { $('#insSheet').hidden = true; $('#fPdf').value = ''; $('#fPdf').click(); };
 $('#fPdf').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) openPdfFile(f); };
 /* a photo of a board becomes a page (task 8.20, m/board.js); "board" in flags.json takes the button away */
+$('#iTpl').onclick = () => { $('#insSheet').hidden = true; withMod('tpl', () => tplOpen())(); };
+flagsReady().then(() => { if (!flagOn('tpl')) $('#iTpl').hidden = true; });
 $('#iBoard').onclick = () => { $('#insSheet').hidden = true; $('#fBoard').value = ''; $('#fBoard').click(); };
 $('#fBoard').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) need('board').then(() => bdOpen(f), (x) => { if (!(x && x.off)) toast('โหลดส่วนนี้ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 3000); }); };
 flagsReady().then(() => { if (!flagOn('board')) $('#iBoard').hidden = true; });
@@ -27826,7 +28174,7 @@ $('#bTinkCmp').onclick = () => { if (window.innerWidth <= 900) togglePages(false
 window.addEventListener('resize', () => { if (tcOn()) tcPlace(); });
 $('#bdSeg').onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) need('board').then(() => bdView(b.dataset.v)).catch(() => {}); };
 $('#bBoardRead').onclick = () => { need('board').then(() => bdRead()).catch(() => {}); };
-$('#pdfClose').onclick = () => { $('#pdfSheet').hidden = true; $('#pdfSheet .panel').classList.remove('wide'); PDFI.doc = null; PQ.pages = []; PQ.qs = []; };
+$('#pdfClose').onclick = () => { $('#pdfSheet').hidden = true; $('#pdfSheet .panel').classList.remove('wide'); pdfiEnd(); PQ.pages = []; PQ.qs = []; };
 $('#pdfHere').onclick = () => pdfImport(false);
 $('#pdfNew').onclick = () => pdfImport(true);
 $('#pdfSplit').onclick = () => pqSplit();
@@ -27942,7 +28290,9 @@ function emitView() {
   /* penfocus: while the bars are away the page area is taller, but the class keeps the view with the bars shown */
   if (PF && PF.dy) r = { left: r.left, right: r.right, top: r.top + PF.dy, bottom: r.bottom, width: r.width, height: r.height - PF.dy };
   /* the whole rectangle the teacher sees, so the viewer screen can match zoom and position exactly */
+  if (KB.up && KB.vh > r.height + 60) r = { left: r.left, right: r.right, top: r.top, bottom: r.top + KB.vh, width: r.width, height: KB.vh }; /* Android makes the whole window shorter for the keyboard */
   let a = toLogical(r.left, r.top), b = toLogical(r.right, r.bottom);
+  if (KB.dy) { const up = KB.dy / ((S.base * S.zoom) || 1); a[1] -= up; b[1] -= up; } /* moved for the keyboard: the class keeps the view of before */
   { const k = viewKeep(r, a, b); if (k) { a = k[0]; b = k[1]; } }
   const v = { f: FLOW.on ? 1 : 0, pid: S.pid, x0: Math.round(a[0]), y0: Math.round(a[1]), x1: Math.round(b[0]), y1: Math.round(b[1]) };
   if (toRoom) S.room.emit('view', v).catch(() => {});
@@ -28688,9 +29038,35 @@ function dockMin(on) { closePops(); $('#dock').classList.remove('pfmini'); $('#d
 /* dragged against the left or right side of the page the tool bar stands upright along it; dragged back toward the middle it lies flat again */
 /* on a short screen the upright bar drops its quick width row, then its quick colours (both still in the pickers) */
 /* colours that do not fit are left out whole, never shown cut in half */
+const DSQ = ['dfit', 'dsq', 'dsq1', 'dsq2', 'dsq3', 'dsq4', 'dsq5', 'dsq6', 'dsq7'];
+var DKH = { top: 0 }; /* how far a tool bar resting at the top reaches below the usual top of the page; var: topY runs earlier */
+function dockSq() {
+  const d = $('#dock'), row = $('#toolRow'); if (!d || !row || !flagsRead()) return;
+  if (d.classList.contains('mini') && (d.classList.contains('pfmini') || PF.on)) return; /* folded only while the pen writes */
+  d.classList.remove(...DSQ);
+  if (S.present || S.show || !d.offsetWidth || !flagOn('splitw')) { DKH.top = 0; return; }
+  const flat = !d.classList.contains('vert') && !d.classList.contains('mini');
+  if (flat) d.classList.add('dfit');
+  if (flat && !document.body.classList.contains('phl')) {
+    const one = d.querySelector('.tool').offsetHeight || 40, room = () => (d.offsetParent || vp).clientWidth - 12;
+    const over = () => d.scrollWidth > d.clientWidth + 1 || d.offsetWidth > room() + 1 || row.offsetHeight > one * 1.6 || row.scrollWidth > row.clientWidth + 1;
+    if (PHONE.matches) { if (row.offsetHeight > one * 2.6) d.classList.add('dsq6'); }
+    else if (over()) {
+      d.classList.add('dsq');
+      /* the eraser shows its sizes where the colours are: they go last */
+      for (const c of document.body.classList.contains('ezon') ? ['dsq3', 'dsq5', 'dsq1', 'dsq6', 'dsq7'] : ['dsq1', 'dsq2', 'dsq3', 'dsq4', 'dsq5', 'dsq6', 'dsq7']) { if (!over()) break; d.classList.add(c); }
+    }
+  }
+  /* a bar of two rows across the top hid the first lines of the page, which could not be slid out from under it */
+  const h = d.offsetTop + d.offsetHeight + 8 - 72, was = DKH.top;
+  DKH.top = flat && d.offsetTop < 48 && h > 8 && h < 90 && d.offsetWidth > vp.clientWidth * 0.6 && !S.tv && !S.clean ? h : 0;
+  if (DKH.top !== was && S.page && !P.size) { const at = Math.abs(S.ty - (topY() - DKH.top + was)) < 2; if (at) { S.ty = topY(); applyT(); } }
+}
+function flagsRead() { return !!FLAGS.seen; }
 function fitRecent() {
   const rc = $('#recent'), d = $('#dock'); if (!rc || !d) return;
   const sw = [...rc.querySelectorAll('.rsw')]; sw.forEach((x) => { x.style.display = ''; });
+  dockSq(); /* after every colour is back, so what does not fit is measured with all of them */
   if (d.classList.contains('vert')) return;
   /* recentfront: the colour in use is never the one hidden */
   const keep = flagOn('recentfront') ? sw.find((x) => x.getAttribute('aria-pressed') === 'true') : null;
@@ -28928,7 +29304,7 @@ $('#bSample').onclick = () => need('sample').then(() => smOpen()).catch(() => {}
 $('#bHelpPage').onclick = () => { try { window.open(siteBase().replace(/[^/]*$/, '') + 'help.html', '_blank', 'noopener'); } catch (e) { /* none */ } };
 flagsReady().then(() => {
   const away = !!(S.show || S.present), rp = flagOn('report') && !away, sm = flagOn('sample') && !away && !S.student, hp = flagOn('helppage') && !away;
-  $('#bReport').hidden = !rp; $('#bSample').hidden = !sm; $('#bHelpPage').hidden = !hp; $('#helpSet').hidden = !rp && !sm && !hp;
+  $('#bReport').hidden = !rp; $('#bSample').hidden = !sm; $('#bHelpPage').hidden = !hp; $('#helpSet').hidden = !rp && !sm && !hp; keysRow();
   if (rp && store_ls.get('tp-rp-q')) setTimeout(() => { need('report').then(() => rpFlush()).catch(() => {}); }, 7000);
 }).catch(() => {});
 /* task 6.2: the way to report AI output is in the AI part of the settings too; reports kept while offline go a little after opening */
@@ -29014,7 +29390,7 @@ vp.addEventListener('wheel', (e) => { glideStop();
 /* Ctrl or Command with + - 0 zooms the page, not the whole browser (browser zoom only stretches the picture and blurs it) */
 document.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-  const k = e.key;
+  let k = e.key; { const c = keysOn() ? { Equal: '+', NumpadAdd: '+', Minus: '-', NumpadSubtract: '-', Digit0: '0', Numpad0: '0' }[e.code] : ''; if (c) k = c; } /* any keyboard language */
   if (k === '+' || k === '=') { e.preventDefault(); zoomTo(S.zoom * 1.25); }
   else if (k === '-' || k === '_') { e.preventDefault(); zoomTo(S.zoom / 1.25); }
   else if (k === '0') { e.preventDefault(); $('#zNum').click(); }
@@ -29022,6 +29398,7 @@ document.addEventListener('keydown', (e) => {
 /* when the screen sharpness changes (browser zoom, moving to another monitor) draw the page again at the new sharpness */
 (function watchDpr() { try { const m = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)'); m.addEventListener('change', () => { resizeCanvases(true); sharpLater(); watchDpr(); }, { once: true }); } catch (e) { /* older browsers */ } })();
 document.addEventListener('keydown', (e) => {
+  if (keysOn()) { keysDown(e); return; }
   if (editing || (e.target.closest && e.target.closest('input,select,textarea,[contenteditable="true"]'))) return;
   /* letter shortcuts work with any keyboard language: a Thai, Chinese or Russian layout sends its own letter, so fall back to the physical key */
   let k = String(e.key || '').toLowerCase();
@@ -29036,6 +29413,152 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'arrowright' || k === 'pagedown') stepPage(1);
   else if (k === 'arrowleft' || k === 'pageup') stepPage(-1);
 });
+/* ---------- a keyboard attached to the iPad, or a computer's (task 2.2, switch ipadkeys) ----------
+   What people know from GoodNotes, Notability and the Mac: Command (or Ctrl) with Z, Shift Z, Y, C, X, V, D, A, F, + - 0,
+   and single letters for the tools. By the place of the key (event.code) whatever the keyboard language, so they work while
+   it is Thai. Never while typing in a field; with a sheet open only Escape works (letters used to change the tool behind
+   it). Command N, T, W, R and L stay Safari's own. The list is in the settings once a keyboard has been used here */
+const KEYS = { clip: null, away: false, wait: 0, on: store_ls.get('tp-keys') === '1' };
+function keysOn() { return flagOn('ipadkeys'); }
+const KEY_LIST = [
+  ['แก้ไข', [['cmd Z', 'ย้อนกลับ'], ['shift cmd Z', 'ทำซ้ำ'], ['cmd A', 'เลือกทั้งหน้า'], ['cmd C', 'คัดลอก'], ['cmd X', 'ตัด'], ['cmd V', 'วาง'], ['cmd D', 'ทำสำเนา'], ['Delete', 'ลบที่เลือก'], ['Esc', 'ปิดแผ่น หรือเลิกเลือก']]],
+  ['เครื่องมือ', [['P', 'ปากกา'], ['H', 'ปากกาเน้นข้อความ'], ['E', 'ยางลบ'], ['L', 'บ่วงเลือก'], ['S', 'รูปทรง'], ['T', 'ข้อความ'], ['K', 'เลเซอร์']]],
+  ['หน้าและการดู', [['ซ้าย ขวา', 'หน้าก่อน ถัดไป'], ['ขึ้น ลง', 'เลื่อนหน้า'], ['Home End', 'หน้าแรก สุดท้าย'], ['N', 'เพิ่มหน้า'], ['cmd F', 'ค้นหา'], ['cmd +', 'ขยาย'], ['cmd -', 'ย่อ'], ['cmd 0', 'พอดีหน้า']]]
+];
+function keysSeen() { if (KEYS.on) return; KEYS.on = true; store_ls.set('tp-keys', '1'); keysRow(); }
+function keysLikely() { if (KEYS.on) return true; try { return matchMedia('(pointer: fine) and (hover: hover)').matches; } catch (e) { return false; } }
+function keysRow() { const b = $('#bKeys'); if (!b) return; b.hidden = !keysOn() || !!(S.show || S.present) || !keysLikely(); if (!b.hidden) $('#helpSet').hidden = false; }
+function keysOpen() {
+  closeSheets(); $('#menu').hidden = true;
+  let sh = $('#keySheet');
+  if (!sh) {
+    sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'keySheet'; sh.hidden = true;
+    sh.innerHTML = '<div class="panel" role="dialog" aria-label="ปุ่มลัดของแป้นพิมพ์"><div class="row2" style="justify-content:space-between"><h2>ปุ่มลัดของแป้นพิมพ์</h2><button class="btn" type="button" id="bKeysClose">ปิด</button></div><div class="keycols"></div></div>';
+    document.body.appendChild(sh); sh.querySelector('#bKeysClose').onclick = () => { sh.hidden = true; };
+    sh.addEventListener('click', (e) => { if (e.target === sh) sh.hidden = true; });
+    const mac = /Mac|iPad|iPhone/.test(navigator.platform || navigator.userAgent), box = sh.querySelector('.keycols');
+    for (const [t, l] of KEY_LIST) {
+      const g = document.createElement('section'), h = document.createElement('h3'), d = document.createElement('dl'); h.textContent = t; g.append(h, d);
+      for (const [k, w] of l) { const a = document.createElement('dt'), b = document.createElement('dd'); k.split(' ').forEach((x) => { const q = document.createElement('kbd'); q.textContent = x === 'cmd' ? (mac ? '\u2318' : 'Ctrl') : x === 'shift' ? 'Shift' : x; a.appendChild(q); }); b.textContent = w; d.append(a, b); }
+      box.appendChild(g);
+    }
+  }
+  sh.hidden = false;
+}
+/* what lies over the page and takes the keys */
+function keysTop() {
+  const l = [...document.querySelectorAll('.sheet:not([hidden])')].filter((x) => x.getClientRects().length); if (!l.length) return null;
+  return l.reduce((a, b) => ((+getComputedStyle(b).zIndex || 0) >= (+getComputedStyle(a).zIndex || 0) ? b : a));
+}
+function keysCover() { return !!(PA_OPEN() || !$('#deckView').hidden || !$('#scanView').hidden || document.querySelector('#sbPlay, #cleanSet')); }
+const PA_OPEN = () => document.querySelector('#paSheet');
+/* Escape: the menu of choices, then the sheet on top by its own close button (a sheet that asks something has none, and
+   stays), then the selection */
+function keysEsc(e) {
+  if (TGRP.open) return; /* it closes itself */
+  { const m = $('#tabMenu'); if (m && !m.hidden) { m.hidden = true; e.preventDefault(); return; } }
+  const pop = [...document.querySelectorAll('.dock .pop')].find((x) => !x.hidden); if (pop) { closePops(); e.preventDefault(); return; }
+  const sh = keysTop();
+  if (sh) {
+    const b = sh.id === 'authSheet' ? null : [...sh.querySelectorAll('button')].find((x) => x.getClientRects().length && !x.disabled && (/(Close|X)$/.test(x.id) || /^(ปิด|Close)$/.test(x.textContent.trim()) || /^(ปิด|Close)$/.test(x.getAttribute('aria-label') || '')));
+    if (b) { b.click(); e.preventDefault(); } return;
+  }
+  if (S.sel) { clearSel(); e.preventDefault(); }
+}
+function keysDown(e) {
+  if (S.present || S.show || e.defaultPrevented || e.isComposing) return;
+  const field = editing || (e.target && e.target.closest && e.target.closest('input,select,textarea,[contenteditable="true"]'));
+  if (field) { if (e.key === 'Escape' && editing && itemsEl.contains(document.activeElement)) { document.activeElement.blur(); e.preventDefault(); } return; }
+  if (keysCover()) return;
+  if (!/^(Unidentified|)$/.test(e.key || '')) keysSeen();
+  if (e.key === 'Escape') { keysEsc(e); return; }
+  if (keysTop()) return;
+  const cmd = e.ctrlKey || e.metaKey, m = /^Key([A-Z])$/.exec(e.code || ''); let k = m ? m[1].toLowerCase() : String(e.key || '').toLowerCase();
+  if (/^[a-z]$/i.test(e.key || '')) k = e.key.toLowerCase(); /* a Latin layout other than QWERTY goes by its own letters */
+  const go = (f) => { e.preventDefault(); if (!e.repeat) f(); };
+  if (cmd) {
+    if (e.altKey) return;
+    if (k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if (e.shiftKey) return;
+    if (k === 'y') { e.preventDefault(); redo(); }
+    else if (k === 'a') go(selAll);
+    else if (k === 'd') { if (S.sel) go(dupSel); }
+    else if (k === 'c') { if (S.sel) go(() => clipCopy()); }
+    else if (k === 'x') { if (S.sel) go(() => { if (clipCopy(true)) deleteSel(); }); }
+    else if (k === 'v') { if (!e.repeat) { clearTimeout(KEYS.wait); KEYS.wait = setTimeout(() => { KEYS.wait = 0; clipPaste(); }, 160); } } /* the browser's paste comes first when it has one: a picture or words from another app */
+    else if (k === 'f') go(() => { $('#bMenu').click(); setTimeout(() => { const f = $('#nbFind'); if (f) f.focus({ preventScroll: true }); }, 60); });
+    return;
+  }
+  if (e.altKey) return;
+  if ((e.key === ' ' || e.key === 'Enter') || (e.target && e.target.closest && e.target.closest('[role="slider"],[role="menu"],video,.item.live') && /^Arrow/.test(e.key))) return;
+  const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'lasso', t: 'text', k: 'laser', s: 'shape' }, pages = (S.nb && S.nb.pages) || [], b = String(e.key || '');
+  if (map[k] && !e.shiftKey) { if (!e.repeat) setTool(map[k]); }
+  else if (k === 'n' && !e.shiftKey) go(() => addPage());
+  else if (b === '?' || (e.shiftKey && e.code === 'Slash')) go(keysOpen);
+  else if ((b === 'Delete' || b === 'Backspace') && S.sel) { e.preventDefault(); deleteSel(); }
+  else if (b === 'ArrowRight' || b === 'PageDown') stepPage(1);
+  else if (b === 'ArrowLeft' || b === 'PageUp') stepPage(-1);
+  else if (b === 'ArrowDown' || b === 'ArrowUp') { e.preventDefault(); glideStop(); S.ty += (b === 'ArrowDown' ? -1 : 1) * 70; clampT(); applyT(); }
+  else if ((b === 'Home' || b === 'End') && pages.length) { e.preventDefault(); const to = pages[b === 'Home' ? 0 : pages.length - 1]; if (to !== S.pid) { openPage(to); S.pull = 0; S.ty = topY(); applyT(); } }
+}
+/* everything on the page a lasso round it would take */
+function selAll() {
+  if (!S.page || !S.pid) return;
+  const strokes = allStrokes().filter((r) => r.layer !== 'teacher').map((r) => ({ layer: r.layer, id: r.s.id }));
+  const items = visibleItems().filter((it) => !(it.lock || zoPin(it) || it.by === 'teacher' || (it.spec && it.spec.bare) || it.type === 'life')).map((it) => it.id);
+  if (!strokes.length && !items.length) { toast('หน้านี้ยังว่าง', 1400); return; }
+  if (S.tool !== 'lasso') setTool('lasso');
+  S.sel = { strokes, items, box: null }; selAddRide(S.sel); S.sel.box = selBox(S.sel); drawInk(); drawSelBox(); showSelbar();
+}
+/* copied from one page, pasted on any page of any notebook here (until the app closes) */
+function clipCopy(cut) {
+  if (!S.sel || !S.page) return false;
+  const items = (S.page.items || []).filter((it) => S.sel.items.includes(it.id)).map(clone), strokes = S.sel.strokes.map(findStroke).filter(Boolean).map(clone);
+  if (!items.length && !strokes.length) return false;
+  KEYS.clip = { items, strokes, pid: S.pid, last: S.pid, n: cut ? 0 : 1, box: S.sel.box ? S.sel.box.slice() : null, text: items.filter((it) => !it.type || it.type === 'text').map((it) => it.md || '').join('\n\n') }; KEYS.away = false;
+  if (KEYS.clip.text) try { navigator.clipboard.writeText(KEYS.clip.text).catch(() => {}); } catch (e) { /* only for other apps */ }
+  toast(cut ? 'ตัดแล้ว' : 'คัดลอกแล้ว', 1400); return true;
+}
+function clipPaste() {
+  const C = KEYS.clip; if (!C || !S.page || !S.pid || S.present || S.show) return false;
+  if (C.last !== S.pid) { C.last = S.pid; C.n = C.pid === S.pid ? 1 : 0; } /* on another page: at the same place; again on one page: a step further each time */
+  let dx = 30 * C.n, dy = dx; C.n++;
+  if (C.box) { if (C.box[2] + dx > W - 6) dx = Math.max(6 - C.box[0], W - 6 - C.box[2]); if (C.box[3] + dy > H - 6) dy = Math.max(6 - C.box[1], H - 6 - C.box[3]); }
+  dx = Math.round(dx); dy = Math.round(dy);
+  const map = {}, gs = {}, before = clone(S.page.items || []), ops = [], refs = [];
+  const items = C.items.map((it) => { const c = clone(it); c.id = 'i' + uid(); map[it.id] = c.id; c.by = DEV; c.x = (c.x || 0) + dx; c.y = (c.y || 0) + dy; return c; });
+  for (const st of C.strokes) { const c = clone(st); c.id = 's' + uid(); if (c.on) { if (map[c.on]) c.on = map[c.on]; else delete c.on; } if (c.g) c.g = gs[c.g] || (gs[c.g] = 'g' + uid()); for (let i = 0; i < c.p.length; i += 3) { c.p[i] += dx * 10; c.p[i + 1] += dy * 10; } S.mine.push(c); refs.push({ layer: DEV, id: c.id }); ops.push({ t: 'add', stroke: clone(c) }); }
+  if (refs.length) { saveMine(); drawInk(); }
+  if (items.length) { const after = before.concat(items); S.page = Object.assign({}, S.page, { items: after }); savePage(); renderItems(); ops.push({ t: 'items', before, after: clone(after) }); }
+  if (ops.length) pushUndo({ t: 'combo', ops });
+  if (S.tool !== 'lasso') setTool('lasso');
+  S.sel = { strokes: refs, items: items.map((x) => x.id), box: null }; { const rd = new Set(refs.filter((r) => (findStroke(r) || {}).on).map((r) => r.id)); if (rd.size) S.sel.ride = rd; } S.sel.box = selBox(S.sel); drawInk(); drawSelBox(); showSelbar();
+  return true;
+}
+/* something may have been copied elsewhere since: then the browser's clipboard goes first */
+window.addEventListener('blur', () => { KEYS.away = true; });
+for (const ev of ['copy', 'cut']) document.addEventListener(ev, () => { KEYS.away = true; });
+document.addEventListener('paste', (e) => {
+  if (!keysOn() || !KEYS.wait || e.defaultPrevented) return;
+  clearTimeout(KEYS.wait); KEYS.wait = 0;
+  const t = String((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r/g, '').trim(), C = KEYS.clip;
+  e.preventDefault();
+  if (C && (!KEYS.away || !t || t === C.text.trim())) { clipPaste(); return; }
+  if (t && S.page && S.pid) placeText(t.slice(0, 20000)); else clipPaste();
+});
+/* a trackpad pinch in Safari comes as gesture events, not as a wheel with Ctrl: zoom at the pointer; fingers on the screen
+   have their own pinch */
+{ let g0 = 0, gz = 1;
+  const free = () => keysOn() && !P.size && !(typeof TCH !== 'undefined' && TCH.n > 0) && !S.present && !S.show && !keysTop();
+  document.addEventListener('gesturestart', (e) => { g0 = free() && e.target && e.target.closest && e.target.closest('#viewport') ? 1 : 0; gz = S.zoom; glideStop(); });
+  document.addEventListener('gesturechange', (e) => {
+    if (!g0 || !free() || !(e.scale > 0)) return; e.preventDefault();
+    const r = vp.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, z = clamp(gz * e.scale, 0.5, 6);
+    S.tx = mx - (mx - S.tx) * z / S.zoom; S.ty = my - (my - S.ty) * z / S.zoom; S.zoom = z; resizeLater(); clampT(); applyT();
+  });
+  document.addEventListener('gestureend', () => { g0 = 0; });
+}
+flagsReady().then(() => { const b = $('#bKeys'); if (b) b.onclick = keysOpen; keysRow(); }).catch(() => {});
 function stepPage(d, toBottom) {
   const pages = (S.nb && S.nb.pages) || []; const i = pages.indexOf(S.pid); const j = clamp(i + d, 0, pages.length - 1);
   if (j === i || !pages[j]) return;
@@ -29045,7 +29568,19 @@ function stepPage(d, toBottom) {
 /* only a change of width (turning the device, a new window size) fits the page again: on an iPad the browser bars
    show and hide when a stroke goes downwards, which changes only the height, and that must never undo a zoom */
 let fitW = 0;
-window.addEventListener('resize', debounce(() => { const vw = vp.clientWidth || 0; if (fitW && Math.abs(vw - fitW) < 2) { applyT(); return; } fitW = vw; fit(); }, 150));
+window.addEventListener('resize', debounce(() => { const vw = vp.clientWidth || 0; if (fitW && Math.abs(vw - fitW) < 2) { applyT(); return; } fitKeep(vw); }, 150));
+/* a new width (Split View, Stage Manager, the iPad turned; task 2.2, switch splitw): the page is fitted to it as before, but the
+   place being read or written and the zoom stay (it went back to the top of the page every time the divider moved), and
+   while a pen, finger or mouse is drawing it waits for the line to end, or the page would slide under the pen */
+function fitKeep(vw) {
+  if (!flagOn('splitw') || S.present || S.show) { fitW = vw; fit(); return; }
+  if ([...P.values()].some((q) => /^(draw|erase|palm|lasso|shape|move|scale)$/.test(q.mode))) { clearTimeout(fitKeep.t); fitKeep.t = setTimeout(() => { const w = vp.clientWidth || 0; if (Math.abs(w - fitW) >= 2) fitKeep(w); else applyT(); }, 200); return; }
+  const k = S.base * S.zoom, z = S.zoom, top = (topY() - S.ty) / k, mid = ((fitW || vw) / 2 - S.tx) / k, pid = S.pid;
+  fitW = vw; fit();
+  if (pid !== S.pid || !(k > 0) || (z < 1.01 && z > 0.99 && top < 4)) return;
+  S.zoom = z; const k1 = S.base * z; S.ty = topY() - top * k1; if (Math.abs(z - 1) > 0.01) S.tx = vw / 2 - mid * k1;
+  clampT(); applyT(); if (Math.abs(z - 1) > 0.01) resizeLater();
+}
 setTimeout(() => { fitW = vp.clientWidth || 0; }, 0);
 /* the page moves only through our own transform; undo any native scroll a focused element causes */
 for (const el of [vp, $('#stage')]) el.addEventListener('scroll', () => { if (el.scrollTop || el.scrollLeft) { el.scrollTop = 0; el.scrollLeft = 0; } });
@@ -29079,6 +29614,7 @@ async function shellLink() {
   } catch (e) { /* the app opens as it is */ }
 }
 async function boot() {
+  pickBack(); /* task 5.3 */
   i18nStart();
   { const sl = $('#stLang'); if (sl) sl.appendChild(uiLangSelect('stLangSel')); }
   S.color = okHex(store_ls.get('tp-color')) ? store_ls.get('tp-color') : S.recent[0];

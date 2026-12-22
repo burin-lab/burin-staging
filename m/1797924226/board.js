@@ -20,15 +20,16 @@ const BD_SRC = 2400, BD_OUT = 2000, BD_FIND = 480, BD_AI = 1568;
 
 /* ----- the photo ----- */
 async function bdLoad(file) {
-  const url = URL.createObjectURL(file);
+  const url = URL.createObjectURL(file); let im = null;
   try {
-    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    if (flagOn('picshrink')) { const q = await picSize(file), bm = q && await picSmall(file, q, Math.min(1, BD_SRC / Math.max(q.w, q.h))); if (bm) { const t = document.createElement('canvas'); t.width = bm.width; t.height = bm.height; const g = t.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, t.width, t.height); g.drawImage(bm, 0, 0); if (bm.close) bm.close(); return t; } }
+    im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
     const w0 = im.naturalWidth, h0 = im.naturalHeight; if (!w0 || !h0) throw new Error('no picture');
     const k = Math.min(1, BD_SRC / Math.max(w0, h0)), cv = document.createElement('canvas');
     cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
     const c = cv.getContext('2d'); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(im, 0, 0, cv.width, cv.height);
     return cv;
-  } finally { URL.revokeObjectURL(url); }
+  } finally { URL.revokeObjectURL(url); if (im) im.src = ''; } /* the full-size photo is let go at once */
 }
 function bdData(cv) { return cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height); }
 

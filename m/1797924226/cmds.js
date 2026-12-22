@@ -6,6 +6,8 @@
    A command found is run the way its button runs, so nothing new happens behind it ---------- */
 /* other words for a command, by the id of its button (both Thai and English, whatever the language of the app) */
 const CMD_WORDS = {
+  bVxTry: 'เสียง พูด ฟัง ไมค์ ไมโครโฟน สั่ง voice speech microphone',
+  bRcTry: 'สามมิติ 3d ภาพ วาด สูตร หมุน แบบจำลอง render picture',
   bExport: 'pdf ไฟล์ พิมพ์ แบ่งปัน ส่ง export print share',
   bLive: 'สด ถ่ายทอด ห้องสด live class',
   bViewer: 'จอใหญ่ โปรเจกเตอร์ ทีวี จอที่สอง จอสะอาด ต่อสาย สายออกจอ hdmi present projector clean',
@@ -20,6 +22,7 @@ const CMD_WORDS = {
   bScan: 'qr คิวอาร์ กล้อง',
   bJoin: 'รหัสห้อง join',
   bMyWorkTop: 'การบ้าน homework',
+  iTpl: 'แม่แบบ แบบฟอร์ม คอร์เนลล์ แผนการสอน ใบงาน รายงาน ประชุม template cornell planner',
   iSim: 'สามมิติ 3d แบบจำลอง simulation',
   iGraph: 'กราฟ graph สมการ',
   iPdf: 'pdf สไลด์',
@@ -34,6 +37,7 @@ const CMD_WORDS = {
   keepSet: 'สำรอง นำคืน ไฟล์สำรอง backup restore',
   expSet: 'สำรอง ส่งออกทั้งบัญชี นำเข้า ย้ายเครื่อง backup export import',
   bReport: 'แจ้งปัญหา รายงานปัญหา บั๊ก ข้อผิดพลาด ผิดปกติ ติดต่อ ช่วยเหลือ ข้อเสนอแนะ แนะนำ bug report problem feedback help support contact',
+  bKeys: 'ปุ่มลัด คีย์ลัด แป้นพิมพ์ คีย์บอร์ด shortcut keyboard keys',
   bHelpPage: 'คู่มือ วิธีใช้ ช่วยเหลือ คำถามที่พบบ่อย สอนใช้ ใช้ยังไง manual help guide faq how to',
   bLayers: 'เลเยอร์ ชั้น ลำดับ ซ้อน บังกัน ซ่อนกล่อง ล็อกกล่อง ขึ้นหน้า ไปหลัง layer order arrange hide lock',
   bSample: 'สมุดตัวอย่าง ตัวอย่าง สอนใช้ เริ่มต้น วิธีใช้ แนะนำ ช่วยเหลือ sample tour help start'
@@ -94,7 +98,7 @@ function cmdList() {
   /* step 5: reporting a problem and the sample notebook run straight away from the search */
   /* task 2.31: the layers of the page, when it has boxes */
   { const b = $('#bLayers'); if (b && typeof zoOn === 'function' && zoOn() && !S.show && !S.present && S.page && (S.page.items || []).some(zoMine)) add('bLayers', b.textContent, 'ดูและจัดลำดับทุกกล่องของหน้านี้ ซ่อน และล็อก', 'หน้านี้', () => zoOpenPanel()); }
-  for (const id of ['bHelpPage', 'bReport', 'bSample']) { const b = $('#' + id); if (b && !b.hidden && !$('#helpSet').hidden) add(id, b.textContent, b.title || '', 'เมนู', () => b.click()); }
+  for (const id of ['bKeys', 'bHelpPage', 'bReport', 'bSample']) { const b = $('#' + id); if (b && !b.hidden && !$('#helpSet').hidden) add(id, b.textContent, b.title || '', 'เมนู', () => b.click()); }
   return out;
 }
 /* the commands that have every word typed, the ones whose name starts with it first */

@@ -1,11 +1,18 @@
 /* BURIN offline cache: the app and its libraries keep working without internet.
    Source: burin-pro app/sw.js. build.py adds the parts of this release to SHELL, tools/deploy.py sets the cache number. */
-const CACHE = 'burin-staging-v196';
-const SHELL = ['./', './index.html', './config.js', './vendor/supabase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png', './favicon-64.png', './fonts/burin-hand.woff2', './m/1797919843/scene.js', './m/1797919843/cas.js', './m/1797919843/sketch.js', './m/1797919843/stats.js', './m/1797919843/video.js', './m/1797919843/data.js', './m/1797919843/measure.js', './m/1797919843/imgmeas.js', './m/1797919843/cite.js', './m/1797919843/work.js', './m/1797919843/search.js', './m/1797919843/toc.js', './m/1797919843/keep.js', './m/1797919843/trash.js', './m/1797919843/history.js', './m/1797919843/export.js', './m/1797919843/aipages.js', './m/1797919843/cmds.js', './m/1797919843/clean.js', './m/1797919843/ar.js', './m/1797919843/typed.js', './m/1797919843/account.js', './m/1797919843/cloudset.js', './m/1797919843/quantum.js', './m/1797919843/figs.js', './m/1797919843/mols.js', './m/1797919843/animals.js', './m/1797919843/board.js', './m/1797919843/story.js', './m/1797919843/consent.js', './m/1797919843/openin.js', './m/1797919843/usage.js', './m/1797919843/adopt.js', './m/1797919843/aireport.js', './m/1797919843/report.js', './m/1797919843/sample.js', './m/1797919843/zorder.js', './m/1797919843/imgen.js', './m/1797919843/recipe.js', './m/1797919843/proto.js', './m/1797919843/voice.js', './m/1797919843/buy.js'];
+const CACHE = 'burin-staging-v197';
+const SHELL = ['./', './index.html', './config.js', './vendor/supabase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png', './favicon-64.png', './fonts/burin-hand.woff2', './m/1797924226/scene.js', './m/1797924226/cas.js', './m/1797924226/sketch.js', './m/1797924226/stats.js', './m/1797924226/video.js', './m/1797924226/data.js', './m/1797924226/measure.js', './m/1797924226/imgmeas.js', './m/1797924226/cite.js', './m/1797924226/work.js', './m/1797924226/search.js', './m/1797924226/toc.js', './m/1797924226/keep.js', './m/1797924226/trash.js', './m/1797924226/history.js', './m/1797924226/export.js', './m/1797924226/aipages.js', './m/1797924226/cmds.js', './m/1797924226/clean.js', './m/1797924226/ar.js', './m/1797924226/typed.js', './m/1797924226/account.js', './m/1797924226/cloudset.js', './m/1797924226/quantum.js', './m/1797924226/figs.js', './m/1797924226/mols.js', './m/1797924226/animals.js', './m/1797924226/board.js', './m/1797924226/tpl.js', './m/1797924226/story.js', './m/1797924226/consent.js', './m/1797924226/openin.js', './m/1797924226/usage.js', './m/1797924226/adopt.js', './m/1797924226/aireport.js', './m/1797924226/report.js', './m/1797924226/sample.js', './m/1797924226/zorder.js', './m/1797924226/imgen.js', './m/1797924226/recipe.js', './m/1797924226/proto.js', './m/1797924226/voice.js', './m/1797924226/buy.js'];
 /* parts of the app loaded on first use live in m/<build>/, one folder per release, so a page left open keeps
    getting the parts of its own release after a new one goes up. Older pages ask for m/<name>.js?v=<build>;
    those are kept under their plain name so they also work offline */
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+/* the English beyond the page (m/<build>/i18n.js) is not in SHELL: Thai users never download it. A device that has one
+   gets the new release's with the rest, so English still works offline after an update */
+const PART_I18N = /\/m\/\d+\/i18n\.js$/;
+const keepEnglish = async (c) => {
+  const part = SHELL.find((u) => /\/m\/\d+\//.test(u)); if (!part) return;
+  for (const name of await caches.keys()) if (name !== CACHE && (await (await caches.open(name)).keys()).some((r) => PART_I18N.test(r.url))) { await c.add(part.replace(/[a-z0-9]+\.js$/, 'i18n.js')).catch(() => {}); return; }
+};
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).then(() => keepEnglish(c).catch(() => {}))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 /* a weak network (task 2.20, switch "offline" in flags.json): an app file waits at most WAIT ms for the network, then the
    kept copy is used and the network answer still goes into the cache for next time (a new release then shows the bar
@@ -63,7 +70,7 @@ async function warm(list, src) {
   const c = await caches.open(CACHE); let n = 0, left = 0;
   for (let i = 0; i < list.length && i < 80; i++) {
     const href = String(list[i] || '');
-    if (!LIBS.test(href)) continue;
+    if (!LIBS.test(href) && !(PART_I18N.test(href) && href.startsWith(self.location.origin))) continue;
     if (await caches.match(href)) continue;
     let res = null;
     try { res = await fetch(href, { mode: 'cors', credentials: 'omit' }); } catch (e) { res = null; }
