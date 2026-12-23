@@ -81,7 +81,7 @@ function apSig(x) { const p = x.p || [], n = p.length; return (x.id || '') + ','
 /* a key for what a picture of the page holds: its lines and its page pictures (an imported PDF). The same page gives
    the same key on any later day; a line added, moved or rubbed out gives another */
 async function apInfo(pid) {
-  const pg = apDoc(pid), st = await apStrokes(pid), bgs = ((pg && pg.items) || []).filter(isBgItem);
+  const pg = apDoc(pid), st = await apStrokes(pid), bgs = ((pg && pg.items) || []).filter(isPicBg);
   let s = '';
   for (const x of st) s += apSig(x);
   for (const it of bgs) s += '#' + it.asset + ',' + Math.round(it.x || 0) + ',' + Math.round(it.y || 0) + ',' + Math.round(it.w || 0);

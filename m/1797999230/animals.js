@@ -34,6 +34,7 @@ function anMix(c, f) {
 function anTint(c, k) { const n = parseInt(anHex(c).slice(1), 16), m = (v) => ('0' + Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16)).slice(-2); return '#' + m(n >> 16) + m((n >> 8) & 255) + m(n & 255); }
 /* two legs bones from the hip to the foot: where the knee goes, bent towards the hint */
 function anIK(H, F, l1, l2, hint) {
+  if (AN_SM) return anIKs(H, F, l1, l2, hint);
   let d = anSub(F, H), L = anLen(d); const mx = (l1 + l2) * 0.999;
   if (L > mx) { d = anMul(d, mx / L); L = mx; }
   if (L < 1e-6) return anAdd(H, anMul(anUnit(hint), l1));
@@ -42,12 +43,90 @@ function anIK(H, F, l1, l2, hint) {
   return anAdd(H, anAdd(anMul(u, a), anMul(w, hh)));
 }
 
+/* ----- smooth joints (switch "andepth", an animal out on the paper): AN_SM is that animal's state while it is drawn, else null
+   and everything is drawn as before ----- */
+let AN_SM = null;
+/* the knee of a leg that is almost straight stays a little bent and gets there gently: it never snaps */
+function anIKs(H, F, l1, l2, hint) {
+  const d = anSub(F, H), L0 = Math.max(1e-6, anLen(d)), m = l1 + l2, e = 0.92 * m, L = L0 < e ? L0 : e + 0.07 * m * (1 - Math.exp(-(L0 - e) / (0.07 * m)));
+  const u = anMul(d, 1 / L0), a = (l1 * l1 - l2 * l2 + L * L) / (2 * L), hh = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  let w = anSub(hint, anMul(u, anDot(hint, u))); w = anLen(w) < 1e-6 ? anCross(u, [0, 1, 0]) : anUnit(w);
+  return anAdd(H, anAdd(anMul(u, a * L0 / L), anMul(w, hh)));
+}
+/* a value of its pose that follows where it should be, without a jump when what it does changes */
+function anEase(key, v, rate) {
+  const s = AN_SM; if (!s) return v; const m = s.es || (s.es = {}), q = m[key];
+  if (!q || s.t < q[1] || s.t - q[1] > 0.6 || s.hidden) { m[key] = [v, s.t]; return v; }
+  q[0] += (v - q[0]) * (1 - Math.exp(-(s.t - q[1]) * rate)); q[1] = s.t; return q[0];
+}
+/* a foot stands where it was put down while the body goes on or turns over it, and is lifted and set down again in its turn
+   (p its phase: up while cos p is above 0). nx, ny its place under the body; the answer is in the body's own frame */
+function anFoot(i, p, nx, ny, step, lift) {
+  const s = AN_SM, F = s.ft || (s.ft = []), c = Math.cos(s.h), n = Math.sin(s.h), Nx = s.x + c * nx - n * ny, Ny = s.y + n * nx + c * ny, hw = s.hw || 0, rate = Math.max(4, s.pr || 0);
+  let f = F[i]; if (!f || s.hidden || Math.hypot(f.x - Nx, f.y - Ny) > step * 5) f = F[i] = { x: Nx, y: Ny, up: false, z: 0 };
+  const cp = Math.cos(p), mh = s.mh == null ? s.h : s.mh, vx = Math.cos(mh) * s.v - hw * (Ny - s.y), vy = Math.sin(mh) * s.v + hw * (Nx - s.x);
+  const u = (Math.asin(anCl(Math.sin(p), -1, 1)) + Math.PI / 2) / Math.PI;
+  if (cp > 0 && (f.up || u < 0.45)) { /* never a hurried step in the last part of its turn */
+    const T = Math.PI / rate * (1.5 - u); let lx = vx * T, ly = vy * T; const l = Math.hypot(lx, ly), mx = step * (1.6 - 0.5 * u); if (l > mx) { lx *= mx / l; ly *= mx / l; }
+    if (!f.up) { f.up = true; f.ax = f.x; f.ay = f.y; f.u0 = u; f.lx = lx; f.ly = ly; } else { f.lx += (lx - f.lx) * 0.2; f.ly += (ly - f.ly) * 0.2; lx = f.lx; ly = f.ly; } /* where it will come down changes gently too */ const q = anSm((u - f.u0) / Math.max(0.05, 1 - f.u0)), X = Nx + lx, Y = Ny + ly, far = Math.hypot(X - f.ax, Y - f.ay);
+    f.x = f.ax + (X - f.ax) * q; f.y = f.ay + (Y - f.ay) * q; const z = lift * Math.sin(Math.PI * u) * Math.min(1, far / (0.6 * step)); f.z += (z - f.z) * 0.6;
+  } else { f.up = false; f.z *= 0.4; }
+  let ox = f.x - Nx, oy = f.y - Ny; const o = Math.hypot(ox, oy), lim = step * (1.5 + 0.3 * Math.min(3, Math.abs(hw))); if (o > lim) { ox *= lim / o; oy *= lim / o; f.x = Nx + ox; f.y = Ny + oy; }
+  if (o > step * 0.3) s.off = 1; /* not under it: it takes a step more when it has stopped */
+  return [nx + c * ox + n * oy, ny - n * ox + c * oy, f.z];
+}
+/* a leg of a four-footed animal along one curve: the shoulder or the haunch full where it leaves the trunk, the elbow back (or the
+   stifle forward), the wrist (or the hock), then the thin part. Heavy legs (an elephant) stay columns */
+const AN_PAW = 'cat dog lion tiger bear panda monkey orangutan rat anteater pangolin echidna'.split(' ');
+function anLimb(b, H, K, F, Q, D, front, col, foot, C) {
+  const l = anLen(anSub(H, K)), r0 = Q.lr, r1 = Q.lr2, h = Q.hoof, bk = anCl((0.34 - r0 / Q.l1) / 0.14, 0, 1), top = Math.min(r0 * (1.2 + (front ? 0.45 : 0.7) * bk), Q.by * 0.66);
+  const a = anAdd(anLerp(H, K, 0.52), [(front ? -0.13 : 0.2) * l * bk, 0, 0]), e = anLerp(K, F, 0.5), paw = AN_PAW.indexOf(D.id) >= 0, big = h >= 0.05;
+  const g = anAdd(F, [0, 0, Math.min(h * (paw ? 0.75 : big ? 0.55 : 1.9), l * 0.5)]);
+  /* it starts well inside the trunk and comes out of its side as a soft bulge */
+  const sd = H[1] < 0 ? -1 : 1, h1 = anLerp(H, a, 0.3), h0 = anAdd(H, [(front ? -0.3 : 0.5) * top, -sd * Math.min(Math.abs(H[1]) * 0.8, top * 0.7), top * 0.55]); h1[1] = sd * Math.min(Math.abs(h1[1]), Math.max(0.01, Q.by * 1.07 - top));
+  const R = [top * 0.5, top, r0 * (1 + 0.22 * bk), r1 * (1 + 0.28 * bk) + (r0 - r1) * 0.22 * (1 - bk), r1 * (0.98 - 0.06 * bk), r1 * (big ? 1.12 : 1.04)];
+  b.tube([h0, h1, a, K, e, g], (t) => R[Math.round(t * 5)], Q.coat === AN_STRIPES ? (t) => (t < 0.72 && t > 0.1 && Math.sin(t * 44) > 0.25 ? C.d : col) : col, { cap: 'end' });
+  if (paw) b.ell([F[0] + h * 0.5, F[1], F[2] + h * 0.62], [h * 1.55, Math.max(h * 1.12, r1 * 1.08), h * 0.64], null, D.id === 'panda' ? foot : col);
+  else if (big) { b.ell([F[0] + h * 0.1, F[1], F[2] + h * 0.5], [Math.max(r1 * 1.18, h), Math.max(r1 * 1.16, h), h * 0.5], null, col); if (b.px(F) * h > 4) for (const q of [-0.7, 0, 0.7]) b.ell([F[0] + h * 0.1 + Math.cos(q) * r1 * 1.12, F[1] + Math.sin(q) * r1 * 1.1, F[2] + h * 0.3], [h * 0.2, h * 0.27, h * 0.27], null, '#D6CCC0'); }
+  else b.tube([[F[0] - h * 0.12, F[1], F[2] + h * 2], [F[0] + h * 0.05, F[1], F[2] + h * 1.05], [F[0] + h * 0.28, F[1], F[2] + h * 0.12]], (t) => (t < 0.3 ? r1 * 1.02 : t < 0.8 ? h * 0.9 : h * 1.16), foot, { cap: 'end', flat: 0.1 });
+}
+/* the trunk along its length, x from the rump to the breast: [x, how high its middle, half width, half height] in the numbers of
+   the animal (bx, by, bz); w is how much the waist is drawn in (long-legged ones most, a hippo not at all) */
+const AN_TRUNK = (w) => [[-1.05, 0.12, 0.1, 0.12], [-0.97, 0.12, 0.5, 0.56], [-0.8, 0.1, 0.82, 0.88], [-0.56, 0.08, 0.96, 1.02], [-0.24, 0.1 + 0.21 * w, 0.93 - 0.2 * w, 0.95 - 0.26 * w], [0.1, 0.04 + 0.04 * w, 1, 1 - 0.06 * w], [0.42, -0.02, 0.99, 1.08], [0.68, 0.06, 0.88, 1.06], [0.88, 0.12, 0.62, 0.8], [1.0, 0.14, 0.3, 0.42], [1.05, 0.14, 0.08, 0.1]];
+
+/* what is drawn, with curves: outlines, round corners. The lists are those of G3 (t 'p' with cv: an open curve; rd: round corners) */
+class AnG extends G3 {
+  draw(c) {
+    const L = this.L; L.sort((m, n) => n.d - m.d); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 1; c.setLineDash([]); const rest = [];
+    for (let i = 0; i < L.length; i++) {
+      const e = L[i], q = e.q;
+      if (e.t === 'l') { c.strokeStyle = e.col; c.lineWidth = e.lw; c.beginPath(); c.moveTo(e.a[0], e.a[1]); c.lineTo(e.b[0], e.b[1]); c.stroke(); }
+      else if (e.t !== 'p') { if (rest.length) rest.length = 0; rest.push(e); const k = this.L; this.L = rest; super.draw(c); this.L = k; c.lineCap = 'round'; }
+      else if (e.cv) {
+        const n = q.length; c.strokeStyle = e.stroke; c.lineWidth = e.lw; c.beginPath(); c.moveTo(q[0][0], q[0][1]);
+        for (let k = 0; k < n - 1; k++) { const a = k ? q[k - 1] : e.a || q[0], p = q[k], s = q[k + 1], z = k + 2 < n ? q[k + 2] : e.z || s; c.bezierCurveTo(p[0] + (s[0] - a[0]) / 6, p[1] + (s[1] - a[1]) / 6, s[0] - (z[0] - p[0]) / 6, s[1] - (z[1] - p[1]) / 6, s[0], s[1]); }
+        c.stroke();
+      } else if (e.rd) {
+        const n = q.length, cut = (a, b) => (e.rd >= 0.5 ? 0.5 : Math.min(e.rd, 7 / (Math.hypot(a[0] - b[0], a[1] - b[1]) + 0.1))); c.beginPath(); /* a long point keeps its tip */
+        for (let k = 0; k < n; k++) { const a = q[(k + n - 1) % n], p = q[k], s = q[(k + 1) % n], f = cut(a, p), g = cut(p, s), x = p[0] + (a[0] - p[0]) * f, y = p[1] + (a[1] - p[1]) * f; if (k) c.lineTo(x, y); else c.moveTo(x, y); c.quadraticCurveTo(p[0], p[1], p[0] + (s[0] - p[0]) * g, p[1] + (s[1] - p[1]) * g); }
+        c.closePath(); c.fillStyle = e.fill; c.fill(); if (e.stroke) { c.strokeStyle = e.stroke; c.lineWidth = e.lw; c.stroke(); }
+      } else {
+        c.fillStyle = e.fill; c.beginPath(); c.moveTo(q[0][0], q[0][1]); for (let k = 1; k < q.length; k++) c.lineTo(q[k][0], q[k][1]); c.closePath(); c.fill();
+        if (e.stroke) { c.strokeStyle = e.stroke; c.lineWidth = 1; c.stroke(); }
+      }
+    }
+  }
+}
+/* a point on a smooth curve through p[i] .. p[i + 1], and the same for numbers */
+const anCr1 = (a, b, c, d, u) => b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
+const anCr = (P, i, u) => { const n = P.length - 1, a = P[Math.max(0, i - 1)], b = P[i], c = P[Math.min(n, i + 1)], d = P[Math.min(n, i + 2)]; return [anCr1(a[0], b[0], c[0], d[0], u), anCr1(a[1], b[1], c[1], d[1], u), anCr1(a[2], b[2], c[2], d[2], u)]; };
+
 /* ----- the builder: solids in the animal's own frame (x forward, y left, z up), shaded towards the viewer, with a
    pencil line where a solid turns away (its outline seen from here). Everything goes into the G3 lists of scene3:
    g (coloured, may be pencil), gs (sharp: eyes, so they stay bright) ----- */
 class AnB {
   constructor(g, gs, P, E, pen) {
-    this.g = g; this.gs = gs; this.P = P; this.E = E; this.pen = pen; this.M = AN_I; this.T = [0, 0, 0]; this.st = []; this.clip = false; this.sc = 1;
+    this.g = g; this.gs = gs; this.P = P; this.E = E; this.pen = pen; this.M = AN_I; this.T = [0, 0, 0]; this.st = []; this.clip = false; this.sc = 1; this.ek = 1; this.deep = false;
     const V = anUnit(E); this.V = V; this.Lt = anUnit(anAdd(V, [0.3, -0.2, 0.75]));
     this.ec = pen ? 'rgba(40,44,56,0.95)' : 'rgba(36,40,50,0.8)'; this.n = 0;
   }
@@ -61,7 +140,94 @@ class AnB {
     const l = Math.max(0, anDot(n, this.Lt)), lit = this.pen ? 0.72 + 0.62 * l : 0.6 + 0.55 * l + 0.1 * Math.max(0, anDot(n, this.V));
     return anMix(col, anCl(lit, 0.45, 1.32));
   }
-  edge(a, b) { this.g.line([a, b], this.ec, this.pen ? 2 : 1.2, { bias: -0.004 }); }
+  edge(a, b) { this.g.line([a, b], this.ec, (this.pen ? 2 : 1.2) * this.ek, { bias: -0.004 }); }
+  /* ----- the smooth way (AN_SM): only the side of a solid that faces us is made, right up to its true outline, and the outline is
+     one curve; as many pieces as its size on the screen asks for ----- */
+  px(p) { const w = this.w(p); return this.P(w[0], w[1], w[2])[3]; }
+  /* the same light as shade(), from a table: [colour][how light] */
+  lit(col, l, v) {
+    if (String(col).charAt(0) !== '#') return col; let T = this.ct && this.ct[col]; if (!T) { if (!this.ct) this.ct = {}; T = this.ct[col] = []; }
+    l = l > 0 ? l : 0; const k = anCl(this.pen ? 0.72 + 0.62 * l : 0.6 + 0.55 * l + 0.1 * (v > 0 ? v : 0), 0.45, 1.32), i = Math.round(k * 40); return T[i] || (T[i] = anMix(col, i / 40));
+  }
+  face(a, b, c, d, fill) { if (this.clip && a.z + b.z + c.z + d.z < -0.016) return; this.g.L.push({ t: 'p', d: (a[2] + b[2] + c[2] + d[2]) / 4, q: c === d ? [a, b, c] : [a, b, c, d], fill, stroke: fill }); this.n++; }
+  /* solids that grow into each other (a leg and the trunk): no line where one goes into the other */
+  join(f) { const s = this.gr; this.gr = s || { S: [], J: [] }; f(); if (s) return; const G = this.gr; this.gr = null; for (const e of G.J) this.curve(e[0], e[1], e[2], G.S, e[3]); }
+  /* an outline: q points on the screen (their places in the world in q.w), in pieces of a few points so that the nearer part hides the
+     farther one */
+  curve(q, closed, id, S, lw) {
+    if (this.gr && !S) { this.gr.J.push([q, closed, id, lw]); return; }
+    const n = q.length, m = closed ? n : n - 1; let run = []; const w = lw || (this.pen ? 2 : 1.2) * this.ek, at = (k) => (closed ? q[(k + n) % n] : q[k]);
+    const out = (k0) => { if (run.length > 1) { let d = 0; for (const p of run) d += p[2]; this.g.L.push({ t: 'p', cv: 1, d: d / run.length - 0.004, q: run, a: at(k0 - 1), z: at(k0 + run.length), stroke: this.ec, lw: w }); } run = []; };
+    const bad = (p) => { if (!p || (this.clip && p.z < -0.004)) return true; if (S) for (let i = 0; i < S.length; i++) if (i !== id && S[i](p.w)) return true; return false; };
+    let k0 = 0; for (let k = 0; k <= m; k++) { const p = at(k); if (bad(p)) { out(k0); continue; } if (!run.length) k0 = k; run.push(p); if (run.length > 4) { out(k0); k0 = k; run.push(p); } } out(k0);
+  }
+  pt(w) { const q = this.P(w[0], w[1], w[2]); q.w = w; q.z = w[2]; return q; }
+  ellS(c, r, M, col, o) {
+    const Mw = M ? anMm(this.M, M) : this.M, cw = this.w(c), A = [Mw[0] * r[0], Mw[3] * r[0], Mw[6] * r[0]], B = [Mw[1] * r[1], Mw[4] * r[1], Mw[7] * r[1]], C = [Mw[2] * r[2], Mw[5] * r[2], Mw[8] * r[2]];
+    const a1 = anCross(B, C), b1 = anCross(C, A), c1 = anCross(A, B), det = anDot(A, a1); if (Math.abs(det) < 1e-15) return cw;
+    /* seen from the eye in its own round space: the part that faces us is a cap round e, exactly */
+    const V = anSub(this.E, cw), e = [anDot(V, a1) / det, anDot(V, b1) / det, anDot(V, c1) / det], L = anLen(e); if (L < 1.02) return cw;
+    const u0 = anMul(e, 1 / L), am = Math.acos(1 / L), rp = Math.max(anLen(A), anLen(B), anLen(C)) * this.P(cw[0], cw[1], cw[2])[3], fn = typeof col === 'function';
+    const nb = Math.round(anCl(2.7 * Math.sqrt(rp) + 1, fn ? (rp > 15 ? 18 : 12) : 7, 26)), na = Math.max(fn ? (rp > 15 ? 7 : 4) : 1, Math.round(anCl(rp / 14 + 1, 1, 4)));
+    if (!(rp > 0) || !(am > 0)) return cw;
+    let e1 = anCross(u0, Math.abs(u0[0]) < 0.8 ? [1, 0, 0] : [0, 0, 1]); e1 = anUnit(e1); const e2 = anCross(u0, e1), sg = det > 0 ? 1 : -1;
+    const at = (al, be) => { const s = Math.sin(al), k = Math.cos(al), x = s * Math.cos(be), y = s * Math.sin(be); return [k * u0[0] + x * e1[0] + y * e2[0], k * u0[1] + x * e1[1] + y * e2[1], k * u0[2] + x * e1[2] + y * e2[2]]; };
+    const pos = (u) => { let x = u[0], y = u[1], z = u[2]; const w = [cw[0] + A[0] * x + B[0] * y + C[0] * z, cw[1] + A[1] * x + B[1] * y + C[1] * z, cw[2] + A[2] * x + B[2] * y + C[2] * z]; if (o.def) { const q = anMv(Mw, o.def(u)); w[0] += q[0]; w[1] += q[1]; w[2] += q[2]; } return this.pt(w); };
+    const top = pos(u0); let prev = null;
+    for (let i = 1; i <= na; i++) {
+      const al = am * i / na, row = []; for (let j = 0; j < nb; j++) row.push(pos(at(al, 6.2832 * j / nb)));
+      for (let j = 0; j < nb; j++) {
+        const u = at(am * (i - 0.5) / na, 6.2832 * (j + 0.5) / nb), nx = a1[0] * u[0] + b1[0] * u[1] + c1[0] * u[2], ny = a1[1] * u[0] + b1[1] * u[1] + c1[1] * u[2], nz = a1[2] * u[0] + b1[2] * u[1] + c1[2] * u[2], nl = sg / (Math.hypot(nx, ny, nz) || 1), k = (j + 1) % nb;
+        const f = this.lit(fn ? col(u) : col, (nx * this.Lt[0] + ny * this.Lt[1] + nz * this.Lt[2]) * nl, (nx * this.V[0] + ny * this.V[1] + nz * this.V[2]) * nl);
+        if (prev) this.face(prev[j], row[j], row[k], prev[k], f); else this.face(top, row[j], row[k], row[k], f);
+      }
+      prev = row;
+    }
+    let id = -1; if (this.gr) { id = this.gr.S.length; const ia = anMul(a1, 1 / det), ib = anMul(b1, 1 / det), ic = anMul(c1, 1 / det); this.gr.S.push((p) => { const d = [p[0] - cw[0], p[1] - cw[1], p[2] - cw[2]], x = anDot(d, ia), y = anDot(d, ib), z = anDot(d, ic); return x * x + y * y + z * z < 1.03; }); }
+    if (o.edge !== false) this.curve(prev, true, id); return cw;
+  }
+  tubeS(pts, rad, col, o) {
+    const W0 = pts.map((p) => this.w(p)), m0 = W0.length; if (m0 < 2) return;
+    let len = 0; for (let i = 1; i < m0; i++) len += anLen(anSub(W0[i], W0[i - 1]));
+    const md = W0[m0 >> 1], sc = this.P(md[0], md[1], md[2])[3], fn = typeof col === 'function', ks = Math.round(anCl(len * sc / (m0 - 1) / (fn ? 7 : 11), 1, fn ? 6 : 4)) * (o.k || 1);
+    const R0 = W0.map((p, i) => { const q = typeof rad === 'function' ? rad(i / (m0 - 1)) : rad; return Array.isArray(q) ? q : [q, q]; });
+    const W = [], R = [], U = [];
+    for (let i = 0; i < m0 - 1; i++) for (let k = 0; k < ks; k++) { const u = k / ks; if (!k) { W.push(W0[i]); R.push(R0[i]); } else { W.push(anCr(W0, i, u)); const a = R0[Math.max(0, i - 1)], b = R0[i], c = R0[i + 1], d = R0[Math.min(m0 - 1, i + 2)]; R.push([Math.max(1e-5, anCr1(a[0], b[0], c[0], d[0], u)), Math.max(1e-5, anCr1(a[1], b[1], c[1], d[1], u))]); } U.push((i + u) / (m0 - 1)); }
+    W.push(W0[m0 - 1]); R.push(R0[m0 - 1]); U.push(1);
+    /* round ends */
+    const cap = o.cap === false ? 0 : o.cap === 'end' ? 2 : 3, fl = o.flat || 0.55, n0 = W.length;
+    if (cap & 1 && Math.max(R[0][0], R[0][1]) * sc > 0.8) { const T = anUnit(anSub(W[0], W[1])), q = R[0], r = (q[0] + q[1]) / 2 * fl, p = W[0]; W.unshift(anAdd(p, anMul(T, r)), anAdd(p, anMul(T, r * 0.72))); R.unshift([1e-5, 1e-5], [q[0] * 0.7, q[1] * 0.7]); U.unshift(0, 0); }
+    if (cap & 2 && Math.max(R[R.length - 1][0], R[R.length - 1][1]) * sc > 0.8) { const n = W.length, T = anUnit(anSub(W[n - 1], W[n - 2])), q = R[n - 1], r = (q[0] + q[1]) / 2 * fl, p = W[n - 1]; W.push(anAdd(p, anMul(T, r * 0.72)), anAdd(p, anMul(T, r))); R.push([q[0] * 0.7, q[1] * 0.7], [1e-5, 1e-5]); U.push(1, 1); }
+    const m = W.length; let rm = 0; for (const q of R) rm = Math.max(rm, q[0], q[1]); rm *= sc; const K = fn ? (rm < 6 ? 4 : o.n || 7) : rm < 3 ? 2 : rm < 9 ? 3 : 4;
+    const T = W.map((p, i) => anUnit(anSub(W[Math.min(m - 1, i + 1)], W[Math.max(0, i - 1)])));
+    let hint = this.d(o.up || [0, 0, 1]); if (Math.abs(anDot(hint, T[0])) > 0.95) hint = this.d([1, 0, 0]); if (Math.abs(anDot(hint, T[0])) > 0.95) hint = this.d([0, 1, 0]);
+    let N = anUnit(anSub(hint, anMul(T[0], anDot(hint, T[0])))), last = null; const X = [];
+    for (let i = 0; i < m; i++) {
+      if (i) { const q = anSub(N, anMul(T[i], anDot(N, T[i]))); if (anLen(q) > 1e-9) N = anUnit(q); }
+      const t = T[i], B = anCross(t, N), i0 = Math.max(0, i - 1), i1 = Math.min(m - 1, i + 1), dl = Math.max(1e-7, anLen(anSub(W[i], W[i0])) + anLen(anSub(W[i1], W[i]))), ry = R[i][0], rz = R[i][1], kk = (rz * (R[i1][0] - R[i0][0]) + ry * (R[i1][1] - R[i0][1])) / 2;
+      /* which part of the ring faces us: from the angle a0, w to each side */
+      const V = anSub(this.E, W[i]), x = dl * rz * anDot(B, V), y = dl * ry * anDot(N, V), M = Math.hypot(x, y), Z = kk * anDot(t, V) + dl * ry * rz;
+      let a0 = Math.atan2(y, x); if (last != null) { while (a0 - last > Math.PI) a0 -= 6.28318; while (a0 - last < -Math.PI) a0 += 6.28318; } last = a0;
+      const w = Z >= M ? 0 : Z <= -M ? Math.PI : Math.acos(Z / M), row = [], sh = [];
+      for (let j = 0; j <= K; j++) { const a = a0 + w * (2 * j / K - 1), ca = ry * Math.cos(a), sa = rz * Math.sin(a); row.push(this.pt([W[i][0] + B[0] * ca + N[0] * sa, W[i][1] + B[1] * ca + N[1] * sa, W[i][2] + B[2] * ca + N[2] * sa])); }
+      for (let j = 0; j < K; j++) { const a = a0 + w * ((2 * j + 1) / K - 1), ca = dl * rz * Math.cos(a), sa = dl * ry * Math.sin(a), nx = B[0] * ca + N[0] * sa - t[0] * kk, ny = B[1] * ca + N[1] * sa - t[1] * kk, nz = B[2] * ca + N[2] * sa - t[2] * kk, nl = 1 / (Math.hypot(nx, ny, nz) || 1); sh.push([(nx * this.Lt[0] + ny * this.Lt[1] + nz * this.Lt[2]) * nl, (nx * this.V[0] + ny * this.V[1] + nz * this.V[2]) * nl, a]); }
+      X.push({ row, sh, w, B, N });
+    }
+    for (let i = 0; i < m - 1; i++) { const p = X[i], q = X[i + 1]; if (p.w <= 0 && q.w <= 0) continue; for (let j = 0; j < K; j++) { const s = p.sh[j], z = q.sh[j]; this.face(p.row[j], q.row[j], q.row[j + 1], p.row[j + 1], this.lit(fn ? col((U[i] + U[i + 1]) / 2, (s[2] + z[2]) / 2) : col, (s[0] + z[0]) / 2, (s[1] + z[1]) / 2)); } }
+    let id = -1; if (this.gr) {
+      id = this.gr.S.length; let x0 = 0; const cc = W[m >> 1]; for (let i = 0; i < m; i++) x0 = Math.max(x0, anLen(anSub(W[i], cc)) + Math.max(R[i][0], R[i][1])); x0 *= x0;
+      this.gr.S.push((p) => {
+        const dx = p[0] - cc[0], dy = p[1] - cc[1], dz = p[2] - cc[2]; if (dx * dx + dy * dy + dz * dz > x0) return false;
+        let bi = -1, bd = 1e9; for (let i = 0; i < m; i++) { const w = W[i], a = p[0] - w[0], b = p[1] - w[1], c = p[2] - w[2], d = a * a + b * b + c * c; if (d < bd) { bd = d; bi = i; } }
+        const w = W[bi], d = [p[0] - w[0], p[1] - w[1], p[2] - w[2]], a = anDot(d, X[bi].B) / R[bi][0], b = anDot(d, X[bi].N) / R[bi][1]; if ((bi === 0 || bi === m - 1) && Math.abs(anDot(d, T[bi])) > 0.3 * Math.sqrt(bd) + 1e-4) return false; return a * a + b * b < 1.03;
+      });
+    }
+    if (o.edge === false) return;
+    /* both sides of the outline, joined where the shape ends in a point or a dome seen from here */
+    const side = (j) => { let q = []; for (let i = 0; i < m; i++) { const on = X[i].w > 0 && X[i].w < Math.PI, near = (i && X[i - 1].w > 0 && X[i - 1].w < Math.PI) || (i < m - 1 && X[i + 1].w > 0 && X[i + 1].w < Math.PI); if (on || near) q.push(X[i].row[j]); else { if (q.length > 1) this.curve(q, false, id); q = []; } } if (q.length > 1) this.curve(q, false, id); };
+    side(0); side(K);
+    if (o.rings) for (let i = 3; i < m - 2; i += o.rings) this.curve(X[i].row, false, id, null, 0.9);
+  }
   /* a grid of points (rows i, columns j that go round): faces, their outside found from ref(i); the faces that turn
      away are left out and a line drawn where they meet the ones that face us */
   mesh(G, colf, ref, wrap, caps) {
@@ -103,7 +269,7 @@ class AnB {
   /* an ellipsoid round c, radii r along its own x y z, turned by M; col a colour or a function of the point on the
      unit sphere; def moves points (bulges) */
   ell(c, r, M, col, o) {
-    o = o || {}; const n1 = o.n1 || 9, n2 = o.n2 || 12, G = [], U = [];
+    o = o || {}; if (AN_SM) return this.ellS(c, r, M, col, o); const n1 = o.n1 || 9, n2 = o.n2 || 12, G = [], U = [];
     const Mw = M ? anMm(this.M, M) : this.M, cw = this.w(c);
     for (let i = 0; i <= n1; i++) {
       G.push([]); U.push([]); const th = Math.PI * i / n1;
@@ -119,7 +285,7 @@ class AnB {
   }
   /* a tube through points (in this frame), radius rad(t) or [side, up], round in `sides`; col a colour or col(t, a) */
   tube(pts, rad, col, o) {
-    o = o || {}; const n = o.sides || 8, W = pts.map((p) => this.w(p)), m = W.length; if (m < 2) return;
+    o = o || {}; if (AN_SM) { this.tubeS(pts, rad, col, o); return; } const n = o.sides || 8, W = pts.map((p) => this.w(p)), m = W.length; if (m < 2) return;
     const T = W.map((p, i) => anUnit(anSub(W[Math.min(m - 1, i + 1)], W[Math.max(0, i - 1)])));
     let hint = this.d(o.up || [0, 0, 1]); if (Math.abs(anDot(hint, T[0])) > 0.95) hint = this.d([1, 0, 0]); if (Math.abs(anDot(hint, T[0])) > 0.95) hint = this.d([0, 1, 0]);
     let N = anUnit(anSub(hint, anMul(T[0], anDot(hint, T[0]))));
@@ -141,13 +307,15 @@ class AnB {
     n = anUnit(n); const cen = W.reduce((s, p) => anAdd(s, anMul(p, 1 / W.length)), [0, 0, 0]);
     if (this.clip && cen[2] < -0.004) return;
     if (anDot(n, anSub(this.E, cen)) < 0) n = anMul(n, -1);
-    const fc = this.shade(col, n); this.g.poly(W, fc, o.stroke || fc);
-    if (o.edge !== false) for (let k = 0; k < W.length - (o.open ? 1 : 0); k++) this.g.line([W[k], W[(k + 1) % W.length]], o.ec || this.ec, this.pen ? 1.1 : 1, { bias: -0.004 });
+    const fc = this.shade(col, n);
+    if (AN_SM) { const q = W.map((p) => this.P(p[0], p[1], p[2])), ln = o.edge !== false && !o.open; this.g.L.push({ t: 'p', rd: W.length > 7 ? 0.5 : 0.3, d: q.reduce((a, p) => a + p[2], 0) / q.length, q, fill: fc, stroke: ln ? o.ec || this.ec : o.stroke || fc, lw: ln ? (this.pen ? 1.1 : 1) * this.ek : 1 }); this.n++; if (!o.open || o.edge === false) return; } else this.g.poly(W, fc, o.stroke || fc);
+    if (o.edge !== false) for (let k = 0; k < W.length - (o.open ? 1 : 0); k++) this.g.line([W[k], W[(k + 1) % W.length]], o.ec || this.ec, (this.pen ? 1.1 : 1) * this.ek, { bias: -0.004 });
   }
   /* a thin line of a given width in this frame (feelers, the legs of insects, whiskers) */
   line(pts, col, wd, o) {
     const W = pts.map((p) => this.w(p)), mid = W[Math.floor(W.length / 2)], k = this.P(mid[0], mid[1], mid[2])[3];
     if (this.clip && mid[2] < -0.004) return;
+    if (AN_SM && W.length > 2) { const q = W.map((p) => this.P(p[0], p[1], p[2])); this.g.L.push({ t: 'p', cv: 1, d: q.reduce((a, p) => a + p[2], 0) / q.length + ((o && o.bias) || 0), q, stroke: col || this.ec, lw: Math.max(0.8, (wd || 0.01) * this.sc * k) }); return; }
     this.g.line(W, col || this.ec, Math.max(0.8, (wd || 0.01) * this.sc * k), o);
   }
   /* an eye: a dark ball with its shine, only when it faces us (out is the way it looks out of the head) */
@@ -196,7 +364,7 @@ function anMove(D, s, dt, tg, spd, bolt) {
   /* a crab goes sideways: its body turns to whichever side is nearer */
   let face = want; if (D.side) { const l = anAng(want - Math.PI / 2 - s.h), r = anAng(want + Math.PI / 2 - s.h); face = Math.abs(l) < Math.abs(r) ? want - Math.PI / 2 : want + Math.PI / 2; }
   const err = anAng(face - s.h), tr = (D.turn || 2.5) * (bolt ? 3 : 1) * dt; s.h = anAng(s.h + anCl(err, -tr, tr));
-  const go = D.side || air ? 1 : Math.max(bolt ? 0.45 : 0, Math.cos(err)), slow = Math.min(1, dist / (D.brake || 0.15) + 0.25);
+  const go = D.side || air ? 1 : Math.max(bolt ? 0.45 : AN_FREE && AN_FREE.curve ? 0.4 : 0, Math.cos(err)), slow = Math.min(1, dist / (D.brake || 0.15) + 0.25);
   const vt = spd * go * slow; s.v += anCl(vt - s.v, -(D.acc || 2) * dt, (D.acc || 2) * dt);
   s.mh = D.side ? want : (air ? want : s.h);
   s.x += Math.cos(s.mh) * s.v * dt; s.y += Math.sin(s.mh) * s.v * dt;
@@ -216,8 +384,8 @@ function anHopTo(D, s, dt, tg, spd, big) {
   const dx = tg[0] - s.x, dy = tg[1] - s.y, dist = Math.hypot(dx, dy); if (dist < 0.05) return true;
   const err = anAng(Math.atan2(dy, dx) - s.h), tr = (D.turn || 4) * dt; s.h = anAng(s.h + anCl(err, -tr, tr));
   if (Math.abs(err) > 0.25) return false;
-  const len = Math.min(dist, big ? D.jumpLen : D.hopLen), b = anRoam(D, [s.x + Math.cos(s.h) * len, s.y + Math.sin(s.h) * len]);
-  s.hop = { u: 0, a: [s.x, s.y, 0], b: [b[0], b[1], 0], len, T: (big ? 1.25 : 1) * (D.hopT || 0.45), H: (big ? D.jumpH : D.hopH) || 0.2 };
+  const len = Math.min(dist, big && D.jumpLen ? D.jumpLen : D.hopLen), b = anRoam(D, [s.x + Math.cos(s.h) * len, s.y + Math.sin(s.h) * len]);
+  s.hop = { u: 0, a: [s.x, s.y, 0], b: [b[0], b[1], 0], len, T: (big ? 1.25 : 1) * (D.hopT || 0.45), H: (big && D.jumpLen ? D.jumpH : D.hopH) || 0.2 };
   return false;
 }
 function anNext(D, s) {
@@ -259,7 +427,7 @@ const AN_RX = {
   flee: { T: 2.4 }, dart: { T: 1.6 }, jump: { T: 1.4 }, flyoff: { T: 2.8 }, hide: { T: 4.2 }, puff: { T: 3.2 }, threat: { T: 3.0 }, ink: { T: 2.6 }, flip: { T: 1.2 }, burrow: { T: 5.5 }, trumpet: { T: 3.0 }, drop: { T: 4.4 }
 };
 function anReact(D, s, dir) {
-  if (s.rx && s.rx.t < 0.5) return false; /* a second tap at once does not start it again */
+  if (s.rx && s.rx.t < 0.5 && s.rx.wk !== 'deep') return false; /* a second tap at once does not start it again */
   const k = D.react, d = anUnit([dir[0], dir[1], 0]);
   s.rx = { k, t: 0, d, T: (AN_RX[k] || { T: 2 }).T, tg: null }; s.hop = null; s.rest = 0; s.perched = false;
   if (k === 'ink') for (let i = 0; i < 26; i++) s.ink.push({ t: 0, p: [s.x, s.y, s.z], v: [(anRng(s) - 0.5) * 0.5 - d[0] * 0.25, (anRng(s) - 0.5) * 0.5 - d[1] * 0.25, (anRng(s) - 0.3) * 0.25], r: 0.02 + anRng(s) * 0.03 });
@@ -272,13 +440,15 @@ function anRx1(D, s, dt) {
   if (AN_DO[k]) {
     if (k === 'eat') { anMove(D, s, dt, null); s.act = (D.Q && D.Q.down) || s.act; }
     else if (k === 'wait' || k === 'wdo') { anMove(D, s, dt, null); if (R.wk === 'sniff') s.act = (D.Q && D.Q.down) || s.act; }
-    else if (R.tg) { if (D.go === 'hop') anHopTo(D, s, dt, R.tg.slice(0, 2), R.spd, k !== 'stalk'); else { const air = D.go === 'fly' || D.go === 'swim' || (D.air && R.tg.length > 2); if (air && D.air && D.go !== 'fly') { const sv = D.go; D.go = 'fly'; anMove(D, s, dt, R.tg, R.spd, k === 'hunt'); D.go = sv; } else anMove(D, s, dt, air ? R.tg : R.tg.slice(0, 2), R.spd, k === 'hunt' || k === 'chase' || k === 'lunge' || k === 'charge'); } }
+    /* a worm, a snake, a leech on its way into the page: its own way of creeping */
+    else if (R.wk === 'deep' && D.tick && (s.trail || D.id === 'leech')) { s.tg = R.tg; s.act = 'go'; if (!D.tick(s, dt, 'go')) anMove(D, s, dt, R.tg.slice(0, 2), R.spd); s.act = 'go'; }
+    else if (R.tg) { if (D.go === 'hop' && !(D.air && R.tg.length > 2)) anHopTo(D, s, dt, R.tg.slice(0, 2), R.spd, k !== 'stalk' && R.wk !== 'deep'); else { const air = D.go === 'fly' || D.go === 'swim' || (D.air && R.tg.length > 2); if (air && D.air && D.go !== 'fly') { const sv = D.go; D.go = 'fly'; anMove(D, s, dt, R.tg, R.spd, k === 'hunt'); D.go = sv; } else anMove(D, s, dt, air ? R.tg : R.tg.slice(0, 2), R.spd, k === 'hunt' || k === 'chase' || k === 'lunge' || k === 'charge'); } }
     s.rk = 0; if (R.t >= R.T) { s.rx = null; s.tg = null; s.aT = 0; }
     return;
   }
   const away = (len) => { const p = anRoam(D, [s.x + R.d[0] * len, s.y + R.d[1] * len]); return p; };
   if (k === 'flee' || k === 'dart' || (k === 'threat' && R.t > 1.1) || (k === 'trumpet' && R.t > 1.8) || k === 'ink' || k === 'flip') {
-    if (!R.tg) R.tg = away(D.fleeLen || 0.7);
+    if (!R.tg) R.tg = away((D.fleeLen || 0.7) * (R.far || 1));
     const spd = k === 'flip' ? D.fast * 1.6 : k === 'ink' ? D.fast * 1.3 : D.fast;
     if (D.go === 'hop') { if (!R.tg2) { R.tg2 = 1; s.hop = null; s.rest = 0; } anHopTo(D, s, dt, R.tg, spd, true); }
     else if (k === 'flip' || k === 'ink') { /* backwards, fast, the body stays facing the finger */ const b = R.d; s.v = spd * Math.max(0, 1 - u * 0.9); s.x += b[0] * s.v * dt; s.y += b[1] * s.v * dt; const q = anRoam(D, [s.x, s.y]); s.x = q[0]; s.y = q[1]; const fa = k === 'ink' && D.mantle ? Math.atan2(b[1], b[0]) : Math.atan2(-b[1], -b[0]); s.h = anAng(s.h + anCl(anAng(fa - s.h), -6 * dt, 6 * dt)); s.mh = Math.atan2(b[1], b[0]); }
@@ -308,25 +478,26 @@ function anAlong(s, dist) {
 
 /* ----- four legs (cow, buffalo, elephant, cat, dog): a barrel with chest and rump, legs found from hip to foot (the
    feet step on the ground in the order of a real walk), neck and head that go down to graze or sniff ----- */
-function anLegs(b, s, Q, body, col, foot, k) {
+function anLegs(b, s, Q, body, col, foot, k, D) {
   /* walk: left hind, left fore, right hind, right fore, a quarter of a step apart */
   const mv = Math.min(1.3, s.mv) * (k.still ? 0 : 1), A = Q.step * mv, lift = Q.lift * Math.min(1, mv);
   const legs = [[Q.fx, 1, 0.5], [Q.fx, -1, 1.5], [Q.hx, 1, 0], [Q.hx, -1, 1]];
-  for (const [x0, side, off] of legs) {
-    const front = x0 > 0, p = s.ph + off * Math.PI, hip = body([x0 + (front ? 0.02 : 0), side * Q.hy, front ? Q.fz : Q.hz]);
+  for (let i = 0; i < 4; i++) {
+    const [x0, side, off] = legs[i], front = x0 > 0, p = s.ph + off * Math.PI, hip = body([x0 + (front ? 0.02 : 0), side * Q.hy, front ? Q.fz : Q.hz]);
     let fx = x0 + A * Math.sin(p), fz = lift * Math.max(0, Math.cos(p)), fy = side * Q.fy;
     if (!front && k.sit) { fx = x0 + 0.1 * k.sit + (1 - k.sit) * (fx - x0); fz *= 1 - k.sit; }
     if (k.tuck) { fx = x0 + (fx - x0) * (1 - k.tuck) + (front ? -0.05 : 0.05) * k.tuck; fy *= 1 - 0.3 * k.tuck; }
+    if (AN_SM && !k.still) { const n = k.tuck || 0, q = anFoot(i, p, x0 + (front ? -0.05 * n : 0.1 * (k.sit || 0) + 0.05 * n), side * Q.fy * (1 - 0.3 * n), Q.step, Q.lift); fx = q[0]; fy = q[1]; fz = q[2]; }
     const fl = front ? (Q.fl || 1) : 1, F = [fx, fy, fz + (k.lift || 0)], l = Q.l1 * fl, knee = anIK(hip, F, l, Q.l2 * fl, front ? [1, 0, 0.1] : [-1, 0, 0.1]);
-    b.tube([hip, knee, F], (t) => (t < 0.5 ? Q.lr - (Q.lr - Q.lr2) * t * 0.8 : Q.lr2 * (1.06 - 0.12 * t)), col, { sides: 7 });
+    if (AN_SM) { anLimb(b, hip, knee, F, Q, D, front, typeof col === 'function' ? col([0, 0, 0]) : col, foot, k.C); continue; } b.tube([hip, knee, F], (t) => (t < 0.5 ? Q.lr - (Q.lr - Q.lr2) * t * 0.8 : Q.lr2 * (1.06 - 0.12 * t)), col, { sides: 7 });
     if (foot) b.ell([F[0] + Q.hoof * 0.15, F[1], F[2] + Q.hoof * 0.5], [Q.hoof * 1.1, Q.hoof * 0.95, Q.hoof * 0.6], null, foot, { n1: 5, n2: 8 });
   }
 }
 function anQuad(b, s, C, D) {
   const Q = D.Q, rxk = s.rx ? s.rx.k : '', rk = s.rk;
-  const graze = s.act === Q.down ? anBell(s.ap, 0.18) : 0, sit = s.act === 'sit' ? anBell(s.ap, 0.16) : 0;
+  const graze = anEase('graze', s.act === Q.down ? anBell(s.ap, 0.18) : 0, 9), sit = anEase('sit', s.act === 'sit' ? anBell(s.ap, 0.16) : 0, 9);
   const look = s.act === 'look' ? anBell(s.ap, 0.2) * Math.sin(s.aT * 2.2) * 0.55 : 0;
-  const arch = rxk === 'threat' && Q.arch ? anSm(Math.min(1, s.rx.t / 0.25)) * (s.rx.t < 1.1 ? 1 : Math.max(0, 1 - (s.rx.t - 1.1) * 2)) : 0;
+  const arch = anEase('arch', rxk === 'threat' && Q.arch ? anSm(Math.min(1, s.rx.t / 0.25)) * (s.rx.t < 1.1 ? 1 : Math.max(0, 1 - (s.rx.t - 1.1) * 2)) : 0, 14);
   const bob = 0.012 * Math.min(1.3, s.mv) * Math.cos(2 * s.ph) + 0.004 * Math.sin(s.t * 1.3);
   const bp = -0.42 * sit, piv = [Q.fx, 0, Q.fz];
   /* the body, pitched about the shoulders when it sits */
@@ -335,22 +506,41 @@ function anQuad(b, s, C, D) {
   /* a pangolin rolls up in a ball of scales */
   if (Q.ball && rxk === 'hide' && rk > 0.5) { const r = Q.bx * 0.7; b.ell([0, 0, r], [r * 1.05, r, r], null, cb, { n1: 10, n2: 12 }); if (Q.spines) for (let i = 0; i < 60; i++) { const th = Math.acos(1 - (i + 0.5) / 60 * 1.7), ph = i * 2.4, u = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)]; b.line([[u[0] * r, u[1] * r, r + u[2] * r], [u[0] * r * 1.7, u[1] * r * 1.7, r + u[2] * r * 1.7]], i % 3 ? '#E8DCC0' : '#2A221C', 0.004); } return; }
   const archDef = (u) => [0, 0, u[2] > 0 ? arch * 0.08 * (1 - u[0] * u[0]) : 0];
+  if (AN_SM) {
+    const w = Q.waist != null ? Q.waist : anCl((Q.l1 + Q.l2) / Q.bz * 0.5 - 1, 0, 1), S = AN_TRUNK(w), X = (t) => anCl(anInt(S, t), -1, 1);
+    b.tube(S.map((q) => body([q[0] * Q.bx, 0, Q.zh + q[1] * Q.bz + arch * 0.08 * Math.max(0, 1 - q[0] * q[0])])), (t) => { const q = S[Math.round(t * 10)]; return [q[2] * Q.by, q[3] * Q.bz]; }, (t, a) => { const x = X(t), k = Math.sqrt(1 - x * x); return cb([x, -Math.cos(a) * Math.max(k, 0.35), Math.sin(a) * Math.max(k, 0.35)]); }, { n: Q.coat ? 9 : 0, k: Q.coat === AN_STRIPES ? 2 : 1 });
+    anQuadRest(b, s, C, D, { Q, body, bodyM, cb, sit, arch, graze, look, rxk, rk }); return;
+  }
   b.ell(body([0, 0, Q.zh]), [Q.bx, Q.by, Q.bz], bodyM, cb, { def: archDef, n1: 12, n2: 14 });
   b.ell(body([Q.bx * 0.55, 0, Q.zh + Q.bz * 0.08]), [Q.bx * 0.5, Q.by * 0.95, Q.bz * 1.02], bodyM, cb, { n1: 7, n2: 10 });
   b.ell(body([-Q.bx * 0.58, 0, Q.zh + Q.bz * 0.06]), [Q.bx * 0.48, Q.by * 0.92, Q.bz * 0.98], bodyM, cb, { n1: 7, n2: 10 });
+  anQuadRest(b, s, C, D, { Q, body, bodyM, cb, sit, arch, graze, look, rxk, rk });
+}
+/* where the trunk is at t of its length */
+function anInt(S, t) { const x = anCl(t, 0, 1) * (S.length - 1), i = Math.min(S.length - 2, Math.floor(x)); return S[i][0] + (S[i + 1][0] - S[i][0]) * (x - i); }
+/* its legs, neck, head and tail */
+function anQuadRest(b, s, C, D, k) {
+  const { Q, body, bodyM, sit, arch, graze, look, rxk, rk } = k;
   if (Q.udder) b.ell(body([-Q.bx * 0.45, 0, Q.zh - Q.bz * 0.9]), [0.07, 0.06, 0.05], null, C.m, { n1: 5, n2: 8 });
   if (Q.extra) Q.extra(b, s, C, D, body, bodyM);
-  anLegs(b, s, Q, body, Q.legCol ? (u) => Q.legCol(C) : (u) => C.b, C.d, { sit, tuck: arch * 0.4 });
+  anLegs(b, s, Q, body, Q.legCol ? (u) => Q.legCol(C) : (u) => C.b, C.d, { sit, tuck: arch * 0.4, C }, D);
   /* neck and head: up while it walks, down to the ground to graze (or to sniff), turning while it looks round */
   let na = Q.na + (Q.naD - Q.na) * graze + 0.35 * sit, ha = Q.ha + (Q.haD - Q.ha) * graze - 0.25 * sit, hy = look;
   if (rxk === 'flee' || rxk === 'threat') { na += 0.25 * rk; ha -= 0.3 * rk; }
   if (rxk === 'trumpet') { na += 0.2 * rk; ha -= 0.55 * rk; }
   if (Q.down === 'graze' && graze > 0.9) ha += 0.05 * Math.sin(s.t * 9); /* chewing */
   if (Q.down === 'sniff' && graze > 0.5) hy += 0.25 * Math.sin(s.t * 3.1);
+  na = anEase('na', na, 12); ha = anEase('ha', ha, 12); hy = anEase('hy', hy, 12);
   const S = body([Q.sx, 0, Q.sz]), nd = anMv(anRz(hy), [Math.cos(na), 0, Math.sin(na)]), N = anAdd(S, anMul(nd, Q.nl));
-  if (Q.nl > 0.02) b.tube([S, anLerp(S, N, 0.5), N], (t) => Q.nr * (1 - 0.25 * t), C.b, { sides: 8 });
+  /* the neck grows out of the chest and goes into the head: no corner and no rim where they meet */
+  if (AN_SM) {
+    const S0 = body([Q.bx * 0.5, 0, Q.zh + Q.bz * 0.1]), S1 = anLerp(body([Q.bx * 0.86, 0, Q.zh + Q.bz * 0.3]), S, 0.5), E1 = anAdd(N, anMv(anMs(anRz(hy), anRy(ha)), [Q.hr[0] * 0.4, 0, 0]));
+    const r0 = Math.min(Q.nr * 1.75, Q.by * 0.85, Q.bz * 0.8), r1 = Math.min(Q.nr * 1.3, Q.by * 0.8), long = anCl(Q.nl * 4, 0, 1), P = Q.nl > 0.1 ? [S0, S1, anLerp(S1, N, 0.36), anLerp(S1, N, 0.72), N, E1] : [S0, S1, N, E1], R = Q.nl > 0.1 ? [r0, r1, Q.nr * 1.02, Q.nr * 0.86, Q.nr * 0.82, Q.nr * 0.62] : [r0, r1, Math.min(Q.nr, Q.hr[1] * 1.05), Q.nr * 0.6];
+    b.tube(P, (t) => { const q = R[Math.round(t * (P.length - 1))]; return [q * (1 - 0.12 * long), q * (1 + 0.14 * long)]; }, Q.coat === AN_STRIPES ? (t) => (Math.sin(t * 5 * P.length) > 0.15 ? C.d : C.b) : D.id === 'giraffe' ? (t, a) => (Math.sin(t * 33 + a * 0.8) * Math.sin(a * 3 + t * 9) > 0.1 ? C.s : C.b) : C.b, { cap: false, k: Q.coat && P.length > 4 ? 1.5 : 1 });
+  }
+  else if (Q.nl > 0.02) b.tube([S, anLerp(S, N, 0.5), N], (t) => Q.nr * (1 - 0.25 * t), C.b, { sides: 8 });
   const HM = anMs(anRz(hy), anRy(ha)), H = anAdd(N, anMv(HM, [Q.hr[0] * 0.55, 0, 0]));
-  b.push(H, HM);
+  b.push(H, AN_SM && Q.hw ? anMm(HM, [1, 0, 0, 0, Q.hw, 0, 0, 0, 1]) : HM);
   b.ell([0, 0, 0], Q.hr, null, C.b, { n1: 8, n2: 10 });
   Q.head(b, s, C, D, { rk, rxk, graze, sit });
   b.pop();
@@ -362,10 +552,14 @@ function anHorn(b, pts, r0, col) { for (const sd of [1, -1]) b.tube(pts.map((p) 
 function anTailHang(b, s, T0, len, r, col, tuft, sway) {
   const a = Math.sin(s.t * 1.7) * 0.25 + sway, pts = [];
   for (let i = 0; i <= 5; i++) { const u = i / 5; pts.push(anAdd(T0, [-0.05 * u - 0.02, Math.sin(a * u * 1.5) * len * 0.35 * u, -len * u])); }
+  if (AN_SM) pts.unshift(anAdd(T0, [0.06, 0, -0.02])); /* from inside the rump */
   b.tube(pts, (t) => r * (1 - 0.5 * t), col, { sides: 6 });
-  if (tuft) b.ell(anAdd(pts[5], [0, 0, -0.03]), [0.025, 0.025, 0.05], null, tuft, { n1: 5, n2: 7 });
+  if (tuft) b.ell(anAdd(pts[pts.length - 1], [0, 0, -0.03]), [0.025, 0.025, 0.05], null, tuft, { n1: 5, n2: 7 });
 }
+/* two nostrils on a muzzle, seen from the front */
+const anNose = (b, x, y, z, r, col) => { if (AN_SM) for (const sd of [1, -1]) b.ell([x, sd * y, z], [r * 0.6, r, r * 0.75], null, col, { edge: false }); };
 const AN_COW_HEAD = (b, s, C, D, k) => {
+  if (AN_SM) { b.ell([D.Q.hr[0] * 0.45, 0, -0.012], [0.1, 0.062, 0.062], null, C.b); anNose(b, D.Q.hr[0] * 0.85 + 0.057, 0.03, -0.01, 0.012, '#2A1E1A'); }
   b.ell([D.Q.hr[0] * 0.85, 0, -0.02], [0.065, 0.068, 0.062], null, C.m, { n1: 6, n2: 9 });
   b.eye([0.02, 0.068, 0.035], 0.017, [0.3, 1, 0.3]); b.eye([0.02, -0.068, 0.035], 0.017, [0.3, -1, 0.3]);
   AN_EAR(b, -0.06, 0.06, 0.04, 0.11, -0.01, 0.035, C.b, 0.02);
@@ -377,12 +571,13 @@ const AN_EL_HEAD = (b, s, C, D, k) => {
   const up = k.rxk === 'trumpet' ? k.rk : 0, sw = Math.sin(s.t * 1.1) * 0.25 * (1 - up), pts = [];
   let p = [0.17, 0, -0.06], a = 1.35 - 0.2 * k.graze;
   for (let i = 0; i < 9; i++) { pts.push(p); const da = 0.05 + 0.03 * Math.sin(s.t * 1.3) - up * 0.42; a += da; p = anAdd(p, [Math.cos(a) * 0.075 * (1 - up * 0.2), sw * 0.02 * i, -Math.sin(a) * 0.075]); }
-  pts.push(p); b.tube(pts, (t) => 0.065 * (1 - 0.6 * t), C.b, { sides: 8 });
+  pts.push(p);
+  if (AN_SM) { b.ell([0.03, 0, 0.07], [0.12, 0.12, 0.13], null, C.b); pts.unshift([0.08, 0, -0.01]); b.tube(pts, (t) => (t < 0.05 ? 0.09 : 0.082 * (1 - 0.62 * t)), anTint(anHex(C.b), 0.28), { cap: 'end', rings: 2 }); } else b.tube(pts, (t) => 0.065 * (1 - 0.6 * t), C.b, { sides: 8 });
   for (const sd of [1, -1]) b.tube([[0.12, sd * 0.09, -0.08], [0.2, sd * 0.12, -0.13], [0.27, sd * 0.11, -0.12]], (t) => 0.02 * (1 - 0.7 * t), C.h, { sides: 6 });
   b.eye([0.07, 0.15, 0.03], 0.016, [0.4, 1, 0.2]); b.eye([0.07, -0.15, 0.03], 0.016, [0.4, -1, 0.2]);
   const fl = 0.3 + 0.25 * (0.5 + 0.5 * Math.sin(s.t * 1.6)) + 0.9 * (k.rxk === 'trumpet' ? k.rk : 0);
   for (const sd of [1, -1]) {
-    const R = anRz(-sd * (0.25 + fl)), ear = [[0, 0, 0.15], [-0.07, 0, 0.26], [-0.3, 0, 0.19], [-0.38, 0, -0.08], [-0.28, 0, -0.27], [-0.07, 0, -0.18]];
+    const R = anRz(-sd * ((AN_SM ? 0.55 : 0.25) + fl)), ear = AN_SM ? [[0.01, 0, 0.13], [-0.06, 0, 0.25], [-0.2, 0, 0.27], [-0.35, 0, 0.17], [-0.4, 0, -0.03], [-0.34, 0, -0.22], [-0.2, 0, -0.33], [-0.07, 0, -0.2], [0, 0, -0.08]] : [[0, 0, 0.15], [-0.07, 0, 0.26], [-0.3, 0, 0.19], [-0.38, 0, -0.08], [-0.28, 0, -0.27], [-0.07, 0, -0.18]];
     b.push([-0.02, sd * 0.13, 0.02], R); b.sheet(ear.map((q) => [q[0], sd * 0.01, q[2]]), C.e); b.pop();
   }
 };
@@ -431,8 +626,8 @@ function anPatch(c, P, cx, cy, rx, ry, fill, line, dots) {
   if (line) { c.strokeStyle = line; c.lineWidth = 1; c.stroke(); }
   if (dots) { let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; c.fillStyle = dots; for (let i = 0; i < 60; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()), p = P(cx + Math.cos(a) * rx * r * 0.92, cy + Math.sin(a) * ry * r * 0.92, 0); c.fillRect(p[0], p[1], 1.6, 1.6); } }
 }
-function anShadow(c, P, x, y, z, rx, ry, h) {
-  const al = anCl(0.13 - z * 0.08, 0.03, 0.13), q = [], ch = Math.cos(h), sh = Math.sin(h);
+function anShadow(c, P, x, y, z, rx, ry, h, zed) {
+  const al = anCl(0.13 - z * 0.08, 0.03, 0.13) * (zed > 0 ? 1 - 0.15 * zed : 1), q = [], ch = Math.cos(h), sh = Math.sin(h);
   for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, u = Math.cos(a) * rx, v = Math.sin(a) * ry; q.push(P(x + u * ch - v * sh, y + u * sh + v * ch, 0)); }
   c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = 'rgba(40,44,52,' + al.toFixed(3) + ')'; c.fill();
 }
@@ -443,7 +638,7 @@ const anGrassField = (b) => { for (const [x, y] of AN_TUFTS) anGrass(b, x * 0.8,
 const AN_WALK = { go: 'เดิน', look: 'มองรอบตัว', flee: 'ตกใจ วิ่งหนี' };
 const AN = {};
 function anDef(id, d) { d.id = id; d.acts = Object.assign({}, AN_WALK, d.acts || {}); AN[id] = d; }
-const AN_QCOW = { bx: 0.4, by: 0.17, bz: 0.19, zh: 0.5, fx: 0.27, hx: -0.27, hy: 0.1, fy: 0.1, fz: 0.48, hz: 0.5, l1: 0.27, l2: 0.27, lr: 0.055, lr2: 0.032, hoof: 0.03, step: 0.11, lift: 0.07, sx: 0.38, sz: 0.58, nl: 0.3, nr: 0.085, na: 0.45, naD: -1.05, ha: 0.95, haD: 1.75, hr: [0.13, 0.07, 0.075], down: 'graze', head: AN_COW_HEAD, tail: (b, s, C, D, T0, k) => anTailHang(b, s, T0, 0.36, 0.02, C.b, C.d, 0) };
+const AN_QCOW = { bx: 0.4, by: 0.17, bz: 0.19, zh: 0.5, fx: 0.27, hx: -0.27, hy: 0.1, fy: 0.1, fz: 0.48, hz: 0.5, l1: 0.27, l2: 0.27, lr: 0.055, lr2: 0.032, hoof: 0.03, step: 0.11, lift: 0.07, sx: 0.38, sz: 0.58, hw: 1.18, nl: 0.3, nr: 0.085, na: 0.45, naD: -1.05, ha: 0.95, haD: 1.75, hr: [0.13, 0.07, 0.075], down: 'graze', head: AN_COW_HEAD, tail: (b, s, C, D, T0, k) => anTailHang(b, s, T0, 0.36, 0.02, C.b, C.d, 0) };
 anDef('cow', { th: 'วัว', en: 'cow', grp: 'สัตว์เลี้ยงลูกด้วยน้ำนม', hint: 'เดินแล้วก้มกินหญ้า แตะแล้วตกใจวิ่งหนี', kw: 'โค วัวพื้นเมือง สัตว์กินพืช', go: 'walk', spd: 0.14, fast: 0.42, stride: 0.34, turn: 1.4, roam: 0.24, R: 0.85, tz: 0.32, react: 'flee', fleeLen: 0.5,
   loop: [['go', 7], ['graze', 6], ['look', 2.6], ['go', 6], ['graze', 5]], acts: { graze: 'ก้มกินหญ้า' }, C: { b: '#A0663A', b2: '#E6D2B4', d: '#3A2A20', m: '#5C4237', h: '#E6DCC4' },
   Q: AN_QCOW, draw: anQuad, props: anGrassField, sh: [0.5, 0.2] });
@@ -452,7 +647,7 @@ anDef('buffalo', { th: 'ควาย', en: 'water buffalo', grp: 'สัตว�
   Q: Object.assign({}, AN_QCOW, { bx: 0.43, by: 0.2, bz: 0.21, zh: 0.48, fz: 0.46, hz: 0.48, l1: 0.26, l2: 0.26, lr: 0.06, hr: [0.14, 0.075, 0.08], na: 0.25, naD: -1.1, ha: 1.1, sz: 0.56 }), draw: anQuad, props: anGrassField, sh: [0.52, 0.22] });
 anDef('elephant', { th: 'ช้าง', en: 'elephant', grp: 'สัตว์เลี้ยงลูกด้วยน้ำนม', hint: 'เดิน แกว่งงวง โบกหู แตะแล้วชูงวงร้อง กางหู แล้วถอยหนี', kw: 'ช้างเอเชีย สัตว์กินพืช งวง งา', go: 'walk', spd: 0.12, fast: 0.3, stride: 0.42, turn: 1.0, roam: 0.2, R: 1.02, tz: 0.5, react: 'trumpet', fleeLen: 0.4,
   loop: [['go', 7], ['look', 3], ['graze', 5], ['go', 6]], acts: { graze: 'ใช้งวงเก็บหญ้า', trumpet: 'ชูงวงร้อง กางหู แล้วถอยหนี' }, C: { b: '#8D8987', b2: '#9C9896', d: '#5E5A58', e: '#9A908E', h: '#F2EBDC' },
-  Q: Object.assign({}, AN_QCOW, { bx: 0.44, by: 0.25, bz: 0.29, zh: 0.8, fx: 0.25, hx: -0.27, hy: 0.14, fy: 0.15, fz: 0.75, hz: 0.78, l1: 0.385, l2: 0.385, lr: 0.11, lr2: 0.095, hoof: 0.06, step: 0.12, lift: 0.08, sx: 0.4, sz: 0.92, nl: 0.04, nr: 0.2, na: 0.3, naD: -0.1, ha: 0.25, haD: 0.55, hr: [0.17, 0.16, 0.18], head: AN_EL_HEAD, tail: (b, s, C, D, T0) => anTailHang(b, s, T0, 0.4, 0.018, C.b, C.d, 0) }), draw: anQuad, props: anGrassField, sh: [0.55, 0.3] });
+  Q: Object.assign({}, AN_QCOW, { bx: 0.44, by: 0.25, bz: 0.29, zh: 0.8, fx: 0.25, hx: -0.27, hy: 0.14, fy: 0.15, fz: 0.75, hz: 0.78, l1: 0.385, l2: 0.385, lr: 0.11, lr2: 0.095, hoof: 0.06, step: 0.12, lift: 0.08, sx: 0.4, sz: 0.92, hw: 1.05, nl: 0.04, nr: 0.2, na: 0.3, naD: -0.1, ha: 0.25, haD: 0.55, hr: [0.17, 0.16, 0.18], head: AN_EL_HEAD, tail: (b, s, C, D, T0) => anTailHang(b, s, T0, 0.4, 0.018, C.b, C.d, 0) }), draw: anQuad, props: anGrassField, sh: [0.55, 0.3] });
 anDef('cat', { th: 'แมว', en: 'cat', grp: 'สัตว์เลี้ยงลูกด้วยน้ำนม', hint: 'เดินย่อง นั่งแกว่งหาง แตะแล้วหลังโก่ง ขนพอง แล้ววิ่งหนี', kw: 'แมวบ้าน สัตว์กินเนื้อ', go: 'walk', spd: 0.15, fast: 0.6, stride: 0.22, turn: 2.2, roam: 0.24, R: 0.62, tz: 0.2, react: 'threat', fleeLen: 0.45,
   loop: [['go', 5], ['sit', 6], ['go', 4], ['look', 2.4]], acts: { sit: 'นั่งแกว่งหาง', threat: 'หลังโก่ง ขนพอง ขู่ แล้ววิ่งหนี' }, C: { b: '#D9A15A', b2: '#F4E6CC', d: '#C98A8A' },
   Q: { bx: 0.27, by: 0.085, bz: 0.09, zh: 0.27, fx: 0.18, hx: -0.18, hy: 0.05, fy: 0.05, fz: 0.27, hz: 0.28, l1: 0.15, l2: 0.15, lr: 0.03, lr2: 0.018, hoof: 0.018, step: 0.08, lift: 0.05, sx: 0.24, sz: 0.31, nl: 0.08, nr: 0.05, na: 0.75, naD: 0.2, ha: 0.1, haD: 0.9, hr: [0.07, 0.065, 0.06], down: 'sniff', arch: true, tl: 0.36, tr: 0.018, head: AN_CAT_HEAD, tail: anTailUp }, draw: anQuad, sh: [0.34, 0.12] });
@@ -471,26 +666,32 @@ function anDraw(c, w, h, sp, r) {
   const R = D.R || 1.1, tz = D.tz || 0, cm = r.cam || CAM0, Dd = R * 3.2 / (cm.zoom || 1), P0 = cam3(r, w, h, R, tz);
   const E = [Math.sin(cm.yaw) * Math.cos(cm.pitch) * Dd, -Math.cos(cm.yaw) * Math.cos(cm.pitch) * Dd, Math.sin(cm.pitch) * Dd + tz];
   /* out on the paper: the view goes with the animal (its box moves on the page), no patch of ground under it */
-  const pg = r.pg && !sp.thumb ? r.pg : null, ox = pg ? s.x : 0, oy = pg ? s.y : 0, P = pg ? (x, y, z) => P0(x - ox, y - oy, z) : P0;
+  const pg = r.pg && !sp.thumb ? r.pg : null, ox = pg ? s.x : 0, oy = pg ? s.y : 0, zed = pg && pg.z && r.box ? pg.z : 0, Pz = zed ? anDeepP(P0, pg) : P0, P = pg ? (x, y, z) => Pz(x - ox, y - oy, z) : P0;
   if (pg) { E[0] += ox; E[1] += oy; }
-  const pen = !!sp.pen, C = anColors(D, sp), g = new G3(P), gs = new G3(P), b = new AnB(g, gs, P, E, pen);
+  const pen = !!sp.pen, C = anColors(D, sp), g = pg && r.box && anDepthOn() ? new AnG(P) : new G3(P), gs = new G3(P), b = new AnB(g, gs, P, E, pen);
+  b.deep = !!(pg && r.box && (pg.dp || pg.z)); if (zed) { b.ek = Math.sqrt(anScale(zed)); b.ec = 'rgba(40,44,56,' + (0.95 * (1 - 0.12 * Math.max(0, zed))).toFixed(2) + ')'; }
   /* in pencil on the paper (no frame), the grain goes straight onto this canvas while only the animal is on it, and the
      ground and shadow go in under it afterwards: no second canvas to fill and copy every frame (owner 21 พ.ย. 2569: it lagged) */
   const direct = pen && AN_PEN && sp.clean, under = sp.thumb ? () => {} : () => {
     if (D.ground && !pg) D.ground(c, P, s, C, D);
-    if (D.sh && !s.hidden) anShadow(c, P, s.x, s.y, Math.max(0, s.z), D.sh[0] * (s.shk || 1), D.sh[1] * (s.shk || 1), s.h);
+    if (D.sh && !s.hidden) anShadow(c, P, s.x, s.y, Math.max(0, s.z), D.sh[0] * (s.shk || 1), D.sh[1] * (s.shk || 1), s.h, zed);
   };
+  /* out on the paper it is drawn heading where its body has turned to by now, its joints without jumps */
+  const h1 = s.h, mv1 = s.mv; AN_SM = pg && r.box && anDepthOn() ? s : null; if (AN_SM) { if (pg.hd != null) s.h = pg.hd; s.off = 0; if (D.go === 'walk' && D.draw !== anQuad && D.draw !== anBird) s.mv = Math.max(s.mv, 0.5 * Math.min(1, Math.abs(s.hw || 0) / (D.turn || 2.5))); }
+  try {
   if (!direct) under();
   /* on the paper its flower, branch or stump is there only while it sits on it */
   if (D.props && !(sp.thumb && D.props === anGrassField) && (!pg || s.porg)) { if (pg) b.push([s.porg[0], s.porg[1], 0]); D.props(b, s, C); if (pg) b.pop(); }
   b.clip = !!D.clip;
-  if (!s.hidden) { const tl = pg && pg.sl ? pg.sl * Math.cos(s.h - cm.yaw) : 0; b.push([s.x, s.y, s.z], tl ? anMm(anRz(s.h), anRy(-tl)) : anRz(s.h)); D.draw(b, s, C, D); b.pop(); }
+  if (!s.hidden) { const tl = pg && pg.sl ? pg.sl * Math.cos(s.h - cm.yaw) : 0; const bank = pg && r.box && pg.bank ? pg.bank : 0, Mh = tl ? anMm(anRz(s.h), anRy(-tl)) : anRz(s.h); b.push([s.x, s.y, s.z], bank ? anMm(Mh, anRx(bank)) : Mh); if (AN_SM) b.join(() => D.draw(b, s, C, D)); else D.draw(b, s, C, D); b.pop(); }
+  } finally { AN_SM = null; }
   /* on the paper the view goes with the animal, so its ink goes along around it (left behind it would be cut off the canvas) */
   for (const q of s.ink) { const u = q.t / 3.2, p = anAdd(pg ? anAdd(q.p, [s.x - q.p[0], s.y - q.p[1], 0]) : q.p, anMul(q.v, Math.min(q.t, 1.6))); gs.L.push({ t: 'b', d: P(p[0], p[1], p[2])[2] - 1e-4, q: P(p[0], p[1], p[2]), r: Math.max(2, q.r * (1 + u * 2.5) * P(p[0], p[1], p[2])[3]), col: 'rgba(30,30,40,' + (0.32 * (1 - u)).toFixed(2) + ')', ink: 1 }); }
   if (direct) { g.draw(c); anGrain(c, g, r); c.save(); c.globalCompositeOperation = 'destination-over'; under(); c.restore(); }
   else if (pen && AN_PEN) anPencil(c, g, r); else g.draw(c);
+  s.h = h1; s.mv = mv1;
   anSharp(c, gs);
-  if (r.box && r.anM && !sp.thumb) { const bx = anClip(c.canvas, w, h, [g, gs], s, P, D, r.anM, !pg), q = P(s.x, s.y, 0), q0 = q[0]; r.anBB = bx; if (pg && bx) { pg.ext = [bx[0] - q0, bx[1] - q0]; pg.headH = Math.max(0, q[1] - bx[2] - Math.max(0, s.z) * q[3]); } }
+  if (r.box && r.anM && !sp.thumb) { const bx = anClip(c.canvas, w, h, [g, gs], s, P, D, r.anM, !pg), q = P(s.x, s.y, 0), q0 = q[0]; r.anBB = bx; if (pg && bx) { pg.ext = [bx[0] - q0, bx[1] - q0]; pg.headH = Math.max(0, q[1] - bx[2] - Math.max(0, s.z) * q[3]); if (!pg.z && !s.rx && !s.hidden) anMeasure(pg); if (zed > 0.12) anInkOver(c, anAt0(r, pg), bx, zed); } }
   const doing = r.pg && r.pg.gone ? 'ถูก' + r.pg.gone.by + 'จับกิน อีกสักพักจะมีตัวใหม่เดินเข้ามา' : s.rx && s.rx.say ? ((AN_WSAY1[D.id] || {})[s.rx.wk || ''] || s.rx.say) : s.rx ? ((AN_SAY[D.id] || {})[s.rx.k] || D.acts[s.rx.k] || AN_DO[s.rx.k] || D.acts.flee) : (D.acts[s.act] || '');
   /* the menu of the box shows the first two: the animal with its group, and the trait exam questions ask about */
   r.read = [['สัตว์', D.th + ' (' + D.grp + ')']]; if (D.fact) r.read.push(['จุดเด่น', D.fact]); r.read.push(['กำลัง', doing]);
@@ -532,7 +733,7 @@ function anTick(sp, r, dt) { const D = AN[sp.animal]; if (!D) return; const s = 
 /* a tap at (x, y) on the canvas: the animal answers, away from the finger */
 function anTap(sp, r, x, y, w, h) {
   const D = AN[sp.animal]; if (!D || !r.st) return false; const s = r.st.an || (r.st.an = anNew(D));
-  const P = cam3(r, w, h, D.R || 1.1, D.tz || 0), q = r.pg ? P(0, 0, s.z + 0.15) : P(s.x, s.y, s.z + 0.15), cm = r.cam || CAM0;
+  const Pc = cam3(r, w, h, D.R || 1.1, D.tz || 0), P = r.pg && r.pg.z && r.box ? anDeepP(Pc, r.pg) : Pc, q = r.pg ? P(0, 0, s.z + 0.15) : P(s.x, s.y, s.z + 0.15), cm = r.cam || CAM0;
   let dx = q[0] - x, dy = q[1] - y; if (Math.hypot(dx, dy) < 4) { dx = Math.cos(s.h + 2.4); dy = Math.sin(s.h + 2.4); }
   /* on the screen to on the ground: right is (cos yaw, sin yaw), up the screen is away from the viewer */
   const cy = Math.cos(cm.yaw), sy = Math.sin(cm.yaw), d = [dx * cy + dy * sy, dx * sy - dy * cy];
@@ -623,11 +824,26 @@ function anClip(cv, w, h, gl, s, P, D, M, box) {
   if (box) { x0 = Math.min(x0, 0); y0 = Math.min(y0, 0); x1 = Math.max(x1, w); y1 = Math.max(y1, h); }
   const W2 = w + M[0] + M[2], H2 = h + M[1] + M[3]; x0 += M[0]; x1 += M[0]; y0 += M[1]; y1 += M[1];
   const m = 8, v = [Math.max(0, y0 - m), Math.max(0, W2 - x1 - m), Math.max(0, H2 - y1 - m), Math.max(0, x0 - m)].map((x) => Math.floor(x / 4) * 4);
-  const k = v.join(); if (cv._clip === k) return ext; cv._clip = k;
-  const css = 'inset(' + v.map((x) => x + 'px').join(' ') + ')'; cv.style.clipPath = css; cv.style.webkitClipPath = css;
+  cv._in = [v[3], v[0], W2 - v[1], H2 - v[2]]; cv._ins = v; anClipSet(cv);
   return ext;
 }
-function anUnclip(r) { const cv = r.cv; if (!cv) return; const el = cv.closest('.item'); if (el) el.classList.remove('onpage'); }
+/* the clip itself: the box round the animal, less the boxes of the page it is behind (cv._hol, switch "andepth") */
+function anClipSet(cv) {
+  const v = cv._ins; if (!v) return; const hol = cv._hol && cv._hol.length ? cv._hol : null, k = v.join() + (hol ? '|' + hol.join(';') : ''); if (cv._clip === k) return; cv._clip = k;
+  let css = 'inset(' + v.map((x) => x + 'px').join(' ') + ')';
+  if (hol) {
+    /* the parts of the holes inside the clip, cut so that none lies over another (even-odd) */
+    const I = cv._in, out = []; for (const q of hol) {
+      let ps = [[Math.max(q[0], I[0]), Math.max(q[1], I[1]), Math.min(q[2], I[2]), Math.min(q[3], I[3])]];
+      for (const o of out.slice()) { const nx = []; for (const p of ps) { if (p[2] <= o[0] || p[0] >= o[2] || p[3] <= o[1] || p[1] >= o[3]) { nx.push(p); continue; } const a = Math.max(p[1], o[1]), b = Math.min(p[3], o[3]); nx.push([p[0], p[1], p[2], a], [p[0], b, p[2], p[3]], [p[0], a, Math.min(p[2], Math.max(p[0], o[0])), b], [Math.max(p[0], Math.min(p[2], o[2])), a, p[2], b]); } ps = nx; }
+      for (const p of ps) if (p[2] - p[0] > 0.01 && p[3] - p[1] > 0.01) out.push(p);
+    }
+    const ring = (p) => [[p[0], p[1]], [p[2], p[1]], [p[2], p[3]], [p[0], p[3]], [p[0], p[1]]], pts = ring(I); for (const p of out) pts.push(...ring(p), [I[0], I[1]]);
+    css = 'polygon(evenodd, ' + pts.map((p) => p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px').join(', ') + ')';
+  }
+  cv.style.clipPath = css; cv.style.webkitClipPath = css;
+}
+function anUnclip(r) { const cv = r.cv; if (!cv) return; const el = cv.closest('.item'); if (el) el.classList.remove('onpage'); if (cv._hol || cv._az) { cv._hol = null; cv._az = ''; if (el) el.style.zIndex = ''; anClipSet(cv); } }
 /* is (x, y) on the way it has come (within 2 points of it) */
 function anOnTrail(T, x, y) {
   for (let i = 0; i < T.length; i++) { const a = T[i], b = T[i + 1] || a, dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0; if (Math.hypot(a[0] + dx * u - x, a[1] + dy * u - y) < 2) return true; }
@@ -657,30 +873,40 @@ function anPage(it, r, dt) {
   if (pg.clock == null) pg.clock = AN_CLK; pg.clock += dt; if (pg.clock > AN_CLK) AN_CLK = pg.clock;
   AN_PAGE.set(it.id, { it, r, D, s, pg, k, w: cw, h: ch, t: pg.clock });
   /* picked, or its handles out: it waits */
-  if (el.classList.contains('picked') || el.classList.contains('hkon') || (S.sel && S.sel.items && S.sel.items.includes(it.id))) return 'skip';
+  if (el.classList.contains('picked') || el.classList.contains('hkon') || (S.sel && S.sel.items && S.sel.items.includes(it.id))) {
+    if (!pg.z && !pg.dp) return 'skip';
+    /* picked while it is in the depth: it comes up to its place on the paper, where the frame round it is */
+    pg.dp = null; pg.bank = 0; if (s.rx && s.rx.wk === 'deep') s.rx = null; pg.z = Math.abs(pg.z) < 0.02 ? 0 : pg.z * Math.max(0, 1 - 12 * dt); anStack(it, r, pg, null, bx); return 'draw';
+  }
   const E = anEnv(dt);
   /* eaten: away for a while, then another of its kind walks in from the nearest edge of the page, on the same line */
   if (pg.gone) {
     pg.gone.back -= dt; if (pg.gone.back > 0) return pg.gone.drawn ? 'skip' : ((pg.gone.drawn = 1), 'draw');
-    const left = pg.fx < W / 2; pg.fx = left ? cw * 0.3 : W - cw * 0.3; pg.fy = pg.floor; pg.dir = left ? 1 : -1; pg.gone = null; s.hidden = false; s.rx = null; s.tg = null; pg.calm = 6;
+    const left = pg.fx < W / 2; pg.fx = left ? cw * 0.3 : W - cw * 0.3; pg.fy = pg.floor; pg.dir = left ? 1 : -1; pg.gone = null; s.hidden = false; s.rx = null; s.tg = null; pg.calm = 6; pg.z = 0; pg.dp = null; pg.bank = 0;
   }
   /* a leap up or down to another line (or at a flyer): along its arc, nothing else this step */
   if (pg.leap) {
-    const L = pg.leap; L.u = Math.min(1, L.u + dt / L.T); pg.fx = L.x0 + (L.x1 - L.x0) * L.u; pg.fy = L.y0 + (L.y1 - L.y0) * L.u - 4 * L.H * L.u * (1 - L.u) + (L.y1 - L.y0) * 0;
-    s.h = anAng(s.h + anCl(anAng(Math.atan2(pg.R[1] * Math.sign(L.x1 - L.x0 || 1), pg.R[0] * Math.sign(L.x1 - L.x0 || 1)) - s.h), -8 * dt, 8 * dt));
+    const L = pg.leap; L.u = Math.min(1, L.u + dt / L.T); pg.fx = L.x0 + (L.x1 - L.x0) * L.u; pg.fy = L.y0 + (L.y1 - L.y0) * L.u - 4 * L.H * L.u * (1 - L.u) + (L.y1 - L.y0) * 0; if (L.z0 || L.z1) pg.z = L.z0 + (L.z1 - L.z0) * L.u;
+    s.h = anAng(s.h + anCl(anAng(Math.atan2(pg.R[1] * Math.sign(L.x1 - L.x0 || 1), pg.R[0] * Math.sign(L.x1 - L.x0 || 1)) - s.h), -8 * dt, 8 * dt)); anHeading(D, s, pg, dt);
     if (L.u >= 1) { pg.fy = L.y1; pg.floor = L.y1; pg.leap = null; pg.vy = 0; }
-    it.x = Math.round((pg.fx - fx0) * 10) / 10; it.y = Math.round((pg.fy - fy0) * 10) / 10; pg.lx = it.x; pg.ly = it.y; el.style.left = it.x + 'px'; el.style.top = it.y + 'px';
+    it.x = Math.round((pg.fx - fx0) * 10) / 10; it.y = Math.round((pg.fy - fy0) * 10) / 10; pg.lx = it.x; pg.ly = it.y; el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; anStack(it, r, pg, E, bx);
     return 'draw';
   }
   /* who meets whom, ten times a second (not every frame: light on an iPad with many animals) */
   pg.socT = (pg.socT || 0) + dt; if (pg.socT >= 0.1) { anSocial(it.id, pg.socT, E); pg.socT = 0; }
   const zb = s.z, fb = pg.fy, x0 = s.x, y0 = s.y, step = 0.02, n = Math.max(1, Math.ceil(dt / step));
-  AN_FREE = pg; try { for (let i = 0; i < n; i++) anStep(D, s, dt / n); } finally { AN_FREE = null; }
+  if (pg.dp) anDeepGo(AN_PAGE.get(it.id), dt, E);
+  const h0 = s.h; AN_FREE = pg; try { for (let i = 0; i < n; i++) anStep(D, s, dt / n); } finally { AN_FREE = null; }
+  anHeading(D, s, pg, dt);
   const stepUp = Math.max(4, ch * 0.1), body = ch * 0.3, air = (D.go === 'fly' || D.go === 'swim' || (D.air && !s.hop)) && s.z > 0.02, zp = air ? s.z * k : 0;
   let dx = ((s.x - x0) * pg.R[0] + (s.y - y0) * pg.R[1]) * k;
   if (pg.hold > 0) { pg.hold -= dt; dx = 0; s.v = 0; if (pg.face != null) s.h = anAng(s.h + anCl(anAng(pg.face - s.h), -4 * dt, 4 * dt)); }
+  /* into the page and out (switch "andepth"): what it walked away from the viewer is its depth; far enough in it goes behind
+     the lines and boxes and nothing on the paper stops it or holds it up */
+  const deep = pg.dp || pg.z ? anDeepStep(it, D, s, pg, k, cw, dx, s.x - x0, s.y - y0, h0, dt) : 0; if (deep) dx = deep.dx;
   /* what bumps is the front of the animal (its nose, or its tail going backwards), not the middle of its feet (owner
      22 พ.ย. 2569: it walked half into a line before it stopped); from the last picture of it */
+  if (!deep || !deep.far) {
   const nx = pg.fx + dx, ex = pg.ext || [-cw * 0.25, cw * 0.25], sg = dx >= 0 ? 1 : -1, front = anCl(sg > 0 ? ex[1] : -ex[0], 4, cw * 0.48) * sg;
   /* the boxes it stands in front of (put down over them) do not stop it */
   const skip = new Set(); for (const q of E.R) if (pg.fx > q.b[0] && pg.fx < q.b[2] && pg.fy - zp > q.b[1] + stepUp && pg.fy - zp - body < q.b[3]) skip.add(q.id);
@@ -741,10 +967,12 @@ function anPage(it, r, dt) {
   if (pg.land && !pg.vy) { pg.floor = pg.fy; pg.land = 0; }
   /* leans with the slope it walks on */
   const want = D.clip ? 0 : anCl(Math.atan(-sl), -0.6, 0.6); pg.sl += (want - pg.sl) * Math.min(1, 8 * dt);
+  }
   /* how fast it goes along the page now, for the moving pictures it meets (pagewalk.js: a ball it walks into is kicked on) */
   pg.vx = pg.pfx != null && dt > 0 ? (pg.fx - pg.pfx) / dt : 0; pg.pfx = pg.fx;
   it.x = Math.round((pg.fx - fx0) * 10) / 10; it.y = Math.round((pg.fy - fy0) * 10) / 10; pg.lx = it.x; pg.ly = it.y;
   el.style.left = it.x + 'px'; el.style.top = it.y + 'px';
+  if (pg.dp || pg.z || r.cv._az || r.cv._hol) anStack(it, r, pg, E, bx);
   /* where it has been in the last 15 seconds (to know its own echo, above) */
   pg.trT = (pg.trT || 0) + dt; if (pg.trT >= 0.25) { pg.trT = 0; (pg.trail || (pg.trail = [])).push([it.x, it.y]); if (pg.trail.length > 60) pg.trail.shift(); }
   r.anAcc = (r.anAcc || 0) + dt; if (r.anAcc < (r.anMs > 14 ? 0.05 : 0.03)) return 'skip'; r.anAcc = 0;
@@ -856,12 +1084,13 @@ function anSegRect(x0, y0, x1, y1, B) {
 }
 /* where an animal is now, for the others: its feet, its body (from the last picture of it), its eyes */
 function anWhere(A) {
-  const p = A.pg, ex = p.ext || [-A.w * 0.25, A.w * 0.25], z = Math.max(0, A.s.z) * A.k, hh = p.headH || A.h * 0.3;
+  const p = A.pg, ex = p.ext || [-A.w * 0.25, A.w * 0.25], z = p.z ? Math.max(0, A.s.z) * A.k * anScale(p.z) + anRise(p.H, p.z) : Math.max(0, A.s.z) * A.k, hh = p.headH || A.h * 0.3;
   return { x: p.fx, y: p.fy - z - hh * 0.6, g: p.fy, top: p.fy - z - hh, bot: p.fy - z, x0: p.fx + ex[0], x1: p.fx + ex[1], w: A.w, h: A.h };
 }
 /* can A get to where B is: on its own level by walking, a line up or down by a leap, anywhere by flying */
 function anReach(A, a, b, B) {
   const dl = b.g - a.g, same = Math.abs(dl) < A.h * 0.2;
+  if (B && ((A.pg.z || 0) > 0.1 || (B.pg.z || 0) > 0.1)) return same && (A.pg.dp || anDeepCan(A)) ? (anFlies(A.D) ? 'fly' : 'walk') : ''; /* in the depth: only by going there too */
   if (anFlies(A.D)) return 'fly';
   if (A.D.go === 'swim') return same ? 'walk' : '';
   const high = B && anFlies(B.D) ? b.g - b.bot : 0; /* a flyer up in the air: only a leap reaches it */
@@ -872,22 +1101,28 @@ function anReach(A, a, b, B) {
   return '';
 }
 /* a leap to another line (or at a flyer): an arc from here to there, and its level is that line afterwards */
-function anLeap(A, tx, ty) {
+function anLeap(A, tx, ty, tz) {
   const p = A.pg, d = Math.abs(tx - p.fx), up = Math.max(0, p.fy - ty);
   p.leap = { x0: p.fx, y0: p.fy, x1: tx, y1: ty, u: 0, T: 0.35 + Math.min(0.5, (d + up) / 900), H: up + A.h * 0.25 };
+  if (p.z || tz) { p.leap.z0 = p.z || 0; p.leap.z1 = tz || 0; }
   A.s.v = 0; A.s.hop = null;
 }
 function anLook(A, d, T) { const p = A.pg; p.hold = Math.max(p.hold, T); p.face = Math.atan2(p.R[1] * d, p.R[0] * d); A.s.tg = null; }
 /* a goal on the page as a target in the animal's own world (its page moves are along R) */
-function anGoal(A, a, gx, gy) {
-  const s = A.s, d = (gx - a.x) / A.k, t = [s.x + A.pg.R[0] * d, s.y + A.pg.R[1] * d];
+function anGoal(A, a, gx, gy, B) {
+  const s = A.s, p = A.pg, d = (gx - a.x) / (A.k * (p.z ? anScale(p.z) : 1)), t = [s.x + p.R[0] * d, s.y + p.R[1] * d];
+  if (B && (B.pg.z || p.z)) { const f = ((B.pg.z || 0) - (p.z || 0)) * 2 * anH(A) / A.k; t[0] -= p.R[1] * f; t[1] += p.R[0] * f; if (!p.dp) p.dp = { free: 1 }; } /* after it into the page */
   if (anFlies(A.D) || A.D.go === 'swim') t.push(Math.max(A.D.zLo || 0, (a.g - gy) / A.k));
   return t;
 }
 function anDrive(A, k, tg, spd, T) { const s = A.s; if (s.rx && !AN_DO[s.rx.k] && s.rx.t < s.rx.T) return false; s.rx = { k, t: (s.rx && s.rx.k === k) ? s.rx.t : 0, T: T || 8, tg, spd, d: [0, 0, 0] }; s.hop = null; return true; }
 function anFree(A) { if (A.s.rx && AN_DO[A.s.rx.k]) { A.s.rx = null; A.s.rk = 0; A.s.tg = null; } }
 /* the startled answer, away from what frightens it */
-function anScare(A, from) { const p = A.pg, d = from >= 0 ? -1 : 1; anFree(A); p.dir = d; return anReact(A.D, A.s, [p.R[0] * d, p.R[1] * d, 0]); }
+function anScare(A, from, flat) { const p = A.pg, d = from >= 0 ? -1 : 1; anFree(A); p.dir = d;
+  /* some of the time it runs off into the distance (the shy ones more often), not from one on another line (flat): that one could not go after it */
+  if (p.z > 0.6 && p.dp && p.dp.free) { const f = p.z > 1.4 ? -0.25 : 0.25; p.wish = null; return anReact(A.D, A.s, [p.R[0] * d - p.R[1] * f, p.R[1] * d + p.R[0] * f, 0]); } /* far in already: along, not ever deeper */
+  if (!flat && anDeepFlee(A)) { p.dp = { free: 1 }; p.wish = null; const ok = anReact(A.D, A.s, [p.R[0] * d * 0.5 - p.R[1] * 0.87, p.R[1] * d * 0.5 + p.R[0] * 0.87, 0]); if (ok) A.s.rx.far = 2.4; return ok; }
+  return anReact(A.D, A.s, [p.R[0] * d, p.R[1] * d, 0]); }
 /* B is eaten: it is gone from the page for a while (nothing of the notebook is deleted), and another of its kind walks in
    from the nearest edge of the page later */
 function anEaten(A, B) {
@@ -909,31 +1144,31 @@ function anSocial(id, dt, E) {
   const a = anWhere(A), dA = A.D;
   /* the one it is after now: keep at it, catch it, or give up */
   if (p.hunt) {
-    const B = AN_PAGE.get(p.hunt.id), H = p.hunt; H.t += H.stalk ? dt * 0.35 : dt; /* creeping up, unseen, takes as long as it takes */
+    const B = AN_PAGE.get(p.hunt.id), H = p.hunt; H.t += H.stalk ? dt * 0.35 : B && ((B.pg.z || 0) > 0.3 || p.z > 0.3) ? dt * 0.6 : dt; /* creeping up, unseen, takes as long as it takes */
     if (!B || B.pg.gone || t - B.t > 0.4 || !B.r.cv || !B.r.cv.isConnected) { p.hunt = null; anFree(A); }
     else {
-      const b = anWhere(B), how = anReach(A, a, b, B), seen = anSees(E, a, b), side = b.x >= a.x ? 1 : -1;
+      const b = anWhere(B), how = anReach(A, a, b, B), dz = Math.abs((B.pg.z || 0) - (p.z || 0)), seen = !(dz && (p.hid || B.pg.hid)) && anSees(E, a, b), side = b.x >= a.x ? 1 : -1;
       if (!how || !seen || H.t > H.T) { p.hunt = null; anFree(A); p.full = Math.max(p.full, H.eat ? 10 : 6); if (how === '' && seen) anLook(A, side, 2); else if (H.eat && H.t > 2 && anDrive(A, 'wdo', null, 0, 4)) { A.s.rx.say = 'หอบ พักเหนื่อย'; A.s.rx.wk = 'rest'; const i = dA.loop.findIndex((x) => x[0] === 'rest' || x[0] === 'sit'); if (i >= 0) A.s.act = dA.loop[i][0]; } }
       else {
-        const nose = side > 0 ? a.x1 : a.x0, touch = (side > 0 ? nose >= b.x0 - 4 : nose <= b.x1 + 4) && a.bot >= b.top - 4 && a.top <= b.bot + 4;
+        const nose = side > 0 ? a.x1 : a.x0, touch = (side > 0 ? nose >= b.x0 - 4 : nose <= b.x1 + 4) && a.bot >= b.top - 4 && a.top <= b.bot + 4 && dz < 0.3;
         if (touch && H.eat) {
           /* the moment of the catch: does it work (a hiding shell is hard to open, unless it knows how) */
           const crack = (' ' + (AN_CRACK[dA.id] || '') + ' ').indexOf(' ' + B.D.id + ' ') >= 0, hid = B.s.rx && (B.s.rx.k === 'hide' || B.s.rx.k === 'burrow' || B.s.rx.k === 'puff') && AN_ARMOR.indexOf(B.D.id) >= 0;
           const kick = AN_KICK.indexOf(B.D.id) >= 0 && anSz(B.D) >= anSz(dA) - 1, ok = anRng(A.s) < (AN_CATCH[dA.id] || 0.6) * (hid && !crack ? 0.15 : 1) * (kick ? 0.5 : 1);
           if (ok) { anEaten(A, B); return; }
           if (kick) { /* a zebra, giraffe, ostrich kicks back: the hunter backs off */ anFree(B); anReact(B.D, B.s, [B.pg.R[0] * side, B.pg.R[1] * side, 0]); p.hunt = null; anFree(A); p.dir = -side; p.full = Math.max(p.full, 10); return; }
-          if (!anBusy(B)) anScare(B, a.x - b.x); H.miss = (H.miss || 0) + 1; if (H.miss > 2) H.t = H.T + 1;
+          if (!anBusy(B)) anScare(B, a.x - b.x, Math.abs(b.g - a.g) > a.h * 0.25); H.miss = (H.miss || 0) + 1; if (H.miss > 2) H.t = H.T + 1;
         } else if (touch) { /* a chase for play: it got there, sniffs, and the other runs on */ if (!anBusy(B)) anScare(B, a.x - b.x); p.hunt = null; anFree(A); anLook(A, side, 1.2); p.full = Math.max(p.full, 8); }
         else if (how === 'leap' && !p.leap && Math.abs(b.x - a.x) < A.w * 1.4) anLeap(A, b.x - side * A.w * 0.2, b.g);
         else {
-          const ST = AN_STYLE[dA.id] || { h: 'stalk' }, gap = Math.abs(b.x - a.x), fastS = (dA.fast || dA.spd * 2) * 1.05;
+          const ST = AN_STYLE[dA.id] || { h: 'stalk' }, gap = Math.abs(b.x - a.x) + (dz > 0.2 ? (dz - 0.2) * 2 * anH(A) : 0), fastS = (dA.fast || dA.spd * 2) * 1.05;
           if (H.eat && ST.h === 'ambush' && !H.lunged) {
             /* an ambush hunter does not go after it: still, watching, until it comes close, then one lunge */
             if (gap > (ST.lunge || 1) * A.w + (b.x1 - b.x0) * 0.5) { anDrive(A, 'wait', null, 0, 0.4); A.pg.face = Math.atan2(p.R[1] * side, p.R[0] * side); A.s.h = anAng(A.s.h + anCl(anAng(A.pg.face - A.s.h), -3 * dt, 3 * dt)); H.t = Math.min(H.t, 2); }
-            else { H.lunged = 1; H.t = H.T - 1.2; anDrive(A, 'lunge', anGoal(A, a, b.x + side * A.w * 0.2, b.y), fastS * 1.8, 1.2); }
-          } else if (H.eat && ST.h === 'pounce' && !H.pounced && gap < A.w * 1.3 && !anFlies(B.D)) {
+            else { H.lunged = 1; H.t = H.T - 1.2; anDrive(A, 'lunge', anGoal(A, a, b.x + side * A.w * 0.2, b.y, B), fastS * 1.8, 1.2); }
+          } else if (H.eat && ST.h === 'pounce' && !H.pounced && gap < A.w * 1.3 && dz < 0.25 && !anFlies(B.D)) {
             /* creeps up, then the leap onto it */
-            H.pounced = 1; anFree(A); anLeap(A, b.x - side * A.w * 0.15, b.g); p.leap.H = A.h * 0.35;
+            H.pounced = 1; anFree(A); anLeap(A, b.x - side * A.w * 0.15, b.g, B.pg.z); p.leap.H = A.h * 0.35;
           } else if (ST.h === 'pursuit' && !H.barked) {
             /* the dog barks first (its own warning, as it does at a finger), then the long run */
             H.barked = 1; anFree(A); anReact(dA, A.s, [p.R[0] * -side, p.R[1] * -side, 0]); A.s.rx.T = Math.min(A.s.rx.T, 0.8);
@@ -942,7 +1177,7 @@ function anSocial(id, dt, E) {
             /* creeps up while far (a hunter that is seen too soon loses it), runs the last part; an owl, a bat, a dragonfly
                come straight; a browser just walks to its food */
             const far = gap > A.w * 1.6 && !B.s.rx && !anFlies(dA) && ST.h !== 'browse' && ST.h !== 'pursuit', spd = ST.h === 'browse' ? (dA.spd || 0.1) * 1.1 : far && H.eat ? (dA.spd || 0.1) * 0.7 : fastS;
-            H.stalk = far && H.eat; anDrive(A, H.stalk ? 'stalk' : (H.eat ? 'hunt' : 'chase'), anGoal(A, a, b.x, b.y), spd, 60);
+            H.stalk = far && H.eat; anDrive(A, H.stalk ? 'stalk' : (H.eat ? 'hunt' : 'chase'), anGoal(A, a, b.x, b.y, B), spd, 60);
           }
           if (how === 'fly' && b.g > a.g + A.h * 0.2) p.floor = Math.max(p.floor, b.g); /* a flyer comes down to the line it hunts on */
         }
@@ -951,7 +1186,8 @@ function anSocial(id, dt, E) {
   }
   for (const [jd, B] of AN_PAGE) {
     if (jd === id || t - B.t > 0.4 || !B.r.cv || !B.r.cv.isConnected || B.pg.gone) continue;
-    const b = anWhere(B), dB = B.D, dx = b.x - a.x, side = dx >= 0 ? 1 : -1, dist = Math.abs(dx), near = (a.w + b.w) * 0.5;
+    const b = anWhere(B), dB = B.D, dx = b.x - a.x, side = dx >= 0 ? 1 : -1, dz = Math.abs((B.pg.z || 0) - (p.z || 0)), dist = Math.abs(dx) + (dz > 0.3 ? (dz - 0.3) * 2 * anH(A) : 0), near = (a.w + b.w) * 0.5;
+    if (dz > 0.3 && (p.hid || B.pg.hid || !(anEats(dB, dA) || anChases(dB, dA) || anEats(dA, dB) || anChases(dA, dB)))) continue; /* one is far behind the other: they pass */
     if (Math.abs(dx) > a.w * 6 || Math.abs(b.g - a.g) > a.h * 4) continue;
     const seen = anSees(E, a, b), how = anReach(A, a, b, B), sameLine = Math.abs(b.g - a.g) < a.h * 0.25;
     if (!seen) continue;
@@ -969,7 +1205,7 @@ function anSocial(id, dt, E) {
         const up = (AN_UP[dA.id] || 0) * a.h; let perch = null;
         if (up > a.h * 0.5 && !anFlies(dA)) for (const xx of [a.x - side * a.w * 0.6, a.x - side * a.w * 1.2, a.x]) { const sp = anSupport(anEnvNear(E, xx - 1, xx + 1, new Set()), xx, a.g - up, a.g - a.h * 0.3); if (sp) { perch = [xx, sp[0]]; break; } }
         if (perch && !p.leap) { anFree(A); anLeap(A, perch[0], perch[1]); p.calm = 2; continue; }
-        anScare(A, dx); p.calm = 1.5; continue;
+        anScare(A, dx, !sameLine); p.calm = 1.5; continue;
       }
       if (!bReach && dist < alert * 1.5 && !p.calm && !anBusy(A)) { anLook(A, side, 1.5); p.calm = 8; continue; } /* out of its reach: watches it, calm */
     }
@@ -996,6 +1232,7 @@ function anSocial(id, dt, E) {
     }
     if ((p.hunt && p.hunt.id === jd) || (B.pg.hunt && B.pg.hunt.id === id)) continue; /* one is after the other: no meeting manners */
     if (!sameLine || dist > near || (A.pg.meet[jd] || 0) > t || (B.pg.meet[id] || 0) > t) continue;
+    if ((p.dp && !p.dp.free) || (B.pg.dp && !B.pg.dp.free)) continue; /* on its way into the page or out: they pass each other */
     /* they meet on one line */
     A.pg.meet[jd] = B.pg.meet[id] = t + 6;
     if (dA === dB) {
@@ -1011,7 +1248,7 @@ function anSocial(id, dt, E) {
     if (sa < sb) { anLook(A, side, 0.6); p.dir = -side; } else if (sa > sb) { anLook(B, -side, 0.6); B.pg.dir = side; } else { anLook(A, side, 0.8); anLook(B, -side, 0.8); p.dir = -side; B.pg.dir = side; }
   }
   /* the drawn pictures that move: people, vehicles, balls, things, and drawings made to move (birds, fish, hoppers) */
-  const acts = anActors();
+  const acts = (p.z || 0) > 0.3 ? [] : anActors(); /* it is far behind them */
   for (const O of acts) {
     const ox = (O.box[0] + O.box[2]) / 2, oy = (O.box[1] + O.box[3]) / 2, og = O.box[3], dx = ox - a.x, side = dx >= 0 ? 1 : -1, dist = Math.max(0, Math.abs(dx) - (O.box[2] - O.box[0]) / 2);
     if (Math.abs(dx) > a.w * 6 || Math.abs(og - a.g) > a.h * 4 || p.calm || anBusy(A) || p.hunt) continue;
@@ -1040,7 +1277,7 @@ function anSocial(id, dt, E) {
     if (dist < a.w * 0.8 && sameLine) { anLook(A, side, 1); p.calm = 4; } /* anything else close by: has a look */
   }
   /* nothing going on: now and then something it likes to do, its own kind of thing, with what is on the page */
-  if (!anBusy(A) && !p.hunt && !p.calm && !(p.hold > 0) && !p.leap && !(p.alertT > 0)) anWish(A, a, dt, E);
+  if (!anBusy(A) && !p.hunt && !p.calm && !(p.hold > 0) && !p.leap && !p.dp && !p.z && !(p.alertT > 0)) anWish(A, a, dt, E);
 }
 /* what each likes to do when nothing is going on (more of a word, more often):
    perch  up onto something higher near by (a box, a line above) and sit there: cats, monkeys, birds, geckos, goats
@@ -1094,6 +1331,7 @@ function anWish(A, a, dt, E) {
   }
   /* just landed up there: sits a while */
   if (p.after) { const f = p.after; p.after = null; if (anDrive(A, 'wdo', null, 0, f.T)) { s.rx.say = AN_WSAY[f.k]; s.rx.wk = f.k; } return; }
+  if (anDeepWish(A, dt, E)) return;
   p.wishT = (p.wishT == null ? 4 + anRng(s) * 6 : p.wishT) - dt; if (p.wishT > 0) return;
   p.wishT = 7 + anRng(s) * 9;
   const list = anWishes(D); if (!list.length) return;
@@ -1140,6 +1378,195 @@ function anWish(A, a, dt, E) {
     if (anDrive(A, 'wdo', null, 0, k === 'bask' ? 9 : 5)) { s.rx.say = AN_WSAY[k]; s.rx.wk = k; }
   }
 }
+/* ----- into the page and out of it (owner 22 ธ.ค. 2569, switch "andepth"; the rule is in docs/pal.md and is the same for the
+   companion). An animal out on the paper has a depth z: 0 on the paper as before, up to 3 far away, down to -0.35 a step out
+   towards the viewer; one z is two heights of the animal. It is drawn 1 / (1 + 0.45 z) as big and its feet are a little
+   higher up. It really walks there: its own steps, away from the viewer or towards, are what changes z, so it is seen from
+   the back going in and from the front coming out. Deeper than 0.25 it is behind the boxes of the page (its canvas is
+   clipped by their rectangles) and the handwriting is drawn over it. z is never saved: the box of the animal in the page is
+   at its place on the paper all the time, only the picture in its canvas is smaller and higher ----- */
+const AN_ZFAR = 3, AN_ZNEAR = -0.35, AN_ZBOX = 0.25;
+function anDepthOn() { return typeof flagOn !== 'function' || flagOn('andepth'); }
+const anScale = (z) => 1 / (1 + 0.45 * z), anRise = (H, z) => H * 0.55 * (1 - anScale(z));
+/* its normal height on the page (at z 0, in points): for a long low one (a snake, a crocodile) at least part of its length */
+const anH = (A) => A.pg.H || A.h * 0.35;
+function anMeasure(pg) {
+  const H = Math.max(pg.headH || 0, (pg.ext[1] - pg.ext[0]) * 0.45), e = Math.max(-pg.ext[0], pg.ext[1]);
+  if (!(pg.H >= H)) pg.H = H; if (!(pg.half >= e)) pg.half = e;
+}
+/* the view of an animal in the depth: smaller towards its feet, and the feet up the page */
+function anDeepP(P0, pg) {
+  const o = P0(0, 0, 0), k = anScale(pg.z), y = o[1] - anRise(pg.H || 0, pg.z);
+  return (x, y1, z) => { const q = P0(x, y1, z); return [o[0] + (q[0] - o[0]) * k, y + (q[1] - o[1]) * k, q[2], q[3] * k]; };
+}
+/* the page's handwriting over an animal in the depth: that part of the ink canvas, only where the animal is painted */
+function anInkOver(c, at, bx, z) {
+  if (!at || typeof cInk === 'undefined' || !cInk || !cInk.width || !AN_ENV || AN_ENV.pid !== S.pid) return;
+  const x0 = at[0] + bx[0], x1 = at[0] + bx[1], y0 = at[1] + bx[2], y1 = at[1] + bx[3];
+  if (!AN_ENV.L.some((l) => l.b[2] >= x0 && l.b[0] <= x1 && l.b[3] >= y0 && l.b[1] <= y1)) return;
+  const k = S.res || 1, X0 = Math.max(0, x0), Y0 = Math.max(0, y0), X1 = Math.min(cInk.width / k, x1), Y1 = Math.min(cInk.height / k, y1); if (X1 - X0 < 1 || Y1 - Y0 < 1) return;
+  c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = anCl((z - 0.12) / 0.13, 0, 1);
+  try { c.drawImage(cInk, X0 * k, Y0 * k, (X1 - X0) * k, (Y1 - Y0) * k, X0 - at[0], Y0 - at[1], X1 - X0, Y1 - Y0); } catch (e) { /* no ink canvas just now */ }
+  c.restore();
+}
+/* the top left of the drawing on the page */
+function anAt0(r, pg) { return r.box && pg.lx != null ? [pg.lx + r.box.offsetLeft, pg.ly + r.box.offsetTop] : null; }
+/* where it lies: deeper ones behind nearer ones (only the order on the screen, the page's own order is untouched), and the
+   boxes it is behind cut out of its canvas. Each box decides once, when the animal comes to it: behind when deeper than 0.25 */
+function anStack(it, r, pg, E, bx) {
+  const cv = r.cv, z = pg.z || 0, el = cv.closest('.item'); let hol = null, front = false; pg.hid = false;
+  if (z > 0.02 && E && !(pg.gone)) {
+    const k = anScale(z), s = r.st.an, e = pg.ext || [-20, 20], base = pg.fy - anRise(pg.H || 0, z), a = Math.max(0, s.z) * (pg.kk || 1) * k, B = [pg.fx + e[0], base - a - (pg.headH || 20), pg.fx + e[1], base + 4];
+    const occ = pg.occ || (pg.occ = new Map()), near = new Set(), m = r.anM || [0, 0], ox = it.x + bx.offsetLeft - m[0], oy = it.y + bx.offsetTop - m[1];
+    for (const o of E.R) {
+      const b = o.b; if (b[0] > B[2] || b[2] < B[0] || b[1] > B[3] || b[3] < B[1]) continue;
+      near.add(o.id); if (!occ.has(o.id)) occ.set(o.id, z > AN_ZBOX); if (!occ.get(o.id)) { front = true; continue; }
+      (hol || (hol = [])).push([b[0] - ox, b[1] - oy, b[2] - ox, b[3] - oy].map((v) => Math.round(v * 10) / 10));
+      if (b[0] <= B[0] + 3 && b[2] >= B[2] - 3 && b[1] <= B[1] + 3 && b[3] >= B[3] - 5) pg.hid = true;
+    }
+    for (const id of Array.from(occ.keys())) if (!near.has(id)) occ.delete(id);
+  } else if (pg.occ) pg.occ.clear();
+  const az = pg.gone || front ? '' : z > AN_ZBOX ? String(-Math.round(z * 20)) : z < -0.02 ? String(1 + Math.round(-z * 10)) : '';
+  if (cv._az !== az || (el && el.style.zIndex !== az)) { cv._az = az; if (el) el.style.zIndex = az; }
+  if (hol || cv._hol) { cv._hol = hol; anClipSet(cv); }
+}
+/* one step in the depth: what it walked away from the viewer changes z, what it walked sideways moves it on the page, slower
+   the farther it is. far: deep enough that nothing on the paper stops it or holds it up (the caller leaves that part out) */
+function anDeepStep(it, D, s, pg, k, cw, dx, wx, wy, h0, dt) {
+  const H = pg.H || (pg.H = cw * 0.26), hold = pg.hold > 0, z0 = pg.z || 0; pg.kk = k;
+  let z = z0; if (!hold && pg.dp) z = anCl(z0 + (wy * pg.R[0] - wx * pg.R[1]) * k / (2 * H), pg.dp.kind === 'near' ? AN_ZNEAR : Math.min(0, z0), AN_ZFAR);
+  if (!pg.dp) { z -= z * Math.min(1, 5 * dt); if (Math.abs(z) < 0.002) z = 0; } /* the last bit of the way, after the trip */
+  pg.z = z; dx *= anScale(z);
+  /* a flyer or a swimmer leans into the turn */
+  const rate = dt > 0 ? anAng(s.h - h0) / dt : 0, want = (D.go === 'fly' || D.go === 'swim' || (D.air && s.z > 0.02)) && !hold && pg.dp ? anCl(-rate * 0.22, -0.5, 0.5) : 0;
+  pg.bank = (pg.bank || 0) + (want - (pg.bank || 0)) * Math.min(1, 5 * dt); if (!pg.dp && Math.abs(pg.bank) < 0.01) pg.bank = 0;
+  const far = z >= 0.12; if (!far) return { dx, far };
+  const e = (pg.half || cw * 0.25) * anScale(z) * 0.9, nx = pg.fx + dx; pg.fx = nx < e ? Math.max(pg.fx, Math.min(nx, e)) : nx > W - e ? Math.min(pg.fx, Math.max(nx, W - e)) : nx;
+  pg.vy = 0; pg.sl *= Math.max(0, 1 - 6 * dt); pg.nose = null; return { dx, far };
+}
+/* the body turns after its heading, starting and ending gently; its legs step while it turns, and once more to stand well when
+   it has stopped. pr is how fast its steps go (radians a second) */
+function anHeading(D, s, pg, dt) {
+  if (!anDepthOn()) return; if (pg.hd == null || s.hidden) { pg.hd = s.h; s.hw = 0; }
+  const w = anCl((D.turn || 2.5) * 5, 14, 26), n = Math.max(1, Math.ceil(dt / 0.02)), q = dt / n; let hw = s.hw || 0;
+  for (let i = 0; i < n; i++) { hw += (w * w * anAng(s.h - pg.hd) - 2 * w * hw) * q; pg.hd = anAng(pg.hd + hw * q); } s.hw = hw;
+  const v = Math.abs(s.v) / (D.stride || 0.3) * 6.2832, t = D.go === 'walk' ? Math.max(11 * Math.min(1.3, Math.abs(hw) / (D.turn || 2.5)), s.off && Math.abs(s.v) < 0.2 * (D.spd || 0.1) ? 5 : 0) : 0;
+  pg.tr = (pg.tr || 0) + (t - (pg.tr || 0)) * Math.min(1, 10 * dt); if (pg.tr > v) s.ph += (pg.tr - v) * dt; s.pr = Math.max(v, pg.tr);
+}
+/* its own draws for the depth, apart from those of its day: everything else it does stays the same with the switch on */
+function anRngD(p) { if (p.ds == null) p.ds = (Math.round(p.at[0]) * 7919 + Math.round(p.at[1]) * 104729 + 12345) % 2147483646 + 1; p.ds = (p.ds * 16807) % 2147483647; return p.ds / 2147483647; }
+/* may it leave the paper from here: it can walk, nothing special is going on, and there is room behind it (not on top of a box,
+   not in front of one, not on a steep line, not shut in under a line) */
+function anDeepCan(A) {
+  const p = A.pg, D = A.D, s = A.s, E = AN_ENV; if (!anDepthOn() || !E || (D.spd || 0) < 0.01 || p.wishT > 1e6) return false;
+  if (p.dp || p.z) return true;
+  if (p.leap || p.gone || p.land || p.vy || s.hidden || (s.fx && s.fx.dig) || s.z < -0.01 || Math.abs(p.sl) > 0.15 || !p.H) return false;
+  const e = p.half * 0.8, y = p.fy - Math.max(0, s.z) * A.k;
+  for (const o of E.R) { const b = o.b; if (b[0] < p.fx + e && b[2] > p.fx - e && b[1] < p.fy + 4 && b[3] > y - p.H) return false; }
+  for (const l of E.L) { const b = l.b; if (b[0] < p.fx + e && b[2] > p.fx - e && b[1] < y - p.H * 0.9 && b[3] > y - p.H * 2.2 && b[2] - b[0] > p.H) return false; }
+  return true;
+}
+/* can it stand on the paper at x on the level it left, clear of boxes and steep lines */
+function anLands(A, E, x) {
+  const p = A.pg, e = p.half * 0.9, st = Math.max(4, A.h * 0.1); if (x < e + 4 || x > W - e - 4) return false;
+  for (const o of E.R) { const b = o.b; if (b[0] < x + e && b[2] > x - e && b[1] < p.fy - 3 && b[3] > p.fy - p.H * 1.1) return false; }
+  const segs = anEnvNear(E, x - e, x + e, new Set()); if (anHits(segs, x - e, x + e, p.fy - st - 1, 1.6) || anHits(segs, x - e, x + e, p.fy - p.H * 0.7, 1.6)) return false;
+  const q = anSupport(segs, x, p.fy - st, Math.max(p.floor, p.fy) + 60), y = q ? q[0] : p.floor >= p.fy - st ? p.floor : p.fy; return Math.abs(y - p.fy) < 3;
+}
+/* the nearest such place to x (towards d first); where it is now when there is none */
+function anLandX(A, E, x, d) { const st = Math.max(8, A.pg.half * 0.4); for (let i = 0; i * st < W; i++) for (const g of i ? [d, -d] : [1]) if (anLands(A, E, x + g * i * st)) return x + g * i * st; return A.pg.fx; }
+/* how fast it goes on a trip, in the animal's own units, and how wide a box it can pass behind without being gone too long */
+const anTripV = (D) => Math.min(D.go === 'hop' ? D.spd : D.spd * 1.35, Math.max(D.spd, D.fast || 0));
+function anHides(A, E, xa, xb, z) {
+  const p = A.pg, k = anScale(z), v = Math.max(anTripV(A.D), (A.D.fast || 0) * 0.9) * A.k * k, w = (p.ext ? Math.min(2 * p.half, p.ext[1] - p.ext[0]) : 2 * p.half) * k, T = A.D.id === 'worm' || A.D.id === 'caterpillar' ? 2 : 4, y = p.fy - anRise(p.H, z), a = Math.min(xa, xb), c = Math.max(xa, xb);
+  for (const o of E.R) { const b = o.b; if (b[0] < c && b[2] > a && b[1] < y - p.H * k && b[3] > y - 6 && b[2] - b[0] - w > v * T) return true; } return false;
+}
+const AN_SHY = 'rat deer kiwi bird gecko houselizard gardenlizard cockroach pangolin echidna turtle platypus octopus shrimp goat rhino'.split(' ');
+const AN_NOSY = 'cat dog monkey orangutan seal dolphin parrot cow elephant goat bear panda penguin duck chicken horse butterfly fish housefly bee pig'.split(' ');
+/* a trip: places to go to one after another ({ x on the page, z }), some with a wait there ({ T, face }) */
+function anTrip(A, E, kind, zt, d, lead) {
+  const p = A.pg, r = () => anRngD(p), w = A.w, out = [], fly = A.D.go === 'fly' || (!!A.D.air && kind === 'far' && r() < 0.5); /* a sparrow or a flamingo flies some of the time */
+  const go = (x, z) => out.push({ x: anCl(x, p.half * 0.8 + 4, W - p.half * 0.8 - 4), z }), wait = (T, face) => { if (!fly) out.push({ T, face }); };
+  if (kind === 'near') { go(p.fx + d * w * 0.18, -0.2 - 0.15 * r()); wait(1.6 + r() * 1.4, 1); go(anLandX(A, E, p.fx + d * w * 0.5, d), 0); }
+  else if (kind === 'behind') {
+    /* round behind a box near by: in beside it, along behind it, out on the other side */
+    let best = null; for (const o of E.R) {
+      const b = o.b; if (b[3] < p.fy - p.H * 0.5 || b[1] > p.fy - p.H * 0.35 || (p.fx > b[0] && p.fx < b[2])) continue; const g = b[0] > p.fx ? 1 : -1, gap = g > 0 ? b[0] - p.fx : p.fx - b[2]; if (gap > w * 3) continue;
+      const z = 0.55 + 0.35 * r(), xi = g > 0 ? b[0] - p.half * 1.05 : b[2] + p.half * 1.05, xo = anLandX(A, E, g > 0 ? b[2] + p.half * 1.2 : b[0] - p.half * 1.2, g);
+      if ((xo - p.fx) * g < b[2] - b[0] || Math.abs(xo - p.fx) > (b[2] - b[0]) + w * 4 || xi < p.half * 0.5 || xi > W - p.half * 0.5 || anHides(A, E, xi, xo, z)) continue;
+      if (!best || gap < best.gap) best = { gap, g, xi, xo, z };
+    }
+    if (!best) return null; go(Math.abs(best.xi - p.fx) < p.half ? p.fx : best.xi, best.z); go(best.xo, best.z); out[1].v = (Math.abs(best.xo - best.xi) - 2.1 * p.half * (1 + anScale(best.z))) / (4 * A.k * anScale(best.z)); /* briskly enough not to be gone for long */ go(best.xo + best.g * p.half * 0.3, 0); if (!anLands(A, E, out[2].x)) out[2].x = best.xo;
+  } else {
+    /* off into the distance at an angle, a look round there, and back out somewhere else */
+    let x1 = p.fx + d * w * (lead ? lead.a : 0.3 + r() * 1.1); if (anHides(A, E, p.fx, x1, zt * 0.6)) x1 = p.fx;
+    let x2 = anLandX(A, E, anCl(x1 + d * w * (lead ? lead.b : r() * 0.9 - 0.2), 0, W), d); if (anHides(A, E, x1, x2, zt * 0.6)) x2 = anLandX(A, E, p.fx, d);
+    if (lead) out.push({ T: lead.T }); go(x1, zt); wait(1.2 + r() * 2.4, r() < 0.6 ? 1 : 0); if (Math.abs(x2 - x1) > w * 0.3) go(x2, Math.max(0.35, zt * 0.45)); go(x2, 0);
+  }
+  return { w: out, kind, d, fly };
+}
+/* now and then, when nothing else is going on: mostly it lives on the paper as before */
+function anDeepWish(A, dt, E) {
+  const p = A.pg, D = A.D; if (!anDepthOn() || p.wishT > 1e6 || (D.spd || 0) < 0.01) return false;
+  if (p.depT == null) { let q = 7; for (let i = 0; i < D.id.length; i++) q = (q * 31 + D.id.charCodeAt(i)) % 2147483647; p.ds = (q + Math.round(p.at[0]) * 7919 + Math.round(p.at[1]) * 104729) % 2147483646 + 1; for (let i = 0; i < 3; i++) anRngD(p); p.depT = 12 + anRngD(p) * 24; }
+  p.depT -= dt; if (p.depT > 0) return false; if (!anDeepCan(A)) { p.depT = 3 + anRngD(p) * 4; return false; }
+  for (const [, X] of AN_PAGE) if (X.pg.hunt && AN_PAGE.get(X.pg.hunt.id) === A) { p.depT = 4 + anRngD(p) * 4; return false; } /* something comes creeping up: what happens next is between the two */
+  p.depT = 22 + anRngD(p) * 34;
+  const q = anRngD(p), d = p.fx < W * 0.25 ? 1 : p.fx > W * 0.75 ? -1 : p.dir || 1, shy = AN_SHY.indexOf(D.id) >= 0, nosy = AN_NOSY.indexOf(D.id) >= 0;
+  /* how deep: as far as it gets in a few seconds at its own pace */
+  const rate = anTripV(D) * A.k / (2 * p.H), zt = anCl(rate * (4 + 4 * anRngD(p)), 0.5, 2.7);
+  let t = null; if (q < (shy ? 0.75 : 0.45)) t = anTrip(A, E, 'behind', zt, d); if (!t && q > (nosy ? 0.62 : 0.88)) t = anTrip(A, E, 'near', zt, d); if (!t) t = anTrip(A, E, 'far', zt, d);
+  p.dp = t; p.wish = null; A.s.tg = null;
+  /* a herd goes together: those near by come along, one after another */
+  if (t.kind === 'far' && AN_HERD.indexOf(D.id) >= 0) {
+    let n = 0; for (const [, B] of AN_PAGE) if (B !== A && B.D === D && AN_CLK - B.t < 0.4 && !B.pg.dp && !B.pg.z && !anBusy(B) && Math.abs(B.pg.fy - p.fy) < A.h * 0.25 && Math.abs(B.pg.fx - p.fx) < A.w * 5 && B.pg.H && anDeepCan(B)) {
+      if (B.pg.ds == null) B.pg.ds = p.ds % 2147483646 + 1 + n; n++; B.pg.depT = p.depT + 5; B.pg.dp = anTrip(B, E, 'far', anCl(zt * (0.8 + 0.3 * anRngD(p)), 0.4, 2.8), d, { a: 0.7, b: 0.3, T: 0.5 * n }); B.pg.wish = null;
+    }
+  }
+  return true;
+}
+/* frightened: off into the distance (by its own chance) */
+function anDeepFlee(A) {
+  const k = A.D.react; if ('flee dart jump flyoff threat trumpet'.split(' ').indexOf(k) < 0 || !anDeepCan(A)) return false;
+  return anRngD(A.pg) < (k === 'flyoff' ? 0.2 : AN_SHY.indexOf(A.D.id) >= 0 ? 0.5 : 0.35);
+}
+/* on a trip: heads for the next place (its steps do the rest). Something that matters comes first; afterwards it goes on, or
+   comes back out if the trip was a flight or a chase */
+function anDeepGo(A, dt, E) {
+  const p = A.pg, D = A.D, s = A.s, busy = anBusy(A); p.curve = false; p.hidT = p.hid ? (p.hidT || 0) + dt : 0; const mine = s.rx && s.rx.wk === 'deep';
+  if (p.hidT > 4.5 && !mine) { s.rx = null; p.hunt = null; p.hold = 0; p.dp = null; } /* not gone for long: out again */
+  else if (p.hold > 0 && !busy && !p.hunt) return; /* stands and looks a moment, then goes on */
+  else if (busy || p.hunt) { if (p.dp && !p.dp.free) p.dp = { free: 1 }; return; }
+  if (!p.dp || p.dp.free) {
+    if (!p.z || p.z < 0.03) { p.dp = null; return; }
+    const d = p.dir || 1, x = anLandX(A, E, p.fx, d); p.dp = { kind: 'out', d, w: [{ x, z: 0 }] }; if (p.z > 0.6 && !p.hid && Math.abs(x - p.fx) > A.w * 0.2) p.dp.w.unshift({ x, z: 0.45 }); if (p.scared && !p.hid && D.go !== 'fly' && !(s.z > 0.02)) p.dp.w.unshift({ T: 1.5, face: 1 });
+  }
+  const q = p.dp.w, sc = anScale(p.z || 0), H = p.H; let g = q[0];
+  if (g && g.T != null) {
+    g.T -= dt; if (g.T > 0 && !(p.hidT > 2)) {
+      if (!mine || s.rx.k !== 'wdo') s.rx = { k: 'wdo', t: 0, T: 99, wk: 'deep', say: D.acts.look, d: [0, 0, 0] }; s.rx.t = 0; s.act = 'look';
+      if (g.face && !D.side) s.h = anAng(s.h + anCl(anAng(Math.atan2(-p.R[0], p.R[1]) - s.h), -(D.turn || 2.5) * dt, (D.turn || 2.5) * dt)); return;
+    }
+    q.shift(); g = q[0];
+  }
+  while (g) {
+    /* the way there in its own world: sideways on the page, and away from the viewer */
+    let rx = (g.x - p.fx) / (A.k * sc), fz = (g.z - (p.z || 0)) * 2 * H / A.k; const last = q.length === 1 || q[1].T != null, d = Math.hypot(rx, fz), un = D.R || 1, tol = last ? Math.max(0.02 * un, D.go === 'hop' ? 0.055 : D.id === 'leech' || D.wiggle ? 0.025 : 0) : 0.16 * un;
+    if (g.d0 == null || d < g.d0) g.d0 = d;
+    if (d < tol || (g.z === 0 && last && Math.abs(p.z) < 0.015) || (g.d0 < 0.12 * un && d > g.d0 + 0.02 * un && (!last || Math.abs(g.z - (p.z || 0)) < 0.12 || d > g.d0 + 0.2 * un))) { q.shift(); g = q[0]; if (g && g.T != null) return; continue; }
+    /* beside a box it goes in or comes out straight, not through the front of it */
+    if ((p.z || 0) < 0.3 && (g.z > 0.3 || g.z <= 0) && Math.abs(rx) > 0.02 && fz) { const e = p.half * 1.05, sd = Math.sign(rx); for (const o of E.R) { const b = o.b, gap = sd > 0 ? b[0] - p.fx - e : p.fx - e - b[2]; if (gap < 6 && gap > -p.half && b[1] < p.fy - 4 && b[3] > p.fy - H) { rx = 0; break; } } }
+    const L = Math.hypot(rx, fz) || 1e-6, m = D.go === 'hop' && !p.dp.fly ? 1 : Math.max(1, 0.5 * un / L), R = p.R, tg = [s.x + (R[0] * rx - R[1] * fz) * m, s.y + (R[1] * rx + R[0] * fz) * m]; /* aims past it: it does not brake at every place */
+    if (D.go === 'fly' || D.go === 'swim' || p.dp.fly) tg.push(g.alt != null ? g.alt : (g.alt = p.dp.fly && D.go !== 'fly' && last ? 0.02 : (D.zLo || 0.1) + ((D.zHi || 0.5) - (D.zLo || 0.1)) * (0.2 + 0.6 * anRngD(p))));
+    p.curve = d > 0.3 * un;
+    const spd = Math.min(Math.max(D.fast || 0, anTripV(D)), Math.max(g.v || 0, anTripV(D) * (1 + p.hidT * 0.7)));
+    if (!mine || s.rx.k !== 'wgo') { s.rx = { k: 'wgo', t: 0, T: 99, wk: 'deep', say: D.acts[D.go === 'fly' || p.dp.fly ? 'fly' : 'go'] || D.acts.go, d: [0, 0, 0] }; s.perched = false; s.porg = null; s.tg = null; }
+    s.rx.t = 0; s.rx.tg = tg; s.rx.spd = spd; if (Math.abs(rx) > 0.02) p.dir = rx > 0 ? 1 : -1; return;
+  }
+  /* there: on the paper again, and on with its day */
+  if (p.z > 0.12) { p.dp = { free: 1 }; return; }
+  p.dp = null; if (s.rx && s.rx.wk === 'deep') s.rx = null; s.tg = null; s.landTg = null; s.aT = 0; p.wishT = Math.max(p.wishT || 0, 4);
+}
 /* every moving drawing on the page, once a frame: [kind, box, vx] (kind person, vehicle, ball, thing, flyer, fish, hopper,
    still); a drawing that moves by itself (life.js) gives its speed from where it was the frame before */
 let AN_ACT = { t: 0, list: [], prev: new Map() };
@@ -1158,16 +1585,16 @@ function anActors() {
   AN_ACT = { t: now, list: out, prev: AN_ACT.prev, ok: 1, n }; return out;
 }
 /* the body of an animal on the page, for the drawn pictures that walk (they stop at it, not at its empty box) */
-function anVis(id) { const A = AN_PAGE.get(id); if (!A || A.pg.gone || AN_CLK - A.t > 0.4) return null; const a = anWhere(A); return [a.x0, a.top, a.x1, a.g, A.pg.vx || 0]; }
+function anVis(id) { const A = AN_PAGE.get(id); if (!A || A.pg.gone || AN_CLK - A.t > 0.4 || (A.pg.z || 0) > 0.25) return null; /* gone into the depth: they pass in front of it */ const a = anWhere(A); return [a.x0, a.top, a.x1, a.g, A.pg.vx || 0]; }
 
 /* ----- birds (chicken, duck, sparrow): body, neck and head that peck, legs with the ankle bent back, wings folded
    on the sides or spread and beating when it flies or flutters away ----- */
 function anBird(b, s, C, D) {
   const Q = D.Q, air = (s.z > 0.01 && !s.hop) || (s.rx && s.rx.k === 'flyoff'), flut = s.rx && s.rx.k === 'flee' ? s.rk : 0;
-  const peck = s.act === Q.down ? anBell(s.ap, 0.1) * Math.pow(Math.max(0, Math.sin(s.aT * Q.pr)), 2) : 0;
+  const peck = anEase('peck', s.act === Q.down ? anBell(s.ap, 0.1) * Math.pow(Math.max(0, Math.sin(s.aT * Q.pr)), 2) : 0, 30);
   const mv = Math.min(1.3, s.mv), hop = s.hop ? Math.sin(Math.PI * s.hop.u) : 0;
   const roll = Q.waddle ? Math.sin(s.ph) * 0.12 * mv : 0, bz = Q.zb + (air ? 0 : 0.008 * Math.abs(Math.sin(s.ph)) * mv);
-  const bp = air ? 0.05 : -0.12 + 0.35 * peck;
+  const af = anEase('air', air ? 1 : 0, 10), bp = AN_SM ? -0.12 + 0.35 * peck * (1 - af) + 0.17 * af : air ? 0.05 : -0.12 + 0.35 * peck;
   b.push([0, 0, bz], anMs(anRx(roll), anRy(bp)));
   const cb = (u) => (u[2] < -0.3 || u[0] > 0.55 ? C.b2 : C.b);
   b.ell([0, 0, 0], Q.br, null, cb, { n1: 10, n2: 12 });
@@ -1175,7 +1602,7 @@ function anBird(b, s, C, D) {
   /* tail */
   Q.tail(b, s, C, D);
   /* wings: folded on the sides, or spread and beating */
-  const fl = air ? Math.sin(s.t * Q.flap * 6.283) : flut ? Math.sin(s.t * 22) : 0, spread = air ? 1 : flut;
+  const fl = air || (AN_SM && af > 0.05) ? Math.sin(s.t * Q.flap * 6.283) : flut ? Math.sin(s.t * 22) : 0, spread = AN_SM ? Math.max(af, flut) : air ? 1 : flut;
   for (const sd of (Q.noWings ? [] : [1, -1])) {
     if (spread > 0.05) {
       b.push([0.03, sd * Q.br[1] * 0.7, Q.br[2] * 0.45], anRx(sd * (0.15 + 0.85 * fl * spread)));
@@ -1189,17 +1616,19 @@ function anBird(b, s, C, D) {
   for (const sd of [1, -1]) {
     const p = s.ph + (sd > 0 ? 0 : Math.PI), H = [-0.01, sd * Q.br[1] * 0.45, hipz];
     let F = Q.hop ? [0.02 - 0.04 * hop, sd * Q.br[1] * 0.45, 0] : [0.02 + Q.step * Math.sin(p) * mv, sd * Q.br[1] * 0.45, Q.lift * Math.max(0, Math.cos(p)) * Math.min(1, mv)];
-    if (air) F = [-0.08, sd * 0.04, hipz - L * 0.9]; else F[2] -= s.z; /* on the ground while it hops */
-    if (Q.oneLeg && !air && sd < 0 && s.act === 'rest') { const up = anBell(s.ap, 0.15); F = anLerp(F, [H[0] + 0.02, H[1], hipz - L * 0.55], up); }
+    if (AN_SM && !Q.hop && !(af > 0.98)) F = anFoot(sd > 0 ? 0 : 1, p, 0.02, sd * Q.br[1] * 0.45, Q.step, Q.lift);
+    if (AN_SM) { F[2] -= s.hop ? s.z : 0; F = anLerp(F, [-0.08, sd * 0.04, hipz - L * 0.9], af); } else if (air) F = [-0.08, sd * 0.04, hipz - L * 0.9]; else F[2] -= s.z; /* on the ground while it hops */
+    if (Q.oneLeg && !air && sd < 0 && s.act === 'rest') { const up = anEase('one', anBell(s.ap, 0.15), 12); F = anLerp(F, [H[0] + 0.02, H[1], hipz - L * 0.55], up); }
     const K = anIK(H, F, L, L, [-1, 0, 0.2]);
-    b.tube([H, K], 0.018 * Q.k, C.b2, { sides: 5 }); b.tube([K, F], 0.008 * Q.k, C.f, { sides: 5 });
+    if (AN_SM) { b.tube([anAdd(H, [0, 0, Q.br[2] * 0.25]), anLerp(H, K, 0.55), K], (t) => (t < 0.3 ? 0.032 : t < 0.8 ? 0.02 : 0.009) * Q.k, C.b2); b.tube([anLerp(H, K, 0.9), K, anLerp(K, F, 0.4), F], (t) => (t > 0.2 && t < 0.4 ? 0.0095 : 0.0078) * Q.k, C.f); } else { b.tube([H, K], 0.018 * Q.k, C.b2, { sides: 5 }); b.tube([K, F], 0.008 * Q.k, C.f, { sides: 5 }); }
     if (Q.web) b.sheet([[F[0] - 0.01, F[1], F[2] + 0.002], [F[0] + 0.07 * Q.k, F[1] + 0.035 * Q.k, F[2]], [F[0] + 0.075 * Q.k, F[1] - 0.035 * Q.k, F[2]]], C.f);
     else for (const a of [-0.45, 0, 0.45, Math.PI]) b.line([F, [F[0] + Math.cos(a) * 0.05 * Q.k, F[1] + Math.sin(a) * 0.05 * Q.k, F[2]]], C.f, 0.007 * Q.k);
   }
   /* neck and head: pecks at the ground; a hen's head stays still while the body steps on */
   const bob = Q.bob ? ((s.ph / 6.283) % 1) * 0.04 * mv : 0, look = s.act === 'look' ? Math.sin(s.aT * 3) * 0.6 : 0;
   const N0 = [Q.br[0] * 0.75, 0, bz + Q.br[2] * 0.5], hd = peck, Hc = [N0[0] + Q.nx + 0.04 * hd - bob, 0, N0[2] + Q.nz * (1 - hd) - (bz - 0.04) * hd * 0.95];
-  b.tube([N0, anLerp(N0, Hc, 0.5), Hc], (t) => Q.nr * (1 - 0.3 * t), C.n || C.b, { sides: 7 });
+  if (AN_SM) { const N9 = [Q.br[0] * 0.45, 0, bz + Q.br[2] * 0.15], m = anAdd(anLerp(N0, Hc, 0.5), [-0.12 * (Hc[2] - N0[2]) * (Q.nz > 0.3 ? 1 : 0), 0, 0]); b.tube([N9, N0, m, Hc], (t) => Q.nr * (t < 0.2 ? Math.min(1.7, Q.br[1] * 0.75 / Q.nr) : t < 0.5 ? 1.25 : t < 0.8 ? 0.92 : 0.8), C.n || C.b, { cap: false }); }
+  else b.tube([N0, anLerp(N0, Hc, 0.5), Hc], (t) => Q.nr * (1 - 0.3 * t), C.n || C.b, { sides: 7 });
   b.push(Hc, anMs(anRz(look), anRy(0.25 + 1.25 * hd)));
   b.ell([0, 0, 0], Q.hr, null, C.n || C.b, { n1: 7, n2: 9 });
   Q.head(b, s, C, D);
@@ -1272,6 +1701,7 @@ function anCrab(b, s, C, D) {
   for (let k = 0; k < 4; k++) for (const sd of [1, -1]) {
     const x0 = 0.03 - k * 0.035, p = s.ph + k * 1.6 + (sd > 0 ? 0 : Math.PI), H = [x0, sd * 0.105, z0 - 0.005];
     const F = [x0 * 2.4 + 0.035 + 0.02 * Math.cos(p) * mv, sd * (0.22 - 0.012 * k + 0.03 * Math.sin(p) * mv), 0.025 * Math.max(0, Math.sin(p)) * Math.min(1, mv) + 0.04 * thr];
+    if (AN_SM) { const q = anFoot(k * 2 + (sd > 0 ? 0 : 1), p - Math.PI / 2, x0 * 2.4 + 0.035, sd * (0.22 - 0.012 * k), Math.max(0.03, (D.stride || 0.1) / 4), 0.025); F[0] = q[0]; F[1] = q[1]; F[2] = q[2] + 0.04 * thr; }
     const K = anIK(H, F, 0.085, 0.1, [0, sd * 0.3, 1]); b.tube([H, K, F], (t) => 0.012 * (1 - 0.6 * t), C.b, { sides: 5 });
   }
   for (const sd of [1, -1]) {
@@ -1312,6 +1742,7 @@ function anSnail(b, s, C, D) {
   /* the shell, a tube along a widening spiral */
   const sp = [], N = 26; for (let i = 0; i <= N; i++) { const u = i / N, th = 0.9 + 4.6 * Math.PI * (1 - u), r = 0.075 * Math.exp(-1.25 * (1 - u) * 2.3); sp.push([-0.02 + r * Math.cos(th), 0.035 * (1 - u) - 0.01, 0.085 + r * Math.sin(th)]); }
   b.tube(sp, (t) => 0.004 + 0.052 * Math.pow(t, 1.6), (t) => (Math.sin(t * 40) > 0.4 ? C.d : C.s), { sides: 10, cap: false });
+  if (b.deep) b.ell(sp[N - 1], [0.03, 0.054, 0.054], anRy(0.67), C.b, { n1: 5, n2: 12 }); /* coming out of the page it is seen from the front: the mouth of its shell is filled */
   if (ext > 0.05) {
     const h = [fx + 0.025 * ext, 0, 0.055], sw = Math.sin(s.t * 1.7) * 0.15;
     for (const sd of [1, -1]) {
@@ -1351,7 +1782,8 @@ function anFrog(b, s, C, D) {
     const fold = [[0.0, sd * 0.1, 0.03 - 0.0], [-0.09, sd * 0.085, 0.012], [0.0, sd * 0.1, 0.0]].map((q) => [q[0] * k, q[1] * k, q[2] * k - s.z]);
     const out = [[-0.14, sd * 0.07, 0.0], [-0.23, sd * 0.06, -0.01], [-0.3, sd * 0.06, -0.01]].map((q) => anAdd(Hp, [q[0] * k, q[1] * k - Hp[1] + sd * 0.0, q[2] * k]));
     const [Kn, An, Te] = fold.map((q, i) => anLerp(q, out[i], ext));
-    b.tube([Hp, Kn], (t) => 0.022 * k * (1 - 0.35 * t), C.b, { sides: 6 }); b.tube([Kn, An], 0.013 * k, C.b, { sides: 5 }); b.tube([An, Te], 0.008 * k, C.b, { sides: 5 });
+    if (AN_SM) b.tube([Hp, anLerp(Hp, Kn, 0.55), Kn, An, Te], (t) => (t < 0.4 ? 0.021 : t < 0.6 ? 0.015 : t < 0.8 ? 0.0095 : 0.007) * k, C.b); else {
+    b.tube([Hp, Kn], (t) => 0.022 * k * (1 - 0.35 * t), C.b, { sides: 6 }); b.tube([Kn, An], 0.013 * k, C.b, { sides: 5 }); b.tube([An, Te], 0.008 * k, C.b, { sides: 5 }); }
     b.sheet([Te, anAdd(Te, [0.04 * k * (ext > 0.5 ? -1 : 1), sd * 0.025 * k, 0]), anAdd(Te, [0.045 * k * (ext > 0.5 ? -1 : 1), -sd * 0.012 * k, 0])], C.b);
   }
 }
@@ -1443,6 +1875,7 @@ function anLizard(b, s, C, D) {
   for (const [ix, front] of [[3, 1], [7, 0]]) for (const sd of [1, -1]) {
     const Hp = anAdd(pts[ix], [0, sd * 0.02 * k, -0.005 * k]), p = s.ph + (front ? 0 : Math.PI) + (sd > 0 ? 0 : Math.PI);
     const F = [Hp[0] + (front ? 0.035 : -0.035) * k + 0.04 * k * Math.sin(p) * Math.min(1, mv), Hp[1] + sd * 0.06 * k, 0.018 * k * Math.max(0, Math.cos(p)) * Math.min(1, mv)];
+    if (AN_SM && D.go === 'walk') { const q = anFoot((front ? 0 : 2) + (sd > 0 ? 0 : 1), p, (0.13 - 0.55 * ix / n + (front ? 0.035 : -0.035)) * k, sd * 0.08 * k, Math.max(0.03 * k, D.stride / 4), 0.018 * k); F[0] = q[0]; F[1] = q[1]; F[2] = q[2]; }
     const K = anIK(Hp, F, 0.04 * k, 0.04 * k, [front ? -0.3 : 0.3, sd * 0.2, 1]); b.tube([Hp, K, F], (t) => 0.009 * k * (1 - 0.4 * t), C.b, { sides: 5 });
     for (const a of [-0.8, -0.3, 0.2, 0.7]) { const e = anAdd(F, [Math.cos(a + (front ? 0 : 3.14) * 0) * 0.02 * k * (front ? 1 : 1), sd * Math.abs(Math.sin(a)) * 0.02 * k + sd * 0.004, 0]); b.line([F, e], C.b, 0.0035 * k); if (Q.pads) b.ball(e, 0.0045 * k, C.b2); }
   }
@@ -1509,6 +1942,7 @@ function anInsect(b, s, C, D) {
     const set = (i % 2 === 0) === (sd > 0) ? 0 : Math.PI, p = s.ph + set, hx = (Q.th[0] * (0.5 - i * 0.5)) * k, Hp = [hx, sd * Q.th[1] * 0.6 * k, (fly ? 0 : zb) - Q.th[2] * 0.4 * k];
     const sp = Q.leg * k, fx = hx + [0.9, 0.05, -0.9][i] * sp * 0.6, big = Q.hind && i === 2;
     let F = [fx + 0.25 * sp * Math.sin(p) * Math.min(1, mv), sd * sp * (big ? 0.55 : 0.85), 0.25 * sp * Math.max(0, Math.cos(p)) * Math.min(1, mv)];
+    if (AN_SM && D.go === 'walk') F = anFoot(i * 2 + (sd > 0 ? 0 : 1), p, fx, sd * sp * 0.85, Math.max(0.25 * sp, D.stride / 4), 0.25 * sp);
     if (fly) F = [hx - 0.15 * sp - (i === 2 ? 0.25 * sp : 0), sd * sp * 0.35, Hp[2] - sp * 0.7];
     if (Q.dead && s.rx && s.rx.k === 'hide') F = anLerp(F, [hx, sd * sp * 0.3, Hp[2] - sp * 0.15], s.rk);
     if (big) { const fold = s.hop ? Math.sin(Math.PI * s.hop.u) : 0, kn = [hx - 0.035 * k - 0.08 * k * fold, sd * 0.03 * k, zb + 0.03 * k - 0.05 * k * fold], ft = [hx + (fold ? -0.1 : 0.01) * k, sd * 0.032 * k, fly ? zb - 0.06 * k : 0]; b.tube([Hp, kn], (t) => 0.007 * k * (1 - 0.4 * t), C.l || C.b, { sides: 5 }); b.line([kn, ft], C.l || C.b, 0.004 * k); continue; }
@@ -1720,6 +2154,7 @@ function anLegs8(b, s, hips, reach, len, col, wd, k) {
   hips.forEach(([hx, hz, ang], i) => { for (const sd of [1, -1]) {
     const set = (i % 2 === 0) === (sd > 0) ? 0 : Math.PI, p = s.ph + set, H = [hx, sd * 0.012 * k, hz], a = ang * sd;
     let F = [hx + Math.cos(a) * reach + 0.25 * reach * Math.sin(p) * Math.min(1, mv), sd * Math.abs(Math.sin(a)) * reach, 0.25 * reach * Math.max(0, Math.cos(p)) * Math.min(1, mv)];
+    if (AN_SM) F = anFoot(i * 2 + (sd > 0 ? 0 : 1), p, hx + Math.cos(a) * reach, sd * Math.abs(Math.sin(a)) * reach, 0.25 * reach, 0.25 * reach);
     if (s.raise && i === 0) F = [hx + reach * 0.6, sd * reach * 0.4, hz + reach * 0.9 * s.raise];
     const K = anIK(H, F, len, len * 1.15, [0, sd * 0.2, 1]); b.line([H, K, F], col, wd);
   } });
@@ -1823,6 +2258,7 @@ function anPlatypus(b, s, C, D) {
   for (const [x0, front] of [[0.055, 1], [-0.05, 0]]) for (const sd of [1, -1]) {
     const p = s.ph + (front ? 0 : Math.PI) + (sd > 0 ? 0 : Math.PI), H = [x0, sd * 0.04, z - 0.01];
     const F = [x0 + 0.03 * Math.sin(p) * Math.min(1, mv), sd * 0.085, 0.012 * Math.max(0, Math.cos(p)) * Math.min(1, mv)];
+    if (AN_SM) { const q = anFoot((front ? 0 : 2) + (sd > 0 ? 0 : 1), p, x0, sd * 0.085, 0.03, 0.012); F[0] = q[0]; F[1] = q[1]; F[2] = q[2]; }
     const K = anIK(H, F, 0.03, 0.03, [0, sd * 0.3, 1]); b.tube([H, K, F], 0.011, C.b, { sides: 5 });
     b.sheet([F, anAdd(F, [0.03, sd * 0.012, 0]), anAdd(F, [0.025, -sd * 0.012, 0])], C.m);
   }
@@ -1938,13 +2374,14 @@ anDef('cobra', { th: 'งูเห่า', en: 'cobra', grp: 'สัตว์เ
 /* ----- third set (owner 21 พ.ย. 2569 asked for more): farm and lab mammals, reptiles, fish of the rice field and the mud,
    a whale, young stages (caterpillar, tadpole), more insects, more sea animals, an owl ----- */
 const AN_HORSE_HEAD = (b, s, C, D, k) => {
-  b.ell([D.Q.hr[0] * 0.75, 0, -0.025], [0.07, 0.048, 0.05], null, C.b, { n1: 6, n2: 8 });
+  if (AN_SM) { const x = D.Q.hr[0]; b.ell([x * 0.45, 0, -0.012], [0.1, 0.043, 0.05], null, C.b); b.ell([x * 1.12, 0, -0.03], [0.045, 0.042, 0.044], null, anTint(anHex(C.b), -0.4)); anNose(b, x * 1.12 + 0.036, 0.022, -0.02, 0.011, '#2A1E1A'); } else b.ell([D.Q.hr[0] * 0.75, 0, -0.025], [0.07, 0.048, 0.05], null, C.b, { n1: 6, n2: 8 });
   b.eye([0.0, 0.05, 0.03], 0.016, [0.2, 1, 0.3]); b.eye([0.0, -0.05, 0.03], 0.016, [0.2, -1, 0.3]);
   for (const sd of [1, -1]) b.sheet([[-0.07, sd * 0.03, 0.05], [-0.08, sd * 0.04, 0.12], [-0.1, sd * 0.035, 0.05]], C.b);
 };
 const AN_PIG_HEAD = (b, s, C, D, k) => {
-  b.tube([[D.Q.hr[0] * 0.6, 0, -0.01], [D.Q.hr[0] * 1.05, 0, -0.015]], 0.04, C.b, { sides: 9 });
-  b.ball([D.Q.hr[0] * 1.06, 0.013, -0.012], 0.007, C.d); b.ball([D.Q.hr[0] * 1.06, -0.013, -0.012], 0.007, C.d);
+  b.tube([[D.Q.hr[0] * 0.6, 0, -0.01], [D.Q.hr[0] * 1.05, 0, -0.015]], AN_SM ? (t) => 0.043 + 0.003 * t : 0.04, C.b, { sides: 9, flat: 0.06 });
+  const nx = D.Q.hr[0] * (AN_SM ? 1.2 : 1.06); if (AN_SM) b.ell([D.Q.hr[0] * 1.08, 0, -0.014], [0.008, 0.042, 0.042], null, anTint(anHex(C.b), -0.12));
+  b.ball([nx, 0.013, -0.012], 0.007, C.d); b.ball([nx, -0.013, -0.012], 0.007, C.d);
   b.eye([0.03, 0.06, 0.03], 0.011, [0.4, 1, 0.3]); b.eye([0.03, -0.06, 0.03], 0.011, [0.4, -1, 0.3]);
   for (const sd of [1, -1]) b.sheet([[-0.02, sd * 0.05, 0.06], [0.04, sd * 0.11, 0.05], [-0.03, sd * 0.1, 0.0]], C.b);
 };
@@ -1956,7 +2393,7 @@ const AN_GOAT_HEAD = (b, s, C, D, k) => {
   b.tube([[0.07, 0, -0.06], [0.08, 0, -0.1]], (t) => 0.012 * (1 - 0.7 * t), C.m, { sides: 5 });
 };
 const AN_RAT_HEAD = (b, s, C, D, k) => {
-  b.tube([[0.02, 0, -0.005], [0.075, 0, -0.012]], (t) => 0.03 * (1 - 0.7 * t), C.b, { sides: 8 }); b.ball([0.078, 0, -0.012], 0.007, '#D88A8A');
+  b.tube([[0.02, 0, -0.005], [0.075, 0, -0.012]], (t) => 0.03 * (1 - 0.7 * t), C.b, { sides: 8, flat: 0.2 }); b.ball([0.078, 0, -0.012], 0.007, '#D88A8A');
   b.eye([0.02, 0.025, 0.012], 0.009, [0.4, 1, 0.3]); b.eye([0.02, -0.025, 0.012], 0.009, [0.4, -1, 0.3]);
   for (const sd of [1, -1]) { const e = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; e.push([-0.015 + Math.cos(a) * 0.018, sd * (0.03 + 0.003 * Math.sin(a)), 0.035 + Math.sin(a) * 0.018]); } b.sheet(e, C.e); }
   for (const sd of [1, -1]) for (const dz of [-0.004, 0.004]) b.line([[0.07, sd * 0.01, -0.01 + dz], [0.1, sd * 0.05, -0.006 + dz * 3]], 'rgba(60,60,70,0.55)', 0.002);
@@ -2008,10 +2445,10 @@ function anOwl(b, s, C, D) {
 
 anDef('horse', { th: 'ม้า', en: 'horse', grp: 'สัตว์เลี้ยงลูกด้วยน้ำนม', fact: 'กินพืช มีกีบเดียว (กีบคี่) ไม่เคี้ยวเอื้อง', hint: 'เดินแล้วก้มเล็มหญ้า สะบัดหาง แตะแล้วควบหนี', kw: 'อาชา สัตว์กินพืช กีบคี่', go: 'walk', spd: 0.16, fast: 0.6, stride: 0.4, turn: 1.4, roam: 0.22, R: 0.95, tz: 0.4, react: 'flee', fleeLen: 0.55,
   loop: [['go', 6], ['graze', 5], ['look', 2.5], ['go', 5]], acts: { graze: 'ก้มเล็มหญ้า', flee: 'ตกใจ ควบหนี' }, C: { b: '#8A5634', b2: '#A8704A', d: '#2E2420', m: '#2E2420' },
-  Q: Object.assign({}, AN_QCOW, { bx: 0.38, by: 0.14, bz: 0.17, zh: 0.62, fx: 0.26, hx: -0.26, hy: 0.09, fy: 0.09, fz: 0.6, hz: 0.62, l1: 0.33, l2: 0.33, lr: 0.045, lr2: 0.028, hoof: 0.028, step: 0.13, sx: 0.36, sz: 0.72, nl: 0.36, nr: 0.08, na: 0.9, naD: -0.95, ha: 1.2, haD: 1.75, hr: [0.12, 0.05, 0.06], head: AN_HORSE_HEAD, tail: (b, s, C, D, T0) => anTailHang(b, s, T0, 0.42, 0.035, C.m, null, 0.1) }), draw: anQuad, props: anGrassField, sh: [0.45, 0.18] });
+  Q: Object.assign({}, AN_QCOW, { bx: 0.38, by: 0.14, bz: 0.17, zh: 0.62, fx: 0.26, hx: -0.26, hy: 0.09, fy: 0.09, fz: 0.6, hz: 0.62, l1: 0.33, l2: 0.33, lr: 0.045, lr2: 0.028, hoof: 0.028, step: 0.13, sx: 0.36, sz: 0.72, hw: 1.3, nl: 0.36, nr: 0.08, na: 0.9, naD: -0.95, ha: 1.2, haD: 1.75, hr: [0.12, 0.05, 0.06], head: AN_HORSE_HEAD, tail: (b, s, C, D, T0) => anTailHang(b, s, T0, 0.42, 0.035, C.m, null, 0.1) }), draw: anQuad, props: anGrassField, sh: [0.45, 0.18] });
 anDef('pig', { th: 'หมู', en: 'pig', grp: 'สัตว์เลี้ยงลูกด้วยน้ำนม', fact: 'กินทั้งพืชและสัตว์ มีกีบคู่ จมูกแบนใช้ดุนดินหาอาหาร', hint: 'เดินดุดิน หางม้วน แตะแล้วร้องวิ่งหนี', kw: 'สุกร กีบคู่ สัตว์กินทั้งพืชและสัตว์', go: 'walk', spd: 0.1, fast: 0.4, stride: 0.22, turn: 1.6, roam: 0.2, R: 0.62, tz: 0.18, react: 'flee', fleeLen: 0.45,
   loop: [['go', 5], ['sniff', 5], ['go', 4], ['look', 2]], acts: { sniff: 'ใช้จมูกดุนดินหาอาหาร', flee: 'ร้อง วิ่งหนี' }, C: { b: '#E6A79E', b2: '#F0C2BA', d: '#8A4A44' },
-  Q: Object.assign({}, AN_QCOW, { bx: 0.3, by: 0.15, bz: 0.15, zh: 0.27, fx: 0.18, hx: -0.18, hy: 0.08, fy: 0.08, fz: 0.25, hz: 0.27, l1: 0.13, l2: 0.13, lr: 0.04, lr2: 0.03, hoof: 0.022, step: 0.07, lift: 0.04, sx: 0.28, sz: 0.3, nl: 0.06, nr: 0.11, na: 0.1, naD: -0.6, ha: 0.25, haD: 1.0, hr: [0.1, 0.09, 0.09], down: 'sniff', head: AN_PIG_HEAD, tail: anTailCurl }), draw: anQuad, sh: [0.33, 0.17] });
+  Q: Object.assign({}, AN_QCOW, { bx: 0.3, by: 0.15, bz: 0.15, zh: 0.27, fx: 0.18, hx: -0.18, hy: 0.08, fy: 0.08, fz: 0.25, hz: 0.27, l1: 0.13, l2: 0.13, lr: 0.04, lr2: 0.03, hoof: 0.022, step: 0.07, lift: 0.04, sx: 0.28, sz: 0.3, nl: 0.06, nr: 0.11, na: 0.1, naD: -0.6, ha: 0.25, haD: 1.0, hw: 1, hr: [0.1, 0.09, 0.09], down: 'sniff', head: AN_PIG_HEAD, tail: anTailCurl }), draw: anQuad, sh: [0.33, 0.17] });
 anDef('goat', { th: 'แพะ', en: 'goat', grp: 'สัตว์เลี้ยงลูกด้วยน้ำนม', fact: 'กินพืช เคี้ยวเอื้อง มีกีบคู่ ปีนที่สูงเก่ง', hint: 'เดินเล็มหญ้า มีเครา เขาโค้งไปหลัง แตะแล้ววิ่งหนี', kw: 'แพะ แกะ เคี้ยวเอื้อง กีบคู่', go: 'walk', spd: 0.13, fast: 0.5, stride: 0.26, turn: 2, roam: 0.22, R: 0.66, tz: 0.24, react: 'flee', fleeLen: 0.45,
   loop: [['go', 5], ['graze', 5], ['look', 2.4], ['go', 4]], acts: { graze: 'ก้มเล็มหญ้า', flee: 'ตกใจ วิ่งหนี' }, C: { b: '#E6DED0', b2: '#F2EEE6', d: '#4A3E32', m: '#CEC4B4', h: '#8A7A64' },
   Q: Object.assign({}, AN_QCOW, { bx: 0.27, by: 0.11, bz: 0.12, zh: 0.38, fx: 0.18, hx: -0.18, hy: 0.065, fy: 0.065, fz: 0.37, hz: 0.38, l1: 0.2, l2: 0.2, lr: 0.03, lr2: 0.02, hoof: 0.02, step: 0.09, lift: 0.05, sx: 0.25, sz: 0.44, nl: 0.18, nr: 0.05, na: 0.95, naD: -0.95, ha: 1.0, haD: 1.75, hr: [0.08, 0.04, 0.045], head: AN_GOAT_HEAD, tail: anTailUpShort }), draw: anQuad, props: anGrassField, sh: [0.3, 0.12] });
@@ -2071,7 +2508,7 @@ const AN_BEAR_HEAD = (b, s, C, D) => {
   b.ell([0.1, 0, -0.03], [0.07, 0.06, 0.05], null, panda ? C.b : C.b2, { n1: 6, n2: 8 }); b.ball([0.17, 0, -0.025], 0.02, '#1E1A18');
   for (const sd of [1, -1]) {
     b.ell([-0.03, sd * 0.09, 0.09], [0.025, 0.035, 0.035], null, panda ? C.d : C.b, { n1: 5, n2: 7 });
-    if (panda) b.ell([0.06, sd * 0.055, 0.025], [0.03, 0.022, 0.035], anRx(sd * 0.5), C.d, { n1: 5, n2: 7 });
+    if (panda) b.ell(AN_SM ? [0.068, sd * 0.054, 0.028] : [0.06, sd * 0.055, 0.025], AN_SM ? [0.032, 0.026, 0.036] : [0.03, 0.022, 0.035], anRx(sd * 0.5), C.d, { n1: 5, n2: 7 });
     b.eye([0.075, sd * 0.055, 0.03], 0.011, [0.6, sd, 0.3]);
   }
 };
@@ -2114,7 +2551,7 @@ const AN_PRIMATE_HEAD = (b, s, C, D) => {
   for (const sd of [1, -1]) { b.eye([0.08, sd * 0.022, 0.012], 0.01, [1, sd * 0.2, 0.1]); b.ell([0.0, sd * 0.075, 0.01], [0.012, 0.012, 0.018], null, C.f, { n1: 4, n2: 6 }); }
 };
 const anTailBushy = (b, s, C, D, T0) => { const q = []; for (let i = 0; i <= 6; i++) { const u = i / 6; q.push(anAdd(T0, [-0.3 * u, Math.sin(s.t * 0.9) * 0.05 * u, -0.05 * u + 0.04 * Math.sin(Math.PI * u)])); } b.tube(q, (t) => [0.03 * (0.6 + 0.8 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1))), 0.08 * Math.sin(Math.PI * Math.min(1, t * 0.95 + 0.05))], C.b, { sides: 8 }); };
-const anTailScaly = (b, s, C, D, T0) => { const q = []; for (let i = 0; i <= 8; i++) { const u = i / 8; q.push(anAdd(T0, [-0.35 * u, Math.sin(s.t * 0.8 + u * 2) * 0.04 * u, -T0[2] * Math.min(1, u * 1.6) + 0.02 * (1 - u)])); } b.tube(q, (t) => 0.05 * (1 - 0.85 * t), D.Q.coat ? (t, a) => (Math.sin(t * 40) > 0.3 ? C.d : C.b) : C.b, { sides: 8 }); };
+const anTailScaly = (b, s, C, D, T0) => { const q = []; for (let i = 0; i <= 8; i++) { const u = i / 8; q.push(anAdd(T0, [-0.35 * u, Math.sin(s.t * 0.8 + u * 2) * 0.04 * u, -T0[2] * Math.min(1, u * 1.6) + (AN_SM ? -0.03 : 0.02) * (1 - u)])); } if (AN_SM) q.unshift(anAdd(T0, [0.07, 0, -0.045])); b.tube(q, (t) => 0.05 * (1 - 0.85 * t), D.Q.coat ? (t, a) => (Math.sin(t * 40) > 0.3 ? C.d : C.b) : C.b, { sides: 8 }); };
 const anTailNone = () => {};
 const anSpines = (n, len) => (b, s, C, D, body, M) => { const Q = D.Q, up = s.rx ? 1 + 0.4 * s.rk : 1; for (let i = 0; i < n; i++) { const u = (i * 0.618) % 1, v = (i * 0.37) % 1, a = (u - 0.5) * 2.4, th = 0.4 + v * 1.5; const p = body([Q.bx * 0.85 * Math.cos(th) * Math.sign(a || 1) * 0, Math.sin(a) * Q.by, Q.zh]); const o = body([Math.cos(a * 1.3) * Q.bx * (u * 1.6 - 0.8), Math.sin(a) * Q.by * 0.9, Q.zh + Q.bz * Math.cos(a) * 0.9]), d = anUnit([o[0] * 0.3 - 0.4, (o[1] - p[1]) * 3, 1]); b.line([o, anAdd(o, anMul(d, len * up))], i % 3 ? '#E8DCC0' : '#2A221C', 0.004); } };
 const AN_QBIG = (o) => Object.assign({}, AN_QCOW, { head: AN_COW_HEAD, tail: (b, s, C, D, T0) => anTailHang(b, s, T0, 0.3, 0.018, C.b, C.d, 0) }, o);

@@ -8,6 +8,8 @@ var VC_MAX = 60; // longer speech after the name is talk, never guess from it
 
 // Words allowed before the name
 var VC_OPEN = ['สวัสดี', 'หวัดดี', 'โอเค', 'เอ่อ', 'อืม', 'น้อง', 'เฮ้', 'เฮ', 'นี่', 'hey', 'hi', 'ok'];
+// One stray sound right before the name (a breath the recognizer wrote down), once only, longest first
+var VC_STRAY = ['เอ้อ', 'เออ', 'เอ้า', 'อ้อ', 'อ่า', 'อ้า', 'อะ', 'เอ๊ะ', 'เอ๊', 'เอ', 'ย่ะ', 'ยะ', 'น่ะ', 'นะ'];
 // Polite and filler words around a command
 var VC_PRE = /^(?:ครับผม|ครับ|คับ|ค่ะ|คะ|จ๊ะ|จ๋า|จ้ะ|จ้า|ฮะ|เอ่อ|อืม|ช่วย|กรุณา|รบกวน|ขอ|ลอง|หน่อย|please)/;
 var VC_POST = /(?:ครับผม|ครับ|คับ|ค่ะ|คะ|ค่า|จ้ะ|จ้า|จ๊ะ|จ๋า|ฮะ|ฮับ|ได้ไหม|ได้มั้ย|ได้หรือเปล่า|ให้หน่อย|หน่อย|ให้ที|ให้|ที|ด้วย|นะ|น่ะ|เลย|สิ|ซิ|ดิ|please)$/;
@@ -44,12 +46,12 @@ var VC_CMDS = [
   { id: 'redo', th: 'ทำซ้ำ', say: 'ทำซ้ำ', re: '(?:ทำซ้ำ|รีดู|redo)(?:อีก(?:ครั้ง|ที)?)?' },
   { id: 'zoomin', th: 'ซูมเข้า', say: 'ซูมเข้า', re: '(?:ซูมเข้า|ซูมอิน|zoomin)(?:อีก)?|(?:ซูม)?ขยาย(?:หน้าจอ|หน้า|ภาพ)?(?:ขึ้น)?(?:อีก)?|ซูมให้ใหญ่ขึ้น' },
   { id: 'zoomout', th: 'ซูมออก', say: 'ซูมออก', re: '(?:ซูมออก|ซูมเอาท์|ซูมเอาต์|zoomout)(?:อีก)?|ย่อ(?:หน้าจอ|หน้า|ภาพ)?(?:ลง)?(?:อีก)?|ซูมให้เล็กลง' },
-  { id: 'fit', th: 'พอดีหน้า', say: 'พอดีหน้า', re: '(?:(?:ซูม|ขยาย|ย่อ|ปรับ)?(?:ให้|ขนาด)?)?พอดี(?:หน้าจอ|หน้า|จอ)|(?:ซูม|ขยาย|ย่อ|ปรับ)ให้พอดี|ดูทั้งหน้า' },
+  { id: 'fit', th: 'พอดีหน้า', say: 'พอดีหน้า', re: '(?:(?:ซูม|ขยาย|ย่อ|ปรับ)?(?:ให้|ขนาด)?)?พอดี(?:หน้าจอ|หน้า|จอ)|(?:ซูม|ขยาย|ย่อ|ปรับ)ให้พอดี|ดูทั้งหน้า|พอดี(?:น่ะ|นะ|น่า|น้า|หนา)' },
   { id: 'stop', th: 'หยุดฟัง', say: 'หยุดฟัง', re: '(?:หยุดฟัง|เลิกฟัง|หยุดรับเสียง|ปิดรับเสียง|ปิดการฟัง)(?:เสียง)?(?:ได้แล้ว|ก่อน)?|ปิดไม(?:ค์|ค|โครโฟน)|stoplistening' }
 ];
 
 // Too weak to guess from when found inside a longer sentence
-var VC_WEAK = /^(?:เลือก|ย้อน|ย่อ|ขยาย|ถัดไป)$/;
+var VC_WEAK = /^(?:เลือก|ย้อน|ย่อ|ขยาย|ถัดไป|พอดี(?:น่ะ|นะ|น่า|น้า|หนา))$/;
 // Never guess: negation, past talk, questions, deleting, sending, switching off
 var VC_NOGUESS = /อย่า|ไม่|ห้าม|don'?t|เมื่อวาน|เคย|ไปแล้ว|อะไร|ยังไง|อย่างไร|ทำไม|ไหม|มั้ย|หรือ|ส่ง|แชร์|ล้าง|เคลียร์|ปิด(?!ไม)|เลิกใช้|เอา(?!.*ซูมออก).*ออก/;
 
@@ -80,7 +82,7 @@ function vcAt(s, targets, max) {
 function vcCalled(s, name) {
   var own = vcNorm(name) ? String(name) : VC_NAME, t = [vcNorm(own)];
   if (t[0] === vcNorm(VC_NAME)) t.push('burin');
-  var max = own.length * 2 + 8;
+  var max = own.length * 2 + 8, stray = false;
   for (var i = 0; i < 4; i++) {
     s = s.replace(/^[\s.,!?…"'“”]+/, '');
     var n = vcAt(s, t, max);
@@ -90,6 +92,7 @@ function vcCalled(s, name) {
       var o = VC_OPEN[j];
       if (low.indexOf(o) === 0 && !(/^[a-z]/.test(o) && /[a-z]/.test(low.charAt(o.length)))) cut = o.length;
     }
+    for (j = 0; j < VC_STRAY.length && !cut && !stray; j++) if (low.indexOf(VC_STRAY[j]) === 0) { cut = VC_STRAY[j].length; stray = true; }
     if (!cut) return null;
     s = s.slice(cut);
   }
@@ -185,6 +188,163 @@ function vcHear(text, name) {
   return { k: 'unsure', cmd: vcGuess(t), rest: rest, said: said };
 }
 
+// Can more words still turn this command into another one ("ไปหน้า 1" then "2", "ปากกา" then "สีแดง")
+var VC_MORE = ['สีแดง', 'แดง', 'เน้นข้อความ', 'เลเซอร์', 'หนาขึ้น', 'บางลง', 'หนา', 'บาง', 'หน้า', 'หน้าก่อน', 'ไปหน้าก่อน', 'ไปหน้าสอง', 'ก่อน', 'ที่แล้ว',
+  'ให้พอดี', 'พอดีหน้า', 'สิบ', 'ร้อย', 'เอ็ด', 'สอง', '2'];
+function vcGrows(words, name) {
+  var rest = vcCalled(vcFix(words).trim(), name), t = rest === null ? '' : vcSquash(rest), now = t ? vcStrip(t).cmd : null;
+  if (!now) return true;
+  return VC_MORE.some(function (x) { var c = vcStrip(t + x).cmd; return !!c && JSON.stringify(c) !== JSON.stringify(now); });
+}
+
+// Two pieces of one utterance as one text. over: the head of b may say the end of a again,
+// with a syllable cut or misheard at the seam
+function vcJoin(a, b, over) {
+  a = String(a || '').trim(); b = String(b || '').trim();
+  if (!a || !b) return a || b;
+  if (over) {
+    var A = vcSpaceless(a), B = vcSpaceless(b);
+    if (A.t.slice(-24).indexOf(B.t) >= 0) return a; // only the repeated part so far
+    for (var k = Math.min(40, A.t.length, B.t.length); k >= 2; k--) {
+      for (var cut = 0; cut <= (k >= 4 ? 4 : 0); cut++) {
+        for (var skip = 0; skip <= (k >= 4 ? 4 : 0); skip++) {
+          var e = A.t.length - cut;
+          if (e < k || skip + k > B.t.length || A.t.slice(e - k, e) !== B.t.slice(skip, skip + k)) continue;
+          var tail = b.slice(B.at[skip + k - 1] + 1);
+          if (!tail && cut) return a;
+          return a.slice(0, A.at[e - 1] + 1) + tail;
+        }
+      }
+    }
+  }
+  return a + ' ' + b;
+}
+function vcSpaceless(s) {
+  var t = '', at = [];
+  for (var i = 0; i < s.length; i++) if (!/\s/.test(s.charAt(i))) { t += s.charAt(i); at.push(i); }
+  return { t: t, at: at };
+}
+
+/* What one utterance after another means, for both engines and for the browser. It is given the words as they come
+   and asked again when wait() says. Times are in ms and come from outside.
+   Events: { e: 'act', cmd, ms, early } do it now; { e: 'end', k, cmd, words, cuts, acted, same } the utterance is over
+   (same false: it was obeyed early, but its words became something else).
+   Words said without the name live here only until the utterance is over. */
+var VC_SOON = 400;   // a complete command, unchanged for this long, need not wait for the end of the utterance
+var VC_REST = 1500;  // the rest of an utterance that was cut is awaited this long
+var VC_CALL = 4500;  // from the name said alone to the command that follows (about 4 s, and the recognizer's own delay)
+var VC_LATE = 6000;  // sound given twice can still arrive this long after
+
+function vcEar(name) {
+  var E = { name: name, words: '', call: null, left: null }, base, at, first, acted, open, rest, cuts;
+  function clear() { E.words = ''; base = ''; at = 0; first = 0; acted = ''; open = false; rest = false; cuts = 0; }
+  function read() {
+    var r = vcHear(E.words, E.name);
+    if (r.k === 'quiet' && E.call && first - E.call.at <= VC_CALL) {
+      var j = vcHear(E.call.words + ' ' + E.words, E.name);
+      if (j.k === 'cmd') return { k: 'cmd', cmd: j.cmd, words: E.call.words + ' ' + E.words };
+    }
+    return { k: r.k, cmd: r.cmd, words: E.words };
+  }
+  function act(r, ms, early) { acted = JSON.stringify(r.cmd); return { e: 'act', cmd: r.cmd, ms: ms, early: early }; }
+  function end(now, ms) {
+    var out = [], r = read(), was = E.words, a;
+    if (r.k === 'cmd' && !acted) out.push(act(r, ms, false));
+    a = acted;
+    out.push({ e: 'end', k: r.k, cmd: r.cmd, words: was, cuts: cuts, acted: !!a, same: !a || (r.k === 'cmd' && JSON.stringify(r.cmd) === a) });
+    E.call = r.k === 'name' || (r.k === 'unsure' && !r.cmd) ? { words: was, at: now - ms } : null;
+    E.left = rest ? { words: was, at: now, acted: a } : null;
+    clear();
+    return out;
+  }
+  E.hear = function (d, now) {
+    var t = String(d.text || '').trim();
+    if (!open) {
+      if (!t) return [];
+      open = true; first = now;
+      if (d.over && E.left && now - E.left.at <= VC_LATE) { base = E.left.words; acted = E.left.acted; }
+      E.left = null;
+    }
+    var w = t ? (base ? vcJoin(base, t, d.over) : t) : E.words;
+    if (w !== E.words) { E.words = w; at = now; }
+    rest = false;
+    if (!d.final) return [];
+    if (!d.more) return end(now, d.ms == null ? now - at : d.ms);
+    // so long a talk is no command; the mark in front keeps its new beginning from being taken for a call
+    base = w.length > 400 ? '~' + w.slice(-300) : w;
+    rest = true; at = now; cuts++;
+    return [];
+  };
+  E.tick = function (now) {
+    if (E.left && now - E.left.at > VC_LATE) E.left = null;
+    if (!open) return [];
+    if (rest && now - at >= VC_REST) return end(now, now - at);
+    if (!acted && now - at >= VC_SOON) {
+      var r = read();
+      if (r.k === 'cmd' && !vcGrows(r.words, E.name)) return [act(r, now - at, true)];
+    }
+    return [];
+  };
+  // ms until tick is worth calling, or -1
+  E.wait = function (now) {
+    var t = [];
+    if (open && !acted && now - at < VC_SOON) t.push(VC_SOON - (now - at));
+    if (open && rest) t.push(Math.max(0, VC_REST - (now - at)));
+    if (E.left) t.push(Math.max(0, VC_LATE + 1 - (now - E.left.at)));
+    return t.length ? Math.min.apply(null, t) : -1;
+  };
+  E.isOpen = function () { return open; };
+  // listening stops: the words so far are all there is
+  E.flush = function (now) { return open ? end(now, now - at) : []; };
+  E.reset = function () { E.call = null; E.left = null; clear(); };
+  clear();
+  return E;
+}
+
+// How alike two sentences sound, 0 to 1. Digits count as their Thai words
+function vcFlat(s) {
+  return vcNorm(vcSquash(vcFix(s)).replace(/#/g, '').replace(/\d{1,3}/g, function (x) {
+    var d = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'], n = Number(x), h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, u = n % 10;
+    return (h ? d[h] + 'ร้อย' : '') + (t ? (t === 1 ? '' : t === 2 ? 'ยี่' : d[t]) + 'สิบ' : '') + (u || !n ? (u === 1 && n > 10 ? 'เอ็ด' : d[u]) : '');
+  }));
+}
+function vcLike(a, b) {
+  a = vcFlat(a); b = vcFlat(b);
+  if (!a || !b) return 0;
+  var row = [], i, j;
+  for (j = 0; j <= b.length; j++) row[j] = j;
+  for (i = 1; i <= a.length; i++) {
+    var diag = row[0]; row[0] = i;
+    for (j = 1; j <= b.length; j++) {
+      var up = row[j];
+      row[j] = Math.min(up + 1, row[j - 1] + 1, diag + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      diag = up;
+    }
+  }
+  return 1 - row[b.length] / Math.max(a.length, b.length);
+}
+// Words said while one sentence gave way to the next: [what belongs to a, what belongs to b]
+function vcSplit(w, a, b) {
+  var la = vcLike(w, a), lb = vcLike(w, b), best = Math.max(la, lb) + 0.1, out = la >= lb ? [w, ''] : ['', w];
+  if (w.length > 200) return out;
+  for (var i = 1; i < w.length; i++) {
+    if (VC_COMBINE.test(w.charAt(i))) continue;
+    var v = (vcLike(w.slice(0, i), a) + vcLike(w.slice(i), b)) / 2;
+    if (v > best) { best = v; out = [w.slice(0, i).trim(), w.slice(i).trim()]; }
+  }
+  return out;
+}
+// Of the pieces heard, the run up to the last one that is most like the sentence
+function vcBest(pieces, want) {
+  var out = { text: '', like: -1, n: 0 }, t = '';
+  for (var i = pieces.length - 1; i >= 0; i--) {
+    t = t ? pieces[i] + ' ' + t : pieces[i];
+    var v = vcLike(t, want);
+    if (v > out.like) out = { text: t, like: v, n: pieces.length - i };
+  }
+  return out;
+}
+
 // Warning only, for the screen where the user names the companion
 var VC_COMMON = 'ครับ ค่ะ คะ ดี นะ ครู หน้า สี ไป มา ได้ ใช่ ไม่ แล้ว เลย ด้วย เอา อัน นี่ นั่น โอเค ก็ คือ แบบ อะไร ผม เรา คุณ ทุกคน อาจารย์ นักเรียน สวัสดี ok yes no hey hi';
 var VC_STARTS = 'หน้าถัดไป ถัดไป ไปหน้า พลิกหน้า ย้อนกลับ ย้อนหน้า กลับหน้า เพิ่มหน้า สร้างหน้า ปากกา ดินสอ ไฮไลต์ ยางลบ บ่วง เลือก เลเซอร์ สีแดง เปลี่ยนสี เส้นหนา เส้นบาง เลิกทำ อันดู ทำซ้ำ ซูมเข้า ซูมออก ขยาย พอดีหน้า หยุดฟัง ปิดไมค์ undo redo zoom';
@@ -204,20 +364,24 @@ function vcNameOk(name) {
    Two ways of hearing: the iPad app (BurinShell.voice..., listening on and on only when the device does it by itself) and
    the browser's own speech recognition (one sentence per press, the browser sends the sound to its maker).
    What is said without the name is thrown away at once: only the sentences of the guided try are shown.
-   The name and the commands are told apart by app/vcmd.js (the same part) ---------- */
-const VX = { on: false, mode: '', busy: false, info: null, rec: null, ping: 0, i: 0, res: [], quiet: 0, called: 0, ink: { off: [], on: [] }, last: '', log: [], u: null };
-/* the sentences to read aloud: k is what the app should make of it, id the command. {n} is the name */
+   The name and the commands are told apart by app/vcmd.js (the same part), which also joins the pieces of a sentence and
+   says when a command may be obeyed (vcEar).
+   The person sets the pace: a sentence stays until the next one is asked for, and can be read again as often as wanted.
+   In the first test the sheet moved on by itself, so half a sentence counted as the answer and the rest fell on the next
+   ones, and the report could not tell a slow reader from a word the device had lost ---------- */
+const VX = { on: false, mode: '', busy: false, info: null, rec: null, ping: 0, i: 0, top: 0, res: [], quiet: 0, called: 0, ink: { off: [], on: [] }, last: '', log: [], ear: null, due: 0, own: 0, acts: [], was: -1, turned: 0, redo: '', engine: '', input: '', getting: false };
+/* the sentences to read aloud: k is what the app should make of it, id the command, a its value. {n} is the name */
 const VX_SAY = [
   { t: '{n} เพิ่มหน้าใหม่', k: 'cmd', id: 'addpage' },
   { t: '{n} หน้าถัดไป', k: 'cmd', id: 'next' },
   { t: 'วันนี้เราจะเรียนเรื่องการเคลื่อนที่แนวตรง', k: 'quiet' },
   { t: '{n} ย้อนหน้า', k: 'cmd', id: 'prev' },
-  { t: '{n} ขอปากกาสีแดงหน่อย', k: 'cmd', id: 'color' },
+  { t: '{n} ขอปากกาสีแดงหน่อย', k: 'cmd', id: 'color', a: 'red' },
   { t: 'ใครตอบได้ว่าความเร่งมีหน่วยเป็นอะไร', k: 'quiet' },
   { t: '{n} เปลี่ยนเป็นยางลบ', k: 'cmd', id: 'eraser' },
   { t: '{n} เลิกทำ', k: 'cmd', id: 'undo' },
   { t: 'เมื่อวาน {n} วาดรูปสวยมาก', k: 'quiet' },
-  { t: '{n} ไปหน้าสิบสอง', k: 'cmd', id: 'goto' },
+  { t: '{n} ไปหน้าสิบสอง', k: 'cmd', id: 'goto', a: 12 },
   { t: 'ปีที่แล้วไปเที่ยวจังหวัดบุรีรัมย์', k: 'quiet' },
   { t: '{n} พอดีหน้า', k: 'cmd', id: 'fit' }
 ];
@@ -232,7 +396,10 @@ const VX_ERR = {
   none: 'เครื่องนี้ยังแปลงเสียงเป็นข้อความไม่ได้'
 };
 function vxPh(t) { return String(t).split(/ (?!ๆ)/).map((w) => '<span class="nowrap">' + esc(w) + '</span>').join(' '); }
+/* the long sentences have no space in them: those may turn at a word, the short pieces (the name, a command) may not */
+function vxBig(t) { return String(t).split(' ').map((w) => (w.length > 16 ? esc(w) : '<span class="nowrap">' + esc(w) + '</span>')).join(' '); }
 function vxName() { return (store_ls.get('tp-vxname') || '').trim().slice(0, 20) || 'บุรินทร์'; }
+function vxSay(i) { return VX_SAY[i].t.replace('{n}', vxName()); }
 function vxShell() { const B = window.BurinShell; return B && B.voiceInfo && B.voiceStart ? B : null; }
 function vxWeb() { return window.BurinShell ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null; }
 /* what this device can do: way is app, web or none */
@@ -262,7 +429,7 @@ async function vxStart(mode) {
       if (!r || !r.ok) { vxLog('start ' + ((r && r.error) || 'none')); await vxAsk(); if (r && r.message === 'stopped') return; vxTell(VX_ERR[(r && r.error)] || VX_ERR.audio, true); return; }
       const sh = $('#vxSheet');
       if (!sh || sh.hidden || document.hidden) { vxShell().voiceStop(); return; } /* closed while the device was asking */
-      vxOn(mode); vxAsk().then(vxDraw);
+      vxEngine(r); vxOn(mode); vxAsk().then(vxDraw);
       VX.ping = setInterval(() => { const B = vxShell(); if (B && VX.on) B.voicePing(); }, 4000);
     } else vxWebStart();
   } catch (e) { vxTell(VX_ERR.audio, true); } finally { VX.busy = false; vxDraw(); }
@@ -270,15 +437,17 @@ async function vxStart(mode) {
 function vxWebStart() {
   const R = vxWeb(), rec = new R(); let text = '', err = '';
   rec.lang = 'th-TH'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-  rec.onresult = (e) => { text = ''; for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript; if (VX.rec === rec) vxPart(text); };
+  rec.onresult = (e) => { text = ''; for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript; if (VX.rec === rec) vxHear({ text, final: false }); };
   rec.onerror = (e) => { err = e.error || 'audio'; };
   rec.onend = () => {
     if (VX.rec !== rec) return;
-    VX.rec = null; vxOff();
-    if (text.trim()) vxFinal(text, null);
-    else if (err !== 'aborted') { vxLog('web ' + (err || 'nothing heard')); vxTell(err === 'not-allowed' ? VX_ERR.mic : err === 'service-not-allowed' ? VX_ERR.denied : err === 'network' ? VX_ERR.network : err && err !== 'no-speech' ? VX_ERR.audio : 'ไม่ได้ยินเสียงพูด ลองอีกครั้ง', true); }
+    VX.rec = null;
+    if (text.trim()) vxHear({ text, final: true });
+    vxOff();
+    if (text.trim()) return;
+    if (err !== 'aborted') { vxLog('web ' + (err || 'nothing heard')); vxTell(err === 'not-allowed' ? VX_ERR.mic : err === 'service-not-allowed' ? VX_ERR.denied : err === 'network' ? VX_ERR.network : err && err !== 'no-speech' ? VX_ERR.audio : 'ไม่ได้ยินเสียงพูด ลองอีกครั้ง', true); }
   };
-  VX.rec = rec; rec.start(); vxOn('push');
+  VX.rec = rec; rec.start(); vxEngine({ engine: 'browser' }); vxOn('push');
 }
 function vxStop() {
   if (VX.rec) { try { VX.rec.stop(); } catch (e) { VX.rec = null; vxOff(); } return; } /* its end gives the last words */
@@ -290,31 +459,120 @@ function vxStop() {
 function vxDrop() {
   const r = VX.rec; VX.rec = null; if (r) { try { r.abort(); } catch (e) { /* ended */ } }
   if (vxShell() && (VX.on || VX.busy)) { try { vxShell().voiceStop(); } catch (e) { /* the app stops without the ping */ } }
+  if (VX.ear) VX.ear.reset(); VX.acts = [];
   vxOff();
 }
-function vxOn(mode) { VX.on = true; VX.mode = mode; vxDraw(); }
-function vxOff() { clearInterval(VX.ping); VX.on = false; VX.mode = ''; vxPart(''); vxDraw(); }
+function vxOn(mode) { VX.on = true; VX.mode = mode; VX.ear = vcEar(vxName()); VX.acts = []; VX.redo = ''; vxDraw(); }
+/* what was being said when it stopped still counts (vxDrop has emptied the ear before) */
+function vxOff() {
+  clearInterval(VX.ping); clearTimeout(VX.due);
+  if (VX.on && VX.ear) vxDo(VX.ear.flush(Date.now()));
+  VX.on = false; VX.mode = ''; vxPart(''); vxDraw();
+}
+/* which engine and which kind of microphone, for the report */
+function vxEngine(d) {
+  const e = String(d.engine || ''), m = String(d.input || '');
+  if (e && e !== VX.engine) { if (VX.engine && VX.on) vxLog('engine ' + e); VX.engine = e; }
+  if (m) VX.input = m;
+}
 window.addEventListener('burin-voice', (e) => {
   const d = e.detail || {};
   if (!VX.on) return;
-  if (d.k === 'text') { if (d.final) vxFinal(d.text, d.ms); else vxPart(d.text); }
-  else if (d.k === 'state' && !d.on) { vxLog('stop ' + d.why); vxOff(); if (VX_WHY[d.why]) vxTell(VX_WHY[d.why], true); }
+  if (d.k === 'text') vxHear(d);
+  else if (d.k === 'state' && d.on) vxEngine(d);
+  else if (d.k === 'state') { vxLog('stop ' + d.why); vxOff(); if (VX_WHY[d.why]) vxTell(VX_WHY[d.why], true); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) vxDrop(); });
 
 /* ----- what was said ----- */
 function vxPart(t) { const el = $('#vxHeard'); if (el) el.textContent = VX.i < VX_SAY.length ? String(t || '').slice(0, 200) : ''; }
-function vxFinal(text, ms) {
-  text = String(text || '').trim(); vxPart(''); if (!text) return;
-  const name = vxName(), r = vcHear(text, name);
-  if (VX.i < VX_SAY.length) {
-    const w = VX_SAY[VX.i], ok = r.k === w.k && (w.k !== 'cmd' || (!!r.cmd && r.cmd.id === w.id));
-    VX.res[VX.i] = { heard: text.slice(0, 200), k: r.k, id: r.cmd ? r.cmd.id : '', ok, ms: ms == null ? null : Math.round(ms), mode: VX.mode || 'push' };
-    VX.i++;
-  } else if (r.k === 'quiet') { VX.quiet++; VX.last = ''; }
-  else { VX.called++; VX.last = r.k === 'cmd' ? 'จะทำ: ' + vxCmd(r.cmd) : r.k === 'name' ? 'ได้ยินชื่อแล้ว รอฟังคำสั่ง' : r.cmd ? 'ไม่แน่ใจ จะถามก่อนว่า ' + vxCmd(r.cmd) + ' ใช่ไหม' : 'ได้ยินชื่อ แต่ไม่รู้จักคำสั่งนี้'; }
+function vxHear(d) {
+  if (!VX.on || !VX.ear) return;
+  const now = Date.now(), open = VX.ear.isOpen();
+  if (!open && String(d.text || '').trim()) { VX.own = VX.i; VX.acts = []; VX.redo = ''; } /* the sentence on the sheet when it began */
+  vxDo(VX.ear.hear({ text: d.text, final: !!d.final, more: !!d.more, over: !!d.over, ms: d.ms }, now));
+  if (VX.ear.isOpen()) vxPart(VX.ear.words);
+  vxDue();
+}
+function vxDue() {
+  clearTimeout(VX.due); const w = VX.on ? VX.ear.wait(Date.now()) : -1;
+  if (w >= 0) VX.due = setTimeout(() => { if (!VX.on) return; vxDo(VX.ear.tick(Date.now())); vxDue(); }, w + 5);
+}
+function vxDo(evs) {
+  if (!evs.length) return;
+  const n = VX_SAY.length;
+  evs.forEach((ev) => {
+    if (ev.e === 'act') {
+      VX.acts.push({ id: ev.cmd.id, a: ev.cmd.arg, ms: Math.round(ev.ms), early: ev.early });
+      if (VX.own >= n) { VX.called++; VX.last = 'จะทำ: ' + vxCmd(ev.cmd); }
+      return;
+    }
+    vxPart('');
+    if (VX.own < n) vxPlace(ev);
+    else if (ev.acted) { if (!ev.same) VX.last = 'ทำคำสั่งไปแล้ว แต่ประโยคมีคำต่อท้าย'; }
+    else if (ev.k === 'quiet') { VX.quiet++; VX.last = ''; }
+    else { VX.called++; VX.last = ev.k === 'name' ? 'ได้ยินชื่อแล้ว รอฟังคำสั่ง' : ev.cmd ? 'ไม่แน่ใจ จะถามก่อนว่า ' + vxCmd(ev.cmd) + ' ใช่ไหม' : 'ได้ยินชื่อ แต่ไม่รู้จักคำสั่งนี้'; }
+    VX.acts = []; VX.redo = '';
+  });
   vxDraw();
 }
+/* an utterance is over: which sentence was it. Someone may have gone on while the last words were still on their way, or
+   read two sentences without a pause */
+function vxPlace(ev) {
+  const n = VX_SAY.length, own = VX.own, cur = VX.i, acts = VX.acts, w = ev.words;
+  if (VX.redo) { /* read again was tapped in the middle: only what came after counts */
+    const p = vcSplit(w, VX.redo, vxSay(own));
+    if (p[1] && vcLike(p[1], vxSay(own)) >= 0.35) vxTake(own, p[1], ev.k, p[0] ? [] : acts);
+    return;
+  }
+  if (own !== cur && cur < n) {
+    const p = vcSplit(w, vxSay(own), vxSay(cur));
+    if (p[0]) vxTake(own, p[0], ev.k, acts);
+    if (p[1]) vxTake(cur, p[1], p[0] ? 'quiet' : ev.k, p[0] ? [] : acts);
+    return;
+  }
+  /* the text comes later than the voice: just after a turn it can still be the sentence before */
+  if (own === cur && VX.was >= 0 && VX.was < n && VX.was !== cur && Date.now() - VX.turned < 4000) {
+    const a = vcLike(w, vxSay(VX.was));
+    if (a >= 0.5 && a > vcLike(w, vxSay(cur)) + 0.2) { vxTake(VX.was, w, ev.k, acts); return; }
+  }
+  vxTake(own, w, ev.k, acts, ev.cuts);
+}
+function vxTake(i, words, k, acts, cuts) {
+  const w = VX_SAY[i], want = vxSay(i), one = vcLike(words, want);
+  const r = VX.res[i] || (VX.res[i] = { now: [], tries: 1, again: 0, like: 0 });
+  /* a word to someone else after the sentence was read well */
+  if (r.now.length && r.like >= 0.6 && one < 0.35 && k === 'quiet' && !acts.length) return;
+  /* the whole sentence once more, without a tap */
+  if (r.now.length && one >= 0.7 && one >= vcLike(r.now.map((p) => p.t).concat(words).join(' '), want)) { r.now = []; r.tries++; }
+  if (r.back) { r.back = false; r.now = []; r.tries++; } /* gone back to and read again */
+  r.now.push({ t: words.slice(0, 200), k, acts, cuts });
+  if (r.now.length > 8) r.now.shift();
+  const best = vcBest(r.now.map((p) => p.t), want), h = vcHear(best.text, vxName());
+  const did = [].concat(...r.now.map((p) => p.acts)), hit = (c) => !!c && c.id === w.id && (w.a === undefined || c.a === w.a);
+  const read = h.k === 'cmd' ? { id: h.cmd.id, a: h.cmd.arg } : null;
+  r.cuts = r.now.reduce((a, p) => a + (p.cuts || 0), 0);
+  r.heard = best.text; r.like = best.like; r.n = best.n; r.k = did.length ? 'cmd' : h.k; r.id = did.length ? did[did.length - 1].id : h.cmd ? h.cmd.id : '';
+  r.ok = w.k === 'cmd' ? (did.some(hit) || hit(read)) && did.every(hit) : !did.length && h.k === 'quiet' && r.now.every((p) => p.k === 'quiet');
+  const a = did.find(hit); r.ms = a ? a.ms : null; r.early = !!(a && a.early); r.mode = VX.mode || r.mode || 'push';
+}
+/* the person turns to another sentence; nothing else does */
+function vxTurn(i) {
+  if (i === VX.i) return;
+  VX.was = VX.i; VX.turned = Date.now(); VX.i = Math.max(0, Math.min(VX_SAY.length, i)); VX.top = Math.max(VX.top, VX.i);
+  if (vxHas(VX.i)) VX.res[VX.i].back = true;
+  vxDraw();
+}
+function vxRedo() {
+  const r = VX.res[VX.i];
+  if (VX.i >= VX_SAY.length) return;
+  if (VX.ear && VX.ear.isOpen() && VX.own === VX.i) { VX.redo = VX.ear.words; VX.acts = []; vxPart(''); }
+  const had = r && r.now.length;
+  if (had || VX.redo) VX.res[VX.i] = { now: [], tries: (r ? r.tries : 1) + 1, again: (r ? r.again : 0) + 1, like: 0 };
+  vxDraw();
+}
+function vxHas(i) { const r = VX.res[i]; return !!(r && r.now.length); }
+function vxCount(k) { return VX_SAY.filter((s, i) => s.k === k && vxHas(i) && VX.res[i].ok).length + '\u00a0จาก\u00a0' + VX_SAY.filter((s) => s.k === k).length; }
 const VX_COL = { red: 'สีแดง', blue: 'สีน้ำเงิน', green: 'สีเขียว', black: 'สีดำ', yellow: 'สีเหลือง', orange: 'สีส้ม', purple: 'สีม่วง', pink: 'สีชมพู', brown: 'สีน้ำตาล' };
 function vxCmd(c) { const d = VC_CMDS.find((x) => x.id === c.id); return (d ? d.th : c.id) + (c.arg != null ? ' ' + (VX_COL[c.arg] || c.arg) : ''); }
 
@@ -322,10 +580,10 @@ function vxCmd(c) { const d = VC_CMDS.find((x) => x.id === c.id); return (d ? d.
 function vxStyle() {
   if ($('#vxStyle')) return;
   const s = document.createElement('style'); s.id = 'vxStyle';
-  s.textContent = '#vxSheet .panel{max-width:760px}#vxSheet h3{margin:18px 0 6px}.vxbtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.vxbtns .btn{min-height:44px}'
+  s.textContent = '#vxSheet .panel{width:min(860px,100%);max-width:860px}#vxSheet h3{margin:18px 0 6px}.vxbtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.vxbtns .btn{min-height:44px}.vxbtns[hidden]{display:none}'
     + '.vxpill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#c0392b;color:#fff;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}.vxpill[hidden]{display:none}#vxSheet .vxpill{white-space:nowrap;margin-left:auto}@media (max-width:600px){#vxSheet.vxon h2{display:none}#vxSheet .vxpill{margin-left:0}}.vxpill i{width:10px;height:10px;border-radius:50%;background:#fff}'
-    + '.vxsay{font-size:22px;line-height:1.5;font-weight:600;margin:6px 0}.vxheard{min-height:26px;font-size:16px;color:var(--muted);overflow-wrap:anywhere}'
-    + '.vxrow{display:flex;gap:10px;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;line-height:1.5}.vxrow b{flex:0 0 58px}.vxrow.ok b{color:var(--ok)}.vxrow.no b{color:var(--danger)}.vxrow div{min-width:0;overflow-wrap:anywhere}'
+    + '.vxsay{font-size:clamp(30px,calc(5.4 * var(--vw, 1vw)),46px);line-height:1.45;font-weight:600;margin:10px 0;min-height:1.45em}@media (max-width:900px){.vxsay{min-height:2.9em}}.vxsoon{font-size:18px;line-height:1.5;color:var(--muted);opacity:.65}.vxheard{min-height:30px;font-size:18px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}#vxNow{min-height:60px;font-size:18px;line-height:1.6;overflow-wrap:anywhere}#vxNow .ok{color:var(--ok)}#vxNow .no{color:var(--danger)}#vxSheet .vxbig{min-height:64px;font-size:22px;padding:0 28px;flex:1 1 220px}.vxgo{margin-left:auto;flex:none;min-height:44px}'
+    + '.vxrow{display:flex;gap:10px;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;line-height:1.5}.vxrow b{flex:0 0 64px}.vxrow.ok b{color:var(--ok)}.vxrow.no b{color:var(--danger)}.vxrow div{min-width:0;overflow-wrap:anywhere}'
     + '#vxName{font:16px/1.3 inherit;font-family:inherit;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:min(260px,100%);box-sizing:border-box}'
     + '#vxInk{display:block;width:100%;height:150px;border:1px solid var(--line);border-radius:12px;background:var(--surface);touch-action:none}';
   document.head.appendChild(s);
@@ -336,10 +594,10 @@ function vxSheet() {
   sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'vxSheet'; sh.hidden = true;
   sh.innerHTML = '<div class="panel" role="dialog" aria-label="ทดสอบเสียง"><div class="histtop"><h2>ทดสอบเสียง (ทดลอง)</h2><button class="vxpill" id="bVxStop" type="button" hidden><i></i>กำลังฟัง แตะเพื่อหยุด</button><button class="btn" id="bVxClose" type="button">ปิด</button></div>'
     + '<div class="note" id="vxInfo"></div><div id="vxMsg" role="status"></div>'
-    + '<div class="vxbtns"><button class="btn solid" id="bVxListen" type="button">เริ่มฟังต่อเนื่อง</button><button class="btn" id="bVxPush" type="button">กดแล้วพูดหนึ่งประโยค</button></div>'
+    + '<div id="vxGet" hidden><div class="note">' + vxPh('ตัวฟังภาษาไทยแบบใหม่ ต้องดาวน์โหลดจาก Apple ก่อน ใช้อินเทอร์เน็ตครั้งเดียว ระหว่างนี้ใช้ตัวฟังแบบเดิมได้') + '</div><div class="vxbtns"><button class="btn" id="bVxGet" type="button">ดาวน์โหลดตัวฟังแบบใหม่</button></div></div><div class="vxbtns"><button class="btn solid" id="bVxListen" type="button">เริ่มฟังต่อเนื่อง</button><button class="btn" id="bVxPush" type="button">กดแล้วพูดหนึ่งประโยค</button></div>'
+    + '<h3>อ่านออกเสียงทีละประโยค</h3><div id="vxGuide"></div><div class="vxheard" id="vxHeard" aria-live="off"></div><div id="vxNow"></div><div class="vxbtns"><button class="btn vxbig" id="bVxRe" type="button">อ่านใหม่</button><button class="btn solid vxbig" id="bVxNext" type="button">ข้อต่อไป</button></div><div id="vxSoon" class="vxsoon"></div><div class="vxbtns"><button class="btn" id="bVxBack" type="button">ข้อก่อนหน้า</button><button class="btn" id="bVxAgain" type="button">เริ่มใหม่ทั้งหมด</button></div><div id="vxRows"></div>'
     + '<h3>ชื่อที่ใช้เรียก</h3><input id="vxName" type="text" maxlength="20" placeholder="บุรินทร์" aria-label="ชื่อที่ใช้เรียก" autocomplete="off"><div id="vxNameMsg"></div>'
-    + '<h3>อ่านออกเสียงทีละประโยค</h3><div id="vxGuide"></div><div class="vxheard" id="vxHeard" aria-live="off"></div><div class="vxbtns"><button class="btn" id="bVxBack" type="button">พูดข้อก่อนใหม่</button><button class="btn" id="bVxSkip" type="button">ข้าม</button><button class="btn" id="bVxAgain" type="button">เริ่มใหม่ทั้งหมด</button></div><div id="vxRows"></div>'
-    + '<h3>เขียนระหว่างฟัง</h3><div class="note">' + vxPh('เขียนในกรอบนี้ราวสิบวินาทีตอนหยุดฟัง แล้วเริ่มฟังและเขียนอีกสิบวินาที แอปเทียบว่าเส้นช้าลงหรือไม่') + '</div><canvas id="vxInk" aria-label="ที่ลองเขียน"></canvas><div class="note" id="vxInkMsg"></div>'
+    + '<h3 id="vxInkHead">เขียนระหว่างฟัง</h3><div class="note">' + vxPh('เขียนสองช่วง ช่วงหนึ่งตอนหยุดฟัง อีกช่วงตอนกำลังฟัง แอปเทียบว่าเส้นช้าลงหรือไม่') + '</div><div id="vxInkDo" role="status"></div><div class="vxbtns"><button class="btn solid" id="bVxInk" type="button" hidden></button></div><canvas id="vxInk" aria-label="ที่ลองเขียน"></canvas><div class="note" id="vxInkMsg"></div>'
     + '<div class="vxbtns"><button class="btn solid" id="bVxCopy" type="button">คัดลอกผล</button></div></div>';
   document.body.appendChild(sh);
   $('#bVxClose').onclick = vxClose;
@@ -349,10 +607,14 @@ function vxSheet() {
   $('#bVxListen').onclick = () => vxStart('listen');
   $('#bVxPush').onclick = () => vxStart('push');
   $('#bVxStop').onclick = vxStop;
-  $('#vxName').oninput = () => { store_ls.set('tp-vxname', $('#vxName').value.trim().slice(0, 20)); vxDraw(); };
-  $('#bVxBack').onclick = () => { if (VX.i > 0) { VX.i--; VX.res[VX.i] = null; vxDraw(); } };
-  $('#bVxSkip').onclick = () => { if (VX.i < VX_SAY.length) { VX.res[VX.i] = null; VX.i++; vxDraw(); } };
-  $('#bVxAgain').onclick = () => { VX.i = 0; VX.res = []; VX.quiet = VX.called = 0; VX.last = ''; vxDraw(); };
+  $('#vxName').oninput = () => { store_ls.set('tp-vxname', $('#vxName').value.trim().slice(0, 20)); if (VX.ear) VX.ear.name = vxName(); vxDraw(); };
+  $('#bVxNext').onclick = () => vxTurn(VX.i + 1);
+  $('#bVxBack').onclick = () => vxTurn(VX.i - 1);
+  $('#bVxRe').onclick = vxRedo;
+  $('#vxRows').onclick = (e) => { const b = e.target.closest('.vxgo'); if (!b) return; vxTurn(Number(b.dataset.i)); $('#vxGuide').scrollIntoView({ block: 'center' }); };
+  $('#bVxAgain').onclick = () => { if (VX.ear) VX.ear.reset(); VX.i = VX.top = 0; VX.res = []; VX.quiet = VX.called = 0; VX.last = ''; VX.was = -1; VX.acts = []; VX.redo = ''; vxPart(''); vxDraw(); };
+  $('#bVxGet').onclick = vxGet;
+  $('#bVxInk').onclick = () => { if (VX.on) vxStop(); else vxStart(vxMay() ? 'listen' : 'push'); };
   $('#bVxCopy').onclick = () => logOut(vxReport());
   vxInkOn();
   return sh;
@@ -364,6 +626,15 @@ async function vxOpen() {
 }
 function vxClose() { vxDrop(); $('#vxSheet').hidden = true; }
 function vxTell(t, warn) { const m = $('#vxMsg'); if (m) m.innerHTML = t ? '<div class="note' + (warn ? ' warn' : '') + '" style="margin-top:8px">' + vxPh(t) + '</div>' : ''; }
+/* only when asked for: it can be a large download */
+async function vxGet() {
+  const B = vxShell(); if (!B || !B.voiceFetch || VX.getting) return;
+  VX.getting = true; vxTell('กำลังดาวน์โหลด อยู่ในหน้านี้จนเสร็จ'); vxDraw(); let r = null;
+  try { r = await B.voiceFetch(); } catch (e) { r = null; }
+  VX.getting = false; vxLog('download ' + (r && r.ok ? 'done' : 'failed'));
+  vxTell(r && r.ok ? 'ดาวน์โหลดแล้ว กดเริ่มฟังต่อเนื่องอีกครั้งเพื่อใช้ตัวฟังแบบใหม่' : 'ดาวน์โหลดไม่สำเร็จ ใช้ตัวฟังแบบเดิมได้ตามปกติ', !(r && r.ok));
+  await vxAsk(); vxDraw();
+}
 function vxAskAway(mode) {
   vxTell('เสียงช่วงที่กดพูดจะถูกส่งไปให้ ' + vxMaker() + ' แปลงเป็นข้อความ BURIN ไม่เก็บเสียง ไม่กดก็ไม่ฟัง', true);
   const b = document.createElement('button'); b.className = 'btn solid'; b.id = 'bVxOk'; b.type = 'button'; b.textContent = 'ตกลง ใช้แบบกดพูด'; b.style.cssText = 'min-height:44px;margin-top:8px';
@@ -373,27 +644,36 @@ function vxAskAway(mode) {
 function vxInfoText() {
   const I = VX.info || {};
   if (I.way === 'app' && !I.onDevice && I.auth === 'ask') return 'เครื่องนี้จะบอกได้ว่าแปลงภาษาไทยในเครื่องได้หรือไม่ หลังคุณอนุญาตครั้งแรก กด เริ่มฟังต่อเนื่อง เพื่อลอง';
-  if (I.way === 'app') return I.onDevice ? 'เครื่องนี้แปลงภาษาไทยในเครื่องได้ เสียงไม่ออกจากเครื่อง ฟังต่อเนื่องได้' : 'เครื่องนี้แปลงภาษาไทยในเครื่องไม่ได้ จึงใช้ได้เฉพาะแบบกดพูด';
+  if (I.way === 'app') return I.onDevice ? 'เครื่องนี้แปลงภาษาไทยในเครื่องได้ เสียงไม่ออกจากเครื่อง ฟังต่อเนื่องได้' + (VX.on && VX.engine === 'stream' ? ' กำลังใช้ตัวฟังแบบใหม่' : VX.on && VX.engine === 'request' ? ' กำลังใช้ตัวฟังแบบเดิม' : '') : 'เครื่องนี้แปลงภาษาไทยในเครื่องไม่ได้ จึงใช้ได้เฉพาะแบบกดพูด';
   if (I.way === 'web') return 'ในเบราว์เซอร์ลองได้เฉพาะแบบกดพูด การฟังต่อเนื่องต้องลองในแอปที่ติดตั้ง';
   return VX_ERR.none;
 }
 function vxDraw() {
   const sh = $('#vxSheet'); if (!sh) return;
-  const I = VX.info || {}, name = vxName(), done = VX.i >= VX_SAY.length, w = VX_SAY[VX.i];
+  const I = VX.info || {}, name = vxName(), n = VX_SAY.length, done = VX.i >= n, w = VX_SAY[VX.i];
   $('#vxInfo').innerHTML = vxPh(vxInfoText() + ' คำสั่งในหน้านี้เป็นการลอง ไม่เปลี่ยนสมุด');
+  $('#vxGet').hidden = !(I.newer && (I.newer.assets === 'download' || VX.getting) && vxShell() && vxShell().voiceFetch); $('#bVxGet').disabled = VX.getting;
   $('#bVxListen').hidden = VX.on || !vxMay();
   $('#bVxPush').hidden = VX.on || I.way === 'none' || !I.way;
+  $('#bVxListen').parentNode.hidden = $('#bVxListen').hidden && $('#bVxPush').hidden;
   $('#bVxStop').hidden = !VX.on; sh.classList.toggle('vxon', VX.on); /* in the head of the sheet, so it is in sight wherever the sheet is scrolled */
   const ok = vcNameOk(name), msg = { short: 'ชื่อสั้นมาก อาจตอบผิดจังหวะบ่อย', common: 'คำนี้พูดบ่อย อาจตอบผิดจังหวะ', command: 'ชื่อนี้เหมือนคำสั่ง อาจฟังสับสน' }[ok.why];
   $('#vxNameMsg').innerHTML = msg ? '<div class="note warn" style="margin-top:8px">' + vxPh(msg + ' แต่ยังใช้ได้') + '</div>' : '';
   $('#vxGuide').innerHTML = done
-    ? '<div class="note ok">' + vxPh('ครบทุกประโยคแล้ว ตรง ' + VX.res.filter((r) => r && r.ok).length + '\u00a0จาก\u00a0' + VX_SAY.length + ' ตอนนี้ลองพูดเองได้ คำพูดที่ไม่ได้เรียกชื่อถูกทิ้งทันที') + '</div>'
+    ? '<div class="note ok">' + vxPh('ครบทุกประโยคแล้ว ทำตามคำสั่ง ' + vxCount('cmd') + ' เงียบถูกต้อง ' + vxCount('quiet') + ' ตอนนี้ลองพูดเองได้ คำพูดที่ไม่ได้เรียกชื่อถูกทิ้งทันที' + (VX.ink.on.length < VX_INK || VX.ink.off.length < VX_INK ? ' จากนั้นเลื่อนลงไปเขียนในกรอบด้านล่าง' : '')) + '</div>'
       + '<div class="vxheard">' + vxPh((VX.last ? VX.last + ' ' : '') + 'เรียกชื่อ ' + VX.called + '\u00a0ครั้ง ไม่ได้เรียกและทิ้งแล้ว ' + VX.quiet + '\u00a0ครั้ง') + '</div>'
-    : '<div>' + vxPh('ข้อ\u00a0' + (VX.i + 1) + '\u00a0จาก\u00a0' + VX_SAY.length + ' ' + (w.k === 'quiet' ? 'ประโยคนี้แอปต้องเงียบ' : 'ประโยคนี้แอปต้องรับคำสั่ง')) + '</div><div class="vxsay">' + vxPh(w.t.replace('{n}', name)) + '</div>';
-  $('#bVxBack').disabled = VX.i === 0; $('#bVxSkip').disabled = done;
-  $('#vxRows').innerHTML = VX_SAY.slice(0, VX.i).map((s, i) => {
-    const r = VX.res[i];
-    return '<div class="vxrow ' + (r ? (r.ok ? 'ok' : 'no') : '') + '"><b>' + (r ? (r.ok ? 'ตรง' : 'ไม่ตรง') : 'ข้าม') + '</b><div>' + vxPh(s.t.replace('{n}', name)) + (r ? '<br>' + vxPh('ได้ยินว่า') + ' ' + esc(r.heard) : '') + '</div></div>';
+    : '<div>' + vxPh('ข้อ\u00a0' + (VX.i + 1) + '\u00a0จาก\u00a0' + n + ' ' + (w.k === 'quiet' ? 'ประโยคนี้แอปต้องเงียบ' : 'ประโยคนี้แอปต้องรับคำสั่ง')) + '</div><div class="vxsay">' + vxBig(vxSay(VX.i)) + '</div>';
+  const r = VX.res[VX.i], got = !done && vxHas(VX.i);
+  $('#vxNow').innerHTML = done ? '' : got
+    ? '<b class="' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? (w.k === 'quiet' ? 'เงียบถูกต้อง' : 'รับคำสั่งแล้ว') : 'ยังไม่ตรง') + '</b> ' + vxPh('ได้ยินว่า') + ' ' + esc(r.heard) + (r.ok ? '' : '<br>' + vxPh('ถ้าอ่านผิดหรืออ่านไม่ทัน กด อ่านใหม่ ได้กี่ครั้งก็ได้'))
+    : vxPh(VX.on ? 'อ่านเมื่อพร้อม ประโยคนี้อยู่จนกว่าคุณจะกด ข้อต่อไป' : 'กดเริ่มฟังก่อน แล้วอ่านประโยคนี้ออกเสียง');
+  $('#bVxNext').parentNode.hidden = $('#vxNow').hidden = $('#vxHeard').hidden = done; $('#bVxNext').textContent = VX.i === n - 1 ? 'ดูผล' : 'ข้อต่อไป';
+  $('#vxSoon').innerHTML = VX.i + 1 < n ? vxPh('ข้อถัดไป') + ' ' + vxBig(vxSay(VX.i + 1)) : '';
+  $('#bVxBack').disabled = VX.i === 0;
+  $('#vxRows').innerHTML = VX_SAY.map((s, i) => {
+    if (i === VX.i || (i > VX.top && !vxHas(i)) || (i === VX.top && !vxHas(i))) return '';
+    const r = vxHas(i) ? VX.res[i] : null;
+    return '<div class="vxrow ' + (r ? (r.ok ? 'ok' : 'no') : '') + '"><b>' + (r ? (r.ok ? 'ตรง' : 'ไม่ตรง') : 'ยังไม่ได้อ่าน') + '</b><div>' + (i + 1) + '.\u00a0' + vxBig(vxSay(i)) + (r ? '<br>' + vxPh('ได้ยินว่า') + ' ' + esc(r.heard) : '') + '</div><button class="btn vxgo" type="button" data-i="' + i + '">กลับไปข้อนี้</button></div>';
   }).reverse().join('');
   vxInkText();
 }
@@ -416,14 +696,26 @@ function vxInkOn() {
     g.beginPath(); g.moveTo(last.p[0], last.p[1]); g.lineTo(p[0], p[1]); g.stroke(); last.p = p;
     if (wait) return; wait = true;
     const t0 = e.timeStamp, to = VX.on ? VX.ink.on : VX.ink.off;
-    requestAnimationFrame(() => { wait = false; const ms = performance.now() - t0; if (ms >= 0 && ms < 5000 && to.length < 4000) to.push(ms); });
+    requestAnimationFrame(() => { wait = false; const ms = performance.now() - t0; if (ms >= 0 && ms < 5000 && to.length < 4000) { to.push(ms); if (to.length % 15 === 0) vxInkDo(); } });
   });
   const up = () => { if (!last) return; last = null; vxInkText(); };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
 }
 function vxQ(a, q) { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; }
+/* two stretches of writing, asked for one at a time: in the first test nobody was told to write again while it listened */
+const VX_INK = 150;
+function vxInkDo() {
+  const off = VX.ink.off.length, on = VX.ink.on.length, b = $('#bVxInk'), pc = (k) => Math.min(100, Math.floor(k / VX_INK * 100)) + '%';
+  let t, press = '';
+  if (off >= VX_INK && on >= VX_INK) t = 'เขียนครบทั้งสองช่วงแล้ว กดคัดลอกผลได้';
+  else if (VX.on && on < VX_INK) t = 'กำลังฟังอยู่ เขียนในกรอบต่อเนื่องราวสิบวินาที ช่วงนี้ได้แล้ว ' + pc(on);
+  else if (!VX.on && off < VX_INK) t = 'ตอนนี้หยุดฟัง เขียนในกรอบต่อเนื่องราวสิบวินาที ช่วงนี้ได้แล้ว ' + pc(off);
+  else if (VX.on) { t = 'ช่วงกำลังฟังครบแล้ว เหลือช่วงหยุดฟัง'; press = 'หยุดฟัง แล้วเขียนอีกครั้ง'; }
+  else { t = 'ช่วงหยุดฟังครบแล้ว เหลือช่วงกำลังฟัง'; press = 'เริ่มฟัง แล้วเขียนอีกครั้ง'; }
+  $('#vxInkDo').innerHTML = '<div class="note" style="margin-top:8px">' + vxPh(t) + '</div>'; b.hidden = !press; b.textContent = press;
+}
 function vxInkText() {
-  const m = $('#vxInkMsg'); if (!m) return;
+  const m = $('#vxInkMsg'); if (!m) return; vxInkDo();
   const L = (n, a) => n + ' ' + (a.length < 30 ? 'ยังเขียนไม่พอ' : 'ครึ่งหนึ่งเร็วกว่า ' + vxQ(a, 0.5).toFixed(0) + '\u00a0ms ช้าสุดหนึ่งในสิบ ' + vxQ(a, 0.9).toFixed(0) + '\u00a0ms');
   m.innerHTML = vxPh(L('หยุดฟัง', VX.ink.off)) + '<br>' + vxPh(L('ระหว่างฟัง', VX.ink.on));
 }
@@ -432,8 +724,13 @@ function vxReport() {
   const I = VX.info || {}, y = (v) => (v == null ? 'ไม่ทราบ' : v ? 'ได้' : 'ไม่ได้'), n = vxName(), o = [];
   o.push('BURIN ทดสอบเสียง รุ่น ' + (typeof VERSION !== 'undefined' ? VERSION : '') + (window.BurinShell ? ' แอป ' + window.BurinShell.app : ''), navigator.userAgent);
   o.push('ทาง ' + (I.way || 'none') + ', แปลงไทยในเครื่อง ' + y(I.way === 'app' ? I.onDevice : null) + (I.newer ? ', ตัวแปลงใหม่ของ iOS 26: transcriber ' + y(I.newer.transcriber) + ' dictation ' + y(I.newer.dictation) : ''));
-  o.push('ชื่อ ' + n + ', ตรง ' + VX.res.filter((r) => r && r.ok).length + ' จาก ' + VX_SAY.length);
-  VX_SAY.forEach((s, i) => { const r = VX.res[i]; o.push((i + 1) + '. ' + s.t.replace('{n}', n) + ' | ' + (r ? (r.ok ? 'ตรง' : 'ไม่ตรง') + ' | ' + r.heard + ' | ' + r.k + (r.id ? ' ' + r.id : '') + ' | ' + r.mode + (r.ms == null ? '' : ' ' + r.ms + ' ms') : 'ไม่ได้พูด')); });
+  o.push('ตัวฟัง ' + ({ stream: 'stream (ใหม่)', request: 'request (เดิม)', browser: 'browser' }[VX.engine] || 'ไม่ทราบ') + (I.newer && I.newer.assets ? ', ข้อมูลภาษาของตัวใหม่ ' + I.newer.assets : '') + ', ไมโครโฟน ' + (VX.input || 'ไม่ทราบ'));
+  o.push('ชื่อ ' + n + ', ทำตามคำสั่ง ' + vxCount('cmd').replace(/\u00a0/g, ' ') + ', เงียบถูกต้อง ' + vxCount('quiet').replace(/\u00a0/g, ' '));
+  VX_SAY.forEach((s, i) => {
+    const r = VX.res[i];
+    o.push((i + 1) + '. ' + vxSay(i) + ' | ' + (vxHas(i) ? (r.ok ? 'ตรง' : 'ไม่ตรง') + ' | ' + r.heard + ' | ' + r.k + (r.id ? ' ' + r.id : '') + ' | ' + r.mode + (r.ms == null ? (r.ok && s.k === 'cmd' ? ' (พูดติดกับข้ออื่น)' : '') : ' ' + r.ms + ' ms' + (r.early ? ' ทำทันที' : ''))
+      + ' | คล้ายประโยค ' + Math.round(r.like * 100) + '%, ' + r.n + ' ท่อน' + (r.cuts ? ' ตัวฟังตัดกลาง ' + r.cuts : '') : 'ไม่ได้ยิน') + (r ? ' | อ่าน ' + r.tries + ' ครั้ง' + (r.again ? ', กดอ่านใหม่ ' + r.again : '') : ''));
+  });
   o.push('พูดเอง เรียกชื่อ ' + VX.called + ' ไม่ได้เรียก ' + VX.quiet);
   [['หยุดฟัง', VX.ink.off], ['ระหว่างฟัง', VX.ink.on]].forEach(([t, a]) => o.push('เขียน ' + t + ' ' + a.length + ' ค่า' + (a.length ? ' p50 ' + vxQ(a, 0.5).toFixed(1) + ' p90 ' + vxQ(a, 0.9).toFixed(1) + ' p99 ' + vxQ(a, 0.99).toFixed(1) + ' ms' : '')));
   if (VX.log.length) o.push('เหตุการณ์ ' + VX.log.join(', '));

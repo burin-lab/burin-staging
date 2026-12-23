@@ -20,15 +20,16 @@ const BD_SRC = 2400, BD_OUT = 2000, BD_FIND = 480, BD_AI = 1568;
 
 /* ----- the photo ----- */
 async function bdLoad(file) {
-  const url = URL.createObjectURL(file);
+  const url = URL.createObjectURL(file); let im = null;
   try {
-    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    if (flagOn('picshrink')) { const q = await picSize(file), bm = q && await picSmall(file, q, Math.min(1, BD_SRC / Math.max(q.w, q.h))); if (bm) { const t = document.createElement('canvas'); t.width = bm.width; t.height = bm.height; const g = t.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, t.width, t.height); g.drawImage(bm, 0, 0); if (bm.close) bm.close(); return t; } }
+    im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
     const w0 = im.naturalWidth, h0 = im.naturalHeight; if (!w0 || !h0) throw new Error('no picture');
     const k = Math.min(1, BD_SRC / Math.max(w0, h0)), cv = document.createElement('canvas');
     cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
     const c = cv.getContext('2d'); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(im, 0, 0, cv.width, cv.height);
     return cv;
-  } finally { URL.revokeObjectURL(url); }
+  } finally { URL.revokeObjectURL(url); if (im) im.src = ''; } /* the full-size photo is let go at once */
 }
 function bdData(cv) { return cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height); }
 
@@ -254,7 +255,7 @@ function bdStyle() {
   const s = document.createElement('style'); s.id = 'bdStyle';
   s.textContent = '#bdSheet .bdstage { position: relative; display: flex; justify-content: center; background: var(--surface-2); border-radius: 12px; overflow: hidden; touch-action: none; }\n'
     + '#bdSheet canvas { display: block; touch-action: none; max-width: 100%; }\n#bdSheet .bdprev { display: flex; justify-content: center; background: #FFFFFF; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; }\n'
-    + '#bdSheet .bdprev img { display: block; max-width: 100%; max-height: 52vh; }\n#bdSheet .bdrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }\n'
+    + '#bdSheet .bdprev img { display: block; max-width: 100%; max-height: calc(52 * var(--vh, 1vh)); }\n#bdSheet .bdrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }\n'
     + '#bdSheet .bdrow .btn { min-height: 44px; }\n#bdSheet label.bdchk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }\n#bdSheet label.bdchk input { width: 22px; height: 22px; }\n'
     + '#bdSheet .seg button { min-height: 40px; }';
   document.head.appendChild(s);

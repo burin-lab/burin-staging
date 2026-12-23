@@ -12,7 +12,7 @@ function zoPh(t) { const f = document.createDocumentFragment(); String(t).split(
 function zoStyle() {
   if (document.getElementById('zoStyle')) return;
   const s = document.createElement('style'); s.id = 'zoStyle';
-  s.textContent = '#zoPanel { position: fixed; right: 12px; top: 190px; width: min(360px, calc(100vw - 24px)); max-height: calc(100vh - 210px); z-index: 18; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; font-family: var(--ui); }\n'
+  s.textContent = '#zoPanel { position: fixed; right: 12px; top: 190px; width: min(360px, calc(100 * var(--vw, 1vw) - 24px)); max-height: calc(100 * var(--vh, 1vh) - 210px); z-index: 18; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; font-family: var(--ui); }\n'
     + '#zoPanel .zohd { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; border-bottom: 1px solid var(--line); }\n'
     + '#zoPanel .zohd h2 { margin: 0; font-size: 17px; flex: 1; }\n#zoPanel .zohd .btn { min-height: 40px; }\n'
     + '#zoPanel .zonote { margin: 0; padding: 6px 16px 8px; font-size: 13px; color: var(--muted); line-height: 1.5; }\n'
@@ -34,8 +34,8 @@ function zoStyle() {
     + '#zoPanel .zoink-row { display: flex; align-items: center; gap: 10px; margin: 6px 4px 2px; padding: 8px 10px; border-radius: 12px; border: 1px dashed var(--line); font-size: 13px; color: var(--muted); line-height: 1.5; }\n'
     + '#zoPanel .zoink-row svg { flex: 0 0 auto; width: 24px; height: 24px; color: var(--fg); }\n'
     + '#zoPanel .zoempty { padding: 14px 10px; font-size: 14px; color: var(--muted); }\n'
-    + '@media (max-width: 600px) { #zoPanel { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 46vh; } }\n'
-    + '@media (max-height: 500px) { #zoPanel { top: 56px; max-height: calc(100vh - 70px); } }';
+    + '@media (max-width: 600px) { #zoPanel { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: calc(46 * var(--vh, 1vh)); } }\n'
+    + '@media (max-height: 500px) { #zoPanel { top: 56px; max-height: calc(100 * var(--vh, 1vh) - 70px); } }';
   document.head.appendChild(s);
 }
 const ZO_IC = {

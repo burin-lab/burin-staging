@@ -6,6 +6,7 @@
    A command found is run the way its button runs, so nothing new happens behind it ---------- */
 /* other words for a command, by the id of its button (both Thai and English, whatever the language of the app) */
 const CMD_WORDS = {
+  palCall: 'เพื่อน มานี่ มาหา หาย อยู่ไหน companion pet friend call',
   bVxTry: 'เสียง พูด ฟัง ไมค์ ไมโครโฟน สั่ง voice speech microphone',
   bRcTry: 'สามมิติ 3d ภาพ วาด สูตร หมุน แบบจำลอง render picture',
   bExport: 'pdf ไฟล์ พิมพ์ แบ่งปัน ส่ง export print share',
@@ -16,12 +17,14 @@ const CMD_WORDS = {
   bAI: 'ai โจทย์ แบบฝึกหัด quiz',
   bTray: 'โจทย์ quiz',
   bFull: 'เต็มจอ fullscreen',
+  bLoupe: 'แว่นขยาย ขยายเฉพาะจุด ซูม ขยาย ตัวเล็ก มองไม่เห็น magnifier zoom loupe detail',
   bNewPage: 'หน้าใหม่ new page',
   bPages: 'สารบัญ ที่คั่นหน้า ภาพหน้า pages contents bookmark',
   bInsert: 'รูป วิดีโอ กราฟ insert',
   bScan: 'qr คิวอาร์ กล้อง',
   bJoin: 'รหัสห้อง join',
   bMyWorkTop: 'การบ้าน homework',
+  iTpl: 'แม่แบบ แบบฟอร์ม คอร์เนลล์ แผนการสอน ใบงาน รายงาน ประชุม template cornell planner',
   iSim: 'สามมิติ 3d แบบจำลอง simulation',
   iGraph: 'กราฟ graph สมการ',
   iPdf: 'pdf สไลด์',
@@ -36,8 +39,11 @@ const CMD_WORDS = {
   keepSet: 'สำรอง นำคืน ไฟล์สำรอง backup restore',
   expSet: 'สำรอง ส่งออกทั้งบัญชี นำเข้า ย้ายเครื่อง backup export import',
   bReport: 'แจ้งปัญหา รายงานปัญหา บั๊ก ข้อผิดพลาด ผิดปกติ ติดต่อ ช่วยเหลือ ข้อเสนอแนะ แนะนำ bug report problem feedback help support contact',
+  bKeys: 'ปุ่มลัด คีย์ลัด แป้นพิมพ์ คีย์บอร์ด shortcut keyboard keys',
   bHelpPage: 'คู่มือ วิธีใช้ ช่วยเหลือ คำถามที่พบบ่อย สอนใช้ ใช้ยังไง manual help guide faq how to',
+  bMenuPlan: 'แผน ราคา สมัคร สมาชิก อัปเกรด ซื้อ จ่ายเงิน ยกเลิกการสมัคร กู้คืนการซื้อ plan price pricing subscribe subscription upgrade buy restore',
   bLayers: 'เลเยอร์ ชั้น ลำดับ ซ้อน บังกัน ซ่อนกล่อง ล็อกกล่อง ขึ้นหน้า ไปหลัง layer order arrange hide lock',
+  bTour: 'แนะนำปุ่ม สอนใช้ ปุ่มอยู่ตรงไหน เริ่มต้น ผู้ใช้ใหม่ tour guide buttons',
   bSample: 'สมุดตัวอย่าง ตัวอย่าง สอนใช้ เริ่มต้น วิธีใช้ แนะนำ ช่วยเหลือ sample tour help start'
 };
 /* parts of the settings that are filled in only when the settings are opened: whether they will be there */
@@ -96,7 +102,10 @@ function cmdList() {
   /* step 5: reporting a problem and the sample notebook run straight away from the search */
   /* task 2.31: the layers of the page, when it has boxes */
   { const b = $('#bLayers'); if (b && typeof zoOn === 'function' && zoOn() && !S.show && !S.present && S.page && (S.page.items || []).some(zoMine)) add('bLayers', b.textContent, 'ดูและจัดลำดับทุกกล่องของหน้านี้ ซ่อน และล็อก', 'หน้านี้', () => zoOpenPanel()); }
-  for (const id of ['bHelpPage', 'bReport', 'bSample']) { const b = $('#' + id); if (b && !b.hidden && !$('#helpSet').hidden) add(id, b.textContent, b.title || '', 'เมนู', () => b.click()); }
+  if (flagOn('loupe') && !S.show && !S.present && S.pid) add('bLoupe', 'แว่นขยาย', 'ดูเฉพาะจุดโดยยังเห็นทั้งหน้า', 'หน้านี้', () => $('#bLoupe').click());
+  if (PALH.on && PALH.call) add('palCall', 'เรียกเพื่อน', 'เพื่อนมาหาทันที', 'เพื่อน', () => PALH.call());
+  if (planEntry()) add('bMenuPlan', 'ดูแผนและราคา', '', 'เมนู', planGo);
+  for (const id of ['bKeys', 'bTour', 'bHelpPage', 'bReport', 'bSample']) { const b = $('#' + id); if (b && !b.hidden && !$('#helpSet').hidden) add(id, b.textContent, b.title || '', 'เมนู', () => b.click()); }
   return out;
 }
 /* the commands that have every word typed, the ones whose name starts with it first */
