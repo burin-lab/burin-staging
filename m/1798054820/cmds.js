@@ -16,8 +16,14 @@ const CMD_WORDS = {
   bConvert: 'ลายมือ ตัวอักษร ocr handwriting',
   bAI: 'ai โจทย์ แบบฝึกหัด quiz',
   bTray: 'โจทย์ quiz',
+  bRecall: 'ทบทวน ท่องจำ บัตรคำ การ์ดคำ จำ นึก ปิดคำ flashcard flash card recall remember review memory cover',
   bFull: 'เต็มจอ fullscreen',
   bLoupe: 'แว่นขยาย ขยายเฉพาะจุด ซูม ขยาย ตัวเล็ก มองไม่เห็น magnifier zoom loupe detail',
+  geoRul: 'ไม้บรรทัด ตีเส้น เส้นตรง วัดความยาว เรขาคณิต ruler straight line length',
+  geoPro: 'ไม้โปรแทรกเตอร์ โปรแทรกเตอร์ โปรแทกเตอร์ ครึ่งวงกลม วัดมุม องศา มุม เรขาคณิต protractor angle degree',
+  geoCom: 'วงเวียน วงกลม ส่วนโค้ง รัศมี เรขาคณิต compass circle arc radius',
+  bReadPage: 'อ่าน อ่านให้ฟัง ออกเสียง ฟัง เสียงอ่าน สายตา มองไม่เห็น read aloud speak voice listen accessibility',
+  rdSet: 'ตัวใหญ่ ตัวหนังสือใหญ่ ตัวเล็ก ขยายตัวอักษร ฟอนต์ เข้ม สายตา อ่านยาก ความเร็วเสียง font size larger text letters bold accessibility',
   bNewPage: 'หน้าใหม่ new page',
   bPages: 'สารบัญ ที่คั่นหน้า ภาพหน้า pages contents bookmark',
   bInsert: 'รูป วิดีโอ กราฟ insert',
@@ -48,6 +54,7 @@ const CMD_WORDS = {
 };
 /* parts of the settings that are filled in only when the settings are opened: whether they will be there */
 const CMD_LATER = {
+  rdSet: () => rdCan(),
   keepSet: () => flagOn('keep') && !!S.store && (S.store.kind === 'local' || S.store.kind === 'cloud') && !(window.claude && window.claude.use),
   expSet: () => flagOn('export') && !!S.store && S.store.kind === 'cloud' && !S.student && !S.present && !S.show && !(window.claude && window.claude.use)
 };
@@ -102,7 +109,9 @@ function cmdList() {
   /* step 5: reporting a problem and the sample notebook run straight away from the search */
   /* task 2.31: the layers of the page, when it has boxes */
   { const b = $('#bLayers'); if (b && typeof zoOn === 'function' && zoOn() && !S.show && !S.present && S.page && (S.page.items || []).some(zoMine)) add('bLayers', b.textContent, 'ดูและจัดลำดับทุกกล่องของหน้านี้ ซ่อน และล็อก', 'หน้านี้', () => zoOpenPanel()); }
+  if (rdCan() && S.pid) add('bReadPage', $('#bReadPage').textContent, 'อ่านข้อความและโจทย์ในหน้าให้ฟังทีละช่วง', 'หน้านี้', () => $('#bReadPage').click());
   if (flagOn('loupe') && !S.show && !S.present && S.pid) add('bLoupe', 'แว่นขยาย', 'ดูเฉพาะจุดโดยยังเห็นทั้งหน้า', 'หน้านี้', () => $('#bLoupe').click());
+  if (geoToolOn() && S.pid) for (const [k, n, d] of [['rul', 'ไม้บรรทัด', 'วางบนหน้าแล้วขีดเส้นตามขอบ เห็นความยาว'], ['pro', 'ไม้โปรแทรกเตอร์', 'วางบนมุมแล้วอ่านองศา หรือวาดมุมที่ต้องการ'], ['com', 'วงเวียน', 'ตั้งรัศมีแล้ววาดวงกลมหรือส่วนโค้ง']]) add('geo' + k[0].toUpperCase() + k.slice(1), n, d, 'หน้านี้', () => geoTool(k));
   if (PALH.on && PALH.call) add('palCall', 'เรียกเพื่อน', 'เพื่อนมาหาทันที', 'เพื่อน', () => PALH.call());
   if (planEntry()) add('bMenuPlan', 'ดูแผนและราคา', '', 'เมนู', planGo);
   for (const id of ['bKeys', 'bTour', 'bHelpPage', 'bReport', 'bSample']) { const b = $('#' + id); if (b && !b.hidden && !$('#helpSet').hidden) add(id, b.textContent, b.title || '', 'เมนู', () => b.click()); }

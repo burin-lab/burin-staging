@@ -4,7 +4,7 @@
    1. on the first open on this device, five places (four for a participant), each tried for real on the page itself: a ring round
       the button and a small card beside it. Under a minute; "ข้าม" on every card. Closed halfway without skipping it is offered
       once more, from where it stopped, and never after that
-   2. later, one thing at a time and only at the moment it is of use (TR_TIPS): each once, at most one a day
+   2. later, one thing at a time and only at the moment it is of use (TR_TIPS): each once, days apart (TR_GAP)
    3. again whenever wanted: ช่วยเหลือ in the settings, and the command search
    Never while the hand is down, in a live room, during homework, over a sheet that asks something, on an audience screen, or while
    others see this one. Only a device whose first notebook was made here gets 1 and 2 by itself (tp-tr); nobody is asked twice.
@@ -106,11 +106,12 @@ function trEnd(all) {
 
 /* ---------- one thing at a time, later ---------- */
 const trDay = () => { const d = new Date(now()); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const TR_GAP = 3 * 864e5;
 function trTipOff() { if (!TR.tip) return; TR.tip = null; clearTimeout(TR.tm); trHide(); }
 function trTip() {
-  const o = trGet(); if (!o || o.st !== 'done' || TR.on || TR.tip || o.tip === trDay() || P.size || PF.on || !trFree(false) || Date.now() - (S.penUpAt ? S.penUpAt : 0) < 600) return;
+  const o = trGet(); if (!o || o.st !== 'done' || TR.on || TR.tip || now() - (+o.tip || 0) < TR_GAP || P.size || PF.on || !trFree(false) || Date.now() - (S.penUpAt ? S.penUpAt : 0) < 600) return;
   const seen = o.seen || {}, T = TR_TIPS.find((x) => !seen[x[0]] && x[1]() && trVis(x[2]())); if (!T) return;
-  seen[T[0]] = 1; trPut({ seen, tip: trDay() }); TR.tip = T; const t0 = Date.now(), moment = T[1];
+  seen[T[0]] = 1; trPut({ seen, tip: now() }); TR.tip = T; const t0 = Date.now(), moment = T[1];
   trShow({ t: T[3], s: T[4], at: T[2], acts: [['เข้าใจแล้ว', trTipOff, true, 'trNext']] });
   const tick = () => { if (TR.tip !== T) return; if (P.size || PF.on || !trFree(false) || !moment() || Date.now() - t0 > 14000) { trTipOff(); return; } trPlace(T[2]); TR.tm = setTimeout(tick, 200); }; tick();
 }

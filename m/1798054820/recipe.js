@@ -3,17 +3,17 @@
    A picture is a short recipe (JSON, a few KB at most): parts made of a few general shapes (ball, rounded box,
    cylinder, cone, ring, tube along points, a profile turned round an axis, an outline pushed into depth, joined
    smoothly or carved out of each other), each with a place, a turn, a material and a colour, the sky, the camera,
-   and labels pinned to parts. A small ray marcher in WebGL 1 draws it on this device. ONE shader draws every recipe:
-   the recipe goes to it as numbers (a small texture and two lists), so the program is compiled once a session, off
-   the main thread where the browser can, and a new picture costs no compile. While it turns the picture is one ray
-   a pixel, smaller when the device is slow. When it stops the sharp still comes in strips, then the same shader
-   path-traces it sample by sample (a lamp with a size, light bouncing between things, glass and liquid that bend
-   and tint the light, grain on wood, stone, cloth and skin) and the average goes through a film curve.
+   and labels pinned to parts. A small ray marcher in WebGL draws it on this device. ONE shader draws every recipe:
+   the recipe goes to it as numbers (a small texture and two lists), so the program is compiled once a session and
+   a new picture costs no compile. The chip is given one slice at a time and the next only when that one is known
+   to be done (rcPoll): while it turns, a small cheap picture sized to what this chip does in a frame; when it
+   stops, the sharp still piece by piece, then the same shader path-traces it sample by sample (a lamp with a size,
+   light bouncing between things, glass and liquid that bend and tint the light, grain on wood, stone, cloth and
+   skin) and the average goes through a film curve. Nothing is made sharper while anything is touched.
    A finger, pen or mouse turns it; the Thai labels follow their parts because the app knows where every part is.
    Only pictures on screen are drawn. No WebGL (or no highp in the fragment shader): a still in JavaScript (rcCpu).
    rcCheck(text or object) gives { r, warn } or { err }; rcView(host, recipe) makes a picture that turns;
    rcPrompt(words), what the AI is asked, is in rcdemo.js. */
-const RC_V = 1;
 const RC_SHAPES = { ball: 1, box: 1, cyl: 1, cone: 1, torus: 1, tube: 1, lathe: 1, slab: 1 };
 const RC_MATS = ['matte', 'gloss', 'metal', 'glass', 'liquid', 'skin', 'cloth', 'wood', 'stone', 'glow'];
 const RC_SEE = { glass: 1, liquid: 1 };
@@ -26,7 +26,9 @@ const RC_SKY = {
   night: ['#0d1424', '#2a3550', '#15161a', [0.75, 0.85, 1.15], [0.4, 0.7, 0.3], 0.35, '#2b2e36', 2.5, 0.12, 0.3]
 };
 const RC_SYMS = /[\u2190-\u21ff\u27f0-\u27ff\u2900-\u297f\u2b00-\u2bff\u2600-\u27bf\ufe0f\u200b]|[\ud83c-\ud83e][\udc00-\udfff]/g;
-const RC = { gl: null, cv: null, lost: false, views: [], raf: 0, scale: 0.5, last: 0, io: null, ro: null, cache: new Map(), noGL: false, P: null, Q: null, acc: null, cur: null, own: null, ptpx: 50000, stpx: 60000, gpu: '', spp: 96, sec: 20 };
+/* px: the pixels of a slice by kind (0 the small quick picture, 1 a piece of the sharp one, 2 of a sample); they
+   start small and grow only when the chip was seen to be early. ms: the chip's time for a slice */
+const RC = { lost: 0, views: [], raf: 0, cache: new Map(), px: [4000, 2000, 1500], hot: [], ms: 7, busy: 0, dn: 0, bad: 0, gpu: '', spp: 96, sec: 20 };
 
 /* ----- the recipe ----- */
 function rcN(x, lo, hi, d) { x = typeof x === 'string' ? parseFloat(x) : x; return typeof x === 'number' && isFinite(x) ? Math.round(Math.min(hi, Math.max(lo, x)) * 1000) / 1000 : d; }
@@ -51,7 +53,7 @@ function rcCheck(src) {
     try { o = JSON.parse(o.slice(a, b + 1)); } catch (e) { return { err: 'อ่านสูตรภาพไม่ได้' }; }
   }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { err: 'ไม่พบสูตรภาพในคำตอบ' };
-  const r = { v: RC_V, t: rcText(o.t, 60), sky: RC_SKY[o.sky] ? o.sky : 'studio', p: [], l: [] };
+  const r = { v: 1, t: rcText(o.t, 60), sky: RC_SKY[o.sky] ? o.sky : 'studio', p: [], l: [] };
   if (o.floor === 0 || o.floor === false || o.floor === 'none') r.floor = 0; else if (rcCol(o.floor)) r.floor = rcCol(o.floor);
   if (Array.isArray(o.cam)) r.cam = [rcN(o.cam[0], -360, 360, 30), rcN(o.cam[1], -10, 85, 18), rcN(o.cam[2], 0, 80, 0)];
   const ids = {}, list = Array.isArray(o.p) ? o.p : [];
@@ -90,8 +92,7 @@ function rcCheck(src) {
   }
   return { r, warn };
 }
-function rcSize(r) { return new Blob([JSON.stringify(r)]).size; }
-function rcKey(r) { const s = JSON.stringify(r); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length; }
+function rcKey(r) { return JSON.stringify(r); }
 
 
 /* ----- geometry the shader and the JavaScript both use ----- */
@@ -205,7 +206,7 @@ vec3 tone(vec3 c,vec2 q){q-=.5;c*=uEx*(1.-.4*dot(q,q));c=clamp(c*(2.51*c+.03)/(c
 `;
 const RC_FS = `uniform sampler2D uD;uniform mat3 uCam;uniform int uNG;
 uniform vec4 uG[40],uB,uFc;uniform vec3 uH[40],uRo,uTop,uHor,uGrd,uLC,uLD,uLB;
-uniform vec2 uDs,uRes,uOff;uniform float uFl,uPT,uSd,uAmb,uSk,uFar,uFog,uTn,uLs,uPl;
+uniform vec2 uDs,uRes;uniform float uFl,uPT,uSd,uAmb,uSk,uFar,uFog,uTn,uLs,uPl,uLo,uEp;
 float sd;
 float rn(){sd+=1.;return fract(h1(gl_FragCoord.xy+sd*vec2(3.7,9.1))+uSd*(mod(sd,2.)<.5?.569840291:.7548776662));}
 vec3 rs(){float z=rn()*2.-1.,a=rn()*6.2832,r=sqrt(1.-z*z);return vec3(r*cos(a),r*sin(a),z);}
@@ -256,7 +257,7 @@ float hit(vec3 ro,vec3 rd,float sg,out float m){
  if(uFc.w>.5&&sg>0.&&rd.y<-1e-4&&ro.y>0.){float q=-ro.y/rd.y;if(q<uFar){tf=q;m=0.;}}
  vec3 oc=ro-uB.xyz;float b=dot(oc,rd),h=b*b-dot(oc,oc)+uB.w*uB.w;
  if(h>0.){h=sqrt(h);float t=max(-b-h,0.),te=min(-b+h,tf);
-  for(int i=0;i<90;i++){if(t>te)break;vec4 r=map(ro+rd*t);float d=sg*min(r.x,r.z);if(d<.0004+.0004*t){m=r.x<r.z?r.y:r.w;tf=t;break;}t+=d*.9;}}
+  for(int i=0;i<90;i++){if(t>te||(uLo>.5&&i>47))break;vec4 r=map(ro+rd*t);float d=sg*min(r.x,r.z);if(d<uEp+uEp*t){m=r.x<r.z?r.y:r.w;tf=t;break;}t+=d*.9;}}
  return tf;}
 vec3 nor(vec3 p,float m,float wa,out float ao){
  vec3 n=vec3(0.,m>.5?0.:1.,0.);float o=0.,s=1.;
@@ -270,9 +271,9 @@ vec3 nor(vec3 p,float m,float wa,out float ao){
 vec3 shadow(vec3 ro,vec3 rd){
  vec3 oc=ro-uB.xyz;float b=dot(oc,rd),h=b*b-dot(oc,oc)+uB.w*uB.w,r=1.,th=0.,id=0.;
  if(h>0.){float te=-b+sqrt(h),t=.02;
-  for(int i=0;i<32;i++){if(t>te||r<.004)break;vec4 q=map(ro+rd*t);
+  for(int i=0;i<32;i++){if(t>te||r<.004||(uLo>.5&&i>8))break;vec4 q=map(ro+rd*t);
    if(uPT>.5){if(q.x<.002)r=0.;}else r=min(r,9.*q.x/t);
-   float s=clamp(min(q.x,abs(q.z)+.03),.015,.5);if(q.z<0.){th+=s;id=q.w;}t+=s;}}
+   float s=clamp(min(q.x,abs(q.z)+.03),.015,.5);if(q.z<0.){th+=s;id=q.w;}t+=s*(1.+uLo);}}
  vec3 c=vec3(clamp(r,0.,1.));
  if(id>.5){vec4 M=F(3.,id-1.);c*=.8*exp(-(1.1-M.rgb)*(M.w<3.5?1.5:2.2)*th);}
  return c;}
@@ -284,17 +285,17 @@ vec3 env(vec3 d,float sp){
  if(sp>.5)c+=uLC*(.35*pow(clamp(dot(d,uLD),0.,1.),48.)+.55*smoothstep(.9,.97,dot(d,uLB)));
  return c;}
 void main(){
- sd=0.;vec2 fc=gl_FragCoord.xy-uOff,jt=fc;if(uPT>.5)jt+=vec2(rn(),rn())-.5;
+ sd=0.;vec2 fc=gl_FragCoord.xy,jt=fc;if(uPT>.5)jt+=vec2(rn(),rn())-.5;
  vec3 rd=normalize(uCam*vec3((2.*jt-uRes)/uRes.y,uFl)),ro=uRo,col=vec3(0.),thr=vec3(1.),ab=vec3(0.);
  vec3 lu=normalize(cross(uLD,vec3(0.,1.,0.))),lv=cross(lu,uLD);float sg=1.,sp=1.,nd=0.;
  for(int b=0;b<10;b++){
-  if(b==9||(uPT<.5&&b==7)){col+=thr*env(rd,0.)*.6;break;}
+  if(b==9||(uPT<.5&&b==7)||(uLo>.5&&b==3)){col+=thr*env(rd,0.)*.6;break;}
   float m,ao,t=hit(ro,rd,sg,m);
   if(m<0.){col+=thr*env(rd,sp)*(sp>.5?1.:uSk);break;}
   vec3 p=ro+rd*t;if(sg<0.)thr*=exp(-ab*t);
   vec3 a=uFc.rgb;float k=10.;
   if(m>.5){vec4 M=F(3.,m-1.);a=M.rgb;k=M.w;}
-  vec3 n=nor(p,m,uPT>.5||(k>2.5&&k<4.5)||(k>8.5&&k<9.5)?0.:1.,ao);
+  vec3 n=nor(p,m,uPT+uLo>.5||(k>2.5&&k<4.5)||(k>8.5&&k<9.5)?0.:1.,ao);
   if(m<.5){vec2 w=p.xz-uB.xz;a*=1.-uPl*(1.-exp(-dot(w,w)/(uB.w*uB.w*5.)));float fg=1.-exp(-uFog*t*t);col+=thr*fg*uHor*(sp>.5?1.:uSk);thr*=1.-fg;}
   if(k>8.5&&k<9.5){col+=thr*a*(sp>.5?1.8:4.5);break;}
   if(k>2.5&&k<4.5){
@@ -305,7 +306,7 @@ void main(){
    else{thr*=1.-fz;rd=rr;ro=p-nn*.012;sg=-sg;ab=(1.-a)*(k<3.5?.5:1.3);}
    sp=1.;continue;}
   /* the grain of the surface: matte, skin, cloth, wood, stone */
-  if(k<.5||(k>4.5&&k<8.5)){
+  if(uLo<.5&&(k<.5||(k>4.5&&k<8.5))){
    vec3 z=vec3(0.),pp=p*(k>6.5&&k<7.5?vec3(2.5,19.,2.5):vec3(k<.5?50.:k<5.5?24.:k<6.5?70.:4.5));float w=.65;
    for(int o=0;o<2;o++){z+=w*n3(pp);pp=pp*3.1+z*3.;w=.35;}
    a*=1.+(k<.5?.03:k<5.5?.12:k<6.5?.16:k<7.5?.75:.8)*(z.x-.5);
@@ -333,27 +334,31 @@ void main(){
 /* ----- the one WebGL canvas and the one program every picture is drawn through ----- */
 function rcGL() {
   if (RC.gl || RC.noGL) return RC.gl;
-  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
-  let gl = null; try { gl = !window.__rcNoGL && (cv.getContext('webgl', { antialias: false, depth: false, stencil: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }) || cv.getContext('experimental-webgl')); } catch (e) { gl = null; }
+  const cv = document.createElement('canvas'), o = { antialias: false, depth: false, stencil: false, alpha: false, preserveDrawingBuffer: true }; cv.width = cv.height = 64;
+  /* WebGL 2 where there is one: it tells when the chip is done without waiting for it (rcPoll). A slice is taken
+     from the canvas in a later task than drew it, hence preserveDrawingBuffer */
+  let gl = null, g2 = false; try { if (!window.__rcNoGL && RC.lost < 2) { gl = !window.__rcGL1 && !RC.no2 && cv.getContext('webgl2', o); g2 = !!gl; gl = gl || cv.getContext('webgl', o); } } catch (e) { gl = null; }
   /* the ray marcher needs highp in the fragment shader and room for the two lists of groups */
   if (!gl || !gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision || gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) < 128) { RC.noGL = true; return null; }
-  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); RC.gl = RC.P = RC.acc = RC.cur = RC.own = null; RC.lost = true; });
-  cv.addEventListener('webglcontextrestored', () => { RC.lost = false; RC.views.forEach((v) => { v.need = 'low'; }); rcKick(); });
+  /* the context is lost: the pictures stay and a new one draws them again; lost twice, stills in JavaScript */
+  cv.addEventListener('webglcontextlost', () => { if (RC.cv !== cv) return; clearTimeout(RC.jt); RC.gl = RC.P = RC.acc = RC.cur = RC.own = RC.job = RC.cvo = null; RC.lost++; rcAll(); });
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  RC.fl = !window.__rcPack && gl.getExtension('OES_texture_float'); RC.par = gl.getExtension('KHR_parallel_shader_compile');
+  RC.g2 = g2; RC.nf = RC.sig = 0; RC.fl = !window.__rcPack && (g2 || gl.getExtension('OES_texture_float')); RC.par = gl.getExtension('KHR_parallel_shader_compile');
   try { const d = gl.getExtension('WEBGL_debug_renderer_info'); RC.gpu = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) { RC.gpu = ''; }
   const tex = (t) => { gl.bindTexture(gl.TEXTURE_2D, t); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((f) => gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((f) => gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE)); return t; };
   RC.dt = tex(gl.createTexture()); gl.activeTexture(gl.TEXTURE1); RC.at = tex(gl.createTexture()); gl.activeTexture(gl.TEXTURE0);
-  /* both programs start to compile now; with KHR_parallel_shader_compile nothing waits (rcReady asks each frame) */
-  const lod = gl.getExtension('EXT_shader_texture_lod'), hp = 'precision highp float;\n';
+  /* both programs start to compile now; with KHR_parallel_shader_compile nothing waits (rcReady asks each frame).
+     WebGL 2 reads the same source as GLSL ES 3.00 (textureLod is in the language there) */
+  const lod = !g2 && gl.getExtension('EXT_shader_texture_lod'), hp = 'precision highp float;\n', v3 = g2 ? '#version 300 es\n' : '';
   const mk = (src) => {
-    const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
-    const pr = gl.createProgram(), fs = sh(gl.FRAGMENT_SHADER, src); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); gl.attachShader(pr, fs); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
+    const sh = (type, x) => { const q = gl.createShader(type); gl.shaderSource(q, x); gl.compileShader(q); return q; };
+    const pr = gl.createProgram(), fs = sh(gl.FRAGMENT_SHADER, g2 ? src.replace(/gl_FragColor/g, 'oC').replace(/texture2D/g, 'texture') : src); gl.attachShader(pr, sh(gl.VERTEX_SHADER, v3 + (g2 ? 'in' : 'attribute') + ' vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); gl.attachShader(pr, fs); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
     return { pr, fs, u: {} };
   };
-  RC.P = mk((lod ? '#extension GL_EXT_shader_texture_lod : enable\n#define TX(s,c) texture2DLodEXT(s,c,0.)\n' : '#define TX(s,c) texture2D(s,c)\n') + (RC.fl ? '' : '#define PK\n') + hp + RC_TONE + RC_FS);
-  RC.Q = mk(hp + RC_TONE + 'uniform sampler2D uT;uniform vec2 uRs;uniform float uTn;void main(){vec2 q=gl_FragCoord.xy*uRs;vec3 c=texture2D(uT,q).rgb,lo=c+9.,hi=c-c;for(int i=0;i<9;i++){if(i==4)continue;vec3 s=texture2D(uT,q+(vec2(mod(float(i),3.),floor(float(i)/3.))-1.)*uRs).rgb;lo=min(lo,s);hi=max(hi,s);}c=clamp(c,lo,hi);gl_FragColor=vec4(uTn>.5?tone(c,q):c,1.);}');
+  const tx = g2 ? 'out vec4 oC;\n#define TX(s,c) textureLod(s,c,0.)\n' : lod ? '#extension GL_EXT_shader_texture_lod : enable\n#define TX(s,c) texture2DLodEXT(s,c,0.)\n' : '#define TX(s,c) texture2D(s,c)\n';
+  RC.P = mk(v3 + (g2 ? hp : '') + tx + (RC.fl ? '' : '#define PK\n') + (g2 ? '' : hp) + RC_TONE + RC_FS);
+  RC.Q = mk(v3 + hp + (g2 ? 'out vec4 oC;\n' : '') + RC_TONE + 'uniform sampler2D uT;uniform vec2 uRs;uniform float uTn;void main(){vec2 q=gl_FragCoord.xy*uRs;vec3 c=texture2D(uT,q).rgb,lo=c+9.,hi=c-c;for(int i=0;i<9;i++){if(i==4)continue;vec3 s=texture2D(uT,q+(vec2(mod(float(i),3.),floor(float(i)/3.))-1.)*uRs).rgb;lo=min(lo,s);hi=max(hi,s);}c=clamp(c,lo,hi);gl_FragColor=vec4(uTn>.5?tone(c,q):c,1.);}');
   RC.P.t0 = performance.now(); RC.cv = cv; RC.gl = gl; return gl;
 }
 /* is the program there yet? false while it compiles; a program that does not link leaves every picture to rcCpu */
@@ -363,20 +368,20 @@ function rcReady() {
   /* without the extension the first question waits for the compiler: give it a moment in its own process first */
   if (RC.par ? !gl.getProgramParameter(P.pr, RC.par.COMPLETION_STATUS_KHR) || !gl.getProgramParameter(RC.Q.pr, RC.par.COMPLETION_STATUS_KHR) : now - P.t0 < 60) return false;
   for (const X of [P, RC.Q]) {
-    if (!gl.getProgramParameter(X.pr, gl.LINK_STATUS)) { RC.err = String(gl.getShaderInfoLog(X.fs) || gl.getProgramInfoLog(X.pr) || '').slice(0, 300); RC.noGL = true; RC.gl = null; return false; }
+    if (!gl.getProgramParameter(X.pr, gl.LINK_STATUS)) { RC.err = String(gl.getShaderInfoLog(X.fs) || gl.getProgramInfoLog(X.pr) || '').slice(0, 300); RC.gl = RC.P = null; RC.noGL = !!RC.no2 || !RC.g2; RC.no2 = 1; /* once more, WebGL 1 */ return false; }
     for (let i = gl.getProgramParameter(X.pr, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(X.pr, i).name.replace('[0]', ''); X.u[n] = gl.getUniformLocation(X.pr, n); }
   }
   P.at = performance.now(); P.ms = Math.round(P.at - P.t0); return P.ok = true;
 }
 /* the program with this picture's recipe, camera and way of drawing (pt 0 quick, 1 a sample of the path tracer) */
-function rcUse(v, pt, rw, rh, oy, tn) {
-  const gl = RC.gl, u = RC.P.u, C = rcCam(v);
+function rcUse(v, pt, rw, rh, lo, tn) {
+  const gl = RC.gl, u = RC.P.u, C = rcCam(v), f = (n, x) => gl.uniform1f(u[n], x);
   gl.useProgram(RC.P.pr);
   if (RC.cur !== v) {
     RC.cur = v; const d = v.data || (v.data = rcData(v.r)), r = v.r, sky = RC_SKY[r.sky], B = v.B, far = Math.max(30, B.R * 14);
     const ld = sky[4], ln = Math.hypot(ld[0], ld[1], ld[2]), LD = ld.map((x) => x / ln), LB = [-LD[2] * 0.6 + LD[0] * 0.4, 0.85, LD[0] * 0.6 + LD[2] * 0.4], lb = Math.hypot(LB[0], LB[1], LB[2]);
     gl.bindTexture(gl.TEXTURE_2D, RC.dt);
-    if (RC.fl) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, RC_TW, RC_MAXP, 0, gl.RGBA, gl.FLOAT, d.D);
+    if (RC.fl) gl.texImage2D(gl.TEXTURE_2D, 0, RC.g2 ? gl.RGBA32F : gl.RGBA, RC_TW, RC_MAXP, 0, gl.RGBA, gl.FLOAT, d.D);
     else {
       /* no float textures: every number as three bytes of its own texel, -512 to 512 */
       const b = new Uint8Array(d.D.length * 4);
@@ -386,29 +391,29 @@ function rcUse(v, pt, rw, rh, oy, tn) {
     gl.uniform1i(u.uD, 0); gl.uniform2f(u.uDs, 1 / (RC_TW * (RC.fl ? 1 : 4)), 1 / RC_MAXP); gl.uniform1i(u.uNG, d.n); gl.uniform4fv(u.uG, d.g); gl.uniform3fv(u.uH, d.h);
     gl.uniform4f(u.uB, B.c[0], B.c[1], B.c[2], B.R + 0.05); gl.uniform4fv(u.uFc, rcLin(r.floor || sky[6]).concat(r.floor === 0 ? 0 : 1));
     gl.uniform3fv(u.uTop, rcLin(sky[0])); gl.uniform3fv(u.uHor, rcLin(sky[1])); gl.uniform3fv(u.uGrd, rcLin(sky[2])); gl.uniform3fv(u.uLC, sky[3]); gl.uniform3fv(u.uLD, LD); gl.uniform3fv(u.uLB, LB.map((x) => x / lb));
-    gl.uniform1f(u.uAmb, sky[5]); gl.uniform1f(u.uSk, sky[7]); gl.uniform1f(u.uLs, sky[8]); gl.uniform1f(u.uPl, sky[9] || 0); gl.uniform1f(u.uFar, far); gl.uniform1f(u.uFog, 4 / (far * far)); gl.uniform1f(u.uEx, RC_EX);
+    f('uAmb', sky[5]); f('uSk', sky[7]); f('uLs', sky[8]); f('uPl', sky[9] || 0); f('uFar', far); f('uFog', 4 / (far * far)); f('uEx', RC_EX);
   }
-  gl.uniform2f(u.uRes, rw, rh); gl.uniform2f(u.uOff, 0, oy); gl.uniform1f(u.uPT, pt); gl.uniform1f(u.uTn, tn); gl.uniform1f(u.uSd, v.spp || 0);
-  gl.uniform3f(u.uRo, C.ro[0], C.ro[1], C.ro[2]); gl.uniformMatrix3fv(u.uCam, false, C.uu.concat(C.vv, C.ww)); gl.uniform1f(u.uFl, C.fl);
+  gl.uniform2f(u.uRes, rw, rh); f('uLo', lo); f('uEp', lo ? Math.max(4e-4, 0.25 / rh) : 4e-4); f('uPT', pt); f('uTn', tn); f('uSd', v.spp || 0);
+  gl.uniform3f(u.uRo, C.ro[0], C.ro[1], C.ro[2]); gl.uniformMatrix3fv(u.uCam, false, C.uu.concat(C.vv, C.ww)); f('uFl', C.fl);
 }
 function rcRoom(w, h) { const c = RC.cv; if (c.width < w || c.height < h) { c.width = Math.min(2048, Math.max(c.width, w, 64)); c.height = Math.min(2048, Math.max(c.height, h, 64)); } }
-/* where the samples of the still are averaged: half float, float, or bytes when the device can draw into neither */
+/* where the samples of the still are averaged: half float, or bytes when the device cannot draw into that */
 function rcAcc(W, H) {
   const gl = RC.gl; let A = RC.acc;
   if (A && A.w === W && A.h === H) return A;
   if (!A) {
     A = RC.acc = { fb: gl.createFramebuffer(), ty: [] };
-    const hf = gl.getExtension('OES_texture_half_float');
-    if (!window.__rcLDR) { if (hf && gl.getExtension('EXT_color_buffer_half_float')) A.ty.push(hf.HALF_FLOAT_OES); if (gl.getExtension('OES_texture_float') && gl.getExtension('WEBGL_color_buffer_float')) { gl.getExtension('EXT_float_blend'); A.ty.push(gl.FLOAT); } }
-    A.ty.push(gl.UNSIGNED_BYTE);
+    const g2 = RC.g2, hf = g2 || gl.getExtension('OES_texture_half_float');
+    if (!window.__rcLDR && hf && gl.getExtension(g2 ? 'EXT_color_buffer_float' : 'EXT_color_buffer_half_float')) A.ty.push(g2 ? [gl.RGBA16F, gl.HALF_FLOAT] : [gl.RGBA, hf.HALF_FLOAT_OES]);
+    A.ty.push([gl.RGBA, gl.UNSIGNED_BYTE]);
   }
   gl.activeTexture(gl.TEXTURE1); gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb);
   while (A.ty.length) {
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, A.ty[0], null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, RC.at, 0);
+    gl.texImage2D(gl.TEXTURE_2D, 0, A.ty[0][0], W, H, 0, gl.RGBA, A.ty[0][1], null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, RC.at, 0);
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) break; A.ty.shift();
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0);
-  A.w = W; A.h = H; A.hdr = A.ty[0] !== gl.UNSIGNED_BYTE; RC.own = null; return A.ty.length ? A : null;
+  A.w = W; A.h = H; A.hdr = A.ty.length && A.ty[0][1] !== gl.UNSIGNED_BYTE; RC.own = null; return A.ty.length ? A : null;
 }
 
 /* ----- the camera ----- */
@@ -488,31 +493,32 @@ function rcMarchJS(map, ro, rd, tmax, skip) {
 }
 
 /* ----- a picture -----
-   in ms from when it came on screen: v.first the shader's first picture, v.queue the part of it spent waiting,
-   v.cms the compile it waited for (0: none), v.ph the stand-in drawn in JavaScript, v.full the sharp still,
-   v.conv the converged one; v.spp samples so far, v.done all of them, v.gpu the graphics chip, v.cpu no WebGL */
+   in ms from when it came on screen, each when the chip had done it: v.first the first picture, v.queue the
+   part of it spent waiting, v.cms the compile it waited for, v.ph the stand-in in JavaScript, v.full the sharp
+   still, v.conv all samples; v.spp samples so far, v.done no more to come, v.gpu the chip, v.cpu no WebGL */
 function rcView(host, r, o) {
   o = o || {};
   const B = rcBounds(r), cam = r.cam || [30, 18, 0];
-  const v = { r, host, o, B, tgt: B.fc.slice(), yaw0: cam[0], pitch0: cam[1], dist0: cam[2] || 0, need: 'low', vis: false, w: 0, h: 0, strip: 0, t0: performance.now(), first: 0, frames: 0, fms: [], sides: {}, js: rcJS(r), still: false, spp: 0, sppMax: o.spp || RC.spp, cms: null };
+  const v = { r, host, o, B, tgt: B.fc.slice(), yaw0: cam[0], pitch0: cam[1], dist0: cam[2] || 0, need: 'low', vis: false, w: 0, h: 0, row: 0, sx: 0, ch: 0, lv: 0, t0: performance.now(), first: 0, frames: 0, sides: {}, js: rcJS(r), still: false, spp: 0, sppMax: o.spp || RC.spp, cms: null };
   v.yaw = v.yaw0; v.pitch = v.pitch0; if (!v.dist0) v.dist0 = rcFit(v, 1 / (o.ar || 0.75)); v.dist = v.dist0;
   const cv = document.createElement('canvas'); cv.className = 'rccv'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', r.t || 'ภาพสามมิติ');
-  host.appendChild(cv); v.cv = cv; v.ctx = cv.getContext('2d'); v.base = document.createElement('canvas'); v.bctx = v.base.getContext('2d');
+  host.appendChild(cv); v.cv = cv; cv.rv = v; v.ctx = cv.getContext('2d'); v.base = document.createElement('canvas'); v.bctx = v.base.getContext('2d');
   rcSize2(v); rcPointer(v);
-  if (!RC.io && window.IntersectionObserver) RC.io = new IntersectionObserver((es) => { es.forEach((e) => { const w = RC.views.find((x) => x.cv === e.target); if (w) { w.vis = e.isIntersecting; if (w.vis) { if (!w.first && !w.seen) w.t0 = performance.now(); w.seen = true; rcKick(); } } }); });
+  if (!RC.io && window.IntersectionObserver) RC.io = new IntersectionObserver((es) => { es.forEach((e) => { const w = e.target.rv; if (w) { w.vis = e.isIntersecting; if (w.vis) { RC.busy = performance.now(); if (!w.first && !w.seen) w.t0 = RC.busy; w.seen = true; rcKick(); } } }); });
   if (RC.io) RC.io.observe(cv); else v.vis = true;
-  if (!RC.ro && window.ResizeObserver) RC.ro = new ResizeObserver((es) => { es.forEach((e) => { const w = RC.views.find((x) => x.cv === e.target); if (w && rcSize2(w)) { w.need = 'low'; rcKick(); } }); });
+  if (!RC.ro && window.ResizeObserver) RC.ro = new ResizeObserver((es) => { es.forEach((e) => { const w = e.target.rv; if (w && rcSize2(w)) rcAgain(w); }); });
   if (RC.ro) RC.ro.observe(cv);
   const ck = RC.cache.get(rcKey(r) + '|' + v.base.width + 'x' + v.base.height);
-  if (ck) { v.bctx.drawImage(ck, 0, 0); rcLabels(v); v.first = 1; v.cms = 0; v.still = true; v.spp = ck.spp || 0; v.done = !!v.spp; v.need = v.done ? null : 'full'; }
-  /* move part i (later: drag a part out, show how things work): only numbers change, never the shader; the spheres
-     for culling, the labels' shapes in JavaScript and the samples of the still follow */
+  if (ck) { v.bctx.drawImage(ck, 0, 0); rcLabels(v); v.first = 1; v.cms = 0; v.still = true; v.spp = ck.spp || 0; v.done = !!v.spp || v.sppMax < 2; v.need = v.done ? null : 'pt'; }
+  /* move part i: only numbers change, never the shader; the spheres for culling and the labels' shapes follow */
   v.move = (i, at, rot) => {
     const p = r.p[i]; if (!p) return;
     if (at) p.at = at; if (rot) p.rot = rot;
-    v.B = Object.assign(rcBounds(r), { fc: v.B.fc, fr: v.B.fr }); v.data = v.grp = null; v.js = rcJS(r); if (RC.cur === v) RC.cur = null; v.need = 'low'; rcKick();
+    v.B = Object.assign(rcBounds(r), { fc: v.B.fc, fr: v.B.fr }); v.data = v.grp = null; v.js = rcJS(r); if (RC.cur === v) RC.cur = null; rcAgain(v);
   };
-  rcGL(); v.gpu = RC.gpu || ''; RC.views.push(v); rcKick();
+  /* nothing is made sharper while anything is touched, scrolled or typed, here or anywhere in the app */
+  if (!RC.ear) { RC.ear = 1; ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'scroll', 'keydown'].forEach((n) => addEventListener(n, (e) => { const t = e.type, c = t[7]; RC.dn = c === 'd' ? 1 : c === 'u' || c === 'c' ? 0 : RC.dn; if (c !== 'm' || e.buttons || e.pointerType !== 'mouse') RC.busy = performance.now(); }, { capture: true, passive: true })); document.addEventListener('visibilitychange', rcKick); }
+  rcGL(); v.gpu = RC.gpu || ''; RC.views.push(v); RC.busy = performance.now(); rcKick();
   return v;
 }
 /* the distance at which the whole picture fits, with a margin (the labels sit at the sides) */
@@ -534,93 +540,132 @@ function rcSize2(v) {
   return true;
 }
 function rcKick() { if (!RC.raf) RC.raf = requestAnimationFrame(rcFrame); }
-function rcFrame(ts) {
+function rcAgain(v) { v.ch++; v.need = 'low'; rcKick(); }
+function rcAll() { RC.views.forEach((v) => { v.fail = 0; rcAgain(v); }); }
+/* A slice has gone to the chip. Drawing calls return at once while the chip works on (in Safari in another
+   process), so nothing more is sent until it is done: a fence asked without waiting (WebGL 2), else one pixel
+   read back when the slice has had half its time, which waits for the rest of it. */
+function rcSent(k, px, fn) {
+  const gl = RC.gl; RC.job = { t: performance.now(), k, px, fn, s: RC.g2 && !RC.nf ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null };
+  gl.flush(); RC.jt = setTimeout(rcPoll, 3);
+}
+/* true: nothing is in flight (a slice just done has been shown and has set the size of the next) */
+function rcPoll() {
+  const J = RC.job, gl = RC.gl; clearTimeout(RC.jt); if (!J) return true;
+  if (!gl || gl.isContextLost()) { RC.job = null; return true; }
+  /* a slice may take RC.ms of the chip; the small quick picture more, for 30 pictures a second */
+  const k = J.k, b = k ? RC.ms : RC.ms * 2.8; let dt = performance.now() - J.t; const late = J.s && dt > (RC.hot[k] ? 1500 : 3000);
+  if (J.s ? !late && gl.clientWaitSync(J.s, 0, 0) === gl.TIMEOUT_EXPIRED : dt < b / 2) { RC.jt = setTimeout(rcPoll, 3); return false; }
+  /* no answer for seconds: fences never answer here (ask by reading from now on) or, where one has, a hopeless chip */
+  if (J.s) { gl.deleteSync(J.s); if (!late) RC.sig = 1; else if (RC.sig) dt = 1e4; else RC.nf = 1; }
+  if (!J.s || RC.nf) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); dt = performance.now() - J.t; }
+  RC.job = null;
+  /* the next slice of this kind: smaller at once when this took too long, larger (twice at most) when it was
+     early. A kind's first slice tells nothing: the chip was still making its pipeline */
+  const q = (b + 2) / Math.max(dt, 1);   /* it is seen done up to 3 ms late */
+  if (!RC.hot[k]) RC.hot[k] = 1;
+  else if (q < 1) RC.px[k] = Math.max(400, J.px * Math.max(q, 0.3));
+  else RC.px[k] = Math.min(k ? k > 1 ? 3e6 : 4e5 : 1.4e6, Math.max(RC.px[k], J.px * Math.min(q, 2)));
+  /* the smallest slice takes a quarter second three times running: the chip is left alone (rcCpu) */
+  if (dt > 250 && J.px < 800 || dt > 9999) { if (++RC.bad > 2 || dt > 9999) { RC.noGL = true; RC.gl = null; rcAll(); return true; } } else RC.bad = 0;
+  if (J.fn) J.fn();
+  rcKick(); return true;
+}
+/* One slice a frame at most, and only when the one before is done. First the small quick picture of what turns or
+   has none yet (the longest waiting first), so every picture on screen shows before any is made better; then,
+   while nothing is touched, the sharp pictures piece by piece, then the samples of one still at a time. */
+function rcFrame() {
   RC.raf = 0;
   RC.views = RC.views.filter((v) => { if (v.cv.isConnected) return true; if (RC.io) RC.io.unobserve(v.cv); if (RC.ro) RC.ro.unobserve(v.cv); if (RC.own === v) RC.own = null; if (RC.cur === v) RC.cur = null; return false; });
-  const dt = RC.last ? ts - RC.last : 0, on = RC.views.filter((v) => v.vis && v.w); RC.last = ts;
+  if (document.hidden) return;
+  const on = RC.views.filter((v) => v.vis && v.w && v.cv.offsetParent), now = performance.now();
   if (!rcGL() || !rcReady()) {
-    RC.last = 0;
-    /* no WebGL: the still in JavaScript; still compiling: a small one as a stand-in, a picture at a time */
+    /* no WebGL: the still in JavaScript; still compiling: a small one as a stand-in */
     if (RC.noGL) on.forEach((v) => { if (v.need && !v.fail) { v.fail = 1; v.need = null; rcCpu(v); } });
     else {
       const v = on.find((x) => !x.ph && !x.first);
-      if (v && !RC.phb && performance.now() - RC.P.t0 > 120) { v.ph = RC.phb = 1; rcCpu(v, 1); }
+      if (v && !RC.phb && RC.P && now - RC.P.t0 > 120) { v.ph = RC.phb = 1; rcCpu(v, 1); }
       if (on.length) rcKick();
     }
     return;
   }
-  let more = false, drew = false, calm = 0;
-  for (const v of RC.views) {
-    if (v.spin) { v.yaw += v.spin * (dt || 16) / 16; v.need = 'low'; }
-    if (!v.vis || !v.w || v.need !== 'low') continue;
-    /* a picture being turned is drawn every frame; the others one a frame, so opening a page of them never stalls */
-    if (!v.act && !v.spin && calm++) { more = true; continue; }
-    rcDraw(v, 'low'); drew = true; more = true;
-    if (v.act || v.spin) { v.frames++; if (dt) v.fms.push(dt); if (v.fms.length > 120) v.fms.shift(); }
-  }
-  /* keep the frames coming: a smaller picture while turning when the device is slow, a larger one when it keeps up */
-  if (drew && dt && RC.views.some((v) => v.act || v.spin)) { if (dt > 38) RC.scale = Math.max(0.13, RC.scale * 0.88); else if (dt < 26) RC.scale = Math.min(1, RC.scale * 1.05); }
-  if (!drew) {
-    let v = on.find((x) => x.need === 'full' && !x.act);
-    if (v) rcDraw(v, 'strip');
-    else {
-      /* nothing moves: the samples of one still at a time, as many pixels a frame as keep the page answering */
-      v = RC.own && RC.own.vis && RC.own.need === 'pt' ? RC.own : on.find((x) => x.need === 'pt' && !x.act);
-      if (v) rcTrace(v);
-    }
-    more = !!v;
-  }
-  if (!drew && !more) RC.last = 0;
-  if (more || RC.views.some((v) => v.vis && (v.need || v.spin))) rcKick();
+  if (!rcPoll()) return rcKick();
+  on.forEach((v) => { if (v.spin) { v.yaw += v.spin * (now - v.st) / 16; v.st = now; v.ch++; v.need = 'low'; } });
+  let v = on.filter((x) => x.need === 'low').sort((a, b) => (a.lt || 0) - (b.lt || 0))[0];
+  if (v) return rcShot(v, now);
+  if (!on.some((x) => x.need)) return;
+  if (RC.dn && now - RC.busy > 9000) RC.dn = 0;
+  if (RC.dn || now - RC.busy < 250) { clearTimeout(RC.qt); RC.qt = setTimeout(rcKick, 260); return; }
+  v = on.find((x) => x.need === 'full' && !x.lv) || on.find((x) => x.need === 'full');
+  if (v) return rcStrip(v);
+  v = RC.own && RC.own.need === 'pt' && on.indexOf(RC.own) >= 0 ? RC.own : on.find((x) => x.need === 'pt');
+  if (v) rcTrace(v);
 }
-/* low: the whole picture smaller; strip: a band of the full picture, then the next band on the next frame */
-function rcDraw(v, how) {
-  const gl = RC.gl, W = v.base.width, H = v.base.height, t1 = performance.now();
-  let rw, rh, y0 = 0, sh;
-  if (how === 'low') { const s = v.first ? Math.min(1, RC.scale * (v.act || v.spin ? 1 : 1.3)) : 0.34; rw = Math.max(32, Math.round(W * s)); rh = Math.max(24, Math.round(H * s)); sh = rh; }
-  else { rw = W; rh = H; sh = Math.max(8, Math.min(H, Math.floor(RC.stpx / W))); y0 = v.strip; sh = Math.min(sh, H - y0); }
-  rcRoom(rw, sh); v.spp = 0; v.done = false; if (RC.own === v) RC.own = null;
-  rcUse(v, 0, rw, rh, how === 'low' ? 0 : -y0, 1);
-  gl.viewport(0, 0, rw, sh); gl.drawArrays(gl.TRIANGLES, 0, 3);
-  const GH = RC.cv.height;
-  if (how === 'low') {
-    v.bctx.imageSmoothingEnabled = true; v.bctx.drawImage(RC.cv, 0, GH - rh, rw, rh, 0, 0, W, H);
-    v.strip = 0; v.need = v.act || v.spin ? 'low' : 'full'; v.still = false;
-    if (!v.first) { v.first = Math.round(performance.now() - v.t0); v.queue = Math.max(0, Math.round(t1 - v.t0)); v.cms = RC.P.at > v.t0 ? RC.P.ms : 0; }
+/* the next piece of a picture drawn in rows from the bottom: whole rows, or part of one when a row is too much */
+function rcCut(v, px, W, H) {
+  const gl = RC.gl, x = v.sx, y = v.row; let w = W - x, h = 1;
+  if (x || px < W) w = Math.min(w, Math.max(32, Math.round(px))); else h = Math.max(1, Math.min(H - y, Math.round(px / W)));
+  if (x + w < W) v.sx += w; else { v.sx = 0; v.row += h; }
+  gl.scissor(x, y, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); return w * h;
+}
+/* the whole picture small and cheap (short shadows, three surfaces deep, no grain): what turns, or a first look */
+function rcShot(v, now) {
+  const gl = RC.gl, W = v.base.width, H = v.base.height, s = Math.min(1, Math.sqrt(RC.px[0] / W / H)), rw = Math.max(32, Math.round(W * s)), rh = Math.max(24, Math.round(H * s)), c = v.ch, mv = v.act || v.spin;
+  rcRoom(rw, rh); RC.cvo = null; v.spp = 0; v.done = false; v.lt = now; if (RC.own === v) RC.own = null; if (!v.sub) v.sub = now;
+  rcUse(v, 0, rw, rh, 1, 1); gl.viewport(0, 0, rw, rh); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  rcSent(0, rw * rh, () => {
+    v.bctx.imageSmoothingEnabled = true; v.bctx.drawImage(RC.cv, 0, RC.cv.height - rh, rw, rh, 0, 0, v.base.width, v.base.height); v.still = false; v.lw = rw; v.lh = rh;
+    if (v.ch === c && v.need === 'low') { v.need = v.act ? null : 'full'; v.lv = 0; }
+    if (!v.first) { v.first = Math.round(performance.now() - v.t0); v.queue = Math.max(0, Math.round(v.sub - v.t0)); v.cms = RC.P.at > v.t0 ? RC.P.ms : 0; }
+    if (mv) v.frames++;
     rcLabels(v);
-  } else {
-    v.bctx.drawImage(RC.cv, 0, GH - sh, rw, sh, 0, H - y0 - sh, rw, sh); v.ctx.drawImage(v.base, 0, 0, 1, 1, 0, 0, 1, 1);
-    /* the band for the next frame: what the device draws in about 14 ms */
-    RC.stpx = Math.max(4000, Math.min(4e5, RC.stpx * Math.max(0.6, Math.min(1.4, 14 / (performance.now() - t1 + 0.1)))));
-    v.strip += sh;
-    if (v.strip >= H) { v.strip = 0; v.need = v.sppMax > 1 ? 'pt' : null; v.done = !v.need; v.still = true; rcLabels(v); rcKeep(v); if (!v.full) v.full = Math.round(performance.now() - v.t0); }
-  }
+  });
 }
-/* the still gets better while nothing moves: each sample of the path tracer is averaged into RC.acc, band by band */
+/* the sharp picture, in pieces on the WebGL canvas (which keeps them) and shown when whole: at half size first
+   when the chip needs many slices for the full one */
+function rcStrip(v) {
+  const gl = RC.gl, W = v.base.width, H = v.base.height;
+  if (RC.px[1] >= W * H) v.lv = 1;
+  const s = v.lv ? 1 : 0.5, rw = Math.round(W * s), rh = Math.round(H * s);
+  if (RC.cvo !== v || v.sw !== rw) { RC.cvo = v; v.sw = rw; v.row = v.sx = 0; rcRoom(rw, rh); }
+  rcUse(v, 0, rw, rh, 0, 1); gl.viewport(0, 0, rw, rh); gl.enable(gl.SCISSOR_TEST); const n = rcCut(v, RC.px[1], rw, rh); gl.disable(gl.SCISSOR_TEST);
+  rcSent(1, n, v.row < rh ? null : () => {
+    if (v.need !== 'full') return;
+    v.bctx.drawImage(RC.cv, 0, RC.cv.height - rh, rw, rh, 0, 0, v.base.width, v.base.height); RC.cvo = null;
+    if (v.lv) { v.need = v.sppMax > 1 ? 'pt' : null; v.done = !v.need; v.still = true; rcKeep(v); if (!v.full) v.full = Math.round(performance.now() - v.t0); }
+    v.lv = 1; rcLabels(v);
+  });
+}
+/* the still gets better while nothing moves: each sample of the path tracer is averaged into RC.acc in pieces */
 function rcTrace(v) {
-  const gl = RC.gl, W = v.base.width, H = v.base.height, A = rcAcc(W, H), t1 = performance.now();
+  const gl = RC.gl, W = v.base.width, H = v.base.height, A = rcAcc(W, H);
   if (!A) { v.need = null; v.done = true; return; }
-  if (RC.own !== v) { RC.own = v; v.spp = 0; v.row = 0; v.lim = 0; v.pt0 = performance.now(); }
+  if (RC.own !== v) { RC.own = v; v.spp = v.row = v.sx = v.lim = v.pta = 0; }
   /* the samples asked for (bytes average 32 at most), fewer on a device that would need longer than RC.sec */
-  v.sppMax = v.o.spp || RC.spp; const max = Math.min(v.sppMax, A.hdr ? 1e3 : 32, v.lim || 1e3); let px = RC.ptpx, show = false;
+  v.sppMax = v.o.spp || RC.spp; const max = Math.min(v.sppMax, A.hdr ? 1e3 : 32, v.lim || 1e3), t1 = performance.now(); let px = RC.px[2], n = 0, show = false;
   gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb); gl.viewport(0, 0, W, H); gl.enable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+  rcUse(v, 1, W, H, 0, A.hdr ? 0 : 1);
   while (px > 0 && v.spp < max && !show) {
-    const sh = Math.min(H - v.row, Math.max(4, Math.ceil(px / W)));
-    rcUse(v, 1, W, H, 0, A.hdr ? 0 : 1); gl.blendColor(0, 0, 0, 1 / (v.spp + 1)); gl.scissor(0, v.row, W, sh); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    v.row += sh; px -= sh * W;
-    if (v.row >= H) { v.row = 0; v.spp++; show = v.spp >= max || (v.spp >= RC_SHOW && v.spp % 8 === 0); if (v.spp === 8 && RC.sec) v.lim = Math.max(24, 8 * Math.floor(RC.sec * 1000 / (performance.now() - v.pt0))); }
+    gl.uniform1f(RC.P.u.uSd, v.spp); gl.blendColor(0, 0, 0, 1 / (v.spp + 1)); const q = rcCut(v, px, W, H); px -= q; n += q;
+    if (v.row >= H) { v.row = 0; v.spp++; show = v.spp >= max || (v.spp >= RC_SHOW && v.spp % 8 === 0); }
   }
   gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  /* wait for the graphics chip (reading one pixel does) and take as many pixels next frame as fit in about 14 ms */
-  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, RC.px || (RC.px = new Uint8Array(4)));
-  RC.ptpx = Math.max(4000, Math.min(3e6, RC.ptpx * Math.max(0.6, Math.min(1.4, 14 / (performance.now() - t1 + 0.1)))));
-  if (!show && v.spp < max) return;
-  /* onto the page: the average through the film curve */
-  rcRoom(W, H); gl.useProgram(RC.Q.pr); gl.viewport(0, 0, W, H);
-  gl.uniform1i(RC.Q.u.uT, 1); gl.uniform2f(RC.Q.u.uRs, 1 / W, 1 / H); gl.uniform1f(RC.Q.u.uTn, A.hdr ? 1 : 0); gl.uniform1f(RC.Q.u.uEx, RC_EX);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  v.bctx.drawImage(RC.cv, 0, RC.cv.height - H, W, H, 0, 0, W, H); rcLabels(v);
-  if (v.spp >= max) { v.need = null; v.done = true; v.conv = Math.round(performance.now() - v.t0); rcKeep(v); }
+  const got = v.spp + v.row / H, fin = v.spp >= max;
+  if (show) {
+    /* onto the canvas: the average through the film curve */
+    rcRoom(W, H); RC.cvo = null; gl.useProgram(RC.Q.pr); gl.viewport(0, 0, W, H);
+    gl.uniform1i(RC.Q.u.uT, 1); gl.uniform2f(RC.Q.u.uRs, 1 / W, 1 / H); gl.uniform1f(RC.Q.u.uTn, A.hdr ? 1 : 0); gl.uniform1f(RC.Q.u.uEx, RC_EX);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  rcSent(2, n, () => {
+    if (RC.own !== v || v.need !== 'pt') return;
+    /* how long a sample takes here: too long and the sharp picture stays as it is */
+    v.pta += Math.max(16, performance.now() - t1);
+    if (RC.sec && !v.lim && got > 0.1) { const e = v.pta / got; if (e * 4 > RC.sec * 1000) { v.need = null; v.done = true; v.spp = 0; return; } v.lim = Math.max(8, Math.floor(RC.sec * 1000 / e)); }
+    if (!show) return;
+    v.bctx.drawImage(RC.cv, 0, RC.cv.height - H, W, H, 0, 0, W, H); rcLabels(v);
+    if (fin) { v.need = null; v.done = true; v.conv = Math.round(performance.now() - v.t0); rcKeep(v); }
+  });
 }
 const RC_SHOW = 16, RC_EX = 0.56;
 function rcKeep(v) {
@@ -661,35 +706,7 @@ function rcCpu(v, ph) {
   rows();
 }
 
-/* ----- turning it ----- */
-function rcPointer(v) {
-  const cv = v.cv, P = new Map(); let last = 0, tap = 0, pinch = 0;
-  cv.style.touchAction = 'none';
-  const change = () => { v.need = 'low'; rcKick(); };
-  cv.addEventListener('pointerdown', (e) => {
-    if (e.button > 0) return;
-    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine without it */ }
-    P.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]); v.act = true; e.preventDefault(); e.stopPropagation();
-    if (P.size === 2) { const a = [...P.values()]; pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); }
-  });
-  cv.addEventListener('pointermove', (e) => {
-    const q = P.get(e.pointerId); if (!q) return; e.preventDefault();
-    if (P.size === 1) { v.yaw -= (e.clientX - q[0]) * 0.45; v.pitch = Math.max(-8, Math.min(85, v.pitch + (e.clientY - q[1]) * 0.35)); }
-    q[0] = e.clientX; q[1] = e.clientY;
-    if (P.size === 2) { const a = [...P.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (pinch > 10) v.dist = Math.max(v.B.R * 0.9, Math.min(v.B.R * 8, v.dist * pinch / d)); pinch = d; }
-    change();
-  });
-  const up = (e) => {
-    const q = P.get(e.pointerId); if (!q) return; P.delete(e.pointerId);
-    if (!P.size) {
-      v.act = false; v.need = 'low'; rcKick();
-      const moved = Math.hypot(e.clientX - q[2], e.clientY - q[3]) > 10, t = e.timeStamp;
-      if (!moved && t - tap < 330) { v.yaw = v.yaw0; v.pitch = v.pitch0; v.dist = v.dist0; v.sides = {}; tap = 0; change(); } else if (!moved) tap = t;
-    }
-  };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', (e) => { e.preventDefault(); const t = performance.now(); v.dist = Math.max(v.B.R * 0.9, Math.min(v.B.R * 8, v.dist * Math.exp(e.deltaY * 0.0015))); v.act = t - last < 200; last = t; change(); clearTimeout(v.wt); v.wt = setTimeout(() => { v.act = false; change(); }, 220); }, { passive: false });
-}
+/* turning it, lifting a part, taking apart: rcPointer(v) and the rest are in rcparts.js */
 
 /* ----- labels: the app knows where every part is, so each label points at what it names ----- */
 function rcAnchor(v, L, C) {
@@ -743,12 +760,151 @@ function rcLabels(v) {
     x.lines.forEach((t, i) => ctx.fillText(t, bx + pad, x.y + pad * 0.6 + fs * 1.3 * (i + 0.5), x.w - 2 * pad));
   });
 }
-/* turn by itself for a while and count the frames (the sheet's smoothness check) */
-function rcSpin(v, ms) {
-  return new Promise((res) => {
-    v.spin = 1.5; v.frames = 0; v.fms = []; const s0 = RC.scale; rcKick();
-    setTimeout(() => { v.spin = 0; v.need = 'low'; rcKick(); const f = v.fms.slice(5), avg = f.length ? f.reduce((a, b) => a + b, 0) / f.length : 0; res({ fps: avg ? Math.round(10000 / avg) / 10 : 0, frames: v.frames, scale: Math.round(RC.scale * 100) / 100, scale0: s0, px: Math.round(v.base.width * RC.scale) + 'x' + Math.round(v.base.height * RC.scale) }); }, ms || 3000);
+
+/* Hands on a picture from a recipe (task 3.7, round three; in the part m/recipe.js after recipe.js). No AI, and no
+   compile: a part that moves is new numbers for the same shader.
+   - turning: a drag turns the picture, two fingers or the wheel bring it nearer, a double tap puts all back
+   - lifting a part out: hold still on it for a moment, then drag; it comes away with its label and stays there
+   - taking apart: one slider from whole to apart; every part moves away from the middle (things on a floor keep
+     their feet on it, a thing inside another rises out of it); parts joined smoothly or carved (k, cut) are one thing
+   - putting together a thing at a time, with its label, for teaching: each new thing flies in to its place
+   The recipe itself is never changed: the picture draws a copy with the places of the moment (rpBuild).
+   rpBar(v) is the one quiet row of controls of a picture; whoever shows the picture puts it under it. */
+const RP_HOLD = 350, RP_K = 0.55;
+function rpState(v) {
+  if (v.rp) return v.rp;
+  const F = v.r, grp = [], box = [], E = [], C = v.B.fc, fr = v.B.fr, fl = F.floor !== 0;
+  rcGroups(F).forEach((g, n) => {
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    g.ids.forEach((i) => { grp[i] = n; if (!F.p[i].cut) rcAabb(F.p[i]).forEach((c) => { for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], c[a]); hi[a] = Math.max(hi[a], c[a]); } }); });
+    box.push({ lo, hi, c: lo.map((x, a) => (x + hi[a]) / 2), vol: (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]), r: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 });
   });
+  /* where each thing is when all is apart, the large ones first: away from the middle; out of the smallest thing it
+     sits in (upwards where there is a floor) */
+  box.map((b, n) => n).sort((a, b) => box[b].vol - box[a].vol).forEach((n) => {
+    const b = box[n]; let h = -1;
+    box.forEach((q, m) => { if (m !== n && E[m] && q.vol > b.vol * 1.5 && b.c.every((x, a) => x > q.lo[a] && x < q.hi[a]) && (h < 0 || q.vol < box[h].vol)) h = m; });
+    if (h < 0) E[n] = [(b.c[0] - C[0]) * RP_K, fl ? Math.max(0, b.lo[1]) * RP_K : (b.c[1] - C[1]) * RP_K, (b.c[2] - C[2]) * RP_K];
+    else {
+      const q = box[h], e = E[h]; let d = b.c.map((x, a) => x - q.c[a]), len = Math.hypot(d[0], d[1], d[2]);
+      if (fl) E[n] = [e[0] + d[0] * RP_K, e[1] + q.hi[1] - b.lo[1] + 0.06 * fr, e[2] + d[2] * RP_K];
+      else { if (len < 0.03 * fr) { d = [0, 1, 0]; len = 1; } const far = Math.max(len * RP_K, q.r + b.r * 0.6 - len); E[n] = e.map((x, a) => x + d[a] / len * far); }
+    }
+  });
+  /* fd: the distance from which all of it fits as it is now; the camera keeps its share of that */
+  const d0 = v.dist, fd = rcFit(v, 1 / (v.o.ar || 0.75)); v.dist = d0;
+  v.rp = { F, n: box.length, grp, box, E, fd, t: 0, man: {}, step: 0, fly: null, map: F.p.map((p, i) => i) };
+  return v.rp;
+}
+/* how far thing n is from its place now */
+function rpOff(S, n) {
+  const m = S.man[n] || [0, 0, 0], k = S.t * S.t * (3 - 2 * S.t) + (S.fly && S.fly.n === n ? S.fly.k : 0), e = S.E[n];
+  return [e[0] * k + m[0], e[1] * k + m[1], e[2] * k + m[2]];
+}
+/* the copy that is drawn: the things shown, each where it is now; the labels of what is shown. One build a frame */
+function rpBuild(v, fit) {
+  const S = rpState(v); S.fit = S.fit || fit;
+  if (S.raf) return; S.raf = requestAnimationFrame(() => {
+    S.raf = 0; if (!v.cv.isConnected) return;
+    const F = S.F, p = [], all = [], ids = {}; S.map = [];
+    F.p.forEach((q, i) => { const n = S.grp[i], o = rpOff(S, n), m = Object.assign({}, q, { at: [q.at[0] + o[0], q.at[1] + o[1], q.at[2] + o[2]] }); all.push(m); if (S.step && n >= S.step) return; p.push(m); S.map.push(i); if (q.id) ids[q.id] = 1; });
+    v.r = Object.assign({}, F, { p, l: F.l.filter((L) => (L.on ? ids[L.on] : !S.step || S.step >= S.n)) });
+    v.B = Object.assign(rcBounds(v.r), { fc: v.B.fc, fr: v.B.fr }); v.data = v.grp = null; v.js = rcJS(v.r); v.sides = {}; if (RC.cur === v) RC.cur = null;
+    /* taken apart it is wider: the camera steps back so that all of it (what a step hides too) fills the same
+       share of the picture as before */
+    if (S.fit) { const z = v.dist / S.fd, c = v.B.corners; v.B.corners = rcBounds(Object.assign({}, F, { p: all })).corners; S.fd = rcFit(v, 1 / (v.o.ar || 0.75)); v.dist = S.fd * z; v.B.corners = c; S.fit = 0; }
+    RC.busy = performance.now(); rcAgain(v);
+  });
+}
+/* the thing under a point of the canvas (client pixels): which, and how far along the camera's view */
+function rpPick(v, cx, cy) {
+  const S = rpState(v), b = v.cv.getBoundingClientRect(), C = rcCam(v), u = (2 * (cx - b.left) - b.width) / b.height, w = -(2 * (cy - b.top) - b.height) / b.height;
+  const rd = [0, 1, 2].map((a) => C.uu[a] * u + C.vv[a] * w + C.ww[a] * C.fl), rl = Math.hypot(rd[0], rd[1], rd[2]), hit = rcMarchJS(v.js, C.ro, rd.map((x) => x / rl), Math.max(30, v.B.R * 14));
+  return hit && hit[1] ? { n: S.grp[S.map[hit[1] - 1]], k: 2 * hit[0] * C.fl / rl / (C.fl * b.height), C } : null;
+}
+/* the lifted thing follows the finger across the picture; it stays above the floor and near the scene */
+function rpDrag(v, L, dx, dy) {
+  const S = v.rp, m = S.man[L.n] || [0, 0, 0], C = L.C, base = rpOff(S, L.n)[1] - m[1], lim = v.B.fr * 2.5;
+  for (let a = 0; a < 3; a++) m[a] = Math.max(-lim, Math.min(lim, m[a] + (C.uu[a] * dx - C.vv[a] * dy) * L.k));
+  if (S.F.floor !== 0) m[1] = Math.max(m[1], -S.box[L.n].lo[1] - base);
+  S.man[L.n] = m; rpBuild(v);
+}
+/* all back: every thing in its place, whole */
+function rpHome(v) {
+  const S = v.rp; if (!S || (!S.t && !Object.keys(S.man).length)) return;
+  S.man = {}; S.t = 0; if (S.sl) S.sl.value = 0; rpBuild(v, 1);
+}
+function rpStep(v, k) {
+  const S = rpState(v), was = S.step; S.step = Math.max(0, Math.min(S.n, k)); S.man = {}; S.t = 0; if (S.sl) S.sl.value = 0;
+  cancelAnimationFrame(S.fr); S.fly = null;
+  /* the thing that joins flies in from where it is when all is apart */
+  if (S.step > was && was && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    const t0 = performance.now(), go = () => { const u = Math.min(1, (performance.now() - t0) / 450); S.fly = u < 1 ? { n: S.step - 1, k: (1 - u) * (1 - u) } : null; rpBuild(v); if (u < 1) S.fr = requestAnimationFrame(go); };
+    S.fly = { n: S.step - 1, k: 1 }; S.fr = requestAnimationFrame(go);
+  }
+  rpBuild(v, 1); rpBarSync(v);
+}
+/* ----- the one row of controls ----- */
+function rpBar(v) {
+  const S = rpState(v), bar = document.createElement('div'); bar.className = 'rpbar'; S.bar = bar;
+  if (S.n < 2) { bar.hidden = true; return bar; }
+  if (!document.getElementById('rpStyle')) {
+    const st = document.createElement('style'); st.id = 'rpStyle';
+    st.textContent = '.rpbar{display:flex;align-items:center;gap:8px;margin:6px 2px 0;font-size:13px;min-height:44px}.rpbar label{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;white-space:nowrap;opacity:.8}'
+      + '.rpbar input[type=range]{flex:1 1 60px;min-width:60px;height:44px;margin:0}.rpbar .btn{font-size:13px;padding:0 10px;flex:0 0 auto}.rpbar .rpn{line-height:44px;flex:1 1 auto;text-align:center;white-space:nowrap;opacity:.8}.rpbar [hidden]{display:none}@media(max-width:480px){.rpbar{gap:4px}.rpbar .btn{padding:0 6px}.rpbar .rpn{font-size:12px}}';
+    document.head.appendChild(st);
+  }
+  const B = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t; b.onclick = f; return b; };
+  const lab = document.createElement('label'), sp = document.createElement('span'), sl = document.createElement('input'); sp.textContent = 'แยกชิ้นส่วน'; sl.type = 'range'; sl.min = 0; sl.max = 100; sl.value = 0; sl.setAttribute('aria-label', 'แยกชิ้นส่วน จากประกอบอยู่ถึงแยกออก');
+  sl.oninput = () => { S.t = sl.value / 100; rpBuild(v, 1); }; lab.append(sp, sl); S.sl = sl;
+  S.ui = { lab, one: B('ประกอบทีละชิ้น', () => rpStep(v, 1)), prev: B('ก่อนหน้า', () => rpStep(v, S.step - 1)), num: document.createElement('span'), next: B('ถัดไป', () => rpStep(v, S.step + 1)), all: B('ครบทุกชิ้น', () => rpStep(v, 0)) };
+  S.ui.num.className = 'rpn'; S.ui.num.setAttribute('aria-live', 'polite');
+  bar.append(lab, S.ui.one, S.ui.prev, S.ui.num, S.ui.next, S.ui.all); rpBarSync(v);
+  return bar;
+}
+function rpBarSync(v) {
+  const S = v.rp, U = S && S.ui; if (!U) return; const on = !!S.step;
+  U.lab.hidden = U.one.hidden = on; U.prev.hidden = U.num.hidden = U.next.hidden = U.all.hidden = !on;
+  U.prev.disabled = S.step < 2; U.next.disabled = S.step >= S.n; U.num.textContent = 'ชิ้นที่\u00a0' + S.step + ' จาก\u00a0' + S.n;
+}
+/* ----- the fingers on the picture ----- */
+function rcPointer(v) {
+  const cv = v.cv, P = new Map(); let last = 0, tap = 0, pinch = 0, hold = 0, lift = null;
+  cv.style.touchAction = 'none';
+  const change = () => rcAgain(v);
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine without it */ }
+    P.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]); v.act = true; e.preventDefault(); e.stopPropagation();
+    clearTimeout(hold); lift = null;
+    if (P.size === 2) { const a = [...P.values()]; pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); }
+    else {
+      /* held still on a thing: it is lifted (a small start towards the eye shows that it has come loose) */
+      const id = e.pointerId; hold = setTimeout(() => {
+        const q = P.get(id); if (!q || P.size !== 1 || Math.hypot(q[0] - q[2], q[1] - q[3]) > 6) return;
+        lift = rpPick(v, q[0], q[1]); if (!lift) return;
+        const S = v.rp, m = S.man[lift.n] || [0, 0, 0], s = v.B.fr * 0.05; S.man[lift.n] = m.map((x, a) => x + (lift.C.vv[a] - lift.C.ww[a] * 0.6) * s); cv.style.cursor = 'grabbing'; rpBuild(v);
+      }, RP_HOLD);
+    }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const q = P.get(e.pointerId); if (!q) return; e.preventDefault();
+    const dx = e.clientX - q[0], dy = e.clientY - q[1]; q[0] = e.clientX; q[1] = e.clientY;
+    if (lift) { RC.busy = performance.now(); return rpDrag(v, lift, dx, dy); }
+    if (P.size === 1) { if (Math.hypot(q[0] - q[2], q[1] - q[3]) > 6) clearTimeout(hold); v.yaw -= dx * 0.45; v.pitch = Math.max(-8, Math.min(85, v.pitch + dy * 0.35)); }
+    if (P.size === 2) { const a = [...P.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (pinch > 10) v.dist = Math.max(v.B.R * 0.9, Math.min(v.B.R * 8, v.dist * pinch / d)); pinch = d; }
+    change();
+  });
+  const up = (e) => {
+    const q = P.get(e.pointerId); if (!q) return; P.delete(e.pointerId);
+    if (!P.size) {
+      clearTimeout(hold); v.act = false; cv.style.cursor = ''; rcAgain(v);
+      const moved = Math.hypot(e.clientX - q[2], e.clientY - q[3]) > 10 || lift, t = e.timeStamp; lift = null;
+      if (!moved && t - tap < 330) { v.yaw = v.yaw0; v.pitch = v.pitch0; v.dist = v.dist0; v.sides = {}; tap = 0; rpHome(v); change(); } else if (!moved) tap = t;
+    }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const t = performance.now(); v.dist = Math.max(v.B.R * 0.9, Math.min(v.B.R * 8, v.dist * Math.exp(e.deltaY * 0.0015))); v.act = t - last < 200; last = t; change(); clearTimeout(v.wt); v.wt = setTimeout(() => { v.act = false; change(); }, 220); }, { passive: false });
 }
 
 /* The sheet to try pictures from a recipe (task 3.7, proof of the idea; in the part m/recipe.js after recipe.js).
@@ -967,6 +1123,7 @@ const RC_SAMPLES = [
     l: [{ t: 'เทียนไข (วัตถุ)', on: 'candle' }, { t: 'เปลวไฟ', on: 'flame' }, { t: 'เลนส์นูน', on: 'lens' }, { t: 'ฉากรับภาพ', on: 'screen' }, { t: 'ภาพจริงหัวกลับ', on: 'image' }, { t: 'แกนหลัก', on: 'axis' }, { t: 'จุดโฟกัส', on: 'f' }, { t: 'รังสีขนานแกนหลัก', on: 'r1' }, { t: 'รังสีผ่านกึ่งกลางเลนส์', on: 'r2' }, { t: 'รังสีผ่านจุดโฟกัส', on: 'r3' }, { t: 'รางวางอุปกรณ์', on: 'rail' }] } }
 ];
 const RCD = { cards: [], log: [] };
+function rcSize(r) { return new Blob([JSON.stringify(r)]).size; }
 function rcPh(t) { return String(t).split(/ (?!ๆ)/).map((w) => '<span class="nowrap">' + esc(w) + '</span>').join(' '); }
 function rcStyle() {
   if ($('#rcStyle')) return;
@@ -974,7 +1131,7 @@ function rcStyle() {
   s.textContent = '#rcSheet .panel{max-width:1100px}.rcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin:10px 0}'
     + '.rccard{border:1px solid rgba(120,130,150,.35);border-radius:12px;padding:8px;min-width:0}.rccard h4{margin:2px 4px 6px;font-size:15px}.rccard .rcsub{font-weight:400;opacity:.7;font-size:13px}'
     + '.rchost{position:relative;border-radius:8px;overflow:hidden;background:#dfe3ea}.rccv{display:block;width:100%;cursor:grab}.rccv:active{cursor:grabbing}'
-    + '.rcmeta{font-size:12.5px;opacity:.85;margin:6px 4px;line-height:1.5}.rcrow{display:flex;flex-wrap:wrap;gap:6px;margin:4px}.rcsrc{width:100%;box-sizing:border-box;min-height:140px;font:12px/1.4 ui-monospace,monospace;margin-top:6px}'
+    + '.rcmeta{ min-height: 3.2em;font-size:12.5px;opacity:.85;margin:6px 4px;line-height:1.5}.rcrow{display:flex;flex-wrap:wrap;gap:6px;margin:4px}.rcsrc{width:100%;box-sizing:border-box;min-height:140px;font:12px/1.4 ui-monospace,monospace;margin-top:6px}'
     + '.rcask{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rcask input{flex:1 1 220px;min-width:0;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid rgba(120,130,150,.5);background:transparent;color:inherit}'
     + '.rcwarn{color:#a5551b;font-size:12.5px;margin:4px}#rcText{width:100%;box-sizing:border-box;min-height:120px;font:12px/1.4 ui-monospace,monospace}'
     + '@media (max-width:600px){.rcgrid{grid-template-columns:1fr}}';
@@ -985,7 +1142,7 @@ function rcSheet() {
   rcStyle();
   sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'rcSheet'; sh.hidden = true;
   sh.innerHTML = '<div class="panel wide" role="dialog" aria-label="ภาพจากสูตร"><div class="histtop"><h2>ภาพจากสูตร (ทดลอง)</h2><button class="btn" id="bRcClose" type="button">ปิด</button></div>'
-    + '<div class="note">' + rcPh('ทุกภาพวาดในเครื่องนี้จากสูตรสั้น ๆ ไม่ใช้ตัวสร้างภาพ ลากเพื่อหมุน สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย แตะสองครั้งกลับมุมเดิม') + '</div>'
+    + '<div class="note">' + rcPh('ทุกภาพวาดในเครื่องนี้จากสูตรสั้น ๆ ไม่ใช้ตัวสร้างภาพ ลากเพื่อหมุน แตะค้างที่ชิ้นส่วนแล้วลากเพื่อยกออก สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย แตะสองครั้งทุกอย่างกลับที่เดิม') + '</div>'
     + '<div class="rcask"><input id="rcAsk" type="text" maxlength="300" placeholder="อยากเห็นอะไร เช่น หัวใจมนุษย์ ระบบสุริยะ ปราสาทขอม" aria-label="อยากเห็นอะไร"><button class="btn solid" id="bRcAsk" type="button">ให้ AI ประกอบภาพ</button></div>'
     + '<div id="rcAskMsg"></div><div class="rcgrid" id="rcGrid"></div>'
     + '<h3>ผลวัด</h3><div class="note">' + rcPh('กด ทดสอบความลื่น ภาพแรกจะหมุนเองสามวินาที แล้วกด คัดลอกผล ส่งให้ผู้พัฒนา') + '</div>'
@@ -1015,7 +1172,7 @@ function rcCard(r0, subj, first) {
   row.appendChild(bSrc); card.append(h, host, meta, row);
   const grid = $('#rcGrid'); if (first) grid.insertBefore(card, grid.firstChild); else grid.appendChild(card);
   const rec = { r, subj, card, host, meta, warn: c.warn, v: null };
-  rec.v = rcView(host, r);
+  rec.v = rcView(host, r); rec.bar = rpBar(rec.v); card.insertBefore(rec.bar, meta);
   bSrc.onclick = () => rcSrc(rec, bSrc);
   if (c.warn.length) { const w = document.createElement('div'); w.className = 'rcwarn'; w.textContent = c.warn.join(' '); card.appendChild(w); }
   RCD.cards[first ? 'unshift' : 'push'](rec); rcMeta(rec);
@@ -1055,7 +1212,7 @@ function rcSrc(rec, btn) {
   b.onclick = () => {
     const c = rcCheck(ta.value); if (c.err) { msg.textContent = c.err; return; }
     msg.textContent = c.warn.join(' ');
-    rec.r = c.r; rec.v.cv.remove(); rec.v = rcView(rec.host, c.r); rec.card.querySelector('h4').firstChild.textContent = c.r.t || 'ภาพ'; rcMeta(rec);
+    rec.r = c.r; rec.v.cv.remove(); rec.bar.remove(); rec.v = rcView(rec.host, c.r); rec.bar = rpBar(rec.v); rec.card.insertBefore(rec.bar, rec.meta); rec.card.querySelector('h4').firstChild.textContent = c.r.t || 'ภาพ'; rcMeta(rec);
   };
   box.append(ta, b, msg); rec.card.appendChild(box); btn.textContent = 'ซ่อนสูตร';
 }
@@ -1075,6 +1232,13 @@ async function rcAsk() {
     if (rec) rec.card.scrollIntoView({ block: 'nearest' });
   } catch (e) { out.innerHTML = e && e.code === 'cancelled' ? '' : '<div class="note err">' + rcPh('AI ประกอบภาพไม่สำเร็จ ' + aiErr(e)) + '</div>'; }
   finally { $('#bRcAsk').disabled = false; rcShowText(); }
+}
+/* turn by itself for a while and count the pictures that were really shown (each waited for the chip) */
+function rcSpin(v, ms) {
+  return new Promise((res) => {
+    const t0 = performance.now(); v.spin = 1.5; v.st = t0; v.frames = 0; rcAgain(v);
+    setTimeout(() => { v.spin = 0; rcAgain(v); res({ fps: Math.round(v.frames * 10000 / (performance.now() - t0)) / 10, frames: v.frames, px: (v.lw || 0) + 'x' + (v.lh || 0) }); }, ms || 3000);
+  });
 }
 async function rcBench() {
   const rec = RCD.cards[0]; if (!rec) return;
@@ -1116,6 +1280,7 @@ function rcReport() {
   const gpu = rcGpuName() || (gl && gl.name) || '';
   o.push('WebGL: ' + (RC.noGL || (gl && !gl.gl1 && !gl.gl2) ? 'ไม่มี' : (RC.gl || (gl && gl.gl1)) ? 'มี' : 'ยังไม่ได้ลอง') + (gl ? ' (WebGL\u00a01 ' + (gl.gl1 ? 'มี' : 'ไม่มี') + ', WebGL\u00a02 ' + (gl.gl2 ? 'มี' : 'ไม่มี') + ')' : ''));
   o.push('การ์ดจอ: ' + (gpu || 'เบราว์เซอร์ไม่บอก'));
+  if (RC.err || RC.lost || RC.noGL || RC.no2) o.push('ตัววาด: ' + (RC.noGL ? 'ภาพนิ่ง' : RC.g2 ? 'WebGL\u00a02' : 'WebGL\u00a01') + (RC.lost ? ' หลุด ' + RC.lost + '\u00a0ครั้ง' : '') + (RC.err ? ' ' + RC.err : ''));
   RCD.cards.forEach((c) => {
     const T = rcTimes(c.v), b = T.bench;
     o.push((c.r.t || 'ภาพ') + ': สูตร ' + U(rcSize(c.r), 'ไบต์') + ', ' + U(c.r.p.length, 'ชิ้น') + ', รอคิว ' + U(T.queue, 'ms') + ', เตรียมตัววาด ' + U(T.cms, 'ms')

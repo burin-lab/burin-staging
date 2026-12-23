@@ -3466,6 +3466,108 @@ function phFiles(recipe, notes, lang) {
     .concat([{ name: base + '-recipe.json', text: phJson(recipe, 0).s + '\n' }]);
 }
 
+/* ---------- a map drawn by hand becomes the program (task 3.11, step 2; tests/t_protomap.js). Before protoapp.js in the part.
+   Boxes and lines are measured here, on the device: which closed shapes are screens, which lines go from one to another and
+   which way, which shape is a question with branches. The AI reads the words and fills the screens; the ways it must build are
+   told to it by number, and checked afterwards: one it left out is put in by the app (fmMend), so the program always goes where
+   the drawing goes. A sketch with no line between two boxes is not a map, and everything is as before.
+     fmRead(strokes) -> null or { box: [x0,y0,x1,y1], nodes: [{ n, k: 'box'|'round'|'ask', b }], ways: [{ a, b, from: [x, y], say: [x, y] | null }], sure }
+     fmSay(M) -> English beside the picture    fmMend(r, M) -> { r, warn }    fmTold(M) -> Thai, a few words ---------- */
+const FM = { close: 0.2, min: 34, near: 30, head: 60 };
+const fmPts = s => { const q = []; for (let i = 0; i + 1 < s.p.length; i += 3) q.push([s.p[i] / 10, s.p[i + 1] / 10]); return q; };
+const fmBox = p => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of p) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); } return [a, b, c, d]; };
+const fmD = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), fmDiag = b => Math.hypot(b[2] - b[0], b[3] - b[1]);
+const fmLen = p => { let n = 0; for (let i = 1; i < p.length; i++) n += fmD(p[i], p[i - 1]); return n; };
+/* points at even steps, so that a straight line kept as two points is seen along its way */
+function fmEven(p, st) { const o = [p[0]]; for (let i = 1; i < p.length; i++) { const d = fmD(p[i - 1], p[i]), n = Math.max(1, Math.ceil(d / st)); for (let k = 1; k <= n; k++) o.push([p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k / n, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k / n]); } return o; }
+const fmArea = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return Math.abs(a) / 2; };
+/* how far a point is outside a box; negative inside */
+const fmOut = (b, q) => { const x = Math.max(b[0] - q[0], q[0] - b[2]), y = Math.max(b[1] - q[1], q[1] - b[3]); return x > 0 && y > 0 ? Math.hypot(x, y) : Math.max(x, y); };
+const fmIn = (a, b, t) => a[0] >= b[0] - t && a[1] >= b[1] - t && a[2] <= b[2] + t && a[3] <= b[3] + t;
+/* a closed shape and what it is, or null. Its sides run along its frame; a letter that closes is small */
+function fmShape(p, len) {
+  const b = fmBox(p), w = b[2] - b[0], h = b[3] - b[1], g = fmDiag(b); if (Math.min(w, h) < FM.min || g < 70 || fmD(p[0], p[p.length - 1]) > Math.max(18, g * FM.close)) return null;
+  const full = fmArea(p) / (w * h); if (full < 0.42 || len > 2 * (w + h) * 1.5) return null;
+  const mid = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], tips = [[mid[0], b[1]], [b[2], mid[1]], [mid[0], b[3]], [b[0], mid[1]]].every(t => p.some(q => fmD(q, t) < g * 0.13)), corner = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].filter(t => p.some(q => fmD(q, t) < g * 0.13)).length;
+  return { b, k: full < 0.66 && tips && corner < 2 ? 'ask' : full > 0.85 || corner > 2 ? 'box' : 'round' };
+}
+function fmRead(strokes) {
+  const all = strokes.filter(s => s && s.k !== 'h' && s.p && s.p.length >= 6).slice(0, 1500).map(s => { const p = fmEven(fmPts(s), 6); return { p, len: fmLen(p), b: fmBox(p) }; }); if (all.length < 3) return null;
+  /* closed at once, or put together from two to four strokes whose ends meet */
+  let F = []; const open = [];
+  for (const s of all) { const f = fmShape(s.p, s.len); if (f) F.push(Object.assign(f, { of: [s] })); else open.push(s); }
+  const used = new Set(), long = open.filter(s => s.len > 34);
+  for (const s of long) {
+    if (used.has(s)) continue; let p = s.p.slice(), of = [s];
+    for (let go = 1; go && of.length < 5;) { go = 0; const e = p[p.length - 1]; let best = null, bd = 20; for (const q of long) { if (used.has(q) || of.includes(q)) continue; const a = fmD(e, q.p[0]), z = fmD(e, q.p[q.p.length - 1]); if (Math.min(a, z) < bd) { bd = Math.min(a, z); best = [q, z < a]; } } if (best) { p = p.concat(best[1] ? best[0].p.slice().reverse() : best[0].p); of.push(best[0]); go = 1; const f = fmShape(p, fmLen(p)); if (f && of.length > 1) { F.push(Object.assign(f, { of })); of.forEach(x => used.add(x)); break; } } }
+  }
+  /* only the outer shapes are screens (what is drawn in one is what is on it); a ring around several of them with lines between is no screen */
+  const inside = f => F.filter(g => g !== f && fmIn(g.b, f.b, 6) && fmDiag(g.b) < fmDiag(f.b));
+  const wayOf = (s, L) => fmWay(s, L), rest = all.filter(s => !F.some(f => f.of.includes(s)));
+  F = F.filter(f => { const g = inside(f); return g.length < 2 || !rest.some(s => fmIn(s.b, f.b, 6) && wayOf(s, g)); }); F = F.filter(f => !F.some(g => g !== f && fmIn(f.b, g.b, 6) && fmDiag(f.b) < fmDiag(g.b)));
+  if (F.length < 2 || F.length > 24) return null;
+  F.sort((a, b) => Math.abs(a.b[1] - b.b[1]) > Math.min(a.b[3] - a.b[1], b.b[3] - b.b[1]) * 0.6 ? a.b[1] - b.b[1] : a.b[0] - b.b[0]);
+  const ways = [], bits = [], free = rest.filter(s => !F.some(f => fmIn(s.b, f.b, 4)));
+  for (const s of free) { const w = fmWay(s, F); if (w) ways.push(Object.assign(w, { s })); else bits.push(s); }
+  if (!ways.length) return null;
+  /* which way: a head drawn at an end (its own small stroke, or the end of the line itself); without one, as the line was drawn */
+  let sure = 0; const heads = new Set();
+  for (const w of ways) {
+    const near = e => bits.filter(s => s.len < 130 && fmDiag(s.b) < FM.head && s.p.some(q => fmD(q, e) < 16) && (fmD(s.p[Math.floor(s.p.length / 2)], e) < 18 || fmD(s.p[0], e) < 18 || fmD(s.p[s.p.length - 1], e) < 18)), a = near(w.ea), z = near(w.eb), A = w.ha || a.length, Z = w.hb || z.length;
+    a.concat(z).forEach(s => heads.add(s)); if (A && !Z) { [w.a, w.b, w.ea, w.eb] = [w.b, w.a, w.eb, w.ea]; } if (A || Z) sure++; w.two = !!(A && Z);
+  }
+  const text = bits.filter(s => !heads.has(s)), out = [], seen = {};
+  const put = (w, a, b, from) => { const k = a + '>' + b; if (seen[k]) { if (!seen[k].say) seen[k].say = w.say; return; } out.push(seen[k] = { a: a + 1, b: b + 1, from: from.map(Math.round), say: w.say }); };
+  /* words written along a line: near it, and nearer than to any other */
+  const far = (s, w) => { const m = [(s.b[0] + s.b[2]) / 2, (s.b[1] + s.b[3]) / 2]; let d = 1e9; for (const q of w.s.p) d = Math.min(d, fmD(q, m)); return d; };
+  for (const t of text) { let best = null, bd = 74; for (const w of ways) { const d = far(t, w); if (d < bd) { bd = d; best = w; } } if (best) (best.on = best.on || []).push(t); }
+  for (const w of ways) { const q = w.on ? fmBox([].concat(...w.on.map(s => [[s.b[0], s.b[1]], [s.b[2], s.b[3]]]))) : null; w.say = q ? [Math.round((q[0] + q[2]) / 2), Math.round((q[1] + q[3]) / 2)] : null; put(w, w.a, w.b, w.ea); if (w.two) put(w, w.b, w.a, w.eb); }
+  const B = fmBox([].concat(...all.map(s => [[s.b[0], s.b[1]], [s.b[2], s.b[3]]]))); /* as strokesBlob cuts the picture */
+  return { box: [Math.max(0, B[0] - 26), Math.max(0, B[1] - 26), B[2] + 26, B[3] + 26], nodes: F.map((f, i) => ({ n: i + 1, k: f.k, b: f.b.map(Math.round) })), ways: out, sure: sure === ways.length };
+}
+/* a line from one shape to another: each end at the edge of a shape or on something inside it, most of the way outside both */
+function fmWay(s, F) {
+  const p = s.p, n = p.length; if (s.len < 24 || n < 3) return null;
+  const at = q => { let k = -1, d = FM.near; F.forEach((f, i) => { const o = fmOut(f.b, q); if (o < d) { d = o; k = i; } }); return k; };
+  const a = at(p[0]); if (a < 0) return null; let b = at(p[n - 1]), end = n - 1, hb = false, ha = false;
+  /* a head drawn without lifting the pen: the line turns back within its last stretch. The point it turned at is the end */
+  let len = 0, tip = n - 1, best = 0; const far0 = fmD(p[0], p[n - 1]);
+  for (let i = n - 2; i > 0 && len < 100; i--) { len += fmD(p[i], p[i + 1]); const g = fmD(p[0], p[i]) - far0; if (g > best) { best = g; tip = i; } }
+  if (best > 4 && b >= 0 || b < 0 && best > 4) { const k = at(p[tip]); if (k >= 0 && k !== a) { let turn = 0; for (let i = tip + 4; i < n - 4; i++) { const u = [p[i][0] - p[i - 4][0], p[i][1] - p[i - 4][1]], v = [p[i + 4][0] - p[i][0], p[i + 4][1] - p[i][1]]; if (u[0] * v[0] + u[1] * v[1] < 0) turn = 1; } b = k; end = tip; hb = !!turn || best > 7; } }
+  if (b < 0 || b === a) return null;
+  let out = 0; for (let i = 0; i <= end; i++) if (fmOut(F[a].b, p[i]) > 0 && fmOut(F[b].b, p[i]) > 0) out++;
+  const gap = Math.max(0, fmOut(F[a].b, p[end])); if (out * 6 < Math.min(18, gap * 0.5) || out < 2) return null;
+  return { a, b, ea: p[0], eb: p[end], ha, hb };
+}
+/* the ways between screens, once each question is seen through: a line into a question goes on to where its branches lead */
+function fmGo(M) {
+  const ask = {}, o = []; M.nodes.forEach(q => { if (q.k === 'ask') ask[q.n] = 1; });
+  const walk = (a, n, say, seen) => { if (!ask[n]) { if (n !== a && !o.some(w => w.a === a && w.b === n)) o.push({ a, b: n, ask: seen.length > 0 }); return; } if (seen.includes(n)) return; M.ways.filter(w => w.a === n).forEach(w => walk(a, w.b, w.say, seen.concat(n))); };
+  M.ways.forEach(w => { if (!ask[w.a]) walk(w.a, w.b, w.say, []); }); return o;
+}
+const fmScreens = M => M.nodes.filter(q => q.k !== 'ask');
+/* told beside the picture. Places are in hundredths of the picture's width and height */
+function fmSay(M) {
+  const w = Math.max(1, M.box[2] - M.box[0]), h = Math.max(1, M.box[3] - M.box[1]), P = q => Math.round((q[0] - M.box[0]) * 100 / w) + ',' + Math.round((q[1] - M.box[1]) * 100 / h), first = fmScreens(M)[0].n;
+  return '\nThe sketch is a map of screens. It was measured, so take these from here and not from the picture (places are x,y in percent of the drawing):\n'
+    + M.nodes.map(q => q.n + ': ' + (q.k === 'ask' ? 'a question with branches, not a screen' : 'the screen with id "s' + q.n + '"') + ', from ' + P([q.b[0], q.b[1]]) + ' to ' + P([q.b[2], q.b[3]])).join('\n') + '\n'
+    + 'Ways: ' + M.ways.map(q => q.a + ' to ' + q.b + ' (starts at ' + P(q.from) + (q.say ? ', words on it near ' + P(q.say) : '') + ')').join('; ') + '\n'
+    + 'Read the words in each shape: they name the screen and say what is on it. Make exactly one screen for each of these, with that id: ' + fmScreens(M).map(q => 's' + q.n).join(', ') + '; put "s' + first + '" first unless the drawing says where it starts. Build every way as an action that goes there: ' + fmGo(M).map(q => 's' + q.a + ' to s' + q.b).join(', ') + '. The control is the thing on the screen the line starts at, or a button; words written on a line are what the button says, or the condition. For a question, the button on the screen before it asks it with "if" on each go, and the go without "if" is the last branch. Fill the screens with realistic content for what the words are about; add no other screen.\n';
+}
+/* what the drawing asks for and the program does not have is put in here; what cannot be put in is said */
+function fmMend(r, M) {
+  const id = n => 's' + n, has = n => r.screens.some(s => s.id === id(n)), lost = fmScreens(M).filter(q => !has(q.n)), warn = []; let put = 0;
+  if (lost.length) warn.push('ผังที่วาดมี ' + fmScreens(M).length + ' หน้า แต่ต้นแบบขาดไป ' + lost.length + ' หน้า');
+  for (const w of fmGo(M)) {
+    if (!has(w.a) || !has(w.b)) continue; const s = r.screens.filter(q => q.id === id(w.a))[0]; let ok = false; ptWalk({ screens: [s] }, p => { (p.do || []).forEach(a => { if (a.go === id(w.b)) ok = true; }); }); if (ok) continue;
+    const t = r.screens.filter(q => q.id === id(w.b))[0], x = pfLink(r, id(w.a), id(w.b), { t: 'ไป' + (typeof t.nav === 'string' && t.nav && !/\{/.test(t.nav) ? t.nav : /\{/.test(t.t || '') || !t.t ? 'หน้าถัดไป' : t.t) }); if (x.r) { r = x.r; put++; } else warn.push(x.err);
+  }
+  /* it opens on the screen the drawing starts from: the one nothing leads to, when there is one */
+  const go = fmGo(M), top = fmScreens(M).filter(q => has(q.n) && !go.some(w => w.b === q.n)); if (top.length === 1 && r.screens[0].id !== id(top[0].n)) { const x = pfStart(r, id(top[0].n)); if (x.r) r = x.r; }
+  return { r, warn, put };
+}
+const fmTold = M => 'อ่านผังที่วาด ' + fmScreens(M).length + '\u00a0หน้า ' + M.ways.length + '\u00a0เส้น';
+
 /* ---------- a program from the notebook, inside the app (task 3.11, switch "proto"; tests/t_protoapp.js).
    Circle what was written or drawn while thinking with a customer, tap "สร้างโปรแกรม": the program is drafted at once, with
    no question on the way. One sheet over the app, four steps to go between at will:
@@ -3528,7 +3630,7 @@ async function paFromSel() {
   const pic = list.length ? await strokesBlob(list.map(s => ({ s }))) : null, pid = S.pid;
   const old = (await paDrafts()).filter(d => d.pid === pid && ptArr(d.b).length === 4 && paOver(d.b, box) > 0.5)[0], o = old ? paRead(old) : null;
   if (S.pid !== pid || PA.on) return;
-  clearSel(); paStart({ words: words || (o ? o.words : ''), box, blob: pic && pic.blob });
+  clearSel(); paStart({ words: words || (o ? o.words : ''), box, blob: pic && pic.blob, plan: paPlan(list) });
   if (o && (o.r || o.c)) { PA.r = o.r; PA.c = o.c; PA.ink = o.pen.ink; PA.past = o.pen.past; PA.said = { t: 'ทำต่อจากที่ค้างไว้', again: 1 }; paGo(o.r ? o.step : 'adv'); return; }
   paBuild();
 }
@@ -3537,7 +3639,7 @@ async function paWanted(w) {
   if (PA.on || !S.pid || !protoSee()) return; const b = ptArr(w.b).slice(0, 4).map(Number); if (b.length !== 4 || !b.every(isFinite)) return;
   if (S.pid !== w.pid) { if (S.nid !== w.nid) return; await openPage(w.pid); if (S.pid !== w.pid || PA.on) return; }
   const pic = await paInk(b), words = ptClean(String(w.w || ''), PA_MAX.words); if (PA.on || S.pid !== w.pid || !pic && !words) return;
-  paStart({ words, box: b, blob: pic }); if (w.k === 'adv') paAdvise(); else paBuild();
+  paStart({ words, box: b, blob: pic, plan: paPlan(paInkIn(b)) }); if (w.k === 'adv') paAdvise(); else paBuild();
 }
 function paWish(k) {
   PA.want = k; clearInterval(PA.wait); try { store_ls.set('tp-proto-want', k && !PA.item && PA.box ? JSON.stringify({ at: now(), k, nid: PA.nid, pid: PA.pid, b: PA.box, w: PA.words }) : ''); } catch (e) { /* only needed when the page is reloaded */ }
@@ -3559,12 +3661,15 @@ function paOpen(id, use) {
 }
 const paSig = () => JSON.stringify([PA.r && ptPlain(PA.r), PA.c, pnHas(PA.ink) ? PA.ink.sc : 0, PA.past.map(x => [x.sc, x.n])]);
 /* the handwriting the program came from, when it is still there */
+const paInkIn = b => allStrokes().filter(x => { if (x.s.k === 'h') return false; const q = sbox(x.s); return q[0] >= b[0] - 4 && q[1] >= b[1] - 4 && q[2] <= b[2] + 4 && q[3] <= b[3] + 4; }).map(x => x.s);
+/* boxes with lines between them: a map of the screens (protomap.js) */
+function paPlan(list) { try { const m = fmRead(list); return m && fmScreens(m).length > 1 && fmScreens(m).length <= PT_MAX.screens && fmGo(m).length ? m : null; } catch (e) { return null; } }
 async function paInk(b) {
-  const list = allStrokes().filter(x => { if (x.s.k === 'h') return false; const q = sbox(x.s); return q[0] >= b[0] - 4 && q[1] >= b[1] - 4 && q[2] <= b[2] + 4 && q[3] <= b[3] + 4; });
+  const list = paInkIn(b).map(s => ({ s }));
   if (!list.length) return null; const p = await strokesBlob(list); return p && p.blob;
 }
 function paStart(o) {
-  Object.assign(PA, { on: true, use: !!o.use, item: o.item || '', pid: S.pid, nid: S.nid, words: o.words || '', box: o.box || null, blob: o.blob || null, r: null, c: null, step: '', back: [], next: [], part: '', drawer: '', bad: null, saved: '', said: null, tried: null, left: '', down: 0, ink: null, past: [], gone: [], notes: null, page: null, shots: null, same: false, sent: '', want: '', from: document.activeElement });
+  Object.assign(PA, { on: true, use: !!o.use, item: o.item || '', pid: S.pid, nid: S.nid, words: o.words || '', box: o.box || null, blob: o.blob || null, plan: o.plan || null, r: null, c: null, step: '', back: [], next: [], part: '', drawer: '', bad: null, saved: '', said: null, tried: null, left: '', down: 0, ink: null, past: [], gone: [], notes: null, page: null, shots: null, same: false, sent: '', want: '', from: document.activeElement });
   PA.known = []; PA.write = !PA.use; Object.assign(PN, { hand: false, rub: false, old: false, undo: [], hook: null });
   paStyle(); const el = document.createElement('div'); el.id = 'paSheet'; el.className = 'no-ink' + (PA.use ? ' use' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', PA.use ? 'ใช้ต้นแบบ' : 'สร้างโปรแกรม'); el.tabIndex = -1; document.body.appendChild(el); PA.el = el; paPic();
   const top = paEl('header', 'patop'); el.appendChild(top);
@@ -3656,7 +3761,7 @@ function paEarly(t, j) {
 function paAsks(k) {
   const typed = PA.words || '';
   if (k === 'adv') { const b = PA.c; return { k, task: paTask(k), pic: 1, title: b ? 'กำลังดูคำตอบของคุณ' : 'กำลังอ่านสิ่งที่จดไว้', steps: ['อ่านหน้าสมุด', 'คิดคำถามที่ต้องตัดสิน'], prompt: p => pvPrompt(typed || (b ? b.page : ''), { sketch: p, before: b, recipe: b ? PA.r : null }), check: t => pvCheck(t, { page: typed, sketch: !!PA.blob, round: b ? b.round + 1 : 1 }) }; }
-  if (k === 'make') { const words = (PA.c ? pvBrief(PA.c) : typed.slice(0, 1900)) || 'the program drawn in the picture'; return { k, task: 'gen', pic: 1, title: 'กำลังทำต้นแบบ', steps: ['คิดหน้าจอและข้อมูล', 'ตรวจว่าใช้งานได้'], prompt: p => ptPrompt(words, { sketch: p }), check: t => ptCheck(t), early: PA.r ? null : paShowEarly }; }
+  if (k === 'make') { const words = (PA.c ? pvBrief(PA.c) : typed.slice(0, 1900)) || 'the program drawn in the picture'; const M = PA.plan; return { k, task: 'gen', pic: 1, title: 'กำลังทำต้นแบบ', steps: [M ? fmTold(M) : 'คิดหน้าจอและข้อมูล', 'ตรวจว่าใช้งานได้'], prompt: p => ptPrompt(words, { sketch: p }) + (M && p ? fmSay(M) : ''), check: t => { const x = ptCheck(t); if (M && x.r) { const g = fmMend(x.r, M); x.r = g.r; x.warn = (x.warn || []).concat(g.warn); } return x; }, early: PA.r ? null : paShowEarly }; }
   if (k === 'part') return { k, task: 'gen', title: 'กำลังแก้ส่วนนี้', steps: ['คิดส่วนใหม่', 'ตรวจว่าใช้งานได้'], prompt: () => ptEditPrompt(PA.r, PA.part, PA.ask), check: t => ptPatch(PA.r, PA.part, t) };
   if (k === 'settle') return { k, task: 'gen', title: 'กำลังปรับตามที่ตกลง', steps: ['ดูว่าต้องเปลี่ยนอะไร', 'ตรวจว่าใช้งานได้'], prompt: () => ptChangePrompt(PA.r, 'Bring the program in line with what was settled with the customer; keep what already agrees.\n' + pvBrief(PA.c)), check: t => ptMerge(PA.r, t) };
   if (k === 'ink') { const s = PA.ask || ''; return { k, task: 'gen', pics: PA.shots.pics, title: 'กำลังปรับตามที่เขียน', steps: ['อ่านลายมือบนโปรแกรม', 'ปรับ แล้วตรวจว่าใช้งานได้'], prompt: () => pnPrompt(s), check: t => pnCheck(t) }; }

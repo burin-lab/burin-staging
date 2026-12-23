@@ -18,7 +18,7 @@
 
    A person's own templates: one record each, settings/tpl-<id> of the same store as the notebooks (so they follow the
    account and are in the backup file): { name, at, paper, orient, items, strokes (only when chosen) } */
-const TPL = { busy: false, or: null, own: [], ask: null, own0: 0 };
+const TPL = { busy: false, or: null, lang: 'th', own: [], ask: null, own0: 0 };
 const TPL_STEP = 40, TPL_MAX = 400000;
 /* id, name, what it is for, group, teaching only */
 const TPL_LIST = [
@@ -27,10 +27,45 @@ const TPL_LIST = [
   ['wrong', 'สมุดข้อผิดพลาด', 'ผิดตรงไหน เพราะอะไร และนัดวันลองทำใหม่', 'note'],
   ['lab', 'รายงานการทดลอง', 'ตั้งแต่สมมติฐานถึงสรุป มีตารางผลและพื้นที่กราฟ', 'note'],
   ['plan', 'แผนการจัดการเรียนรู้', 'ครบสิบหัวข้อตามที่โรงเรียนใช้ ถึงบันทึกหลังสอน', 'teach', 1],
+  ['plan5', 'แผนการจัดการเรียนรู้ 5E', 'สืบเสาะห้าขั้น ตั้งแต่สร้างความสนใจ ถึงประเมินผล', 'teach', 1],
+  ['plan1', 'แผนการสอนหน้าเดียว', 'เฉพาะสิ่งที่ต้องดู ระหว่างสอน พร้อมนาทีของแต่ละขั้น', 'teach', 1],
+  ['planu', 'แผนการสอนระดับมหาวิทยาลัย', 'ผลลัพธ์การเรียนรู้ กิจกรรม การประเมิน ที่สอดคล้องกัน', 'teach', 1],
   ['sheet', 'ใบงาน', 'ช่องชื่อ ชั้น เลขที่ และที่ว่างให้เขียนตอบ', 'teach', 1],
   ['week', 'แผนสัปดาห์', 'เจ็ดวันในหน้าเดียว กับสามเรื่องที่สำคัญที่สุด', 'work'],
   ['meet', 'บันทึกการประชุม', 'เป้าหมาย สิ่งที่ตกลง และใครทำอะไรภายในวันไหน', 'work']
 ];
+/* the height of the tab on the edge: the lesson plans share theirs */
+const TPL_TAB = ['cornell', 'solve', 'wrong', 'lab', 'plan', 'sheet', 'week', 'meet'];
+/* the words of a form in English, for whoever writes in it (owner 23 Dec 2026: academic English). The words of the school forms are
+   those of the English edition of the Basic Education Core Curriculum. A word box is printed on the page, so this is the language
+   of the paper (the choice in the sheet), not the language of the app: i18n does not touch it */
+const TPL_EN = {
+  'เรื่อง': 'Topic', 'วันที่': 'Date', 'คำถามและคำสำคัญ': 'Cues and Questions', 'จดระหว่างเรียน': 'Notes', 'สรุปด้วยคำของตัวเอง': 'Summary', 'ปิดส่วนที่จดไว้ก่อน แล้วเขียนจากที่จำได้': 'Cover the notes, then write from memory',
+  'โจทย์': 'Problem', 'สิ่งที่รู้': 'Given', 'พร้อมหน่วย': 'with units', 'สิ่งที่ต้องหา': 'Unknown', 'วาดภาพสถานการณ์': 'Diagram', 'หลักการที่ใช้': 'Governing Principles', 'และใช้ได้เพราะอะไร': 'and why they apply', 'ลงมือทำ': 'Solution', 'ทีละบรรทัด': 'line by line', 'คำตอบ': 'Answer',
+  'ตรวจอีกครั้ง': 'Verification', 'หน่วยถูกต้อง': 'Units are consistent', 'ตอบตรงคำถาม': 'Answers the question', 'ขนาดของคำตอบเป็นไปได้จริง': 'Magnitude is plausible',
+  'ข้อที่ผิด': 'Item', 'ที่ฉันทำไป': 'My Attempt', 'วิธีที่ถูก': 'Correct Solution', 'ผิดเพราะ': 'Source of Error', 'ไม่เข้าใจหลักการ': 'Conceptual', 'อ่านโจทย์พลาด': 'Misread the question', 'คำนวณผิด': 'Computational', 'ลืมหน่วย': 'Units', 'ครั้งหน้าจะคิดอย่างไร': 'Strategy for Next Time', 'ลองทำใหม่': 'Retry', '3\u00a0วัน': '3\u00a0days', '1\u00a0สัปดาห์': '1\u00a0week', '1\u00a0เดือน': '1\u00a0month',
+  'รายงานการทดลอง': 'Laboratory Report', 'ผู้ทดลอง': 'Experimenters', 'ผลการทดลอง': 'Results', 'หัวตารางใส่ปริมาณและหน่วย': 'head each column with quantity and unit', 'กราฟ': 'Graph', 'ชื่อแกนและหน่วยเขียนไว้นอกเส้น': 'label the axes with quantity and unit', 'จุดประสงค์': 'Objectives', 'สมมติฐาน': 'Hypothesis', 'ถ้า แล้ว เพราะ': 'if, then, because',
+  'ตัวแปรต้น': 'Independent variable', 'ตัวแปรตาม': 'Dependent variable', 'ตัวแปรควบคุม': 'Controlled variables', 'อุปกรณ์': 'Apparatus', 'วิธีทดลอง': 'Procedure', 'วิเคราะห์ผล': 'Analysis and Discussion', 'และที่มาของความคลาดเคลื่อน': 'with sources of error', 'สรุปผล': 'Conclusion',
+  'ใบงานที่': 'Worksheet', 'คะแนน': 'Score', 'ชื่อ': 'Name', 'ชั้น': 'Class', 'เลขที่': 'No.', 'คำชี้แจง': 'Instructions',
+  'แผนการจัดการเรียนรู้': 'Lesson Plan', 'แผนการจัดการเรียนรู้ที่': 'Lesson Plan No.', 'กลุ่มสาระการเรียนรู้': 'Learning Area', 'รายวิชา': 'Course', 'รหัสวิชา': 'Course Code', 'หน่วยการเรียนรู้ที่': 'Learning Unit', 'ผู้สอน': 'Instructor', 'วันที่สอน': 'Date', 'เวลา (ชั่วโมง)': 'Hours', 'ภาคเรียนที่': 'Semester',
+  'มาตรฐานการเรียนรู้และตัวชี้วัด': 'Learning Standards and Indicators', 'สาระสำคัญ': 'Key Concepts', 'จุดประสงค์การเรียนรู้': 'Learning Objectives', 'ความรู้': 'Knowledge', 'ทักษะกระบวนการ': 'Process Skills', 'คุณลักษณะ': 'Attributes', 'สาระการเรียนรู้': 'Learning Content',
+  'สมรรถนะสำคัญของผู้เรียน': 'Learners\u2019 Key Competencies', 'การสื่อสาร': 'Communication', 'การคิด': 'Thinking', 'การแก้ปัญหา': 'Problem-solving', 'การใช้ทักษะชีวิต': 'Life skills', 'การใช้เทคโนโลยี': 'Technological application',
+  'คุณลักษณะอันพึงประสงค์': 'Desirable Characteristics', 'รักชาติ ศาสน์ กษัตริย์': 'Love of nation, religion and king', 'ซื่อสัตย์สุจริต': 'Honesty and integrity', 'มีวินัย': 'Self-discipline', 'ใฝ่เรียนรู้': 'Avidity for learning', 'อยู่อย่างพอเพียง': 'Sufficiency in daily life', 'มุ่งมั่นในการทำงาน': 'Dedication to work', 'รักความเป็นไทย': 'Cherishing Thai identity', 'มีจิตสาธารณะ': 'Public-mindedness',
+  'กิจกรรมการเรียนรู้': 'Learning Activities', 'ขั้นนำ': 'Introduction', 'ทบทวน ตั้งคำถาม สร้างความสนใจ': 'prior knowledge, guiding question', 'ขั้นสอน': 'Instruction', 'ผู้เรียนลงมือทำอะไร ครูถามอะไร': 'learner tasks and teacher questions', 'ขั้นสรุป': 'Conclusion', 'ผู้เรียนสรุปเอง และตรวจความเข้าใจ': 'synthesis and check for understanding',
+  'สร้างความสนใจ': 'Engagement', 'คำถามหรือปรากฏการณ์ที่ชวนสงสัย': 'a puzzling question or phenomenon', 'สำรวจและค้นหา': 'Exploration', 'ผู้เรียนลงมือสืบเสาะ เก็บข้อมูล': 'learners investigate and collect data', 'อธิบายและลงข้อสรุป': 'Explanation', 'ใช้หลักฐานอธิบาย แล้วจึงให้คำศัพท์': 'evidence first, terminology after', 'ขยายความรู้': 'Elaboration', 'ใช้กับสถานการณ์ใหม่': 'transfer to a new context', 'ประเมินผล': 'Evaluation', 'ผู้เรียนรู้อะไร และรู้ได้อย่างไร': 'evidence of learning',
+  'สื่อและแหล่งเรียนรู้': 'Instructional Media and Learning Resources', 'การวัดและประเมินผล': 'Assessment and Evaluation', 'สิ่งที่วัด': 'Domain', 'วิธีการ': 'Method', 'เครื่องมือ': 'Instrument', 'เกณฑ์ผ่าน': 'Criteria',
+  'บันทึกหลังสอน': 'Post-Lesson Reflection', 'ผลการสอน': 'Learning outcomes achieved', 'ปัญหาและอุปสรรค': 'Problems and constraints', 'แนวทางแก้ไขครั้งต่อไป': 'Improvements for the next lesson', 'ความเห็นของผู้ตรวจ': 'Reviewer\u2019s Comments', 'ลงชื่อ': 'Signature', 'ผู้ตรวจ': 'Reviewer',
+  'แผนการสอน': 'Lesson Outline', 'ผู้เรียนทำอะไรได้เมื่อจบคาบ': 'by the end of the lesson, learners can', 'เตรียมก่อนเข้าสอน': 'Preparation', 'นาที': 'Min', 'ขั้น': 'Stage', 'ผู้เรียนทำอะไร': 'Learner activity', 'คำถามสำคัญ': 'Key question', 'จุดที่มักเข้าใจผิด': 'Common Misconceptions', 'ตรวจความเข้าใจก่อนจบ': 'Exit Check',
+  'สัปดาห์ที่': 'Week', 'หลักสูตร': 'Program', 'ผลลัพธ์การเรียนรู้ระดับรายวิชา (CLO)': 'Course Learning Outcomes (CLO)', 'ที่เกี่ยวข้องกับครั้งนี้': 'addressed in this session', 'ผลลัพธ์การเรียนรู้ของครั้งนี้': 'Session Learning Outcomes', 'ใช้กริยาที่วัดได้': 'use measurable verbs', 'เนื้อหาและแนวคิดหลัก': 'Content and Core Concepts', 'ก่อนเรียน': 'Pre-class', 'อ่าน ดู หรือทำอะไรมาก่อน': 'assigned reading or task', 'ในชั้นเรียน': 'In-class', 'หลังเรียน': 'Post-class', 'งานและการทบทวน': 'assignment and review',
+  'ความสอดคล้องของการประเมิน': 'Constructive Alignment', 'ผลลัพธ์': 'Outcome', 'กิจกรรม': 'Activity', 'การประเมิน': 'Assessment', 'เกณฑ์': 'Criteria', 'เอกสารอ้างอิงและสื่อ': 'References and Media', 'ทบทวนหลังสอน': 'Reflection and Improvement',
+  'จันทร์': 'Monday', 'อังคาร': 'Tuesday', 'พุธ': 'Wednesday', 'พฤหัสบดี': 'Thursday', 'ศุกร์': 'Friday', 'เสาร์': 'Saturday', 'อาทิตย์': 'Sunday', 'สัปดาห์นี้': 'This Week', 'สามเรื่องที่สำคัญที่สุด': 'Top Three Priorities', 'ยกไปสัปดาห์หน้า': 'Carry Forward',
+  'ผู้เข้าร่วม': 'Attendees', 'งานที่ต้องทำ': 'Action Items', 'ทำอะไร': 'Action', 'ใครทำ': 'Owner', 'ภายใน': 'Due', 'คุยวันนี้เพื่ออะไร': 'Purpose', 'ประเด็นที่คุย': 'Discussion', 'ตกลงกันว่า': 'Decisions', 'นัดครั้งต่อไป': 'Next Meeting', 'หน้า': 'page'
+};
+/* a word of a form in the language of the paper; a number in front (3. ...) and a page after it stay */
+function tplTr(t) {
+  t = String(t); if (TPL.lang !== 'en' || !/[ก-๙]/.test(t)) return t; if (TPL_EN[t]) return TPL_EN[t];
+  let m = /^(\d+\. )(.+)$/.exec(t); if (m) return m[1] + tplTr(m[2]); m = /^(.+) หน้า\u00a0(\d+)$/.exec(t); return m ? tplTr(m[1]) + ', page\u00a0' + m[2] : t;
+}
 const TPL_GROUP = [['note', 'เรียนและจด'], ['teach', 'สอน'], ['work', 'ทำงาน']];
 
 /* ----- colours: the hue of the notebook's cover, calmed ----- */
@@ -56,7 +91,7 @@ let tplCtx = null;
 function tplWide(t, fs, bold) {
   if (!tplCtx) tplCtx = document.createElement('canvas').getContext('2d');
   tplCtx.font = (bold ? '700 ' : '400 ') + fs + "px 'IBM Plex Sans Thai', sans-serif";
-  return tplCtx.measureText(t).width;
+  return tplCtx.measureText(tplTr(t)).width;
 }
 const tplN = (v) => Math.round(v * 10) / 10;
 function tplBoard(kind, land) {
@@ -65,7 +100,7 @@ function tplBoard(kind, land) {
     W: w, H: h, land, L: 64, R: w - 72, T: 64, B: h - 56,
     /* words with their baseline at b; the box is as wide as its words, so a lasso around writing next to them leaves them */
     t(t, x, b, fs, look) {
-      const bold = look === 'title' || look === 'head', ln = String(t).split('\n'), wd = Math.max(...ln.map((q) => tplWide(q, fs, bold)));
+      const bold = look === 'title' || look === 'head', ln = tplTr(t).split('\n'), wd = Math.max(...ln.map((q) => tplWide(q, fs, bold)));
       items.push({ id: 'i' + uid(), by: DEV, tp: 1, md: ln.map((q) => (bold ? '**' + q + '**' : q)).join('\n'), x: Math.round(x - 10), y: Math.round(b - 6 - fs * 1.14), w: Math.min(Math.round(w - x), Math.ceil(wd * 1.08 + 26)), fs, ink: look === 'title' ? K.text : look === 'head' ? K.main : K.soft });
       return wd;
     },
@@ -87,7 +122,7 @@ function tplBoard(kind, land) {
     /* a grid for a graph or a drawing */
     grid(x, y, wd, hh, st) { for (let i = 0; i * st <= wd + 1; i++) g.line(x + i * st, y, x + i * st, y + hh, 'faint'); for (let i = 0; i * st <= hh + 1; i++) g.line(x, y + i * st, x + wd, y + i * st, 'faint'); },
     done() {
-      const p = (d, a) => (d ? '<path d="' + d + '" ' + a + '/>' : ''), i = Math.max(0, TPL_LIST.findIndex((q) => q[0] === kind)), th = Math.round((h - 128 - 7 * 12) / 8), ty = 64 + i * (th + 12);
+      const p = (d, a) => (d ? '<path d="' + d + '" ' + a + '/>' : ''), i = Math.max(0, TPL_TAB.indexOf(/^plan/.test(kind) ? 'plan' : kind)), th = Math.round((h - 128 - 7 * 12) / 8), ty = 64 + i * (th + 12);
       const st = (op, wd, more) => 'stroke="' + K.main + '" stroke-opacity="' + op + '" stroke-width="' + wd + '"' + (more || '');
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" fill="none">'
         + p(o.tint, 'fill="' + K.wash + '" fill-opacity="' + K.tint + '"') + p(o.faint, st(K.faint, 1)) + p(o.line, st(K.line, 1.3))
@@ -185,6 +220,35 @@ const TPL_DRAW = {
     const graph = { min: 430, grow: 0, draw(g, x, y, w, h) { g.head('กราฟ', x, y + 20, 'ชื่อแกนและหน่วยเขียนไว้นอกเส้น'); const st = 24, x0 = x + 48, yy = y + 40, nx = Math.floor((w - 48) / st), ny = Math.floor((h - 88) / st); g.grid(x0, yy, nx * st, ny * st, st); g.line(x0, yy, x0, yy + ny * st); g.line(x0, yy + ny * st, x0 + nx * st, yy + ny * st); } };
     return tplFlow('lab', land, top, [tplSec('จุดประสงค์', 2), tplSec('สมมติฐาน', 2, { hint: 'ถ้า แล้ว เพราะ' }), cols3(['ตัวแปรต้น', 'ตัวแปรตาม', 'ตัวแปรควบคุม']), tplSec('อุปกรณ์', 2), tplSec('วิธีทดลอง', 6, { grow: 2 }), table, graph, tplSec('วิเคราะห์ผล', 4, { grow: 2, hint: 'และที่มาของความคลาดเคลื่อน' }), tplSec('สรุปผล', 3)]);
   },
+  plan5(land) { return TPL_DRAW.plan(land, '5e'); },
+  /* one page to keep in sight while teaching */
+  plan1(land) {
+    const g = tplBoard('plan1', land), w = g.R - g.L, two = land ? (w - 48) / 2 : w;
+    const wd = g.title('แผนการสอน', g.L, 98); g.field('เรื่อง', g.L + wd + 30, 98, w - wd - 30);
+    if (land) { const c = w / 4; g.field('รายวิชา', g.L, 146, 2 * c - 24); g.field('ชั้น', g.L + 2 * c, 146, c - 24); g.field('วันที่สอน', g.L + 3 * c, 146, c); } else { g.field('รายวิชา', g.L, 146, w - 420); g.field('ชั้น', g.R - 396, 146, 150); g.field('วันที่สอน', g.R - 222, 146, 222); }
+    const part = (t, hint, x, y, ww, n) => { g.head(t, x, y + 20, hint); g.rows(x, y + 30, ww, n); return y + 30 + n * TPL_STEP + 26; };
+    const table = (x, y, ww, n) => {
+      const a = x + 84, b = x + 84 + (ww - 84) * 0.24, c = x + 84 + (ww - 84) * 0.66, r = 80; g.head('กิจกรรมการเรียนรู้', x, y + 20); y += 38; g.panel(x, y, ww, 44, 0);
+      [['นาที', x], ['ขั้น', a], ['ผู้เรียนทำอะไร', b], ['คำถามสำคัญ', c]].forEach((q) => g.t(q[0], q[1] + 10, y + 29, 17, 'head')); y += 44;
+      for (let i = 1; i <= n; i++) g.line(x, y + i * r, x + ww, y + i * r, i === n ? 'line' : 'faint'); for (const q of [a, b, c]) g.line(q, y - 44, q, y + n * r, 'faint'); return y + n * r + 26;
+    };
+    if (land) { let y = 180; y = part('จุดประสงค์การเรียนรู้', 'ผู้เรียนทำอะไรได้เมื่อจบคาบ', g.L, y, two, 4); y = part('เตรียมก่อนเข้าสอน', '', g.L, y, two, 4); part('จุดที่มักเข้าใจผิด', '', g.L, y, two, 4); const x = g.L + two + 48; y = table(x, 180, two, 6); part('ตรวจความเข้าใจก่อนจบ', '', x, y, two, 2); }
+    else { let y = 180; y = part('จุดประสงค์การเรียนรู้', 'ผู้เรียนทำอะไรได้เมื่อจบคาบ', g.L, y, w, 3); y = part('เตรียมก่อนเข้าสอน', '', g.L, y, w, 2); y = table(g.L, y, w, 6); y = part('จุดที่มักเข้าใจผิด', '', g.L, y, w, 3); part('ตรวจความเข้าใจก่อนจบ', '', g.L, y, w, 2); }
+    return [g.done()];
+  },
+  /* a session of a university course: outcomes first, then what is done for them and how they are assessed */
+  planu(land) {
+    const top = (g, n) => {
+      if (n > 1) { g.t('แผนการจัดการเรียนรู้ หน้า\u00a0' + n, g.L, 74, 17, 'soft'); return 110; }
+      const w = g.R - g.L, c = w / 2; g.title('แผนการจัดการเรียนรู้', g.L, 98); g.field('สัปดาห์ที่', g.R - 210, 98, 210);
+      g.field('รายวิชา', g.L, 156, c + 30); g.field('รหัสวิชา', g.L + c + 54, 156, w - c - 54); g.field('หลักสูตร', g.L, 200, c + 30); g.field('ภาคเรียนที่', g.L + c + 54, 200, w - c - 54);
+      g.field('เรื่อง', g.L, 244, w); g.field('ผู้สอน', g.L, 288, c - 60); g.field('วันที่สอน', g.L + c - 36, 288, 220); g.field('เวลา (ชั่วโมง)', g.L + c + 208, 288, w - c - 208); return 330;
+    };
+    const step = (t, hint, n, grow) => ({ min: 26 + n * TPL_STEP, grow, draw(g, x, y, w, h) { const lw = g.t(t, x + 18, y + 18, 19, 'title'); g.t(hint, x + 18 + lw + 14, y + 18, 16, 'soft'); g.line(x, y, x, y + h - 6); g.fill(x + 18, y + 26, w - 18, h - 26); } });
+    const pre = step('ก่อนเรียน', 'อ่าน ดู หรือทำอะไรมาก่อน', 2, 1), pre0 = { min: pre.min + 44, grow: 1, brk: land ? 1 : 0, draw(g, x, y, w, h) { g.head('4. กิจกรรมการเรียนรู้', x, y + 20); pre.draw(g, x, y + 44, w, h - 44); } };
+    const tab = { min: 40 + 5 * 66, grow: 0, draw(g, x, y, w) { g.head('5. ความสอดคล้องของการประเมิน', x, y + 20); const yy = y + 38, c = [0, 0.2, 0.47, 0.75]; g.panel(x, yy, w, 46, 0); ['ผลลัพธ์', 'กิจกรรม', 'การประเมิน', 'เกณฑ์'].forEach((t, i) => { g.t(t, x + c[i] * w + 10, yy + 29, 17, 'head'); if (i) g.line(x + c[i] * w, yy, x + c[i] * w, yy + 46 + 4 * 66, 'faint'); }); for (let i = 1; i <= 4; i++) g.line(x, yy + 46 + i * 66, x + w, yy + 46 + i * 66, i === 4 ? 'line' : 'faint'); } };
+    return tplFlow('planu', land, top, [tplSec('1. ผลลัพธ์การเรียนรู้ระดับรายวิชา (CLO)', 3, { hint: 'ที่เกี่ยวข้องกับครั้งนี้' }), tplSec('2. ผลลัพธ์การเรียนรู้ของครั้งนี้', 3, { hint: 'ใช้กริยาที่วัดได้' }), tplSec('3. เนื้อหาและแนวคิดหลัก', 4, { grow: 2 }), pre0, step('ในชั้นเรียน', 'ผู้เรียนลงมือทำอะไร ครูถามอะไร', 7, 3), step('หลังเรียน', 'งานและการทบทวน', 2, 1), Object.assign(tab, { brk: 1 }), tplSec('6. เอกสารอ้างอิงและสื่อ', 3), tplSec('7. ทบทวนหลังสอน', 4)]);
+  },
   sheet(land) {
     const g = tplBoard('sheet', land), w = g.R - g.L;
     const wd = g.title('ใบงานที่', g.L, 98); g.line(g.L + wd + 14, 104, g.L + wd + 84, 104, 'dots'); g.field('เรื่อง', g.L + wd + 110, 98, w - wd - 110 - 180);
@@ -196,7 +260,7 @@ const TPL_DRAW = {
     else { const h = (g.B - 262 - 3 * 14) / 4; for (let i = 0; i < 4; i++) q(i + 1, g.L, 262 + i * (h + 14), w, h); }
     return [g.done()];
   },
-  plan(land) {
+  plan(land, v) {
     const top = (g, n) => {
       if (n > 1) { g.t('แผนการจัดการเรียนรู้ หน้า\u00a0' + n, g.L, 74, 17, 'soft'); return 110; }
       const w = g.R - g.L, wd = g.title('แผนการจัดการเรียนรู้ที่', g.L, 98); g.line(g.L + wd + 14, 104, g.L + wd + 100, 104, 'dots');
@@ -215,12 +279,14 @@ const TPL_DRAW = {
     const five = tick('5. สมรรถนะสำคัญของผู้เรียน', ['การสื่อสาร', 'การคิด', 'การแก้ปัญหา', 'การใช้ทักษะชีวิต', 'การใช้เทคโนโลยี']), eight = tick('6. คุณลักษณะอันพึงประสงค์', ['รักชาติ ศาสน์ กษัตริย์', 'ซื่อสัตย์สุจริต', 'มีวินัย', 'ใฝ่เรียนรู้', 'อยู่อย่างพอเพียง', 'มุ่งมั่นในการทำงาน', 'รักความเป็นไทย', 'มีจิตสาธารณะ']);
     { const w = (land ? (1414 - 136 - 48) / 2 : 1000 - 136); for (const b of [five, eight]) { let cx = 0, n = 1; for (const t of b.list) { const q = 30 + tplWide(t, 17); if (cx > 0 && cx + q > w) { cx = 0; n++; } cx += q + 32; } b.min = 30 + n * TPL_STEP; } }
     const step = (t, hint, n, grow) => ({ min: 26 + n * TPL_STEP, grow, draw(g, x, y, w, h) { const lw = g.t(t, x + 18, y + 18, 19, 'title'); g.t(hint, x + 18 + lw + 14, y + 18, 16, 'soft'); g.line(x, y, x, y + h - 6); g.fill(x + 18, y + 26, w - 18, h - 26); } });
-    const act = step('ขั้นนำ', 'ทบทวน ตั้งคำถาม สร้างความสนใจ', 3, 1), act0 = { min: act.min + 44, grow: 1, brk: 1, draw(g, x, y, w, h) { g.head('7. กิจกรรมการเรียนรู้', x, y + 20); act.draw(g, x, y + 44, w, h - 44); } };
+    const five5 = [['สร้างความสนใจ', 'คำถามหรือปรากฏการณ์ที่ชวนสงสัย', 3], ['สำรวจและค้นหา', 'ผู้เรียนลงมือสืบเสาะ เก็บข้อมูล', 4], ['อธิบายและลงข้อสรุป', 'ใช้หลักฐานอธิบาย แล้วจึงให้คำศัพท์', 4], ['ขยายความรู้', 'ใช้กับสถานการณ์ใหม่', 3], ['ประเมินผล', 'ผู้เรียนรู้อะไร และรู้ได้อย่างไร', 3]];
+    const L = v === '5e' ? five5.map((q) => step(q[0], q[1], q[2], 1)) : [step('ขั้นนำ', 'ทบทวน ตั้งคำถาม สร้างความสนใจ', 3, 1), step('ขั้นสอน', 'ผู้เรียนลงมือทำอะไร ครูถามอะไร', 9, 3), Object.assign(step('ขั้นสรุป', 'ผู้เรียนสรุปเอง และตรวจความเข้าใจ', 3, 1), { brk: land })];
+    const act = L[0], act0 = { min: act.min + 44, grow: 1, brk: 1, draw(g, x, y, w, h) { g.head('7. กิจกรรมการเรียนรู้', x, y + 20); act.draw(g, x, y + 44, w, h - 44); } };
     const eva = { min: 40 + 5 * 46, grow: 0, draw(g, x, y, w) { g.head('9. การวัดและประเมินผล', x, y + 20); const yy = y + 38, r = 46, c = [0, 0.27, 0.5, 0.73]; g.panel(x, yy, w, r, 0); ['สิ่งที่วัด', 'วิธีการ', 'เครื่องมือ', 'เกณฑ์ผ่าน'].forEach((t, i) => { g.t(t, x + c[i] * w + 10, yy + 29, 17, 'head'); if (i) g.line(x + c[i] * w, yy, x + c[i] * w, yy + 4 * r, 'faint'); }); for (let i = 1; i <= 4; i++) g.line(x, yy + i * r, x + w, yy + i * r, i === 1 || i === 4 ? 'line' : 'faint'); ['K', 'P', 'A'].forEach((t, i) => g.t(t, x + 10, yy + (i + 1) * r + 30, 18, 'head')); } };
     const after = (t, n, k) => ({ min: 26 + n * TPL_STEP + (k ? 44 : 0), grow: 1, draw(g, x, y, w, h) { if (k) { g.head('10. บันทึกหลังสอน', x, y + 20); y += 44; h -= 44; } g.t(t, x, y + 18, 18, 'soft'); g.fill(x, y + 26, w, h - 26); } });
-    const sign = { min: 92, grow: 0, draw(g, x, y, w) { const c = (w - 40) / 2; ['ผู้สอน', 'ผู้ตรวจ'].forEach((t, i) => { const q = x + i * (c + 40); g.field('ลงชื่อ', q, y + 40, c - 70); g.t(t, q + c - 58, y + 40, 18, 'soft'); g.field('วันที่', q, y + 84, c - 70); }); } };
-    return tplFlow('plan', land, top, [tplSec('1. มาตรฐานการเรียนรู้และตัวชี้วัด', 3), tplSec('2. สาระสำคัญ', 2), goals, tplSec('4. สาระการเรียนรู้', 2), five, eight,
-      act0, step('ขั้นสอน', 'ผู้เรียนลงมือทำอะไร ครูถามอะไร', 9, 3), Object.assign(step('ขั้นสรุป', 'ผู้เรียนสรุปเอง และตรวจความเข้าใจ', 3, 1), { brk: land }), tplSec('8. สื่อและแหล่งเรียนรู้', 3),
+    const sign = { min: 92, grow: 0, draw(g, x, y, w) { const c = (w - 40) / 2; ['ผู้สอน', 'ผู้ตรวจ'].forEach((t, i) => { const q = x + i * (c + 40); const e = Math.max(70, tplWide(t, 18) + 20); g.field('ลงชื่อ', q, y + 40, c - e); g.t(t, q + c - e + 12, y + 40, 18, 'soft'); g.field('วันที่', q, y + 84, c - e); }); } };
+    return tplFlow(v === '5e' ? 'plan5' : 'plan', land, top, [tplSec('1. มาตรฐานการเรียนรู้และตัวชี้วัด', 3), tplSec('2. สาระสำคัญ', 2), goals, tplSec('4. สาระการเรียนรู้', 2), five, eight,
+      act0, ...L.slice(1), tplSec('8. สื่อและแหล่งเรียนรู้', 3),
       Object.assign(eva, { brk: 1 }), after('ผลการสอน', 3, 1), after('ปัญหาและอุปสรรค', 2), Object.assign(after('แนวทางแก้ไขครั้งต่อไป', 2), { brk: land }), tplSec('ความเห็นของผู้ตรวจ', 2), sign]);
   },
   week(land) {
@@ -398,13 +464,14 @@ function tplSheet() {
   tplStyle(); sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'tplSheet'; sh.hidden = true;
   sh.innerHTML = '<div class="panel" role="dialog" aria-label="แม่แบบหน้า"><div class="tplhd"><h2>แม่แบบหน้า</h2><button class="btn" id="bTplX" type="button">ปิด</button></div>'
     + '<div class="tplbar"><div class="seg" id="tplAt" role="group" aria-label="วางที่ไหน"><button type="button" data-v="new">หน้าใหม่ต่อจากหน้านี้</button><button type="button" data-v="here">บนหน้านี้</button></div>'
-    + '<div class="seg" id="tplOr" role="group" aria-label="แนวกระดาษ"><button type="button" data-v="port">แนวตั้ง</button><button type="button" data-v="land">แนวนอน</button></div><button class="btn" id="bTplOff" type="button" hidden>เอาแม่แบบออกจากหน้านี้</button></div>'
+    + '<div class="seg" id="tplOr" role="group" aria-label="แนวกระดาษ"><button type="button" data-v="port">แนวตั้ง</button><button type="button" data-v="land">แนวนอน</button></div><div class="seg" id="tplLang" role="group" aria-label="ภาษาในแบบฟอร์ม"><button type="button" data-v="th" data-notr="1">ไทย</button><button type="button" data-v="en" data-notr="1">English</button></div><button class="btn" id="bTplOff" type="button" hidden>เอาแม่แบบออกจากหน้านี้</button></div>'
     + '<div id="tplList"></div><h3>แม่แบบของฉัน</h3><div class="tplsave" id="tplSave"><input type="text" id="tplName" maxlength="60" placeholder="ตั้งชื่อแม่แบบ" aria-label="ชื่อแม่แบบใหม่" autocomplete="off"><button class="btn" id="bTplSave" type="button">เก็บหน้านี้เป็นแม่แบบ</button><label class="tplchk" id="tplInkRow"><input type="checkbox" id="tplInk"><span>เก็บลายมือไปด้วย</span></label></div><div class="note tplsay" id="tplSay" role="status"></div><div class="tplgrid" id="tplOwn" style="margin-top:14px"></div></div>';
   document.body.appendChild(sh);
   sh.addEventListener('click', (e) => { if (e.target === sh) tplClose(); });
   $('#bTplX').onclick = tplClose; $('#bTplOff').onclick = tplOff;
   $('#tplAt').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; TPL.here = b.dataset.v === 'here'; tplBar(); };
   $('#tplOr').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; TPL.or = b.dataset.v; tplBar(); tplDraw(); };
+  $('#tplLang').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; TPL.lang = b.dataset.v; store_ls.set('tp-tpl-lang', TPL.lang); tplBar(); tplDraw(); };
   $('#bTplSave').onclick = async () => { const b = $('#bTplSave'); if (b.disabled) return; b.disabled = true; tplSay(''); try { const id = await tplOwnSave($('#tplName').value, $('#tplInk').checked); if (id) { $('#tplName').value = ''; $('#tplInk').checked = false; await tplOwnLoad(); tplOwnDraw(); tplSay('เก็บเป็นแม่แบบแล้ว ใช้ได้ในทุกสมุดของคุณ'); } } catch (e) { onStoreError(e); } finally { tplBar(); } };
   window.addEventListener('resize', () => { if (!sh.hidden) tplFit(); });
   return sh;
@@ -412,7 +479,7 @@ function tplSheet() {
 const tplLand = () => TPL.or === 'land';
 function tplBar() {
   const e = tplEmpty(), here = TPL.here && e, full = !!(S.page && (S.page.items || []).length) || !!allStrokes().length, press = (q, v) => document.querySelectorAll(q + ' button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false'));
-  press('#tplAt', here ? 'here' : 'new'); press('#tplOr', TPL.or); const h = $('#tplAt [data-v="here"]'); h.disabled = !e; h.title = e ? '' : 'วางบนหน้านี้ได้เมื่อหน้ายังว่าง';
+  press('#tplAt', here ? 'here' : 'new'); press('#tplOr', TPL.or); press('#tplLang', TPL.lang); const h = $('#tplAt [data-v="here"]'); h.disabled = !e; h.title = e ? '' : 'วางบนหน้านี้ได้เมื่อหน้ายังว่าง';
   $('#bTplOff').hidden = !(tplMine() && S.page && (S.page.items || []).some((it) => it.tp && it.lock));
   $('#tplSave').hidden = !(tplMine() && full); $('#bTplSave').disabled = false; $('#tplInkRow').hidden = !allStrokes().some((r) => r.layer !== 'teacher');
 }
@@ -449,7 +516,7 @@ function tplOwnDraw() {
 }
 async function tplOpen() {
   if (!S.nb || !S.page || S.present || S.show) return;
-  const sh = tplSheet(); closeSheets(); TPL.or = S.page.orient === 'land' ? 'land' : 'port'; TPL.here = false; tplSay(''); $('#tplInk').checked = false; $('#tplName').value = '';
+  const sh = tplSheet(); closeSheets(); TPL.or = S.page.orient === 'land' ? 'land' : 'port'; TPL.here = false; { const l = store_ls.get('tp-tpl-lang'); TPL.lang = l === 'en' || l === 'th' ? l : UI_LANG === 'th' ? 'th' : 'en'; } tplSay(''); $('#tplInk').checked = false; $('#tplName').value = '';
   sh.hidden = false; sh.firstElementChild.scrollTop = 0; tplBar(); tplDraw();
   await tplOwnLoad(); if (!sh.hidden) tplOwnDraw();
 }
