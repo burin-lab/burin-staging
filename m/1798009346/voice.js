@@ -176,6 +176,31 @@ function vcGuess(t) {
   return one && kept.every(function (h) { return JSON.stringify(h.cmd) === one; }) ? kept[0].cmd : null;
 }
 
+// The share of what was said after the name that is the guessed command itself, 0 to 1: near 1 it was
+// meant as a command and misheard, low it is talk that happens to have such a word in it
+function vcShare(rest) {
+  var t = vcSquash(vcFix(rest)), c = vcGuess(t), n = 0;
+  if (!c) return 0;
+  VC_CMDS.forEach(function (d) {
+    var re = d.part, m;
+    if (!re) return;
+    re.lastIndex = 0;
+    while ((m = re.exec(t))) {
+      var x = vcMake(d, m);
+      if (x && !VC_WEAK.test(m[0]) && JSON.stringify(x) === JSON.stringify(c)) n = Math.max(n, m[0].length);
+      re.lastIndex = m.index + 1;
+    }
+  });
+  return n / t.length;
+}
+// The command in a few Thai words
+function vcWords(c) {
+  if (c.id === 'goto') return 'ไปหน้า\u00a0' + c.arg;
+  if (c.id === 'color') for (var k in VC_COL) if (VC_COL[k] === c.arg) return 'สี' + k;
+  for (var i = 0; i < VC_CMDS.length; i++) if (VC_CMDS[i].id === c.id) return VC_CMDS[i].say;
+  return '';
+}
+
 // k: quiet (not called, nothing kept), name, cmd, unsure
 function vcHear(text, name) {
   var said = vcFix(text).trim();

@@ -1457,11 +1457,31 @@ function ptView(host, r, opt) {
   ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut'].forEach(n => box.addEventListener(n, e => e.stopPropagation()));
 
   paint(!!opt.dark); size();
+  /* the same program on another screen (the audience, a class): what was filled in, where it is, how far it is scrolled and
+     how the tables are sorted. Only what differs from the start is told; what comes in is checked cell by cell */
+  const first = Object.create(null); for (const k in r.data) first[k] = JSON.stringify(st.data[k]);
+  function pose() {
+    const d = {}, u = {}; for (const k in st.data) if (JSON.stringify(st.data[k]) !== first[k]) d[k] = st.data[k];
+    for (const k in ui) if (ui[k].sort || ui[k].n) u[k] = { sort: ui[k].sort, desc: !!ui[k].desc, n: ui[k].n };
+    const h = main.scrollHeight - main.clientHeight; return { v: Object.assign({}, st.vars), d, u, at: cur, y: h > 2 ? Math.round(main.scrollTop / h * 1000) / 1000 : 0 };
+  }
+  const cell = x => typeof x === 'number' ? (isFinite(x) ? x : null) : typeof x === 'boolean' ? x : typeof x === 'string' ? ptClean(x, PT_MAX.cell) : null;
+  function show(w) {
+    if (!w || typeof w !== 'object' || dead) return;
+    const o = q => q && typeof q === 'object' ? q : {}, v = o(w.v), d = o(w.d), u = o(w.u);
+    for (const k in st.vars) if (ptHas(v, k) && typeof v[k] === typeof st.vars[k]) st.vars[k] = cell(v[k]);
+    for (const k in st.data) st.data[k] = ptHas(d, k) && Array.isArray(d[k]) ? d[k].slice(0, PT_MAX.addRows).filter(Array.isArray).map(a => r.data[k].cols.map((c, i) => cell(a[i] === undefined ? null : a[i]))) : JSON.parse(first[k]);
+    for (const k in ui) { delete ui[k].sort; delete ui[k].n; }
+    for (const k in u) if (ptPart(r, k)) { const q = o(u[k]), t = ui[k] || (ui[k] = {}); if (typeof q.sort === 'string') { t.sort = q.sort.slice(0, 40); t.desc = !!q.desc; } if (q.n > 0) t.n = Math.min(+q.n, 1000); }
+    st.left = PT_MAX.steps; st.errs = []; st.cache = Object.create(null); calm = true;
+    if (typeof w.at === 'string' && w.at !== cur && scr(w.at)) { cur = w.at; build(); } else sync(); calm = false;
+    const h = main.scrollHeight - main.clientHeight, y = Math.max(0, Math.min(1, +w.y || 0)) * h; if (Math.abs(main.scrollTop - y) > 2) main.scrollTop = y;
+  }
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(size) : null; if (ro) ro.observe(box);
   build(); if (was && was.at === cur) main.scrollTop = was.y;
   return {
     state: () => { const s = {}; for (const k in r.data) s[k] = same(k); return { v: Object.assign({}, st.vars), d: Object.assign({}, st.data), s, at: cur, y: main.scrollTop }; },
-    root, box, main, go: id => go(id), get screen() { return cur; }, get errs() { return st.errs.slice(); }, steps: () => PT_MAX.steps - st.left,
+    pose, show, root, box, main, go: id => go(id), get screen() { return cur; }, get errs() { return st.errs.slice(); }, steps: () => PT_MAX.steps - st.left,
     set: (k, v) => { if (ptHas(r.vars, k)) change(k, v); }, get: f => { st.left = PT_MAX.steps; return ptVal(st, String(f)); },
     dark: d => paint(!!d), pick: y => { picking = !!y; box.classList.toggle('sel', picking); if (!picking) mark(''); }, mark, partOf,
     destroy: () => { dead = true; if (ro) ro.disconnect(); root.textContent = ''; live = []; }
@@ -3571,7 +3591,7 @@ function paPic() { if (PA.url) URL.revokeObjectURL(PA.url); PA.url = PA.blob ? U
 function paFree() { ['view', 'map', 'adv'].forEach(k => { if (PA[k]) { PA[k].destroy(); PA[k] = null; } }); }
 /* closing keeps everything: a box on the page is brought up to date (one undo), the rest waits as a draft */
 function paClose(quiet) {
-  if (!PA.on) return; paWish(''); paStop(); paHush(); let kept = false;
+  if (!PA.on) return; pmShut(); paWish(''); paStop(); paHush(); let kept = false;
   if (!PA.use && PA.item && paSig() !== PA.saved) { kept = paSave(); if (!kept) { const t = findItem(PA.item), b = PA.box || (t ? [t.x, t.y, t.x + (t.w || 500), t.y + (t.w || 500) * (t.ar || 0.7)] : null); if (b) paDraftPut(Object.assign(paPack(), { b, pid: PA.pid, at: now() })); } } else if (!PA.use && !PA.item && !quiet && (PA.r || PA.c)) { paKeep(true); toast('เก็บไว้ให้แล้ว วงที่เดิมแล้วกด สร้างโปรแกรม เพื่อทำต่อ', 4500); }
   if (kept) toast('บันทึกในหน้าแล้ว', 2200);
   clearTimeout(PA.keep); paFree(); if (PA.watch) PA.watch.disconnect(); if (PA.mq && PA.mq.removeEventListener) PA.mq.removeEventListener('change', PA.hue);
@@ -3735,7 +3755,7 @@ function paStepAdv() {
   PA.adv = pvView(paFrame(), PA.c, { dark: paDark(), color: 'blue', copy: paCopy, made: !!PA.r, onChange: () => paKeep(), onBuild: () => paSettle(), onAgain: () => paAdvise(), onHand: PA.r ? () => paStep('hand') : null });
 }
 function paStepMake(at) {
-  if (PA.use) { PA.view = paView({}); return; }
+  if (PA.use) { PA.view = paView({}); pmOpen(); return; }
   if (PA.job) { paWaitDesk('ทำต้นแบบจากสิ่งที่จดไว้'); return; }
   if (PA.bad) { paBadDesk('make'); return; }
   if (!PA.r) { const c = paCan('make'); if (c.ok) paRest('make'); else paNoAI('make', c.why); return; }
@@ -3744,7 +3764,7 @@ function paStepMake(at) {
   if (PA.drawer === 'part') { if (PA.part && !ptPart(PA.r, PA.part)) PA.part = ''; PA.view.pick(true); if (PA.part) PA.view.mark(PA.part); }
   paBar(); if (PA.tried !== PA.r) paTry([], false);
 }
-function paView(o) { const f = paFrame(), v = ptView(f, PA.r, Object.assign({ dark: paDark(), after: (m, s) => { if (PA.view && PA.view.main === m) pnDraw(m, s); }, onpick: id => { PA.part = id; paBar(); const i = PA.bar.querySelector('textarea'); if (i) i.focus({ preventScroll: true }); } }, o)); if (PA.write) { PA.view = v; pnOn(v, f); } return v; }
+function paView(o) { const f = paFrame(), v = ptView(f, PA.r, Object.assign({ dark: paDark(), after: (m, s) => { if (PA.view && PA.view.main === m) { pnDraw(m, s); pmSend(); } }, onpick: id => { PA.part = id; paBar(); const i = PA.bar.querySelector('textarea'); if (i) i.focus({ preventScroll: true }); } }, o)); if (PA.write) { PA.view = v; pnOn(v, f); } return v; }
 function paSaid(b, k) { const m = paEl('div', 'pasaid' + (PA.said.bad ? ' bad' : '')); m.setAttribute('role', 'status'); m.appendChild(paEl('p', '', PA.said.t)); if (PA.said.bad) m.appendChild(paBtn('ใช้ AI ในแอปอื่น', () => paDraw('paste', PA.said.k || k))); if (PA.said.again) m.appendChild(paBtn('เริ่มใหม่', () => { PA.r = PA.c = null; PA.said = null; PA.back = []; PA.next = []; paBuild(); })); b.appendChild(m); }
 /* one line to say what should change: the whole program, or the part that was tapped */
 function paBar() {
@@ -3917,10 +3937,53 @@ function paTrace(box, W0, H0, max) {
   if (aw && aw.content !== 'none' && /radial/.test(aw.backgroundImage)) { const z = rail.getBoundingClientRect(), y = n1(z.bottom - O.top), v = getComputedStyle(box); [['--rail', 13], ['--awn', 39]].forEach(k => { const c = v.getPropertyValue(k[0]).trim(); let d = ''; for (let x = k[1]; x < W0 + 12; x += 52) d += 'M' + Math.max(0, x - 12.5) + ' ' + y + 'A12.5 12.5 0 0 0 ' + Math.min(W0, x + 12.5) + ' ' + y + 'Z'; if (/^#[0-9a-f]{3,8}$/i.test(c)) put('<path d="' + d + '" fill="' + c + '"/>'); }); } return out.join('');
 }
 
+/* ----- the program in use, on the other screens (task 3.11, switch progshow) -----
+   While the presenter uses a program from a box on the page (เปิดใช้), the audience screen, the screen of the room and the
+   participants who follow the presenter see that same program, pressed along: they have the box already, so only what was
+   filled in and where it is travels, five times a second at most, fewer in a big class. They look, they do not press;
+   a participant may close it. Nothing is kept anywhere */
+const PM = { on: false, t: 0, beat: 0, sent: 0, last: '', id: '', el: null, view: null, r: null, heard: 0, watch: 0, shut: '', item: '' };
+function pmMay() { return flagOn('progshow') && !S.present && !S.show && !isStudentSide() && (S.watchers || liveOn()); }
+function pmEmit(o) {
+  if (S.room && S.watchers && !audRoomHold()) S.room.emit('prog', o).catch(() => {});
+  if (liveOn() && (LIVE.peers || []).length + (LIVE.displays || 0) > 0) liveSend('prog', o);
+}
+function pmOpen() {
+  if (!flagOn('progshow') || S.present || S.show || isStudentSide() || PM.on) return;
+  PM.on = true; PM.id = 'g' + uid(); PM.last = ''; PA.view.main.addEventListener('scroll', () => pmSend(), { passive: true });
+  /* again every few seconds for a screen that came later, or for a page that was not there yet */
+  PM.beat = setInterval(() => { if (now() - PM.sent > 5000) { PM.last = ''; pmSend(); } }, 2500); pmSend();
+}
+function pmSend() {
+  if (!PM.on || PM.t || !pmMay()) return; const gap = liveOn() ? liveGap(250, 60) : 150;
+  PM.t = setTimeout(() => {
+    PM.t = 0; if (!PM.on || !PA.on || !PA.view) return; const p = PA.view.pose(); let s = JSON.stringify(p); if (s === PM.last) return;
+    if (paBytes(s) > 60000) { p.d = {}; p.big = 1; } PM.last = s; PM.sent = now(); pmEmit({ i: PM.id, pid: PA.pid, item: PA.item, p });
+  }, Math.max(20, PM.sent + gap - now()));
+}
+function pmShut() { if (!PM.on) return; PM.on = false; clearTimeout(PM.t); PM.t = 0; clearInterval(PM.beat); if (pmMay()) pmEmit({ i: PM.id, off: 1 }); }
+/* a program from the presenter; live: from a class, where the page has the learner's own id */
+function pmGot(d, live) {
+  if (!d || typeof d !== 'object' || !flagOn('progshow') || !flagOn('proto') || typeof d.i !== 'string') return;
+  if (d.off || (live && !S.show && !LIVE.follow)) { if (PM.el && (d.off ? d.i === PM.id : 1)) pmGone(); return; }
+  if (PA.on || d.i === PM.shut || typeof d.pid !== 'string' || typeof d.item !== 'string') return;
+  if (!PM.el || PM.id !== d.i) {
+    const pid = live ? 'T' + d.pid.replace(/[^A-Za-z0-9]/g, '') : d.pid; if (S.pid !== pid) return; /* the page comes first; the next beat brings the program */
+    const it = findItem(d.item); if (!it || !it.proto || it.still) return; const o = paRead(it.proto); if (!o.r) return;
+    pmGone(); paStyle(); const bare = !!(S.present || S.show), el = paEl('div', 'pmview no-ink' + (bare ? ' bare' : '')); el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'โปรแกรมที่ผู้นำเสนอใช้อยู่');
+    if (!bare) paAdd(el, [paAdd(paEl('header', 'patop'), [paEl('p', 'panote', 'ผู้นำเสนอกำลังใช้โปรแกรมนี้'), paBtn('ปิด', () => { PM.shut = PM.id; pmGone(); })])]);
+    const f = paEl('div', 'paframe'); f.setAttribute('inert', ''); el.appendChild(f); document.body.appendChild(el); for (const t of ['pointerdown', 'pointerup', 'click']) el.addEventListener(t, e => e.stopPropagation());
+    PM.el = el; PM.id = d.i; PM.view = ptView(f, o.r, { dark: paDark() });
+    PM.watch = setInterval(() => { if (now() - PM.heard > 40000) pmGone(); }, 5000);
+  }
+  PM.heard = now(); PM.view.show(d.p);
+}
+function pmGone() { if (!PM.el) return; clearInterval(PM.watch); PM.view.destroy(); PM.el.remove(); PM.el = PM.view = null; }
 function paStyle() {
   if ($('#paStyle')) return; const s = document.createElement('style'); s.id = 'paStyle';
   s.textContent = `
 #paSheet{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:19;display:flex;flex-direction:column;background:var(--surface);color:var(--fg);font:400 16px/1.6 var(--ui);--pt-font:var(--ui);--mk:#FFE98A;--rule:#EBA9A6;outline:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);-webkit-user-select:text;user-select:text}
+.pmview{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:18;display:flex;flex-direction:column;background:var(--surface);color:var(--fg);font:400 16px/1.6 var(--ui);--pt-font:var(--ui);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}.pmview .patop{justify-content:space-between}.pmview .patop p{margin:0;flex:1 1 auto;text-align:left}.pmview .paframe{pointer-events:none;flex:1 1 0;height:auto;min-height:0}.pmview.bare{pointer-events:none}
 #paSheet [hidden]{display:none!important}#paSheet .nw{white-space:nowrap}
 #paSheet h2,#paSheet p,#paSheet ol{margin:0;padding:0}
 #paSheet .btn{font-size:15px;padding:0 16px}#paSheet .btn:disabled{opacity:.42;cursor:default}#paSheet .btn[aria-pressed=true]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
