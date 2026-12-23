@@ -141,6 +141,7 @@ function histDue() {
 function histStart(c) {
   if (HIST.cur !== c || c.ready) return;
   if (S.pid !== c.pid) return;
+  if (now() - c.t0 < 6000 && panLean() && panMoving()) { setTimeout(() => histStart(c), 300); return; } /* not in the middle of the next swipe (switch panlean) */
   const loaded = S.ownLoaded && S.pageLoaded === c.pid;
   if (!loaded && now() - c.t0 < 6000) { setTimeout(() => histStart(c), 300); return; }
   if (!c.rec && now() - c.t0 < 6000) { setTimeout(() => histStart(c), 300); return; }
