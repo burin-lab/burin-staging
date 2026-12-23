@@ -100,6 +100,19 @@ async function inTake(sh, list) {
       done(f);
     }
   } finally { FL(); }
+  await inPut(files);
+}
+/* files dropped on the app or pasted in it on a computer (task 2.3): the same ways, no copy to fetch */
+async function inDrop(list) {
+  const ok = [], bad = [], big = [];
+  for (const f of list) { const k = inKind(f); if (!k) bad.push(f); else if (f.size > IN_MAX[k]) big.push(f); else ok.push([f, k]); }
+  if (bad.length || big.length) toast(big.length ? 'ไฟล์ ' + inName(big[0]) + ' ใหญ่เกินไป' : 'BURIN เปิดได้เฉพาะ PDF รูป วิดีโอ และไฟล์สำรอง .burin', 5000);
+  if (!ok.length) return;
+  const kinds = {}; ok.forEach((x) => { kinds[x[1]] = 1; }); const why = inBlocked(kinds);
+  if (why && why !== 'wait') { toast(why === 'teacher' ? 'หน้านี้เป็นของผู้นำเสนอ เปิดสมุดของตัวเองก่อนแล้ววางไฟล์อีกครั้ง' : 'ทำสิ่งที่เปิดอยู่ให้เสร็จก่อน แล้ววางไฟล์อีกครั้ง', 4500); return; }
+  await inPut(ok);
+}
+async function inPut(files) {
   const of = (k) => files.filter((x) => x[1] === k).map((x) => x[0]);
   const imgs = of('img'); if (imgs.length) await inPictures(imgs);
   for (const f of of('burin')) { if (imgs.length) await inPause(1); await inBackup(f); }

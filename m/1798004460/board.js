@@ -255,7 +255,7 @@ function bdStyle() {
   const s = document.createElement('style'); s.id = 'bdStyle';
   s.textContent = '#bdSheet .bdstage { position: relative; display: flex; justify-content: center; background: var(--surface-2); border-radius: 12px; overflow: hidden; touch-action: none; }\n'
     + '#bdSheet canvas { display: block; touch-action: none; max-width: 100%; }\n#bdSheet .bdprev { display: flex; justify-content: center; background: #FFFFFF; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; }\n'
-    + '#bdSheet .bdprev img { display: block; max-width: 100%; max-height: 52vh; }\n#bdSheet .bdrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }\n'
+    + '#bdSheet .bdprev img { display: block; max-width: 100%; max-height: calc(52 * var(--vh, 1vh)); }\n#bdSheet .bdrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }\n'
     + '#bdSheet .bdrow .btn { min-height: 44px; }\n#bdSheet label.bdchk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }\n#bdSheet label.bdchk input { width: 22px; height: 22px; }\n'
     + '#bdSheet .seg button { min-height: 40px; }';
   document.head.appendChild(s);
