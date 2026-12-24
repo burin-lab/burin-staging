@@ -278,7 +278,7 @@ async function hwStudentOpen(id, termCls, opt) {
   if (TK) { const w = hwTaskStudent(A, st, attachZone, saveDraft, () => prog()); cards.push(w); b.appendChild(w); }
   else view.forEach((q) => {
     const i = qs.indexOf(q), mode = hwQm(A, q), hasC = q.c && q.c.length >= 2;
-    const w = exEl('div', 'sqq hwq' + (mode === 'work' ? ' work' : ''), '<div class="hwqh"><b>ข้อ ' + (i + 1) + '</b><em class="hwmode ' + mode + '">' + (mode === 'work' ? 'แสดงวิธีทำ' : 'เลือกตอบ') + '</em></div>' + figHtml(q, 360) + '<div class="exq">' + mdToHtml(q.q) + '</div>');
+    const w = exEl('div', 'sqq hwq' + (mode === 'work' ? ' work' : ''), '<div class="hwqh"><b>ข้อ ' + (i + 1) + '</b><em class="hwmode ' + mode + '">' + (mode === 'work' ? 'แสดงวิธีทำ' : 'เลือกตอบ') + '</em></div>' + figHtml(q, 360) + '<div class="exq">' + mdToHtml(q.q) + '</div>'); rdBtn(w.querySelector('.exq'));
     if (hasC && mcOnline) {
       const opts = exEl('div', 'exopts');
       q.c.forEach((c, o) => { const btn = exEl('button', 'exopt' + (st.answers[q.id] && st.answers[q.id][0] === o ? ' pick' : ''), '<b>' + L[o] + '</b><span>' + mdToHtml(c) + '</span>'); btn.type = 'button';
@@ -1131,7 +1131,7 @@ const HWT_SEND = [['text', 'พิมพ์ข้อความ'], ['pages', '�
 const HWT_ACCEPT = 'image/*,application/pdf,.doc,.docx,.ppt,.pptx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const HWT_TEXT_MAX = 60000;
 function hwTaskOn() { return flagOn('hwtask'); }
-function hwtPh(t) { return String(t).split(/ (?!ๆ)/).map((w) => '<span class="nowrap">' + esc(w) + '</span>').join(' '); }
+function hwtPh(t) { if (UI_LANG !== 'th') return esc(t); return String(t).split(/ (?!ๆ)/).map((w) => '<span class="nowrap">' + esc(w) + '</span>').join(' '); }
 function hwtStyle() {
   if ($('#hwtStyle')) return;
   const s = document.createElement('style'); s.id = 'hwtStyle';
@@ -1216,7 +1216,7 @@ function hwTaskStudent(A, st, attachZone, saveDraft, prog) {
   hwtStyle();
   const T = A.task, w = exEl('div', 'sqq hwq work hwtcard');
   w.appendChild(exEl('span', 'hwtkind', esc(T.name || 'งาน')));
-  w.appendChild(exEl('div', 'exq', mdToHtml(T.text || '')));
+  { const q = exEl('div', 'exq', mdToHtml(T.text || '')); w.appendChild(q); rdBtn(q); }
   if ((T.rubric || []).length) {
     const tb = exEl('table', 'hwtcrit'); tb.innerHTML = '<tbody>' + T.rubric.map((c) => '<tr><td>' + esc(c.name) + '</td><td>' + esc(String(c.max)) + ' คะแนน</td></tr>').join('') + '<tr><td><b>รวม</b></td><td><b>' + esc(String(T.max)) + ' คะแนน</b></td></tr></tbody>';
     w.appendChild(exEl('div', 'note small', 'เกณฑ์ที่ครูใช้ให้คะแนน')); w.appendChild(tb);

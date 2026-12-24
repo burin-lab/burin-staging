@@ -82,7 +82,7 @@ async function inTake(sh, list) {
   if (big.length) {
     const [f, k] = big[0];
     await inPause(bad.length);
-    toast('ไฟล์ ' + inName(f) + ' ใหญ่ ' + inMB(+f.size) + ' เกินที่เปิดจากแอปอื่นได้ (' + (k === 'pdf' ? 'PDF ไม่เกิน 300 MB แบ่งไฟล์ก่อน' : k === 'img' ? 'รูปไม่เกิน 60 MB' : 'ไฟล์สำรองไม่เกิน 800 MB ใช้ปุ่มนำคืนหรือนำเข้าในเมนู แท็บ ภาษา การเขียน และจอ แทน') + ')', 7000);
+    toast('ไฟล์ ' + inName(f) + ' ใหญ่ ' + inMB(+f.size) + ' เกินที่เปิดจากแอปอื่นได้ (' + (k === 'pdf' ? 'PDF ไม่เกิน 300 MB แบ่งไฟล์ก่อน' : k === 'img' ? 'รูปไม่เกิน 60 MB' : 'ไฟล์สำรองไม่เกิน 800 MB ใช้ปุ่มนำคืนหรือนำเข้าในเมนู แท็บ ตั้งค่า แทน') + ')', 7000);
   }
   if (!ok.length) return;
   await inWait(kinds, ok.length);

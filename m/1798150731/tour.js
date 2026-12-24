@@ -9,7 +9,7 @@
    Never while the hand is down, in a live room, during homework, over a sheet that asks something, on an audience screen, or while
    others see this one. Only a device whose first notebook was made here gets 1 and 2 by itself (tp-tr); nobody is asked twice.
    Nothing is blocked: the ring and the card let everything beside them be used as always */
-const TR = { on: false, i: 0, L: [], el: null, ring: null, tm: 0, ok: false, n0: 0, pid: '', tip: null, at: 0, by: false };
+const TR = { wn: false, seenAt: null, on: false, i: 0, L: [], el: null, ring: null, tm: 0, ok: false, n0: 0, pid: '', tip: null, at: 0, by: false };
 const trGet = () => { try { return JSON.parse(store_ls.get('tp-tr') || 'null') || null; } catch (e) { return null; } };
 const trPut = (o) => store_ls.set('tp-tr', JSON.stringify(Object.assign(trGet() || { seen: {} }, o)));
 const trVis = (e) => !!e && !e.hidden && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 4;
@@ -33,7 +33,7 @@ const TR_STEPS = {
 };
 /* one at a time, when it is of use: [id, the moment, the button, the words] */
 const TR_TIPS = [
-  ['anim', () => trVis($('#selbar')) && trVis($('#sAnim')), () => $('#sAnim'), 'ทำให้ภาพที่วาดเคลื่อนไหว', 'แตะ ขยับได้ แล้วเลือกว่าอยากให้ภาพทำอะไร'],
+  ['anim', () => trVis($('#selbar')) && trVis($('#sAnim')), () => $('#sAnim'), 'ทำให้ภาพที่วาดเคลื่อนไหว', 'แตะ เคลื่อนที่ได้ แล้วเลือกว่าอยากให้ภาพทำอะไร'],
   ['solve', () => trVis($('#selbar')) && trVis($('#sSolve')) && !!(trGet().seen || {}).anim, () => $('#sSolve'), 'แก้สมการพร้อมวิธีทำ', 'เลือกสมการที่เขียน แล้วแตะปุ่มนี้'],
   ['find', () => (trGet().days || 0) >= 2, () => $('#bMenu'), 'หาปุ่มไม่เจอ พิมพ์ถามได้', 'แตะปุ่มนี้ แล้วพิมพ์ชื่อสิ่งที่อยากทำ ในช่องค้นหา'],
   ['export', () => ((S.nb && S.nb.pages) || []).length >= 3 && !(S.nb && S.nb.sample) && (trGet().days || 0) >= 2, () => trBtn('#bExport'), 'ส่งสมุดให้คนอื่น', 'บันทึกเป็น PDF รูปภาพ หรือ PowerPoint ได้จากปุ่มนี้']
@@ -66,7 +66,7 @@ function trHide() { if (TR.el) TR.el.remove(); if (TR.ring) TR.ring.remove(); TR
 function trPlace(at) {
   const c = TR.el, g = TR.ring; if (!c) return; const t = at && at(), a = t && trVis(t) ? t.getBoundingClientRect() : null, vw = innerWidth, vh = innerHeight, w = c.offsetWidth, h = c.offsetHeight;
   g.hidden = !a; if (a) { const q = [a.left - 5, a.top - 5, a.width + 10, a.height + 10].map((x) => Math.round(x) + 'px'); [g.style.left, g.style.top, g.style.width, g.style.height] = q; }
-  const no = [a].concat([...document.querySelectorAll('.tgpop:not([hidden]),#tabMenu:not([hidden]),#selbar:not([hidden]),#pages:not([hidden]),.sheet:not([hidden]) .panel')].filter(trVis).map((e) => e.getBoundingClientRect())).filter(Boolean);
+  const no = [a].concat([...document.querySelectorAll('.pop:not([hidden]),.tgpop:not([hidden]),#tabMenu:not([hidden]),#selbar:not([hidden]),#pages:not([hidden]),.sheet:not([hidden]) .panel')].filter(trVis).map((e) => e.getBoundingClientRect())).filter(Boolean);
   /* near what is looked at: the list that is open, or the button. The tools may be covered unless one of them is the button */
   const pop = [...document.querySelectorAll('.tgpop:not([hidden]),#tabMenu:not([hidden]),#pages:not([hidden])')].find(trVis), dk = $('#dock').getBoundingClientRect(), tool = !!t && $('#dock').contains(t); if (tool) no.push(dk);
   const cx = a ? a.left + a.width / 2 - w / 2 : vw - w - 12, L = a ? [[cx, a.bottom + 14], [cx, a.top - h - 14], [a.right + 14, a.top], [a.left - w - 14, a.top]] : []; if (pop) { const q = pop.getBoundingClientRect(); L.unshift([q.left - w - 12, q.top], [q.right + 12, q.top], [q.left + q.width / 2 - w / 2, q.bottom + 12]); } if (tool) L.push([cx, dk.bottom + 8]); L.push([vw - w - 12, vh - h - 84], [12, vh - h - 84], [(vw - w) / 2, vh - h - 12], [vw - w - 12, 120]);
@@ -85,7 +85,8 @@ function trStep() {
   const k = TR.L[TR.i], s = TR_STEPS[k]; if (!s) { trEnd(true); return; } if (s.when && !s.when()) { TR.i++; trStep(); return; }
   if (!TR.by) trPut({ i: TR.i }); TR.ok = false; if (s.begin) s.begin();
   const nums = TR.L.filter((x) => !TR_STEPS[x].same), at = TR.L.slice(0, TR.i + 1).filter((x) => !TR_STEPS[x].same).length, last = TR.i === TR.L.length - 1;
-  TR.cur = { t: s.t, s: s.more && trMore(s.id) ? s.more : s.s, at: s.at || (() => trBtn(s.id)), n: at + ' / ' + nums.length, acts: (last ? [] : [['ข้าม', () => trEnd(false), false, 'trSkip']]).concat([[last ? 'เสร็จแล้ว' : 'ถัดไป', trNext, true, 'trNext']]) };
+  TR.seenAt = null;
+  TR.cur = { t: s.t, s: s.more && trMore(s.id) ? s.more : s.s, at: s.at || (() => trBtn(s.id)), n: at + ' / ' + nums.length, acts: (last && !TR.wn ? [] : [['ข้าม', () => trEnd(false), false, 'trSkip']]).concat([[last ? 'เสร็จแล้ว' : 'ถัดไป', trNext, true, 'trNext']]) };
   trShow(TR.cur); clearTimeout(TR.tm); trTick();
 }
 function trNext() { const s = TR_STEPS[TR.L[TR.i]]; clearTimeout(TR.adv); TR.adv = 0; if (s && s.end) s.end(); TR.i++; trStep(); }
@@ -94,14 +95,39 @@ function trTick() {
   clearTimeout(TR.tm); if (!TR.on) return; const s = TR_STEPS[TR.L[TR.i]]; if (!s || !TR.el) return;
   if ((LIVE.role && LIVE.ch) || S.clean) { trEnd(null); return; }
   if (!TR.ok && !P.size && s.done()) { TR.ok = true; const n = TR.el.querySelector('.trn'); n.textContent = 'ทำได้แล้ว'; if (s.go) TR.adv = setTimeout(() => { if (TR.on && TR.ok) trNext(); }, 900); }
-  const hush = P.size > 0 || PF.on || !trFree(TR.ok); TR.el.classList.toggle('hush', hush); TR.ring.classList.toggle('hush', hush || (TR.ok && !s.go)); if (!hush) trPlace(TR.cur.at);
+  /* a way through sheets (what is new): the card stays over them, and its button is scrolled into sight */
+  if (TR.wn) { const a = TR.cur.at(); if (a && a !== TR.seenAt) { TR.seenAt = a; a.scrollIntoView({ block: 'nearest' }); } }
+  const hush = P.size > 0 || PF.on || !trFree(TR.ok || !!(s.inside && s.inside())); TR.el.classList.toggle('hush', hush); TR.ring.classList.toggle('hush', hush || (TR.ok && !s.go)); if (!hush) trPlace(TR.cur.at);
   TR.tm = setTimeout(trTick, 160);
 }
 /* over: to the end, skipped (both for good), or broken off by something else (null: may come once more) */
 function trEnd(all) {
   const was = TR.on; TR.on = false; clearTimeout(TR.tm); clearTimeout(TR.adv); trHide(); if (!was) return;
+  const wn = TR.wn; TR.wn = false; if (wn) return; /* the way through what is new says nothing at its end */
   if (all !== null && trGet()) trPut({ st: 'done', day: trDay() });
   if (all !== null) toast(all ? 'พร้อมใช้แล้ว ดูอีกครั้งได้ที่เมนู หัวข้อ ช่วยเหลือ' : 'ดูทีหลังได้ที่เมนู หัวข้อ ช่วยเหลือ', 4200);
+}
+
+/* ---------- the way through what is new (m/whatsnew.js) ----------
+   each step is data: go is a chain of selectors from the button on the screen to the thing itself. The ring is on the
+   last of them that shows, so it follows the person in. done: what appears when the thing was really tried */
+function trAt(go) { for (let i = go.length - 1; i >= 0; i--) { const e = $(go[i]); if (trVis(e) && !e.classList.contains('ovf')) return e; } return trVis($('#bMore')) ? $('#bMore') : null; }
+/* what the step opened is closed again before the next one */
+function trAway() {
+  for (const x of ['#bInsClose', '#liveClose', '#dkClose', '#mmClose', '#rlClose', '#bTplX', '#zoPanel .zohd .btn']) { const b = $(x); if (trVis(b)) b.click(); }
+  trShut(); if (trOpen('#pages')) $('#bPages').click(); $('#popShape').hidden = true; closeSheets(); $('#menu').hidden = true;
+}
+function trGuide(list) {
+  if (TR.on) return; trTipOff(); TR.L = list.map((o, i) => {
+    const k = 'wn' + i; TR_STEPS[k] = { t: o.t, s: o.s, at: () => trAt(o.go), done: () => (o.done ? trOpen(o.done) : o.go.length > 1 && trVis($(o.go[o.go.length - 1]))), inside: () => o.go.slice(1).some((x) => trVis($(x))), end: trAway };
+    return k;
+  });
+  TR.i = 0; TR.on = true; TR.by = true; TR.wn = true; trStep();
+}
+/* the new things of an update join the tips: each once, at the moment its button is there */
+function trAddTips(list) {
+  const moment = { empty: () => !S.mine.length && !((S.page && S.page.items) || []).length, pages3: () => ((S.nb && S.nb.pages) || []).length >= 3, words: () => !!S.sel && movText() && movWords() };
+  for (const o of list) if (!TR_TIPS.some((x) => x[0] === o.id)) TR_TIPS.push([o.id, () => trVis($(o.at)) && (!o.when || moment[o.when]()), () => $(o.at), o.t, o.s]);
 }
 
 /* ---------- one thing at a time, later ---------- */

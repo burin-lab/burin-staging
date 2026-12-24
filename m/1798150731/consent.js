@@ -239,6 +239,8 @@ function pdSignAsk() {
 
 /* ----- an account of the site's cloud that has not agreed to this version: asked once the app is open ----- */
 const pdQKey = (id) => 'tp-pd-q-' + id;
+const pdNewer = (v) => /^\d{8}$/.test(String(v)) && String(v) >= PD_VER;
+async function pdAgreed() { try { const r = await CLOUD.client.rpc('my_consents'); return !!(r && !r.error && Array.isArray(r.data) && r.data.some((x) => pdNewer(x.v))); } catch (e) { return false; } }
 async function pdLoginAsk() {
   const u = CLOUD.user; if (!u || !CLOUD.client) return;
   const meta = u.user_metadata || {}, has = meta.consent && meta.consent.v;
@@ -246,6 +248,10 @@ async function pdLoginAsk() {
   /* agreed on this device while offline: sent now, nothing asked */
   let q = null; try { q = JSON.parse(store_ls.get(pdQKey(u.id)) || 'null'); } catch (e) { q = null; }
   if (q && q.v === PD_VER) { pdSend(q); return; }
+  /* the app from a store and the web can be of different versions: a newer one agreed to covers this one, and one agreed to
+     here stays agreed to after the older app has written its own over it (without this each asked again after the other) */
+  if (has && (pdNewer(has) || await pdAgreed())) return;
+  if (CLOUD.user !== u) return;
   const sh = pdSheetOf('pdSheet', 'ยอมรับนโยบายความเป็นส่วนตัว'), p = sh.firstChild;
   p.className = 'panel';
   p.innerHTML = '<h2>' + pdPh(has ? 'นโยบายความเป็นส่วนตัวฉบับใหม่' : 'ก่อนใช้คลาวด์ BURIN ต่อ') + '</h2>'
@@ -270,6 +276,7 @@ async function pdLoginAsk() {
   };
   p.querySelector('#bPdOut').onclick = async () => {
     p.querySelector('#bPdOut').disabled = true; done();
+    await aiSignOut(); /* task 3.4 */
     try { await CLOUD.client.auth.signOut({ scope: 'local' }); } catch (e) { /* the page reloads anyway */ }
     location.reload();
   };

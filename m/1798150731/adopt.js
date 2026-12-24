@@ -48,7 +48,7 @@ async function adPlan() {
   const rows = docs.filter(([k]) => { if (AD_NB.test(k)) return !stay.has(k.slice(10)); const n = pageNb(k); return !(n && stay.has(n)); });
   const assets = new Set();
   for (const [k, v] of rows) if (/^pages\/[^/]+$/.test(k) && v) {
-    for (const it of v.items || []) if (it && typeof it.asset === 'string' && it.asset[0] === 'L') assets.add(it.asset);
+    for (const it of v.items || []) { if (it && typeof it.asset === 'string' && it.asset[0] === 'L') assets.add(it.asset); if (it && it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'L') assets.add(it.pch.o); /* the picture as it was before a part of it was changed */ }
     if (typeof v.bg === 'string' && v.bg[0] === 'L') assets.add(v.bg);
   }
   /* notebooks still to move: not in the account, or changed here since */

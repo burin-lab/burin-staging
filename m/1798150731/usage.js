@@ -9,7 +9,7 @@
    - uzBox: the row in the About part of the settings tab (#uzBox): what is counted, and a switch to stop it; stopping
      deletes what was sent (usage_off) and what waits here.
    Never notebook content, titles, names, codes or text, except the words a person writes in the answer to the question. */
-function uzPh(t) { return String(t).replace(/(\d[\d,.]*) (?=\S)/g, '$1 ').split(/ (?!ๆ)/).map((w) => '<span class="nowrap">' + esc(w) + '</span>').join(' '); }
+function uzPh(t) { if (UI_LANG !== 'th') return esc(t); return String(t).replace(/(\d[\d,.]*) (?=\S)/g, '$1 ').split(/ (?!ๆ)/).map((w) => '<span class="nowrap">' + esc(w) + '</span>').join(' '); }
 function uzRpc(fn, args) {
   if (!CLOUD.client) return Promise.reject(new Error('offline'));
   return CLOUD.client.rpc(fn, args || {}).then((r) => { if (r.error) throw r.error; return r.data; });
