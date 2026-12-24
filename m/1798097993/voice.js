@@ -47,7 +47,7 @@ var VC_CMDS = [
   { id: 'zoomin', th: 'ซูมเข้า', say: 'ซูมเข้า', re: '(?:ซูมเข้า|ซูมอิน|zoomin)(?:อีก)?|(?:ซูม)?ขยาย(?:หน้าจอ|หน้า|ภาพ)?(?:ขึ้น)?(?:อีก)?|ซูมให้ใหญ่ขึ้น' },
   { id: 'zoomout', th: 'ซูมออก', say: 'ซูมออก', re: '(?:ซูมออก|ซูมเอาท์|ซูมเอาต์|zoomout)(?:อีก)?|ย่อ(?:หน้าจอ|หน้า|ภาพ)?(?:ลง)?(?:อีก)?|ซูมให้เล็กลง' },
   { id: 'fit', th: 'พอดีหน้า', say: 'พอดีหน้า', re: '(?:(?:ซูม|ขยาย|ย่อ|ปรับ)?(?:ให้|ขนาด)?)?พอดี(?:หน้าจอ|หน้า|จอ)|(?:ซูม|ขยาย|ย่อ|ปรับ)ให้พอดี|ดูทั้งหน้า|พอดี(?:น่ะ|นะ|น่า|น้า|หนา)' },
-  { id: 'stop', th: 'หยุดฟัง', say: 'หยุดฟัง', re: '(?:หยุดฟัง|เลิกฟัง|หยุดรับเสียง|ปิดรับเสียง|ปิดการฟัง)(?:เสียง)?(?:ได้แล้ว|ก่อน)?|ปิดไม(?:ค์|ค|โครโฟน)|stoplistening' }
+  { id: 'stop', th: 'หยุดฟัง', say: 'หยุดฟัง', re: '(?:หยุดฟัง|เลิกฟัง|หยุดรับเสียง|ปิดรับเสียง|ปิดการฟัง)(?:เสียง)?(?:ได้แล้ว|ก่อน)?|ปิด(?:เสียง)?ไม(?:ค์|ค|ก์|ล์|โครโฟน)(?:ได้แล้ว|ก่อน|ลง|ไป)?|stoplistening' }
 ];
 
 // Too weak to guess from when found inside a longer sentence
@@ -176,6 +176,47 @@ function vcGuess(t) {
   return one && kept.every(function (h) { return JSON.stringify(h.cmd) === one; }) ? kept[0].cmd : null;
 }
 
+// The share of what was said after the name that is the guessed command itself, 0 to 1: near 1 it was
+// meant as a command and misheard, low it is talk that happens to have such a word in it
+function vcShare(rest) {
+  var t = vcSquash(vcFix(rest)), c = vcGuess(t), n = 0;
+  if (!c) return 0;
+  VC_CMDS.forEach(function (d) {
+    var re = d.part, m;
+    if (!re) return;
+    re.lastIndex = 0;
+    while ((m = re.exec(t))) {
+      var x = vcMake(d, m);
+      if (x && !VC_WEAK.test(m[0]) && JSON.stringify(x) === JSON.stringify(c)) n = Math.max(n, m[0].length);
+      re.lastIndex = m.index + 1;
+    }
+  });
+  return n / t.length;
+}
+// Told to stop listening, for one who listens: the plain order alone, also without the name, or after a name that was
+// misheard. Turning a microphone off must never depend on being heard well. Not when it is told not to. near: a talk is
+// going on; else "stop listening" alone may be said to a class, and only the microphone by its name counts
+function vcStop(words, name, near) {
+  var t = vcSquash(vcFix(words)), own = String(name || VC_NAME), max = Math.min(t.length - 5, vcSquash(own).length + 6);
+  if (t.length > 40) return false;
+  for (var i = 0; i <= max; i++) {
+    if (i && VC_COMBINE.test(t.charAt(i))) continue;
+    var a = t.slice(0, i), c = vcStrip(t.slice(i)).cmd;
+    if (!c || c.id !== 'stop') continue;
+    if (!i && (near || /ไม(?:ค|ก์|ล์|โคร)/.test(t))) return true;
+    if (!i) continue;
+    if (!VC_NOGUESS.test(a) && vcLike(a, own) >= 0.4) return true;
+  }
+  return false;
+}
+// The command in a few Thai words
+function vcWords(c) {
+  if (c.id === 'goto') return 'ไปหน้า\u00a0' + c.arg;
+  if (c.id === 'color') for (var k in VC_COL) if (VC_COL[k] === c.arg) return 'สี' + k;
+  for (var i = 0; i < VC_CMDS.length; i++) if (VC_CMDS[i].id === c.id) return VC_CMDS[i].say;
+  return '';
+}
+
 // k: quiet (not called, nothing kept), name, cmd, unsure
 function vcHear(text, name) {
   var said = vcFix(text).trim();
@@ -234,10 +275,12 @@ var VC_SOON = 400;   // a complete command, unchanged for this long, need not wa
 var VC_REST = 1500;  // the rest of an utterance that was cut is awaited this long
 var VC_CALL = 4500;  // from the name said alone to the command that follows (about 4 s, and the recognizer's own delay)
 var VC_LATE = 6000;  // sound given twice can still arrive this long after
+var VC_SURE = 24;    // so many letters without the name in front, for VC_SURET ms: talk to somebody else
+var VC_SURET = 1500;
 
 function vcEar(name) {
   var E = { name: name, words: '', call: null, left: null }, base, at, first, acted, open, rest, cuts;
-  function clear() { E.words = ''; base = ''; at = 0; first = 0; acted = ''; open = false; rest = false; cuts = 0; }
+  function clear() { E.words = ''; E.head = ''; base = ''; at = 0; first = 0; acted = ''; open = false; rest = false; cuts = 0; }
   function read() {
     var r = vcHear(E.words, E.name);
     if (r.k === 'quiet' && E.call && first - E.call.at <= VC_CALL) {
@@ -294,9 +337,21 @@ function vcEar(name) {
     return t.length ? Math.min.apply(null, t) : -1;
   };
   E.isOpen = function () { return open; };
+  // Surely not meant for the companion: the name can only stand in front, and what stands there has settled. Not while a
+  // command may follow the name said alone. The recognizer need not hear the rest (drop)
+  E.idle = function (now) {
+    if (!open || acted || now - first < VC_SURET || (E.call && first - E.call.at <= VC_CALL)) return false;
+    var head = vcSquash(E.words);
+    if (head.length < Math.max(VC_SURE, vcSquash(String(E.name || '')).length + 18)) return false; // room for a greeting and a long name
+    head = head.slice(0, 12);
+    var same = head === E.head;
+    E.head = head;
+    return same && vcCalled(vcFix(E.words).trim(), E.name) === null;
+  };
+  E.drop = function () { E.call = null; E.left = null; clear(); };
   // listening stops: the words so far are all there is
   E.flush = function (now) { return open ? end(now, now - at) : []; };
-  E.reset = function () { E.call = null; E.left = null; clear(); };
+  E.reset = E.drop;
   clear();
   return E;
 }
@@ -385,7 +440,7 @@ const VX_SAY = [
   { t: 'ปีที่แล้วไปเที่ยวจังหวัดบุรีรัมย์', k: 'quiet' },
   { t: '{n} พอดีหน้า', k: 'cmd', id: 'fit' }
 ];
-const VX_WHY = { away: 'หยุดฟังแล้ว เพราะออกจากแอป', ping: 'หยุดฟังแล้ว', interrupted: 'หยุดฟังแล้ว เพราะมีสายเข้าหรือแอปอื่นใช้ไมโครโฟน', error: 'หยุดฟังแล้ว เพราะการแปลงเสียงมีปัญหา', limit: 'หยุดฟังแล้ว เพราะครบเวลาของการกดหนึ่งครั้ง' };
+const VX_WHY = { away: 'หยุดฟังแล้ว เพราะออกจากแอป', ping: 'หยุดฟังแล้ว', interrupted: 'หยุดฟังแล้ว เพราะมีสายเข้าหรือแอปอื่นใช้ไมโครโฟน', error: 'หยุดฟังแล้ว เพราะการแปลงเสียงมีปัญหา', limit: 'หยุดฟังแล้ว เพราะครบเวลาของการกดหนึ่งครั้ง', hot: 'หยุดฟังแล้ว เพราะเครื่องร้อน พักสักครู่แล้วลองใหม่' };
 const VX_ERR = {
   denied: 'ยังไม่ได้อนุญาตให้แปลงเสียงเป็นข้อความ เปิดได้ที่ การตั้งค่า ของเครื่อง แล้วเลือก BURIN',
   mic: 'ยังไม่ได้อนุญาตให้ใช้ไมโครโฟน เปิดได้ที่ การตั้งค่า ของเครื่อง',
@@ -422,10 +477,10 @@ async function vxStart(mode) {
   if (mode === 'listen' && !vxMay()) { vxTell(VX_ERR.device, true); return; }
   /* the sound of a press leaves the device here: said once, before the first press */
   if (mode === 'push' && vxAway() && store_ls.get('tp-vxok') !== '1') { vxAskAway(mode); return; }
-  VX.busy = true; vxTell('');
+  VX.busy = true; vxTell(''); rdHush();
   try {
     if (I.way === 'app') {
-      const r = await vxShell().voiceStart({ mode, names: [vxName()] });
+      const r = await vxShell().voiceStart({ mode, names: [vxName()], gate: flagOn('earlight') });
       if (!r || !r.ok) { vxLog('start ' + ((r && r.error) || 'none')); await vxAsk(); if (r && r.message === 'stopped') return; vxTell(VX_ERR[(r && r.error)] || VX_ERR.audio, true); return; }
       const sh = $('#vxSheet');
       if (!sh || sh.hidden || document.hidden) { vxShell().voiceStop(); return; } /* closed while the device was asking */
@@ -615,7 +670,7 @@ function vxSheet() {
   $('#bVxAgain').onclick = () => { if (VX.ear) VX.ear.reset(); VX.i = VX.top = 0; VX.res = []; VX.quiet = VX.called = 0; VX.last = ''; VX.was = -1; VX.acts = []; VX.redo = ''; vxPart(''); vxDraw(); };
   $('#bVxGet').onclick = vxGet;
   $('#bVxInk').onclick = () => { if (VX.on) vxStop(); else vxStart(vxMay() ? 'listen' : 'push'); };
-  $('#bVxCopy').onclick = () => logOut(vxReport());
+  $('#bVxCopy').onclick = async () => { if (vxShell()) await vxAsk(); logOut(vxReport()); };
   vxInkOn();
   return sh;
 }
@@ -733,6 +788,8 @@ function vxReport() {
   });
   o.push('พูดเอง เรียกชื่อ ' + VX.called + ' ไม่ได้เรียก ' + VX.quiet);
   [['หยุดฟัง', VX.ink.off], ['ระหว่างฟัง', VX.ink.on]].forEach(([t, a]) => o.push('เขียน ' + t + ' ' + a.length + ' ค่า' + (a.length ? ' p50 ' + vxQ(a, 0.5).toFixed(1) + ' p90 ' + vxQ(a, 0.9).toFixed(1) + ' p99 ' + vxQ(a, 0.99).toFixed(1) + ' ms' : '')));
+  /* how much the app had to do while it listened (this sheet or the companion), for a device that gets slow */
+  if (I.load) { const L = I.load; o.push('load ' + L.ran + '% of ' + L.secs + ' s, ' + JSON.stringify(L).replace(/["{}]/g, '').replace(/,/g, ' ')); }
   if (VX.log.length) o.push('เหตุการณ์ ' + VX.log.join(', '));
   return o.join('\n');
 }

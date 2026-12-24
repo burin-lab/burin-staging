@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-R1HsPCs7kGwE7mt7Pu7X77HWEiLATdkaX0nqRx5SzUg=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-9GPRWA6dQPK4y5Tv1KORELhArO1+80yxWMOa530qaGs=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -655,7 +655,7 @@ body.tv #pages { width: 300px; }
 .pyk { position: absolute; left: 0; top: 0; z-index: -1; overflow: visible; pointer-events: none; } .pyk path, .pyk circle { fill: var(--surface); stroke: var(--fg); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 #palTalk .ptwait { position: relative; align-self: flex-start; flex: none; margin: 4px 3px 3px; padding: 6px 15px; border-radius: 20px; font-family: 'Mali', var(--ui); font-weight: 500; font-size: 18px; line-height: 1.6; isolation: isolate; animation: ptin 0.3s 1.1s ease-out both; }
 #palTalk .ptknow { max-height: 340px; padding: 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); } @media (prefers-reduced-motion: reduce) { #palTalk .ptm, #palTalk .ptwait { animation-duration: 0.01s; } }
-#palTalk .ptnote { margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border: 1.6px solid var(--fg); max-height: 220px; overflow: auto; font-size: 17px; font-weight: 400; } #palTalk .ptdo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#palTalk .ptnote { margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border: 1.6px solid var(--fg); max-height: 220px; overflow: auto; font-size: 17px; font-weight: 400; } #palTalk .ptdo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } #palTalk .ptdo .btn { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
 #palTalk .ptkept { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 15px; color: var(--muted); } #palTalk .ptkept i { font-style: normal; color: var(--fg); }
 /* it hears: no strip to write on, only its balloons, which stay with it wherever it walks */
 #palTalk.pthear { right: auto; bottom: auto; height: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; } #palTalk.pthear .ptin, #palTalk.pthear #pv2Bar { display: none; } #palTalk.pthear.ptr .ptm, #palTalk.pthear.ptr .ptwait { align-self: flex-end; margin-left: 0; } #palTalk.pthear.ptr .ptm.me { margin-right: 8px; } #palTalk.pto.ptr .ptm.pal, #palTalk.pto.ptr .ptwait { margin-right: 70px; } #palTalk .ptm.gone { opacity: 0; transition: opacity 0.45s; }
@@ -4979,7 +4979,12 @@ function i18nBuild() {
   /* another language: its translations over the English ones (anything not translated yet shows in English) */
   if (UI_LANG !== 'en') { try { const y = JSON.parse(store_ls.get('tp-i18n-' + UI_LANG) || 'null'); if (y && y.d) { Object.assign(dict, y.d); I18N.missing = Object.keys(I18N.en).filter((k) => !(k in y.d || k in pk)).length; } else I18N.missing = Object.keys(I18N.en).filter((k) => !(k in pk)).length; } catch (e) { I18N.missing = Object.keys(I18N.en).length; } }
   /* a language that comes with the app (task 8.17): its words go over what the person's own AI translated before */
-  if (I18N.pack) { Object.assign(dict, pk); if (x) for (const k of x.drop) delete dict[k]; }
+  if (I18N.pack) {
+    Object.assign(dict, pk); if (x) for (const k of x.drop) delete dict[k];
+    const own = new Set(Object.values(pk).map((v) => String(v).trim())), two = new Set(), B = (I18N.back = new Map());
+    for (const k in I18N.en) { const e = String(I18N.en[k]).trim(), o = pk[k] && String(pk[k]).trim(); if (!o || e.length < 3 || !/[A-Za-z]{2}/.test(e) || own.has(e)) continue; if (B.has(e) && B.get(e) !== o) two.add(e); B.set(e, o); }
+    for (const e of two) B.delete(e); /* one English word for two things: left alone */
+  }
   I18N.trim = new Map(); for (const [k, v] of Object.entries(dict)) { const t = k.trim(); if (t && !I18N.trim.has(t)) I18N.trim.set(t, v.trim()); }
   /* the keys by their first two letters, longest first: the same result as one big pattern of all keys, without building that pattern first */
   I18N.at = new Map();
@@ -5045,6 +5050,8 @@ function i18nNames() {
   return I18N.names;
 }
 function i18nText(t, el) {
+  /* a button that was out of the page, or copied, while the chosen language was still on its way stays in English: the app's own words are known again by the English */
+  if (t && I18N.back && el && I18N.back.has(t.trim()) && el.closest('button[id], #selbar, label, h2, .seg')) return t.replace(t.trim(), () => I18N.back.get(t.trim()));
   if (!t || !/[฀-๿]/.test(t)) return null;
   const tr = t.trim();
   if (tr.length === 1 && 'กขคง'.includes(tr)) return el && el.tagName === 'B' && el.closest('.exopt, .sqq, .exrev') ? t.replace(tr, 'ABCD'['กขคง'.indexOf(tr)]) : null;
@@ -7203,32 +7210,52 @@ function dpPrep() {
 /* the picture is drawn here piece by piece from what the page already shows (the paper, the page pictures, each box as
    it is on screen, the ink), with a breath between pieces, so the screen never stops while it is made. Typed text is
    written in plain letters (its words also go as text) */
-async function dpShot(page, strokes) {
+/* o (the companion, palsee.js): rect [x, y, w, h] only that part of the page, long its long side in pixels, q its quality, pdf a
+   PDF page drawn from the PDF itself, video the still a video shows, off a page that is not the open one */
+async function dpShot(page, strokes, o) {
+  o = o || {};
   const items = (page.items || []).filter((it) => !zoHid(it)); /* task 2.31: a hidden box is not in the picture */
   if (!items.length && !strokes.length) return null; /* a blank sheet: nothing to see */
-  const pid = S.pid, [pw, ph] = pageDims(page), k = DPG_LONG / Math.max(pw, ph);
-  const cv = document.createElement('canvas'); cv.width = Math.round(pw * k); cv.height = Math.round(ph * k);
-  const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0);
-  const breath = () => new Promise((r) => setTimeout(r, 0)), gone = () => S.pid !== pid;
+  const pid = S.pid, [pw, ph] = pageDims(page), R = o.rect || [0, 0, pw, ph], k = (o.long || DPG_LONG) / Math.max(R[2], R[3]), ox = o.rect ? -R[0] * k : 0, oy = o.rect ? -R[1] * k : 0;
+  const cv = document.createElement('canvas'); cv.width = Math.round(R[2] * k); cv.height = Math.round(R[3] * k);
+  const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, ox, oy);
+  const breath = () => new Promise((r) => setTimeout(r, 0)), gone = () => !o.off && S.pid !== pid;
   const keep = [W, H]; W = pw; H = ph; c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H); paper(c, page.paper || 'grid'); [W, H] = keep;
   for (const it of items.filter(isUnderItem)) {
-    const iw = it.w || pw, im = underImgEl(it);
+    const iw = it.w || pw, im = o.off ? null : underImgEl(it);
     try {
-      if (im && im.complete && im.naturalWidth) c.drawImage(im, it.x || 0, it.y || 0, iw, iw * (it.ar || im.naturalHeight / im.naturalWidth));
+      if (o.pdf && it.pdf && it.pdf.a && await dpPdfDraw(c, it, iw, k, ox, oy)) { /* sharp, from the PDF */ }
+      else if (im && im.complete && im.naturalWidth) c.drawImage(im, it.x || 0, it.y || 0, iw, iw * (it.ar || im.naturalHeight / im.naturalWidth));
       else { const bl = await getAssetBlob(it.asset), bm = bl && await createImageBitmap(bl); if (bm) c.drawImage(bm, it.x || 0, it.y || 0, iw, iw * (it.ar || bm.height / bm.width)); }
     } catch (e) { /* left out */ }
     await breath(); if (gone()) return null;
   }
   const [under, top] = inkSplitItems(items, strokes);
   drawInto(c, under, null); await breath();
-  for (const it of items) { if (isUnderItem(it)) continue; try { await dpBox(c, it); } catch (e) { /* left out */ } await breath(); if (gone()) return null; }
-  { const ops = zoRegions(items, (it) => zoRectLive(it) || zoRectEst(it, null)); if (ops) zoPaint(c, ops, under, cv.width, cv.height, [k, 0, 0, k, 0, 0]); } /* task 2.31 */
+  for (const it of items) { if (isUnderItem(it)) continue; try { await (o.off ? dpBoxOff : dpBox)(c, it, o); } catch (e) { /* left out */ } await breath(); if (gone()) return null; }
+  if (!o.off) { const ops = zoRegions(items, (it) => zoRectLive(it) || zoRectEst(it, null)); if (ops) zoPaint(c, ops, under, cv.width, cv.height, [k, 0, 0, k, ox, oy]); } /* task 2.31 */
   if (top.length) drawInto(c, top, null);
-  const blob = await new Promise((r) => { try { cv.toBlob(r, 'image/jpeg', 0.82); } catch (e) { r(null); } }); cv.width = cv.height = 1;
+  const blob = await new Promise((r) => { try { cv.toBlob(r, 'image/jpeg', o.q || 0.82); } catch (e) { r(null); } }); cv.width = cv.height = 1;
   return blob ? { blob, w: pw, h: ph } : null;
 }
+/* a page of a PDF from the PDF itself, on a sheet of its own (pdf.js wipes the one it draws on) */
+async function dpPdfDraw(c, it, iw, k, ox, oy) {
+  let cv = null;
+  try {
+    const doc = await pdfVecDoc(it.pdf.a); if (!doc) return false; const pg = await doc.getPage(it.pdf.p), v1 = pg.getViewport({ scale: 1 }), ih = iw * (it.ar || v1.height / v1.width); pdfVecKeep(pg);
+    cv = document.createElement('canvas'); cv.width = c.canvas.width; cv.height = c.canvas.height; const d = cv.getContext('2d');
+    await pg.render({ canvasContext: d, viewport: pg.getViewport({ scale: iw / v1.width * k, offsetX: (it.x || 0) * k + ox, offsetY: (it.y || 0) * k + oy }), background: 'rgba(0,0,0,0)' }).promise;
+    c.fillStyle = '#FFFFFF'; c.fillRect(it.x || 0, it.y || 0, iw, ih); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, 0); c.restore(); return true;
+  } catch (e) { return false; } finally { if (cv) cv.width = cv.height = 0; }
+}
+/* a box of a page that is not on the screen: text, pictures and drawings (graphs and models are told in words) */
+async function dpBoxOff(c, it) {
+  if (!it.type || it.type === 'text') return dpBox(c, it); const w = it.w || 300; let im = null;
+  if (it.type === 'img' && okAsset(it.asset)) { const b = await getAssetBlob(it.asset); im = b && await createImageBitmap(b); if (im) c.drawImage(im, it.x || 0, it.y || 0, w, w * (it.ar || im.height / im.width)); if (im && im.close) im.close(); }
+  else if (it.type === 'svg' && it.svg) { im = await svgPic(it.svg); if (im) c.drawImage(im, it.x || 0, it.y || 0, w, w * im.naturalHeight / im.naturalWidth); }
+}
 /* one box: text in plain letters, anything else from its pictures, canvases and drawings as they are on screen now */
-async function dpBox(c, it) {
+async function dpBox(c, it, o) {
   const x = it.x || 0, y = it.y || 0, w = it.w || 300;
   if ((!it.type || it.type === 'text') && it.md) {
     const fs = it.fs || 24, lh = fs * 1.4; c.save(); c.fillStyle = it.clr || it.ink || '#14181F'; c.font = fs + 'px Sarabun, sans-serif'; c.textBaseline = 'top';
@@ -7237,6 +7264,7 @@ async function dpBox(c, it) {
   }
   const el = itemsEl.querySelector('.item[data-id="' + it.id + '"]'); if (!el) return;
   const pr = pageEl.getBoundingClientRect(), sc = pr.width / (pageEl.offsetWidth || W) || 1;
+  if (o && o.video) for (const n of el.querySelectorAll('video')) { const r = n.getBoundingClientRect(); if (n.readyState >= 2 && (/^blob:/.test(n.currentSrc || n.src || '') || n.crossOrigin)) c.drawImage(n, (r.left - pr.left) / sc, (r.top - pr.top) / sc, r.width / sc, r.height / sc); }
   for (const n of el.querySelectorAll('canvas, img, svg')) {
     if (n.closest('button, .hk, mjx-container') || (n.tagName.toLowerCase() === 'svg' && n.parentNode.closest && n.parentNode.closest('svg'))) continue;
     const r = n.getBoundingClientRect(), nx = (r.left - pr.left) / sc, ny = (r.top - pr.top) / sc, nw = r.width / sc, nh = r.height / sc;
@@ -27550,7 +27578,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798091931';
+const BUILD = '1798097993';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -27576,9 +27604,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261224-b66c729f';
+const VERSION = '20261224-37682000';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
-const WN_ID = 110;
+const WN_ID = 112;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
 /* after an update (switch "whatsnew"): nothing is loaded unless this device has been told less than this release has */
 function newsCheck() {

@@ -29,7 +29,22 @@ const GF_KIND = [
   { id: 'bent', tx: '', th: 'เส้นหัก', ex: (n, x) => n[0] + ' + ' + n[1] + '*' + x + ' + (' + n[2] + ' - ' + n[1] + ')*max(0, ' + x + ' - ' + n[3] + ')', nm: ['c', 'm', 'n', 'h'], lb: ['จุดตัดแกนตั้ง', 'ความชันช่วงแรก', 'ความชันช่วงหลัง', 'จุดหัก'], kd: 'ymmx', f: (p, x) => p[0] + p[1] * x + (p[2] - p[1]) * Math.max(0, x - p[3]), g: (d) => [0.25, 0.5, 0.75].map((t) => gfBent(d, [t])) },
   { id: 'bent2', tx: '', th: 'เส้นหักสองจุด', ex: (n, x) => n[0] + ' + ' + n[1] + '*' + x + ' + (' + n[2] + ' - ' + n[1] + ')*max(0, ' + x + ' - ' + n[4] + ') + (' + n[3] + ' - ' + n[2] + ')*max(0, ' + x + ' - ' + n[5] + ')', nm: ['c', 'm', 'n', 'o', 'h', 'j'], lb: ['จุดตัดแกนตั้ง', 'ความชันช่วงที่ 1', 'ความชันช่วงที่ 2', 'ความชันช่วงที่ 3', 'จุดหักที่ 1', 'จุดหักที่ 2'], kd: 'ymmmxx', f: (p, x) => p[0] + p[1] * x + (p[2] - p[1]) * Math.max(0, x - p[4]) + (p[3] - p[2]) * Math.max(0, x - p[5]), g: (d) => [[0.25, 0.6], [0.33, 0.67], [0.4, 0.8], [0.2, 0.8]].map((t) => gfBent(d, t)) }
 ];
-const gfKind = (id) => GF_KIND.find((k) => k.id === id);
+/* curves that turn back over themselves, as an equation of both x and y. F: [value, slope along x, slope along y], nothing on the
+   curve. The graph box draws heights only, so each is two lines with the same sliders (ex). edge: [what is under the root, how far
+   inside its ends], both as text */
+const GF_DX = () => (typeof GRAPH_EDGE !== 'undefined' ? 0 : GF.dx || 0.05);
+/* the two halves meet at the ends of the curve: the graph finds the ends itself (GRAPH_EDGE), or a step more is drawn, level */
+const gfTwo = (mid, b, root, inside) => ['+', '-'].map((s) => mid + ' ' + s + ' ' + b + (GF_DX() ? 'sqrt(max(0, ' + root + ')) + 1e-9*sqrt(' + inside + ' + ' + GF_DX() + ')' : 'sqrt(' + root + ')'));
+const GF_TURN = [
+  { id: 'circle', tx: '(x − h)² + (y − k)² = r²', th: 'วงกลม', ex: (n, x) => gfTwo(n[1], '', n[2] + '^2 - (' + x + ' - ' + n[0] + ')^2', n[2] + ' - abs(' + x + ' - ' + n[0] + ')'), nm: ['h', 'k', 'r'], lb: ['ศูนย์กลางแนวนอน', 'ศูนย์กลางแนวตั้ง', 'รัศมี'], kd: 'xyw', F: (p, x, y) => { const u = x - p[0], v = y - p[1]; return [u * u + v * v - p[2] * p[2], 2 * u, 2 * v]; }, g: (d) => [[d.cx, d.cy, (d.a + d.b) / 2]] },
+  { id: 'ellipse', tx: '', th: 'วงรี', ex: (n, x) => gfTwo(n[1], n[3] + '*', '1 - ((' + x + ' - ' + n[0] + ')/' + n[2] + ')^2', n[2] + ' - abs(' + x + ' - ' + n[0] + ')'), nm: ['h', 'k', 'a', 'b'], lb: ['ศูนย์กลางแนวนอน', 'ศูนย์กลางแนวตั้ง', 'ครึ่งแกนแนวนอน', 'ครึ่งแกนแนวตั้ง'], kd: 'xyww', F: (p, x, y) => { const u = (x - p[0]) / p[2], v = (y - p[1]) / p[3]; return [u * u + v * v - 1, 2 * u / p[2], 2 * v / p[3]]; }, g: (d) => [[d.cx, d.cy, d.a, d.b]] },
+  { id: 'tilt', tx: '', th: 'วงรีเอียง', ex: (n, x) => gfTwo(n[1] + ' + ' + n[4] + '*(' + x + ' - ' + n[0] + ')', n[3] + '*', '1 - ((' + x + ' - ' + n[0] + ')/' + n[2] + ')^2', n[2] + ' - abs(' + x + ' - ' + n[0] + ')'), nm: ['h', 'k', 'a', 'b', 'm'], lb: ['ศูนย์กลางแนวนอน', 'ศูนย์กลางแนวตั้ง', 'ครึ่งความกว้าง', 'ครึ่งความหนา', 'ความเอียง'], kd: 'xywwm', F: (p, x, y) => { const u = (x - p[0]) / p[2], v = (y - p[1] - p[4] * (x - p[0])) / p[3]; return [u * u + v * v - 1, 2 * u / p[2] - 2 * v * p[4] / p[3], 2 * v / p[3]]; }, g: (d) => [[d.cx, d.cy, d.a, d.t, d.m]] },
+  { id: 'side', tx: 'x = a(y − k)² + h', th: 'พาราโบลาตะแคง', ex: (n, x) => gfTwo(n[2], '', '(' + x + ' - ' + n[1] + ')/' + n[0], '(' + x + ' - ' + n[1] + ')*sign(' + n[0] + ')'), nm: ['a', 'h', 'k'], lb: ['ความกว้างและทิศ', 'จุดยอดแนวนอน', 'จุดยอดแนวตั้ง'], kd: 'rxy', F: (p, x, y) => { const v = y - p[2]; return [x - p[1] - p[0] * v * v, 1, -2 * p[0] * v]; }, g: (d) => [[2 * d.a / (d.b * d.b), d.cx - d.a, d.cy], [-2 * d.a / (d.b * d.b), d.cx + d.a, d.cy]] },
+  { id: 'hypx', tx: '', th: 'ไฮเพอร์โบลาซ้ายขวา', ex: (n, x) => gfTwo(n[1], n[3] + '*', '((' + x + ' - ' + n[0] + ')/' + n[2] + ')^2 - 1', 'abs(' + x + ' - ' + n[0] + ') - ' + n[2]), nm: ['h', 'k', 'a', 'b'], lb: ['ศูนย์กลางแนวนอน', 'ศูนย์กลางแนวตั้ง', 'ระยะถึงจุดยอด', 'ความชันของแขน'], kd: 'xyww', two: 1, F: (p, x, y) => { const u = (x - p[0]) / p[2], v = (y - p[1]) / p[3]; return [u * u - v * v - 1, 2 * u / p[2], -2 * v / p[3]]; }, g: (d) => (d.gx > 0.08 * d.a ? [[d.cx, d.cy, d.gx, d.b / Math.sqrt(Math.max(0.05, d.a * d.a / (d.gx * d.gx) - 1))]] : []) },
+  { id: 'hypy', tx: '', th: 'ไฮเพอร์โบลาบนล่าง', ex: (n, x) => ['+', '-'].map((s) => n[1] + ' ' + s + ' ' + n[3] + '*sqrt(1 + ((' + x + ' - ' + n[0] + ')/' + n[2] + ')^2)'), nm: ['h', 'k', 'a', 'b'], lb: ['ศูนย์กลางแนวนอน', 'ศูนย์กลางแนวตั้ง', 'ความกว้างของโค้ง', 'ระยะถึงจุดยอด'], kd: 'xyww', two: 1, F: (p, x, y) => { const u = (x - p[0]) / p[2], v = (y - p[1]) / p[3]; return [v * v - u * u - 1, -2 * u / p[2], 2 * v / p[3]]; }, g: (d) => (d.gy > 0.08 * d.b ? [[d.cx, d.cy, d.a / Math.sqrt(Math.max(0.05, d.b * d.b / (d.gy * d.gy) - 1)), d.gy]] : []) },
+  { id: 'eight', tx: '', th: 'เลขแปดนอน', ex: (n, x) => gfTwo(n[1], '2*' + n[3] + '*(' + x + ' - ' + n[0] + ')/' + n[2] + '*', '1 - ((' + x + ' - ' + n[0] + ')/' + n[2] + ')^2', n[2] + ' - abs(' + x + ' - ' + n[0] + ')'), nm: ['h', 'k', 'a', 'b'], lb: ['จุดตัดแนวนอน', 'จุดตัดแนวตั้ง', 'ครึ่งความกว้าง', 'ครึ่งความสูง'], kd: 'xyww', F: (p, x, y) => { const u = (x - p[0]) / p[2], v = (y - p[1]) / p[3]; return [v * v - 4 * u * u * (1 - u * u), (16 * u * u * u - 8 * u) / p[2], 2 * v / p[3], 0.5]; }, g: (d) => (d.gx < 0.12 * d.a && d.waist < 0.36 * d.b ? [[d.cx, d.cy, d.a, d.b]] : []) }
+];
+const gfKind = (id) => GF_KIND.find((k) => k.id === id) || GF_TURN.find((k) => k.id === id);
 /* slopes read off the curve between the bends */
 function gfBent(d, t) {
   const at = (x) => { let b = d.P[0]; for (const q of d.P) if (Math.abs(q[0] - x) < Math.abs(b[0] - x)) b = q; return b; }, X = [d.x0].concat(t.map((u) => d.x0 + u * d.w), [d.x1]).map(at), m = [];
@@ -79,6 +94,23 @@ function gfTry(P0, view, only) {
   }
   out.sort((a, b) => a.s - b.s); for (const o of out) o.p = gfPlain(gfKind(o.id), o.p, P, size); return out;
 }
+/* the same for a curve that turns back: r is the usual distance from the drawing as a part of its half size. u: how many units one step
+   on the page is, along and up, so the distance is the one seen */
+function gfTurn(P, u, only) {
+  if (P.length > 100) P = Array.from({ length: 100 }, (_, i) => P[Math.round(i * (P.length - 1) / 99)]); const b = gfBox(P), d = { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, a: (b[2] - b[0]) / 2 || 1e-6, b: (b[3] - b[1]) / 2 || 1e-6 }, size = Math.max(d.a / u.x, d.b / u.y), out = [];
+  let xx = 0, xy = 0; d.gx = d.a; d.gy = d.b; for (const q of P) { const x = q[0] - d.cx, y = q[1] - d.cy; xx += x * x; xy += x * y; d.gx = Math.min(d.gx, Math.abs(x)); d.gy = Math.min(d.gy, Math.abs(y)); } d.m = xy / (xx || 1); { const z = P.map((q) => q[1] - d.m * q[0]); d.t = (Math.max(...z) - Math.min(...z)) / 2 || 1e-6; }
+  d.waist = 0; for (const q of P) if (Math.abs(q[0] - d.cx) < 0.12 * d.a) d.waist = Math.max(d.waist, Math.abs(q[1] - d.cy));
+  const Q = P.map((q) => [q, 0]);
+  for (const k of GF_TURN) {
+    if (only && (Array.isArray(only) ? !only.includes(k.id) : k.id !== only)) continue;
+    const z = { id: k.id, kd: k.kd, f: (p, q) => { const o = k.F(p, q[0], q[1]); return o[0] / (Math.hypot(o[1] * u.x, o[2] * u.y, (o[3] || 0) / size) + 1e-9); } };
+    let c = null; for (const g of k.g(d)) { const r = gfLM(z, g, Q, 40); if (!c || r.e < c.e) c = r; } if (!c && only === k.id) c = gfLM(z, k.id === 'hypx' ? [d.cx, d.cy, d.a / 2, d.b] : [d.cx, d.cy, d.a, d.b / 2], Q, 40); if (!c || c.e > 1e29) continue;
+    let p = c.p.slice(); for (let i = 0; i < p.length; i++) if (k.kd[i] === 'w') p[i] = Math.abs(p[i]); if (p.some((v) => !isFinite(v) || Math.abs(v) > 1e4)) continue;
+    /* the pieces of a hyperbola are on both sides of its middle */ if (!only && k.two && (p[0] < b[0] || p[0] > b[2] || p[1] < b[1] || p[1] > b[3])) continue;
+    const r = Math.sqrt(gfErr(z, p, Q) / Q.length) / size, noise = 0.02; out.push({ id: k.id, p, r, s: 40 * Math.log(r * r + noise * noise) + p.length * 7 + (k.id === 'eight' ? 6 : 0), z });
+  }
+  out.sort((a, c) => a.s - c.s); for (const o of out) { o.p = gfPlain(o.z, o.p, Q, size); delete o.z; } return out;
+}
 /* plain numbers, one at a time from the coarsest step that the drawing still allows, the rest fitted again */
 function gfPlain(k, p, P, size) {
   const rms = (e) => Math.sqrt(e / P.length) / size, top = Math.max(rms(gfErr(k, p, P)) * 1.2, 0) + 0.008, lock = p.map(() => 0), ord = p.map((_, i) => i).sort((a, b) => 'xymrwp'.indexOf(k.kd[a]) - 'xymrwp'.indexOf(k.kd[b]));
@@ -110,9 +142,33 @@ function gfRead(L) {
   const rest = parts.filter((p) => !best || (p !== best.h && p !== best.v)), ax = best ? best.ax : { x0: all[0], x1: all[2], y0: all[1], y1: all[3], ox: all[0], oy: all[3], found: false }, aw = ax.x1 - ax.x0, ah = ax.y1 - ax.y0;
   /* ticks, letters, arrow heads: small beside the axes */
   const big = rest.filter((p) => { const b = gfBox(p); return b[2] - b[0] >= 0.13 * aw && Math.hypot(b[2] - b[0], b[3] - b[1]) >= 0.2 * Math.min(aw, ah); }).map((p) => (p[0][0] <= p[p.length - 1][0] ? p : p.slice().reverse())).sort((p, q) => gfBox(p)[0] - gfBox(q)[0]);
-  /* pieces side by side are one curve (1/x, a pen lifted halfway); above one another they are two */
-  const curves = []; for (const p of big) { const b = gfBox(p), on = curves.find((c) => b[0] > gfBox(c)[2] - 0.05 * aw); if (on) on.push(...p); else curves.push(p.slice()); }
+  const curves = gfJoin(big, aw); /* a ring without axes: the crossing is its middle, and its half size is three of the five */
+  if (!best && curves.length === 1 && !gfSingle(curves[0]) && gfRound(curves[0])) { const b = gfBox(curves[0]), x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2, r = Math.max(b[2] - b[0], b[3] - b[1]) * 5 / 6; Object.assign(ax, { x0: x - r, x1: x + r, y0: y - r, y1: y + r, ox: x, oy: y, mid: true }); }
   return curves.length ? { ax, curves: curves.slice(0, 3), small: best ? rest.filter((p) => !big.some((q) => q === p || (q.length === p.length && q[0] === p[p.length - 1]))) : [] } : null;
+}
+/* pieces side by side are one curve (1/x, a pen lifted halfway); above one another they are two */
+function gfJoin(big, aw) {
+  const curves = []; for (const p of big) { const b = gfBox(p), shut = gfShutLine(p), on = shut ? null : curves.find((c) => !c.shut && b[0] > gfBox(c)[2] - 0.05 * aw); if (on) on.push(...p); else { const c = p.slice(); c.shut = shut; curves.push(c); } }
+  return gfPairs(curves);
+}
+/* a line that ends where it began, as a ring does */
+const gfShutLine = (p) => { const b = gfBox(p), a = p[0], z = p[p.length - 1], s = Math.max(b[2] - b[0], b[3] - b[1]); return Math.hypot(a[0] - z[0], a[1] - z[1]) < 0.3 * s && gfLen(p) > 1.9 * s; };
+/* which curve that turns back is it, on the page: the list of gfTurn, or null when none is near. Kept with the points */
+function gfRound(c, only) { if (!only && c.rd !== undefined) return c.rd; const L = gfTurn(c.map((q) => [q[0], -q[1]]), { x: 1, y: 1 }, only), r = L[0] && L[0].r < 0.075 ? L : null; if (!only) c.rd = r; return r; }
+/* two lines that are the halves of one curve: a ring drawn as an upper and a lower half, a parabola on its side, a hyperbola */
+function gfPairs(L) {
+  if (L.length < 2) return L;
+  for (let i = 0; i < L.length; i++) for (let j = 0; j < L.length; j++) {
+    if (i === j || L[i].shut || L[j].shut) continue; const p = gfSingle(L[i]), q = gfSingle(L[j]); if (!p || !q) continue; const a = gfBox(L[i]), b = gfBox(L[j]), w = Math.max(a[2] - a[0], b[2] - b[0]); if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) < 0.7 * w) continue;
+    const m = (z) => z[z.length >> 1][1]; if (m(p) >= m(q)) continue; /* p is the upper one */
+    const near = (s, t) => Math.hypot(s[0] - t[0], s[1] - t[1]) < 0.14 * w + 6, l = near(p[0], q[0]), r = near(p[p.length - 1], q[q.length - 1]), bow = (z) => ((z[0][1] + z[z.length - 1][1]) / 2 - m(z)) / w;
+    /* a half ring stands up at its ends, two functions that meet do not */
+    const steep = (z, e) => { const n = Math.max(2, Math.round(z.length * 0.06)), s = e ? z[z.length - 1] : z[0], t = e ? z[z.length - 1 - n] : z[n]; return Math.abs(t[1] - s[1]) / ((k) => k[3] - k[1])(gfBox(z)) / (Math.abs(t[0] - s[0]) / w + 1e-6); };
+    let only = null; if (l && r && [steep(p, 0), steep(q, 0), steep(p, 1), steep(q, 1)].filter((v) => v > 5.2).length >= 3) only = ['circle', 'ellipse', 'tilt']; else if (l !== r && Math.min(steep(p, r), steep(q, r)) > 2.3) only = ['side']; else if (!l && !r && bow(p) < -0.06 && bow(q) > 0.06) only = ['hypy']; if (!only) continue;
+    const c = L[i].concat(L[j].slice().reverse()), f = gfRound(c, only); if (!f || f[0].r > 0.05) continue;
+    /* two parabolas, one up and one down, are left as they are */ if (only[0] === 'hypy') { const s = [p, q].map((z) => { const g = z.map((o) => [o[0], -o[1]]), k = gfFacts(g), h = Math.max(k.h, 1), y = gfTry(g, { y0: 0, y1: h }, 'quad')[0]; return y ? y.r * h : 1e9; }); if (Math.hypot(s[0], s[1]) / 1.414 < 1.15 * f[0].r * Math.max(w, gfBox(c)[3] - gfBox(c)[1]) / 2) continue; } c.turn = 1; return gfPairs(L.filter((z, k) => k !== i && k !== j).concat([c]));
+  }
+  return L;
 }
 function gfCorner(p) {
   if (p.length < 20) return null; const a = p[0], b = p[p.length - 1], c = Math.hypot(b[0] - a[0], b[1] - a[1]); if (c < 60) return null; let m = 0, k = 0; for (let i = 1; i < p.length - 1; i++) { const d = Math.abs((p[i][0] - a[0]) * (b[1] - a[1]) - (p[i][1] - a[1]) * (b[0] - a[0])) / c; if (d > m) { m = d; k = i; } }
@@ -120,7 +176,7 @@ function gfCorner(p) {
 }
 /* one height for each place along: null when the line turns back over itself, as a circle does */
 function gfSingle(p) {
-  const b = gfBox(p), n = 90, w = (b[2] - b[0]) / n, B = Array.from({ length: n }, () => []); if (!(w > 0)) return null;
+  if (p.turn) return null; const b = gfBox(p), n = 90, w = (b[2] - b[0]) / n, B = Array.from({ length: n }, () => []); if (!(w > 0)) return null;
   for (const q of p) B[Math.min(n - 1, Math.floor((q[0] - b[0]) / w))].push(q); const out = []; let bad = 0;
   B.forEach((l) => { if (!l.length) return; let lo = 1e9, hi = -1e9, sx = 0, sy = 0; for (const q of l) { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); sx += q[0]; sy += q[1]; } out.push([sx / l.length, sy / l.length]); l.s = l.slice().sort((u, v) => u[1] - v[1]); let g = 0; for (let i = 1; i < l.s.length; i++) g = Math.max(g, l.s[i][1] - l.s[i - 1][1]); if (g > 0.16 * (b[3] - b[1]) && g > 12) bad++; });
   return bad > 0.12 * n || out.length < 8 ? null : out;
@@ -167,21 +223,108 @@ function gfAxes(words, said) {
   return out;
 }
 /* each word in a square of its own with its number, so nothing else of the page is sent and none is lost or read twice */
-async function gfSheet(words) {
+async function gfSheet(words, pic) {
   const C = 5, w = 190, h = 130, c = document.createElement('canvas'), n = words.length; c.width = w * Math.min(C, n); c.height = h * Math.ceil(n / C); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.lineJoin = x.lineCap = 'round';
   words.forEach((o, i) => {
     const X = (i % C) * w, Y = Math.floor(i / C) * h, b = o.b, k = Math.min((w - 40) / Math.max(8, b[2] - b[0]), (h - 46) / Math.max(8, b[3] - b[1]), 5), dx = X + w / 2 - k * (b[0] + b[2]) / 2, dy = Y + h / 2 + 12 - k * (b[1] + b[3]) / 2; x.strokeStyle = '#C8CED8'; x.lineWidth = 1; x.strokeRect(X + 0.5, Y + 0.5, w - 1, h - 1); x.fillStyle = '#B42318'; x.font = 'bold 16px sans-serif'; x.fillText('#' + (i + 1), X + 6, Y + 18);
+    if (o.s[0].src) { /* cut from the photo itself */ const r = [1, 1, 0, 0], W = pic.naturalWidth, H = pic.naturalHeight; for (const p of o.s) { r[0] = Math.min(r[0], p.src[0]); r[1] = Math.min(r[1], p.src[1]); r[2] = Math.max(r[2], p.src[2]); r[3] = Math.max(r[3], p.src[3]); } const e = 0.006, sx = Math.max(0, r[0] - e) * W, sy = Math.max(0, r[1] - e) * H, sw = Math.min(1, r[2] + e) * W - sx, sh = Math.min(1, r[3] + e) * H - sy, z = Math.min((w - 40) / sw, (h - 40) / sh); x.drawImage(pic, sx, sy, sw, sh, X + (w - sw * z) / 2, Y + 14 + (h - 14 - sh * z) / 2, sw * z, sh * z); return; }
     x.strokeStyle = '#14181F'; x.lineWidth = 4; for (const p of o.s) { x.beginPath(); p.forEach((q, j) => (j ? x.lineTo(q[0] * k + dx, q[1] * k + dy) : x.moveTo(q[0] * k + dx, q[1] * k + dy))); x.stroke(); }
   });
   return new Promise((r) => c.toBlob(r, 'image/png'));
 }
-async function gfHear(words) {
-  const blob = await gfSheet(words), res = await AI.run('read', 'The picture is a sheet of ' + words.length + ' numbered squares. Each holds one piece of handwriting from beside an axis of a graph a teacher drew: a number, or the name of a quantity, perhaps with its unit in brackets, in Latin or Thai.\nReply with one line for each square and nothing else:\n#1 | what is written\nWrite numbers in digits (keep a minus sign and a decimal point), pi as π, and leave the part after | empty when it cannot be read. The squares marked ' + (words.map((w, i) => (w.a === 'x' ? '#' + (i + 1) : '')).filter(Boolean).join(' ') || 'none') + ' stand along the horizontal axis from the crossing outwards, the others along the vertical one.', { images: [blob], ink: true, maxTokens: 600 });
+async function gfHear(words, pic) {
+  const blob = await gfSheet(words, pic), res = await AI.run('read', 'The picture is a sheet of ' + words.length + ' numbered squares. Each holds one piece of handwriting from beside an axis of a graph a teacher drew: a number, or the name of a quantity, perhaps with its unit in brackets, in Latin or Thai.\nReply with one line for each square and nothing else:\n#1 | what is written\nWrite numbers in digits (keep a minus sign and a decimal point), pi as π, and leave the part after | empty when it cannot be read. The squares marked ' + (words.map((w, i) => (w.a === 'x' ? '#' + (i + 1) : '')).filter(Boolean).join(' ') || 'none') + ' stand along the horizontal axis from the crossing outwards, the others along the vertical one.', { images: [blob], ink: true, maxTokens: 600 });
   const said = []; for (const l of String((res && res.text) || '').split('\n')) { const m = /^\s*#?\s*(\d+)\s*[|:]\s*(.*)$/.exec(l); if (m && +m[1] >= 1 && +m[1] <= words.length) said[+m[1] - 1] = m[2].replace(/\|/g, ' ').trim(); } return said;
 }
 
+/* ---------- a picture of a graph: a photo, a scan, a figure of a book. Everything here works on its points alone ---------- */
+/* D: rgba, w by h, the longer side about GF_PX. Lines darker than the paper around them (lighter, on a dark board); light that falls
+   unevenly and a pale grid are left out */
+const GF_PX = 520;
+function gfInk(D, w, h) {
+  const n = w * h, G = new Uint8Array(n), c = 20, H = new Int32Array(256); let dark = 0, m = 0; for (let i = 0; i < n; i += 7) H[(D[i * 4] * 3 + D[i * 4 + 1] * 6 + D[i * 4 + 2]) / 10 | 0]++; for (let v = 0, a = 0; v < 256; v++) { a += H[v]; if (a * 7 >= n / 2) { m = v; break; } } dark = m < 105;
+  for (let i = 0, j = 0; i < n; i++, j += 4) { const r = D[j], g = D[j + 1], b = D[j + 2]; G[i] = dark ? 255 - Math.max(r, g, b) : (Math.min(r, g, b) * 3 + r + g + b) / 6; }
+  const X = Math.ceil(w / c), Y = Math.ceil(h / c), B = new Float32Array(X * Y); for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) { H.fill(0); let k = 0; for (let v = y * c; v < Math.min(h, y * c + c); v++) for (let u = x * c; u < Math.min(w, x * c + c); u++) { H[G[v * w + u]]++; k++; } let a = 0, q = 0; for (let v = 255; v >= 0; v--) { a += H[v]; if (a >= k * 0.35) { q = v; break; } } B[y * X + x] = q; }
+  const A = new Float32Array(X * Y); for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) { const l = []; for (let v = Math.max(0, y - 1); v <= Math.min(Y - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(X - 1, x + 1); u++) l.push(B[v * X + u]); l.sort((a, b) => a - b); A[y * X + x] = l[l.length >> 1]; }
+  const E = new Uint8Array(n); H.fill(0); for (let y = 0; y < h; y++) { const fy = GF_S(y / c - 0.5, 0, Y - 1), y0 = fy | 0, y1 = Math.min(Y - 1, y0 + 1), ty = fy - y0; for (let x = 0; x < w; x++) { const fx = GF_S(x / c - 0.5, 0, X - 1), x0 = fx | 0, x1 = Math.min(X - 1, x0 + 1), tx = fx - x0, b = (A[y0 * X + x0] * (1 - tx) + A[y0 * X + x1] * tx) * (1 - ty) + (A[y1 * X + x0] * (1 - tx) + A[y1 * X + x1] * tx) * ty, e = GF_S(b - G[y * w + x], 0, 255) | 0; E[y * w + x] = e; H[e]++; } }
+  let top = 0; for (let v = 255, a = 0; v > 0; v--) { a += H[v]; if (a > n * 0.004) { top = v; break; } } let mid = 0; for (let v = 0, a = 0; v < 256; v++) { a += H[v]; if (a > n * 0.75) { mid = v; break; } } const T = Math.max(14, 0.42 * top, 3.2 * mid); if (top < 24 || T > top) return null;
+  const M = new Uint8Array(n); let k = 0; for (let i = 0; i < n; i++) if (E[i] >= T) { M[i] = 1; k++; } return { M, E, n: k, dark };
+}
+/* long straight lines near one direction (v: near upright). [{ s: slope, c: place at the origin, a, b: from, to, t: thickness, e: how dark }] */
+function gfLines(I, w, h, v) {
+  const M = I.M, L = v ? h : w, O = v ? w : h, P = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M[y * w + x]) P.push(v ? y : x, v ? x : y); const pad = Math.ceil(L * 0.16) + 2, C = [], N = O + 2 * pad, A = new Int32Array(N), at = (l, o) => (l < 0 || o < 0 || l >= L || o >= O ? 0 : v ? l * w + o : o * w + l);
+  for (let a = -8; a <= 8; a += 0.5) { const s = Math.tan(a * Math.PI / 180); A.fill(0); for (let i = 0; i < P.length; i += 2) A[Math.round(P[i + 1] - s * P[i]) + pad]++; for (let c = 1; c < N - 1; c++) if (A[c] > 0.24 * L && A[c] >= A[c - 1] && A[c] >= A[c + 1]) C.push({ s, c: c - pad, n: A[c] }); }
+  C.sort((a, b) => b.n - a.n); const out = [];
+  for (const q of C.slice(0, 160)) {
+    if (out.some((o) => { const m = (o.a + o.b) / 2; return Math.abs(o.c + o.s * m - q.c - q.s * m) < Math.max(5, o.t); })) continue;
+    /* the longest stretch, over small holes */ let a = -1, last = -99, b0 = 0, b1 = -1, on = 0; const hole = Math.max(6, L * 0.02); for (let l = 0; l < L; l++) { const o = Math.round(q.c + q.s * l); let z = 0; for (let d = -1; d <= 1 && !z; d++) z = o + d >= 0 && o + d < O && M[at(l, o + d)]; if (z) { if (l - last > hole) a = l; last = l; if (l - a > b1 - b0) { b0 = a; b1 = l; } } }
+    if (b1 - b0 < 0.2 * L) continue;
+    /* a hand does not draw it quite straight: followed both ways from the middle, near the line, over small holes */
+    const tr = new Float32Array(L).fill(-1), lim = Math.max(5, L * 0.016), mid = (b0 + b1) >> 1; let t = 0, e = 0, k = 0; for (const g of [1, -1]) { let d = 0, last = mid; for (let l = mid; l >= 0 && l < L; l += g) {
+      const c = q.c + q.s * l; let best = 99, z = 0, w = 0, m = 0; for (let o = Math.round(c + d) - 4; o <= Math.round(c + d) + 4; o++) { if (!M[at(l, o)] || o < 0 || o >= O) continue; let u = o, x = I.E[at(l, o)]; while (u - o < 14 && u + 1 < O && M[at(l, u + 1)]) { u++; x = Math.max(x, I.E[at(l, u)]); } const f = (o + u) / 2 - c, cost = Math.abs(f - d) + 0.2 * Math.abs(f); if (u - o < 12 && cost < best && Math.abs(f - d) < 3.5 && Math.abs(f) < lim) { best = cost; z = f; w = u - o + 1; m = x; } o = u; }
+      if (best < 99) { d += (z - d) * 0.35; tr[l] = c + z; last = l; if (g > 0) b1 = l; else b0 = l; t += w; e += m; k++; } else if (Math.abs(l - last) > hole) break; } }
+    if (b1 - b0 < 0.24 * L) continue;
+    if (k < (b1 - b0) * 0.72 || t / k > 9) continue; let sx = 0, sy = 0, xx = 0, xy = 0, n = 0; for (let l = b0; l <= b1; l++) if (tr[l] >= 0) { sx += l; sy += tr[l]; n++; } sx /= n; sy /= n; for (let l = b0; l <= b1; l++) if (tr[l] >= 0) { xx += (l - sx) * (l - sx); xy += (l - sx) * (tr[l] - sy); } const s = xy / (xx || 1), o1 = { s, c: sy - s * sx, a: b0, b: b1, t: t / k, e: e / k, tr };
+    if (out.some((o) => { const m = (Math.max(o.a, b0) + Math.min(o.b, b1)) / 2; return Math.abs(o.c + o.s * m - o1.c - s * m) < Math.max(5, o.t) && Math.abs(o.s - s) < 0.06; })) continue; out.push(o1); if (out.length > 40) break;
+  }
+  return out;
+}
+/* thin lines one point wide (Zhang and Suen), then the pieces between ends and crossings */
+function gfThin(M, w, h) {
+  let L = []; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (M[y * w + x]) L.push(y * w + x); else continue; for (let x = 0; x < w; x++) M[x] = M[(h - 1) * w + x] = 0; for (let y = 0; y < h; y++) M[y * w] = M[y * w + w - 1] = 0;
+  const R = [-w, -w + 1, 1, w + 1, w, w - 1, -1, -w - 1]; for (let go = true, it = 0; go && it < 14; it++) { go = false; for (let s = 0; s < 2; s++) { const del = []; for (const i of L) { let b = 0, a = 0, p = M[i + R[7]]; for (let k = 0; k < 8; k++) { const q = M[i + R[k]]; b += q; if (q && !p) a++; p = q; } if (b < 2 || b > 6 || a !== 1) continue; const N = M[i + R[0]], E = M[i + R[2]], S = M[i + R[4]], W = M[i + R[6]]; if (s ? (N && E && W) || (N && S && W) : (N && E && S) || (E && S && W)) continue; del.push(i); } if (del.length) { go = true; for (const i of del) M[i] = 0; L = L.filter((i) => M[i]); } } }
+  return L;
+}
+function gfPieces(M, L, w) {
+  const R = [-w, 1, w, -1, -w + 1, w + 1, w - 1, -w - 1], nb = (i) => R.map((d) => i + d).filter((j) => M[j]), deg = new Map(); for (const i of L) { let a = 0, p = M[i - w - 1]; for (const d of [-w, -w + 1, 1, w + 1, w, w - 1, -1, -w - 1]) { const q = M[i + d]; if (q && !p) a++; p = q; } deg.set(i, a); }
+  const used = new Set(), out = [], walk = (i, j) => { const p = [i]; let a = i, b = j; for (;;) { p.push(b); used.add(b); if (deg.get(b) !== 2) break; const n = nb(b).filter((z) => z !== a && !used.has(z) && !(p.length > 2 && z === p[p.length - 3])); let z = n.find((q) => deg.get(q) !== 2); if (z === undefined) z = n[0]; if (z === undefined) break; a = b; b = z; } return p; };
+  for (const i of L) if (deg.get(i) !== 2) { used.add(i); for (const j of nb(i)) if (!used.has(j) || (deg.get(j) !== 2 && j > i)) out.push(walk(i, j)); } for (const i of L) if (!used.has(i)) { used.add(i); const n = nb(i); const a = n.length ? walk(i, n[0]) : [i], r = n.find((z) => !used.has(z)); if (r !== undefined) { const b = walk(i, r); out.push(b.reverse().concat(a.slice(1))); } else out.push(a); }
+  return out.map((p) => p.map((i) => [i % w, (i / w) | 0]));
+}
+/* pieces that go on in the same direction over a crossing, or over the gap an axis left, are one line */
+function gfChain(S, reach) {
+  const E = []; S.forEach((p, i) => { for (const e of [0, 1]) { const n = p.length, a = e ? p[n - 1] : p[0], k = Math.min(n - 1, 12), b = e ? p[n - 1 - k] : p[k], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; E.push({ i, e, a, k: n, d: [(a[0] - b[0]) / d, (a[1] - b[1]) / d] }); } });
+  const C = []; for (let x = 0; x < E.length; x++) for (let y = x + 1; y < E.length; y++) { const p = E[x], q = E[y], dx = q.a[0] - p.a[0], dy = q.a[1] - p.a[1], d = Math.hypot(dx, dy); if (d > reach || (p.i === q.i && S[p.i].length < 40)) continue; if (d > Math.min(p.k, q.k) * 1.6 + 6) continue; const t = -(p.d[0] * q.d[0] + p.d[1] * q.d[1]); if (t < 0.72) continue; const l = d < 5 ? 1 : (p.d[0] * dx + p.d[1] * dy) / d, m = d < 5 ? 1 : -(q.d[0] * dx + q.d[1] * dy) / d; if (l < 0.78 || m < 0.78) continue; C.push([d / reach + (1 - t) * 4 + (2 - l - m) * 2, x, y]); }
+  C.sort((a, b) => a[0] - b[0]); const to = {}; for (const [, x, y] of C) if (to[x] === undefined && to[y] === undefined) { to[x] = y; to[y] = x; }
+  const done = new Set(), out = []; const run = (i, e) => { let p = []; for (;;) { if (done.has(i)) break; done.add(i); p = p.concat(e ? S[i].slice().reverse() : S[i]); const x = i * 2 + (e ? 0 : 1), y = to[x]; if (y === undefined) break; i = E[y].i; e = E[y].e; } return p; };
+  S.forEach((p, i) => { if (!done.has(i) && (to[i * 2] === undefined || to[i * 2 + 1] === undefined)) out.push(run(i, to[i * 2] === undefined ? 0 : 1)); }); S.forEach((p, i) => { if (!done.has(i)) out.push(run(i, 0)); }); return out;
+}
+/* the picture as gfRead gives a drawing: axes and curves, upright whatever the tilt of the camera. good: very likely a graph */
+function gfPhoto(D, w, h) {
+  const I = gfInk(D, w, h); if (!I || I.n > 0.24 * w * h) return null; const hz = gfLines(I, w, h, false), vt = gfLines(I, w, h, true); if (!hz.length || !vt.length || hz.length + vt.length > 60) return null;
+  /* many lines the same way are a ruled grid: an axis is drawn stronger than those */
+  const strong = (L) => L.filter((o) => { const z = L.filter((q) => Math.abs(q.s - o.s) < 0.04 && q.b - q.a > 0.55 * (o.b - o.a)).map((q) => q.e * q.t).sort((a, b) => a - b); return z.length < 5 || o.e * o.t > 1.3 * z[z.length >> 1]; }), hs = strong(hz), vs = strong(vt); let best = null;
+  for (const a of hs) for (const b of vs) {
+    if (Math.abs(a.s + b.s) > 0.12) continue; const y = (a.c + a.s * b.c) / (1 - a.s * b.s), x = b.c + b.s * y, gx = Math.max(0, a.a - x, x - a.b), gy = Math.max(0, b.a - y, y - b.b), la = a.b - a.a, lb = b.b - b.a; if (gx > 0.1 * la + 5 || gy > 0.1 * lb + 5 || Math.min(la, lb) < 60) continue;
+    const s = la / w + lb / h + 0.35 * (a.e * a.t + b.e * b.t) / 600 + 0.1 * (y / h) - 0.1 * (x / w); if (!best || s > best.s) best = { s, a, b, x, y };
+  }
+  if (!best) return null; const { a, b, x: ox, y: oy } = best, M = I.M;
+  for (const [o, v] of hz.map((o) => [o, 0]).concat(vt.map((o) => [o, 1]))) { const r = Math.round(o.t / 2 + 1), axis = o === a || o === b; if (!axis && (Math.abs(o.s - (v ? b : a).s) > 0.05 || o.b - o.a < 0.6 * (v ? b.b - b.a : a.b - a.a))) continue; /* a frame, a grid */ for (let l = Math.max(0, o.a - 3); l <= Math.min((v ? h : w) - 1, o.b + 3); l++) { const f = l >= o.a && l <= o.b && o.tr[l] >= 0 ? o.tr[l] : o.c + o.s * l, c = Math.round(f); for (let d = -r; d <= r; d++) { const z = c + d; if (z >= 0 && z < (v ? w : h)) M[v ? l * w + z : z * w + l] = 0; } } }
+  /* upright: along the two axes themselves */
+  const det = 1 - a.s * b.s, up = (q) => { const x = q[0] - ox, y = q[1] - oy, u = (x - b.s * y) / det, v = (y - a.s * x) / det; return [ox + u, oy + v]; }, ax = { x0: Math.min(a.a, ox), x1: Math.max(a.b, ox), y0: Math.min(b.a, oy), y1: Math.max(b.b, oy), ox, oy, found: true }, aw = ax.x1 - ax.x0, ah = ax.y1 - ax.y0;
+  /* what is left, blob by blob: for the writing beside the axes */
+  const seen = new Uint8Array(w * h), blobs = []; for (let i = 0; i < w * h; i++) if (M[i] && !seen[i]) { const q = [i]; seen[i] = 1; let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let k = 0; k < q.length; k++) { const j = q[k], x = j % w, y = (j / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) { const z = v * w + u; if (M[z] && !seen[z]) { seen[z] = 1; q.push(z); } } } if (q.length < 5) { for (const j of q) M[j] = 0; continue; } blobs.push({ n: q.length, b: [x0, y0, x1, y1] }); }
+  const L = gfThin(M, w, h); if (L.length > 9000) return null; const S = gfPieces(M, L, w).filter((p) => p.length > 4), chains = gfChain(S, Math.max(12, 0.05 * Math.min(w, h), (a.t + b.t) * 1.5)); let odd = 0;
+  const big = chains.map((p) => p.map(up)).filter((p) => { const c = gfBox(p), W = c[2] - c[0], H = c[3] - c[1], mx = (c[0] + c[2]) / 2, my = (c[1] + c[3]) / 2; if (W < 0.16 * aw || Math.hypot(W, H) < 0.24 * Math.min(aw, ah)) { if (H > 0.24 * ah) odd++; return false; } if (H < 0.03 * ah + 2 || mx < ax.x0 - 0.04 * aw || mx > ax.x1 + 0.06 * aw || my < ax.y0 - 0.06 * ah || my > ax.y1 + 0.06 * ah) { odd++; return false; } return true; }).map((p) => (gfShutLine(p) || p[0][0] <= p[p.length - 1][0] ? p : p.slice().reverse())).sort((p, q) => gfBox(p)[0] - gfBox(q)[0]);
+  const curves = gfJoin(big, aw); if (!curves.length) return null; const R = { ax, curves: curves.slice(0, 3), small: blobs.filter((o) => Math.max(o.b[2] - o.b[0], o.b[3] - o.b[1]) < 0.2 * Math.max(aw, ah)).map((o) => { const p = [up([o.b[0], o.b[1]]), up([o.b[2], o.b[3]])]; p.src = [o.b[0] / w, o.b[1] / h, (o.b[2] + 1) / w, (o.b[3] + 1) / h]; return p; }), all: curves.length, odd, lines: hz.length + vt.length };
+  R.good = gfPicGood(R, w, h); return R;
+}
+/* very likely a graph: long axes, one to three curves that a known function fits closely, little else that is long */
+function gfPicGood(R, w, h) {
+  const a = R.ax, aw = a.x1 - a.x0, ah = a.y1 - a.y0; R.why = ''; if (aw < 0.4 * w || ah < 0.4 * h) { R.why = 'short'; return false; } if (R.all > 3 || R.odd > 2) { R.why = 'odd'; return false; } if (R.small.length > 70) { R.why = 'words'; return false; }
+  const s = gfScale(R, { x: 1, y: 1 }); let ok = 0;
+  for (let i = 0; i < R.curves.length; i++) {
+    const c = R.curves[i], P = s.P[i], b = gfBox(c); if (!P) { const L = gfRound(c); if (!L || L[0].r > 0.03) { R.why = 'turn'; return false; } ok++; continue; } if (b[2] - b[0] < 0.3 * aw) { R.why = 'narrow'; return false; }
+    const o = gfTry(P, s.view)[0]; if (!o || o.r > 0.035) { R.why = 'fit'; return false; }
+    /* a straight line from the end of one axis to the end of the other is a triangle */ const e = (p) => Math.min(Math.hypot((p[0] - a.x1) / aw, (p[1] - a.oy) / ah), Math.hypot((p[0] - a.x0) / aw, (p[1] - a.oy) / ah), Math.hypot((p[0] - a.ox) / aw, (p[1] - a.y0) / ah), Math.hypot((p[0] - a.ox) / aw, (p[1] - a.y1) / ah)) < 0.06; if (o.id === 'line' && e(c[0]) && e(c[c.length - 1])) { R.why = 'triangle'; return false; } ok++;
+  }
+  return ok > 0;
+}
+
 /* ---------- on the page ---------- */
-const GF = { el: null, id: '', all: false, ax: false, box: null, w: null, busy: 0 };
+const GF = { el: null, id: '', all: false, ax: false, box: null, w: null, busy: 0, dx: 0, pic: null, pics: null };
+/* new ends of the axes: a circle stays one, so its other axis follows, unless both ends are given */
+function gfEven(gf, e) { const o = Object.assign({}, gf.e, e), r = (v) => +v.toPrecision(3); if (gf.q && gf.k.includes('circle')) { if (!e.y) o.y = r(o.x * gf.q); else if (!e.x) o.x = r(o.y / gf.q); } return o; }
 const gfNice = (v) => { const p = Math.pow(10, Math.floor(Math.log10(Math.abs(v) || 1))), f = Math.abs(v) / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
 /* the reach of a slider: the page of the graph for places, three times the number for the rest */
 function gfReach(kd, v, w) {
@@ -190,30 +333,60 @@ function gfReach(kd, v, w) {
   a = Math.min(a, v); b = Math.max(b, v); const step = kd === 'p' ? 0.01 : niceStep(b - a, 100); return { min: kd === 'w' ? step : +(Math.floor(a / step + 1e-6) * step).toFixed(6), max: +(Math.ceil(b / step - 1e-6) * step).toFixed(6), step };
 }
 /* what is kept with the box: the points as parts of the axes, so new ends of the axes only stretch them */
-function gfKeep(R) { const o = gfScale(R, { x: 1, y: 1 }), c = o.P.filter(Boolean).map((P) => { const n = Math.min(60, P.length); return Array.from({ length: n }, (_, i) => P[Math.round(i * (P.length - 1) / (n - 1))]); }); return { c, v: o.view, e: gfEnds(R), n: ['x', 'y'], k: [] }; }
-function gfWork(gf) { const v = { x0: gf.v.x0 * gf.e.x, x1: gf.v.x1 * gf.e.x, y0: gf.v.y0 * gf.e.y, y1: gf.v.y1 * gf.e.y }; return { v, L: gf.c.map((P) => gfTry(P.map((q) => [q[0] * gf.e.x, q[1] * gf.e.y]), v)) }; }
+function gfKeep(R) {
+  const o = gfScale(R, { x: 1, y: 1 }), a = R.ax, mx = Math.max(a.x1 - a.ox, a.ox - a.x0), my = Math.max(a.oy - a.y0, a.y1 - a.oy), q = my / mx, e = gfEnds(R), c = [], m = []; let ring = false;
+  const some = (P, most) => { const n = Math.min(most, P.length); return Array.from({ length: n }, (_, i) => P[Math.round(i * (P.length - 1) / (n - 1))]); };
+  o.P.forEach((P, i) => {
+    if (P) { c.push(some(P, 60)); m.push(0); return; } const L = gfRound(R.curves[i], R.curves[i].turn ? GF_TURN.map((k) => k.id) : null); if (!L) return; if (L[0].id === 'circle') ring = true;
+    c.push(some(R.curves[i], 80).map((z) => [+((z[0] - a.ox) / mx).toFixed(4), +((a.oy - z[1]) / my).toFixed(4)])); m.push(1);
+  });
+  /* a ring seen as a circle is one: a step up is as long as a step along */
+  if (ring && Math.abs(q - 1) > 0.03) { if (q < 1) e.y = +(e.x * q).toFixed(q > 0.2 ? 1 : 2); else e.x = +(e.y / q).toFixed(q < 5 ? 1 : 2); } const gf = { c, v: o.view, e, n: ['x', 'y'], k: [] }; if (m.some(Boolean)) { gf.m = m; gf.q = +q.toFixed(4); } return gf;
+}
+/* units of a curve that turns back for one step on the page */
+const gfUnit = (gf) => ({ x: gf.e.x, y: gf.e.y / (gf.q || 1) });
+const gfFit = (gf, i, v, only) => { const P = gf.c[i].map((q) => [q[0] * gf.e.x, q[1] * gf.e.y]); return gf.m && gf.m[i] ? gfTurn(P, gfUnit(gf), only) : gfTry(P, v, only); };
+function gfWork(gf) { const v = { x0: gf.v.x0 * gf.e.x, x1: gf.v.x1 * gf.e.x, y0: gf.v.y0 * gf.e.y, y1: gf.v.y1 * gf.e.y }; return { v, L: gf.c.map((P, i) => gfFit(gf, i, v)) }; }
+/* a graph with a ring looks like the drawing: the shorter side of the plot (528 by 300) reaches further, on the sides the drawing has */
+function gfWide(gf, v) {
+  if (!gf.m || !gf.m.some(Boolean)) return v; const w = Object.assign({}, v), X = v.x1 - v.x0, Y = v.y1 - v.y0, r = 1.76 * (gf.q || 1) * gf.e.x / gf.e.y, more = (a, b, d) => (v[a] >= 0 ? [0, d] : v[b] <= 0 ? [d, 0] : [d / 2, d / 2]);
+  if (X / Y < r) { const d = more('x0', 'x1', Y * r - X); w.x0 -= d[0]; w.x1 += d[1]; } else { const d = more('y0', 'y1', X / r - Y); w.y0 -= d[0]; w.y1 += d[1]; } return w;
+}
 /* the graph box of the app: gf.k names a function for each curve, where the person chose one */
 function gfGraph(gf) {
-  const W = gfWork(gf), xv = gf.n[0], many = gf.c.length > 1, g = { type: 'graph', xvar: xv, exprs: [], params: {}, order: [], xl: (gf.l && gf.l[0]) || xv, yl: (gf.l && gf.l[1]) || gf.n[1], x0: +W.v.x0.toFixed(3), x1: +W.v.x1.toFixed(3), y0: +W.v.y0.toFixed(3), y1: +W.v.y1.toFixed(3) }, names = []; let plain = true;
+  const W = gfWork(gf), V = gfWide(gf, W.v), xv = gf.n[0], many = gf.c.length > 1, g = { type: 'graph', xvar: xv, exprs: [], params: {}, order: [], xl: (gf.l && gf.l[0]) || xv, yl: (gf.l && gf.l[1]) || gf.n[1], x0: +V.x0.toFixed(3), x1: +V.x1.toFixed(3), y0: +V.y0.toFixed(3), y1: +V.y1.toFixed(3) }, names = [], cc = []; let plain = true;
   W.L.forEach((L, i) => {
-    const P = gf.c[i].map((q) => [q[0] * gf.e.x, q[1] * gf.e.y]), o = (gf.k[i] && (L.find((x) => x.id === gf.k[i]) || gfTry(P, W.v, gf.k[i])[0])) || L[0]; if (!o) return; const k = gfKind(o.id); names.push(k); gf.k[i] = o.id;
+    const o = (gf.k[i] && (L.find((x) => x.id === gf.k[i]) || gfFit(gf, i, W.v, gf.k[i])[0])) || L[0]; if (!o || g.exprs.length > (gf.m && gf.m[i] ? 2 : 3)) return; /* the sheet of the graph holds four lines */ const k = gfKind(o.id); names.push(k); gf.k[i] = o.id;
     const nm = k.nm.map((n) => { let r = n + (many ? i + 1 : ''); while (r === xv || r === gf.n[1] || g.params[r]) r += '0'; return r; }); if (nm.join() !== k.nm.join()) plain = false;
-    nm.forEach((n, j) => { g.params[n] = Object.assign({ label: k.lb[j] === n ? n : n + ' ' + k.lb[j], v: o.p[j] }, gfReach(k.kd[j], o.p[j], W.v)); g.order.push(n); }); g.exprs.push(k.ex(nm, xv));
+    nm.forEach((n, j) => { g.params[n] = Object.assign({ label: k.lb[j] === n ? n : n + ' ' + k.lb[j], v: o.p[j] }, gfReach(k.kd[j], o.p[j], W.v)); g.order.push(n); }); GF.dx = +(((V.x1 - V.x0) / 260) * 1.001).toFixed(4); for (const z of [].concat(k.ex(nm, xv))) { g.exprs.push(z); cc.push(i); }
   });
-  g.title = !many && names[0] ? names[0].th + (names[0].tx && plain ? '  ' + gf.n[1] + ' = ' + names[0].tx.replace(/x/g, xv).replace(/ˣ/g, xv === 'x' ? 'ˣ' : xv === 't' ? 'ᵗ' : 'ˣ') : '') : 'กราฟจากเส้นที่วาด'; g.gf = gf; return { g, L: W.L };
+  if (cc.some((z, i) => z !== i)) g.cc = cc; /* one colour for the two halves */ const turned = names[0] && names[0].F;
+  g.title = !many && names[0] ? names[0].th + (names[0].tx && plain ? '  ' + (turned ? names[0].tx.replace(/[xy]/g, (z) => gf.n[z === 'x' ? 0 : 1]) : gf.n[1] + ' = ' + names[0].tx.replace(/x/g, xv).replace(/ˣ/g, xv === 'x' ? 'ˣ' : xv === 't' ? 'ᵗ' : 'ˣ')) : '') : 'กราฟจากเส้นที่วาด'; g.gf = gf; return { g, L: W.L };
 }
 /* is there a graph among what is selected: two axes that are real lines, and a curve. For the button in front */
 function gfSeen(refs) {
-  if (refs.length < 2 || refs.length > 80) return false; const R = gfRead(refs.map(findStroke).filter(Boolean).map((s) => strokePts(s.p))); return !!R && R.ax.found && R.ax.x1 - R.ax.x0 >= 90 && R.ax.y1 - R.ax.y0 >= 70 && R.curves.some((c) => gfSingle(c));
+  if (refs.length < 2 || refs.length > 80) return false; const R = gfRead(refs.map(findStroke).filter(Boolean).map((s) => strokePts(s.p))); return !!R && R.ax.found && R.ax.x1 - R.ax.x0 >= 90 && R.ax.y1 - R.ax.y0 >= 70 && R.curves.some((c) => gfSingle(c) || gfRound(c));
+}
+/* a picture of the page read as a graph, once for each picture; null when none is found or it may not be looked into */
+function gfPicEl(it) { return [underImgEl(it), itemsEl.querySelector('[data-id="' + it.id + '"] img')].find((e) => e && e.complete && e.naturalWidth); }
+function gfPicRead(it) {
+  const im = it && gfPicEl(it); if (!im) return null; const key = it.id + '|' + im.src, M = GF.pics || (GF.pics = new Map()); if (M.has(key)) return M.get(key); let R = null; const k = Math.min(1, GF_PX / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+  if (w > 80 && h > 80) try { /* halved step by step, or thin lines are lost */ let c = im, cw = im.naturalWidth, ch = im.naturalHeight; const cut = (W, H) => { const n = document.createElement('canvas'); n.width = W; n.height = H; const x = n.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(c, 0, 0, W, H); if (c !== im) c.width = c.height = 0; c = n; cw = W; ch = H; return x; }; while (cw > w * 2) cut(Math.max(w, Math.ceil(cw / 2)), Math.max(h, Math.ceil(ch / 2))); const x = cut(w, h), D = x.getImageData(0, 0, w, h).data; c.width = c.height = 0; R = gfPhoto(D, w, h); } catch (e) { R = null; }
+  M.set(key, R); if (M.size > 8) M.delete(M.keys().next().value); return R;
+}
+/* for the button in front: looked at once, when no hand is on the screen and the picture has come */
+async function gfPicSeen(sel) {
+  const id = sel.items[0]; for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 260)); if (S.sel !== sel) return false; if (P.size || (typeof flowMoving === 'function' && flowMoving())) continue; const it = findItem(id); if (!it) return false; if (!gfPicEl(it)) continue; const R = gfPicRead(it); return !!R && R.good; } return false;
 }
 async function gfFromSel() {
-  if (!S.sel || !S.sel.strokes.length) return; const refs = S.sel.strokes.slice(), box = S.sel.box.slice(), R = gfRead(refs.map(findStroke).filter(Boolean).map((s) => strokePts(s.p)));
+  if (!S.sel) return; const refs = S.sel.strokes.slice(), pic = !refs.length && S.sel.items.length === 1 ? findItem(S.sel.items[0]) : null; if (!refs.length && !(pic && pic.type === 'img')) return; const box = S.sel.box.slice(), R = pic ? gfPicRead(pic) : gfRead(refs.map(findStroke).filter(Boolean).map((s) => strokePts(s.p)));
+  if (!R && pic) { toast('ยังไม่เห็นแกนและเส้นกราฟในภาพนี้ ลองตัดภาพให้เหลือเฉพาะกราฟ', 3600); return; }
   if (!R) { toast('ยังไม่เห็นเส้นกราฟ วงให้ครบทั้งแกนและเส้น', 3200); return; }
-  const gf = gfKeep(R); if (!gf.c.length) { toast('เส้นนี้ย้อนกลับมาทับแนวเดิม จึงยังทำเป็นฟังก์ชันไม่ได้', 3600); return; }
+  const gf = gfKeep(R); if (!gf.c.length) { toast('เส้นนี้ยังไม่ใกล้เส้นโค้งที่รู้จัก ลองวาดใหม่ให้เรียบขึ้น', 3600); return; }
   try { await loadLib('math'); } catch (e) { toast('เปิดเครื่องคำนวณไม่ได้ ลองอีกครั้งเมื่อมีอินเทอร์เน็ต', 3200); return; }
   const m = gfGraph(gf); if (!m.g.exprs.length) { toast('ยังหาฟังก์ชันที่ใกล้เส้นนี้ไม่ได้ ลองวาดให้ยาวขึ้น', 3200); return; }
   const had = new Set((S.page.items || []).map((x) => x.id)); clearSel(); gfPut(m.g, box); const it = (S.page.items || []).find((x) => !had.has(x.id)); if (!it) return;
-  if (R.ax.found) $('#toast').hidden = true; else toast('ไม่เห็นแกน จึงใช้ขอบของเส้นเป็นแกน', 3200); GF.all = GF.ax = false; GF.box = box; GF.busy = 0; GF.w = R.ax.found ? gfWords(R) : null; gfPanel(it.id, m.L);
+  if (R.ax.found) $('#toast').hidden = true; else toast(R.ax.mid ? 'ไม่เห็นแกน จึงให้กลางรูปเป็นจุดตัดของแกน' : 'ไม่เห็นแกน จึงใช้ขอบของเส้นเป็นแกน', 3200); GF.all = GF.ax = false; GF.box = box; GF.busy = 0; GF.w = R.ax.found ? gfWords(R) : null; GF.pic = pic && GF.w.length ? gfPicEl(pic) : null; gfPanel(it.id, m.L);
 }
 /* beside the drawing, to be compared with it, smaller when the room asks for it; under it only when there is none. Then on the screen */
 function gfPut(g, box) {
@@ -226,20 +399,20 @@ function gfPut(g, box) {
 function gfPanel(id, L) {
   gfShut(); const it = findItem(id); if (!it || !it.gf) return; if (!$('#gfCss')) { const s = document.createElement('style'); s.id = 'gfCss'; s.textContent = '#gfPanel{position:fixed;z-index:18;box-sizing:border-box;max-width:min(780px,calc(100 * var(--vw, 1vw) - 24px));padding:8px 10px;border-radius:16px;background:var(--surface);color:var(--fg);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}#gfPanel .gfc,#gfPanel .gfa{display:flex;flex-wrap:wrap;align-items:center;gap:6px}#gfPanel b{font-size:15px;white-space:nowrap;margin:0 4px}#gfPanel .chip,#gfPanel .btn{min-height:44px;font-size:15px;white-space:nowrap}#gfPanel .gfa{gap:8px;font-size:15px}#gfPanel .gfa span{white-space:nowrap}#gfPanel .gfa i{font-style:normal;display:flex;align-items:center;gap:8px;margin-right:10px}#gfPanel input{box-sizing:border-box;width:58px;min-height:44px;font-size:16px;text-align:center}'; document.head.appendChild(s); }
   GF.id = id; L = L || gfWork(it.gf).L; const d = GF.el = document.createElement('div'); d.id = 'gfPanel'; d.className = 'no-ink'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'แบบของเส้นกราฟ');
-  const again = (ch, hid) => { const now = findItem(id); if (!now) { gfShut(); return; } const gf = Object.assign(clone(now.gf), ch), m = gfGraph(gf), items = clone(S.page.items || []), i = items.findIndex((x) => x.id === id), was = clone(S.page.items || []); if (i < 0 || !m.g.exprs.length) return; items[i] = Object.assign({}, items[i], m.g); setItems(items, was); if (!hid) gfPanel(id, m.L); };
+  const again = (ch, hid) => { const now = findItem(id); if (!now) { gfShut(); return; } const gf = Object.assign(clone(now.gf), ch); if (gf.q && Math.abs(gf.e.x * gf.q / gf.e.y - 1) > 0.06) gf.k = gf.k.map((z) => (z === 'circle' ? '' : z)); const m = gfGraph(gf), items = clone(S.page.items || []), i = items.findIndex((x) => x.id === id), was = clone(S.page.items || []); if (i < 0 || !m.g.exprs.length) return; items[i] = Object.assign({}, items[i], m.g); setItems(items, was); if (!hid) gfPanel(id, m.L); };
   L.forEach((l, c) => {
     const h = document.createElement('b'), box = document.createElement('div'); h.textContent = L.length > 1 ? 'เส้นที่ ' + (c + 1) : 'เส้นนี้คือ'; box.className = 'gfc'; box.append(h); d.append(box);
-    const near = l.map((x) => x.id), ids = GF.all ? near.concat(GF_KIND.map((k) => k.id).filter((x) => !near.includes(x) && !(gfKind(x).pos && it.gf.c[c][0][0] < 0))) : near.slice(0, L.length > 1 ? 2 : 3); if (!ids.includes(it.gf.k[c])) ids.push(it.gf.k[c]);
+    const turned = !!(it.gf.m && it.gf.m[c]), near = l.filter((x, i) => !i || !turned || x.r < 0.12).map((x) => x.id), ids = GF.all ? near.concat((turned ? GF_TURN : GF_KIND).map((k) => k.id).filter((x) => !near.includes(x) && !(gfKind(x).pos && it.gf.c[c][0][0] < 0))) : near.slice(0, L.length > 1 ? 2 : 3); if (!ids.includes(it.gf.k[c])) ids.push(it.gf.k[c]);
     for (const k of ids) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.k = k; b.textContent = gfKind(k).th; b.setAttribute('aria-pressed', k === it.gf.k[c] ? 'true' : 'false'); b.onclick = () => { const ks = it.gf.k.slice(); ks[c] = k; again({ k: ks }); }; box.append(b); }
   });
   if (!GF.all) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'gfMore'; b.textContent = 'แบบอื่น'; b.onclick = () => { GF.all = true; gfPanel(id, L); }; d.lastElementChild.append(b); }
   const ax = document.createElement('button'), ok = document.createElement('button'), rows = document.createElement('div'); ax.type = ok.type = 'button'; ax.className = 'chip'; ax.id = 'gfAx'; ax.textContent = 'แกน'; ax.setAttribute('aria-expanded', GF.ax ? 'true' : 'false'); ax.title = 'ชื่อแกน และค่าที่ปลายแกน'; ax.onclick = () => { GF.ax = !GF.ax; gfPanel(id, L); }; ok.className = 'btn solid'; ok.id = 'gfOk'; ok.textContent = 'เสร็จ'; ok.onclick = gfShut; if (GF.w && GF.w.length && AI.ready('read') && (AI.limits('read') || {}).images !== 0) {
     const rd = document.createElement('button'); rd.type = 'button'; rd.className = 'chip'; rd.id = 'gfRd'; rd.textContent = GF.busy ? 'กำลังอ่าน' : 'อ่านตัวเลขบนแกน'; rd.disabled = !!GF.busy; rd.title = 'ให้ AI อ่านตัวเลขและชื่อที่เขียนข้างแกน'; d.lastElementChild.append(rd);
     rd.onclick = async () => {
-      const w = GF.w, me = (GF.busy = Date.now()); gfPanel(id, L); let said = null, er = null; try { said = await gfHear(w); } catch (e) { er = e; } if (GF.busy !== me) return; GF.busy = 0; const now = findItem(id), open = !!GF.el && GF.id === id;
+      const w = GF.w, me = (GF.busy = Date.now()); gfPanel(id, L); let said = null, er = null; try { said = await gfHear(w, GF.pic); } catch (e) { er = e; } if (GF.busy !== me) return; GF.busy = 0; const now = findItem(id), open = !!GF.el && GF.id === id;
       if (er || !now || !now.gf) { if (er && er.code !== 'cancelled') toast(aiErr(er), 3600); if (open) gfPanel(id, L); return; }
       const g = gfAxes(w, said), any = ['x', 'y'].some((k) => g.e[k] || g.n[k] || g.l[k]); if (!any) { toast(g.bad.length ? 'ตัวเลขบนแกนเว้นระยะไม่เท่ากัน ใส่ค่าที่ปลายแกนเองได้ที่ แกน' : 'ยังอ่านตัวเลขบนแกนไม่ออก ใส่เองได้ที่ แกน', 4200); if (open) gfPanel(id, L); return; }
-      GF.w = null; const n = now.gf.n.slice(), l = (now.gf.l || ['', '']).slice(); ['x', 'y'].forEach((k, i) => { if (g.n[k] && g.n[k] !== n[1 - i]) n[i] = g.n[k]; if (g.l[k]) l[i] = g.l[k]; }); again({ e: Object.assign({}, now.gf.e, g.e), n, l }, !open);
+      GF.w = null; const n = now.gf.n.slice(), l = (now.gf.l || ['', '']).slice(); ['x', 'y'].forEach((k, i) => { if (g.n[k] && g.n[k] !== n[1 - i]) n[i] = g.n[k]; if (g.l[k]) l[i] = g.l[k]; }); again({ e: gfEven(now.gf, g.e), n, l }, !open);
       if (g.bad.length) toast('ตัวเลขของแกนหนึ่งเว้นระยะไม่เท่ากัน จึงคงค่าเดิมไว้', 3200); /* the rest is seen on the graph */
     };
   }
@@ -247,7 +420,7 @@ function gfPanel(id, L) {
   [['แกนนอน', 'x', 0, 'ชื่อแกนนอน', 'ค่าที่ปลายแกนนอน'], ['แกนตั้ง', 'y', 1, 'ชื่อแกนตั้ง', 'ค่าที่ปลายแกนตั้ง']].forEach(([w, k, i, an, ae]) => {
     const r = document.createElement('i'), a = document.createElement('span'), n = document.createElement('input'), u = document.createElement('span'), e = document.createElement('input'); a.textContent = w; u.textContent = 'ปลายแกนคือ'; n.value = it.gf.n[i]; n.maxLength = 2; n.id = 'gfN' + k; n.autocapitalize = 'off'; n.setAttribute('aria-label', an); e.value = String(it.gf.e[k]); e.inputMode = 'decimal'; e.id = 'gfE' + k; e.setAttribute('aria-label', ae);
     n.onchange = () => { const v = n.value.trim(); if (!/^[A-Za-z]\d?$/.test(v) || /^[ei]$/.test(v) || v === it.gf.n[1 - i]) { n.value = it.gf.n[i]; return; } const nm = it.gf.n.slice(), l = (it.gf.l || ['', '']).slice(); nm[i] = v; l[i] = ''; again({ n: nm, l }); };
-    e.onchange = () => { const v = parseFloat(e.value); if (!(v > 0.001 && v < 1e4)) { e.value = String(it.gf.e[k]); return; } again({ e: Object.assign({}, it.gf.e, { [k]: v }) }); }; r.append(a, n, u, e); rows.append(r);
+    e.onchange = () => { const v = parseFloat(e.value); if (!(v > 0.001 && v < 1e4)) { e.value = String(it.gf.e[k]); return; } again({ e: gfEven(it.gf, { [k]: v }) }); }; r.append(a, n, u, e); rows.append(r);
   });
   document.body.appendChild(d); gfAt(); GF.off = (e) => { if (GF.el && !GF.el.contains(e.target)) gfShut(); else gfIdle(); }; window.addEventListener('pointerdown', GF.off, true); gfIdle();
 }
@@ -262,5 +435,5 @@ function gfAt() {
    The button on the graph brings it back */
 function gfIdle() { clearTimeout(GF.tm); GF.tm = setTimeout(() => { if (GF.busy || (GF.el && GF.el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) gfIdle(); else gfShut(); }, GF.ms || 9000); }
 function gfShut() { clearTimeout(GF.tm); if (GF.off) window.removeEventListener('pointerdown', GF.off, true); GF.off = null; if (GF.el) GF.el.remove(); GF.el = null; }
-function gfOpen(id) { GF.all = GF.ax = false; GF.box = GF.w = null; gfPanel(id); }
+function gfOpen(id) { GF.all = GF.ax = false; GF.box = GF.w = GF.pic = null; gfPanel(id); }
 
