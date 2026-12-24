@@ -14,7 +14,7 @@
    Pictures are made a few pages at a time and let go after each call; the work is split into short pieces so writing
    never stalls; stopping keeps every page read so far; a call that fails is tried again once, and the next run reads
    only the pages still missing ---------- */
-const AP = { db: null, mem: null, memP: null, lk: null, gen: 0, block: 0, chaps: null, chapsFor: '', budget: 8, skipOnce: false, stat: null };
+const AP = { db: null, mem: null, memP: null, lk: null, chaps: null, chapsFor: '', budget: 8, skipOnce: false, stat: null };
 const AP_DIRECT = 4, AP_BATCH = 4, AP_PICK = 25, AP_BLOCK = 50, AP_ASK = 10, AP_TEXT = 12000, AP_PAGE = 3000, AP_SUM = 1400, AP_DAYS = 90;
 
 /* ----- the readings kept on this device ----- */
@@ -100,11 +100,26 @@ async function apCount(pids, alive) {
 
 /* ----- the picker in the question maker ----- */
 function apPages() { return (S.nb && S.nb.pages) || []; }
+/* who the picker is for: the question maker (AP_Q) or the slides (deckpages.js). el: its box, sel: the pages picked now,
+   own: picked by hand, put(ids, or null for "this page"), said: what else to write when the choice changes */
+const AP_Q = { block: 0, gen: 0, el: () => $('#aiPages'), sel: () => gaPids(), own: () => !!GA.custom, mode: () => apMode(), put: (ids) => { GA.custom = !!ids; GA.pids = ids; }, need: 'apNeed',
+  said: (mode, sel, pages, N) => {
+    const hint = $('#aiPagesHint'); if (hint) hint.textContent = N > AP_PICK ? 'เลือกตามบท เป็นช่วงหน้า หรือแตะทีละหน้า' : 'แตะเลือกได้หลายหน้า';
+    const lab = $('#bGenPage');
+    if (lab) lab.textContent = mode === 'all' ? tr('สร้างโจทย์จากทั้งเล่ม (' + N + ' หน้า)', 'Make questions from the whole notebook (' + N + ' pages)') : sel.length > 1 ? 'สร้างโจทย์จาก ' + sel.length + ' หน้าที่เลือก' : (sel[0] === S.pid ? 'สร้างโจทย์จากหน้านี้' : 'สร้างโจทย์จากหน้า ' + (pages.indexOf(sel[0]) + 1));
+  } };
+/* the same picker in another sheet (m/mindmap.js, task 8.11), which starts at "this page" each time it opens: host
+   { el, need (false: nothing is said about reading by the AI), after(pages, mode) }; apHost(null): that sheet is closed */
+const AP_H = { block: 0, gen: 0, host: null, pids: null, el: () => AP_H.host && AP_H.host.el, own: () => !!AP_H.pids, need: '',
+  sel: () => { const ok = (AP_H.pids || []).filter((p) => apPages().includes(p)); return ok.length ? ok : S.pid ? [S.pid] : []; },
+  mode: () => { const n = AP_H.sel().length; return !AP_H.pids ? 'cur' : n > 1 && n === apPages().length ? 'all' : 'pick'; },
+  put: (ids) => { AP_H.pids = ids; }, said: (mode, sel) => { AP_H.quiet = AP_H.host.need === false; AP_H.host.after(sel, mode); } };
+function apHost(host) { AP_H.gen++; AP_H.host = host || null; AP_H.pids = null; AP_H.block = 0; if (host) apRender(AP_H); }
 function apMode() { const pages = apPages(), sel = gaPids(); return !GA.custom ? 'cur' : sel.length === pages.length && pages.length > 1 ? 'all' : 'pick'; }
-function apSet(pids) {
+function apSet(pids, C) {
   const pages = apPages(), at = new Map(pages.map((p, i) => [p, i]));
   const ok = [...new Set(pids)].filter((p) => at.has(p)).sort((a, z) => at.get(a) - at.get(z));
-  GA.custom = true; GA.pids = ok.length ? ok : (S.pid ? [S.pid] : []); apRender();
+  C.put(ok.length ? ok : (S.pid ? [S.pid] : [])); apRender(C);
 }
 function apBtn(label, on, fn, cls) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (cls ? ' ' + cls : ''); b.textContent = label;
@@ -125,27 +140,26 @@ async function apChapters(alive) {
   }
   AP.chaps = out; AP.chapsFor = key; return out;
 }
-function apRender() {
-  const el = $('#aiPages'); if (!el) return;
-  const gen = ++AP.gen, pages = apPages(), sel = gaPids(), N = pages.length, mode = apMode(), on = new Set(sel);
+function apRender(C) {
+  C = C || AP_Q; const el = C.el(); if (!el) return;
+  const gen = ++C.gen, pages = apPages(), sel = C.sel(), N = pages.length, mode = C.mode(), on = new Set(sel), cust = C.own();
   el.innerHTML = ''; el.classList.add('apick');
-  const hint = $('#aiPagesHint'); if (hint) hint.textContent = N > AP_PICK ? 'เลือกตามบท เป็นช่วงหน้า หรือแตะทีละหน้า' : 'แตะเลือกได้หลายหน้า';
   /* quick choices */
   const q = apDiv('apq');
-  q.appendChild(apBtn('หน้านี้', mode === 'cur', () => { GA.custom = false; GA.pids = null; apRender(); }));
-  q.appendChild(apBtn('เลือกเอง', mode === 'pick', () => { if (mode !== 'pick') apSet(S.pid ? [S.pid] : []); }));
-  if (N > 1) q.appendChild(apBtn(tr('ทั้งเล่ม ' + N + ' หน้า', 'Whole notebook, ' + N + ' pages'), mode === 'all', () => apSet(pages.slice())));
+  q.appendChild(apBtn('หน้านี้', mode === 'cur', () => { C.put(null); apRender(C); }));
+  q.appendChild(apBtn('เลือกเอง', mode === 'pick', () => { if (mode !== 'pick') apSet(S.pid ? [S.pid] : [], C); }));
+  if (N > 1) q.appendChild(apBtn(tr('ทั้งเล่ม ' + N + ' หน้า', 'Whole notebook, ' + N + ' pages'), mode === 'all', () => apSet(pages.slice(), C)));
   el.appendChild(q);
   /* a long notebook: by chapter, or a range of pages */
   if (N > AP_PICK) {
     const ch = apDiv('apch'); ch.setAttribute('role', 'group'); el.appendChild(ch);
-    apChapters(() => gen === AP.gen).then((list) => {
-      if (gen !== AP.gen || !list || !list.length) { ch.remove(); return; }
+    apChapters(() => gen === C.gen).then((list) => {
+      if (gen !== C.gen || !list || !list.length) { ch.remove(); return; }
       ch.appendChild(apDiv('apcap', 'ตามบท'));
       const box = apDiv('apchl'); ch.appendChild(box);
       for (const c of list) {
         const ids = pages.slice(c.a, c.b + 1), all = ids.every((p) => on.has(p));
-        const b = apBtn('', all, () => { const cur = new Set(GA.custom ? gaPids() : []); if (all) ids.forEach((p) => cur.delete(p)); else ids.forEach((p) => cur.add(p)); apSet([...cur]); }, 'apchip');
+        const b = apBtn('', all, () => { const cur = new Set(cust ? C.sel() : []); if (all) ids.forEach((p) => cur.delete(p)); else ids.forEach((p) => cur.add(p)); apSet([...cur], C); }, 'apchip');
         b.innerHTML = '<span class="apct"></span><small></small>'; b.firstChild.textContent = c.t; b.lastChild.textContent = c.a === c.b ? tr('หน้า ' + (c.a + 1), 'page ' + (c.a + 1)) : tr('หน้า ' + (c.a + 1) + ' ถึง ' + (c.b + 1), 'pages ' + (c.a + 1) + ' to ' + (c.b + 1));
         box.appendChild(b);
       }
@@ -159,30 +173,30 @@ function apRender() {
       let a = Math.round(+i1.value), z = Math.round(+i2.value);
       if (!(a >= 1) || !(z >= 1)) { toast(tr('ใส่เลขหน้าตั้งแต่ 1 ถึง ' + N, 'Give page numbers from 1 to ' + N), 1800); return; }
       a = clamp(a, 1, N); z = clamp(z, 1, N); if (z < a) { const t = a; a = z; z = t; }
-      const cur2 = new Set(GA.custom ? gaPids() : []); pages.slice(a - 1, z).forEach((p) => cur2.add(p)); apSet([...cur2]);
+      const cur2 = new Set(cust ? C.sel() : []); pages.slice(a - 1, z).forEach((p) => cur2.add(p)); apSet([...cur2], C);
     };
     el.appendChild(rg);
   }
   /* page by page; a long notebook shows AP_BLOCK pages at a time */
   const blocks = Math.ceil(N / AP_BLOCK);
   if (blocks > 1) {
-    if (AP.block >= blocks) AP.block = 0;
+    if (C.block >= blocks) C.block = 0;
     const bl = apDiv('apbl');
     for (let k = 0; k < blocks; k++) {
       const a = k * AP_BLOCK, z = Math.min(N, a + AP_BLOCK), n = pages.slice(a, z).filter((p) => on.has(p)).length;
-      const b = apBtn((a + 1) + '-' + z + (n ? ' (' + n + ')' : ''), k === AP.block, () => { AP.block = k; apRender(); }, 'apblk');
+      const b = apBtn((a + 1) + '-' + z + (n ? ' (' + n + ')' : ''), k === C.block, () => { C.block = k; apRender(C); }, 'apblk');
       bl.appendChild(b);
     }
     el.appendChild(bl);
   }
   const grid = apDiv('apgrid');
-  const a0 = blocks > 1 ? AP.block * AP_BLOCK : 0;
+  const a0 = blocks > 1 ? C.block * AP_BLOCK : 0;
   pages.slice(a0, a0 + AP_BLOCK).forEach((pid, j) => {
     const i = a0 + j;
     const b = apBtn(pid === S.pid ? (i + 1) + ' หน้านี้' : String(i + 1), on.has(pid), () => {
-      const cur = GA.custom ? gaPids().slice() : (S.pid ? [S.pid] : []), k = cur.indexOf(pid);
+      const cur = cust ? C.sel().slice() : (S.pid ? [S.pid] : []), k = cur.indexOf(pid);
       if (k >= 0) { if (cur.length > 1) cur.splice(k, 1); } else cur.push(pid);
-      apSet(cur);
+      apSet(cur, C);
     }, pid === S.pid ? 'cur' : '');
     grid.appendChild(b);
   });
@@ -190,25 +204,24 @@ function apRender() {
   /* what was picked, and how much the AI still has to read */
   const sum = apDiv('apsum');
   const sp = document.createElement('span'); sp.textContent = sel.length > 1 ? tr('เลือกแล้ว ' + sel.length + ' หน้า', sel.length + ' pages picked') : ''; sum.appendChild(sp);
-  if (GA.custom && sel.length > 1) { const c = document.createElement('button'); c.type = 'button'; c.className = 'btn sm'; c.textContent = 'ล้างที่เลือก'; c.onclick = () => { GA.custom = false; GA.pids = null; apRender(); }; sum.appendChild(c); }
-  const nd = document.createElement('small'); nd.className = 'apneed'; nd.id = 'apNeed'; sum.appendChild(nd);
+  if (cust && sel.length > 1) { const c = document.createElement('button'); c.type = 'button'; c.className = 'btn sm'; c.textContent = 'ล้างที่เลือก'; c.onclick = () => { C.put(null); apRender(C); }; sum.appendChild(c); }
+  const nd = document.createElement('small'); nd.className = 'apneed'; if (C.need) nd.id = C.need; sum.appendChild(nd);
   el.appendChild(sum);
-  const lab = $('#bGenPage');
-  if (lab) lab.textContent = mode === 'all' ? tr('สร้างโจทย์จากทั้งเล่ม (' + N + ' หน้า)', 'Make questions from the whole notebook (' + N + ' pages)') : sel.length > 1 ? 'สร้างโจทย์จาก ' + sel.length + ' หน้าที่เลือก' : (sel[0] === S.pid ? 'สร้างโจทย์จากหน้านี้' : 'สร้างโจทย์จากหน้า ' + (pages.indexOf(sel[0]) + 1));
-  apNeedShow(sel, gen);
+  C.said(mode, sel, pages, N);
+  if (!C.quiet) apNeedShow(sel, gen, C);
 }
 /* before the button is pressed: how many pages the AI has to read again (said when more than AP_ASK) */
-function apNeedShow(sel, gen) {
-  const nd = $('#apNeed'); if (!nd) return;
+function apNeedShow(sel, gen, C) {
+  const find = () => { const b = C.el(); return b && b.querySelector('.apneed'); }, nd = find(); if (!nd) return;
   if (sel.length <= AP_DIRECT || !apImgOk()) { nd.textContent = ''; return; }
   const put = (n) => {
-    if (gen !== AP.gen) return; const el = $('#apNeed'); if (!el) return;
+    if (gen !== C.gen) return; const el = find(); if (!el) return;
     el.textContent = n > AP_ASK ? tr('AI ต้องอ่านใหม่ ' + n + ' หน้า ส่งครั้งละ ' + AP_BATCH + ' หน้า รวม ' + Math.ceil(n / AP_BATCH) + ' ครั้ง หน้าที่อ่านแล้วใช้ซ้ำได้ทันที', 'The AI has to read ' + n + ' pages, ' + AP_BATCH + ' a call, ' + Math.ceil(n / AP_BATCH) + ' calls; pages read before are used again at once')
       : n > 0 ? tr('AI ต้องอ่านใหม่ ' + n + ' หน้า', 'The AI has to read ' + n + ' pages') : tr('อ่านทุกหน้าที่เลือกไว้แล้ว เริ่มได้ทันที', 'Every page picked was read before: it starts at once');
   };
   /* counted again each time: a page may have changed on this device or another since */
   nd.textContent = '';
-  apCount(sel, () => gen === AP.gen).then((n) => { if (n >= 0) put(n); }).catch(() => {});
+  apCount(sel, () => gen === C.gen).then((n) => { if (n >= 0) put(n); }).catch(() => {});
 }
 function apImgOk() { const l = AI.limits('read'); return !l || !!l.images; }
 /* the question maker uses this part when more pages are picked than go in one call */
@@ -265,7 +278,9 @@ async function apSum(parts, signal) {
 }
 /* the source of a question set made from many pages: what each page says, put together (summed up when too long).
    Returns null when it ended here (stopped, or pages could not be read), after saying so in the card */
-async function apSource(pids, B) {
+async function apSource(pids, B, O) {
+  /* O: how the one who asks goes on after a page could not be read (the slides give their own, deckpages.js) */
+  O = O || { again: () => generate(false), go: () => generate(false), goText: 'สร้างโจทย์จากหน้าที่อ่านได้', none: 'หน้าที่เลือกยังไม่มีเนื้อหาให้สร้างโจทย์', seen: () => { const d = $('#ai'); if (d && !d.hidden) apRender(); } };
   const signal = B.ctl.signal, pages = apPages(), nums = new Map(pages.map((p, i) => [p, i + 1]));
   const stat = AP.stat = { pages: pids.length, read: 0, calls: 0, sums: 0, t0: performance.now() };
   AP.lk = null;
@@ -287,16 +302,17 @@ async function apSource(pids, B) {
   }
   stat.read = done;
   /* the picker counts again what is left to read */
-  setTimeout(() => { const d = $('#ai'); if (d && !d.hidden) apRender(); }, 0);
+  setTimeout(O.seen, 0);
   if (signal.aborted || (fatal && fatal.code === 'cancelled')) { apEnd(B, tr('หยุดแล้ว AI อ่านไว้ ' + done + ' หน้า เก็บไว้ใช้ครั้งหน้า ไม่ต้องอ่านซ้ำ', 'Stopped. The AI read ' + done + ' pages; they are kept and will not be read again'), done); return null; }
   if (fatal) { B.d.innerHTML = '<span class="k">อ่านหน้า</span><div class="note err">' + esc(aiErr(fatal)) + '</div>'; return null; }
   /* pages the AI could not read: try those again, or go on with the pages read */
   const unread = fs.filter((f) => f.h && useImg && !(m.get('p' + f.pid) && m.get('p' + f.pid).h === f.h));
   if (failed.length && !skip) {
-    B.d.innerHTML = '<span class="k">อ่านหน้า</span><div class="note err"></div><div class="row"><button class="btn solid" type="button" data-a="again">ลองอ่านเฉพาะหน้าที่ยังไม่ได้</button><button class="btn" type="button" data-a="go">สร้างโจทย์จากหน้าที่อ่านได้</button></div>';
+    B.d.innerHTML = '<span class="k">อ่านหน้า</span><div class="note err"></div><div class="row"><button class="btn solid" type="button" data-a="again">ลองอ่านเฉพาะหน้าที่ยังไม่ได้</button><button class="btn" type="button" data-a="go"></button></div>';
+    B.d.querySelector('[data-a="go"]').textContent = O.goText;
     B.d.querySelector('.err').textContent = tr('AI อ่านไม่ได้ ' + unread.length + ' หน้า (หน้า ' + unread.slice(0, 12).map((f) => nums.get(f.pid)).join(', ') + (unread.length > 12 ? ' ...' : '') + ') หน้าที่อ่านได้แล้วเก็บไว้ ไม่ต้องอ่านซ้ำ', 'The AI could not read ' + unread.length + ' pages (' + unread.slice(0, 12).map((f) => nums.get(f.pid)).join(', ') + (unread.length > 12 ? ' ...' : '') + '). The pages read are kept');
-    B.d.querySelector('[data-a="again"]').onclick = () => { B.d.remove(); generate(false); };
-    B.d.querySelector('[data-a="go"]').onclick = () => { B.d.remove(); AP.skipOnce = true; generate(false); };
+    B.d.querySelector('[data-a="again"]').onclick = () => { B.d.remove(); O.again(); };
+    B.d.querySelector('[data-a="go"]').onclick = () => { B.d.remove(); AP.skipOnce = true; O.go(); };
     return null;
   }
   /* what each page says, in the order of the notebook */
@@ -307,7 +323,7 @@ async function apSource(pids, B) {
     if (!tx && !rd) continue;
     parts.push('[page ' + nums.get(f.pid) + ']\n' + [tx, rd].filter(Boolean).join('\n'));
   }
-  if (!parts.length) { B.d.remove(); toast('หน้าที่เลือกยังไม่มีเนื้อหาให้สร้างโจทย์'); return null; }
+  if (!parts.length) { B.d.remove(); toast(O.none); return null; }
   /* too long for one call: summed up a stretch at a time, again until it fits (each summary is kept) */
   try {
     for (let level = 0; parts.join('\n\n').length > AP_TEXT && level < 6; level++) {
@@ -327,12 +343,12 @@ async function apSource(pids, B) {
   } catch (e) {
     if (e && e.code === 'cancelled') { apEnd(B, tr('หยุดแล้ว หน้าที่อ่านและสรุปไว้แล้วเก็บไว้ใช้ครั้งหน้า', 'Stopped. What was read and summed up is kept for next time'), done); return null; }
     B.d.innerHTML = '<span class="k">สรุปหน้า</span><div class="note err">' + esc(aiErr(e)) + '</div><div class="row"><button class="btn solid" type="button" data-a="again">ลองอีกครั้ง</button></div>';
-    B.d.querySelector('[data-a="again"]').onclick = () => { B.d.remove(); generate(false); };
+    B.d.querySelector('[data-a="again"]').onclick = () => { B.d.remove(); O.again(); };
     return null;
   }
   stat.ms = Math.round(performance.now() - stat.t0);
   const list = pids.map((p) => nums.get(p));
-  return { images: [], read: true, text: parts.join('\n\n').slice(0, AP_TEXT + 2000), label: pids.length + ' notebook pages (' + apRanges(list) + '); below is what is on them, typed or read from the handwriting and pictures page by page' + (parts.length < pids.length && parts.some((p) => !/^\[page \d+\]/.test(p)) ? ', summed up a stretch at a time' : '') };
+  return { images: [], read: true, fs, text: parts.join('\n\n').slice(0, AP_TEXT + 2000), label: pids.length + ' notebook pages (' + apRanges(list) + '); below is what is on them, typed or read from the handwriting and pictures page by page' + (parts.length < pids.length && parts.some((p) => !/^\[page \d+\]/.test(p)) ? ', summed up a stretch at a time' : '') };
 }
 function apEnd(B, msg) { B.d.innerHTML = '<span class="k">อ่านหน้า</span><div class="note"></div>'; B.d.querySelector('.note').textContent = msg; }
 /* 1, 2, 3, 5, 7, 8 -> "pages 1-3, 5, 7-8" */
@@ -419,5 +435,54 @@ async function ikTexts(pid, keys) {
     if (t) out.push(t);
   }
   return out;
+}
+
+/* ---------- slides from any pages of a notebook (task 8.12; switch "deckpages"; goes with aipages.js) ----------
+   The slide maker picks its pages the way the question maker does: this page, by hand, a chapter, a range, the whole notebook.
+   - A few pages (AP_DIRECT) go the way they always did (deckSource): one page after another, their pictures with them.
+   - More pages, or pages of an imported PDF, are read by the reader of task 8.10: a few in a call, each kept on this device, so a
+     page read once for the slides or for questions is not sent again; too long is summed up; stopping keeps what was read.
+   - The pictures put on those pages and the drawings among the writing are offered to the slides by name; only those a slide uses
+     are made and kept (dpkPics) */
+const DPK_PICS = 24;
+const DPK_Q = { block: 0, gen: 0, el: () => $('#dkPages'), sel: () => DK.pids, own: () => DPK_Q.mode() !== 'cur', need: '',
+  mode: () => (!DK.pick && DK.pids.length === 1 && DK.pids[0] === S.pid ? 'cur' : DK.pids.length > 1 && DK.pids.length === apPages().length ? 'all' : 'pick'),
+  put: (ids) => { DK.pids = ids || (S.pid ? [S.pid] : []); DK.pick = !!ids; }, said: () => {} };
+function dpkShow() { apRender(DPK_Q); }
+
+/* does this choice need the reader of many pages (it does the reading with the AI, so one that can read is needed) */
+function dpkWanted(pids) { return AI.ready('read') && AI.ready('gen') && (pids.length > AP_DIRECT || (apImgOk() && pids.some((p) => ((apDoc(p) || {}).items || []).some(isPicBg)))); }
+
+/* { text, imgs, fix(deck) } as deckSource gives it, or null when it ended here (B.d says why). B: { d, ctl, status } */
+async function dpkSource(pids, B) {
+  const src = await apSource(pids, B, { again: makeDeck, go: makeDeck, goText: 'สร้างสไลด์จากหน้าที่อ่านได้', none: 'หน้าที่เลือกยังไม่มีเนื้อหาให้สร้างสไลด์', seen: () => { if (!$('#deckSheet').hidden) dpkShow(); } });
+  if (!src) return null;
+  return { text: src.text.replace(/^\[page (\d+)\]$/gm, '--- หน้า $1 ---'), imgs: await dpkPics(src.fs), fix: dpkFix };
+}
+/* what could be shown: a picture put on a page as it is; a page of writing or of a PDF whose reading speaks of a figure */
+async function dpkPics(fs) {
+  const m = await apMem(), nums = new Map(apPages().map((p, i) => [p, i + 1])), out = [];
+  for (const f of fs) {
+    const n = nums.get(f.pid);
+    for (const it of (f.pg && f.pg.items) || []) if (it && it.type === 'img' && okAsset(it.asset) && !it.lock && !it.zhide) out.push({ asset: it.asset, what: ('ภาพที่แทรกในหน้า ' + n + ' ' + String(it.alt || it.caption || '').slice(0, 80)).trim() });
+    const r = f.h && m.get('p' + f.pid), fig = r && r.h === f.h ? String(r.t).match(/^\s*\[([^\]\n]{2,})\]\s*$/m) || String(r.t).match(/\[(?:DIAGRAM|รูป|ภาพ|กราฟ|แผนภาพ)[:\s]*([^\]\n]*)\]/i) : null;
+    if (fig) out.push({ page: f, what: (f.bg ? 'ภาพทั้งหน้า ' : 'ภาพลายมือและแผนภาพในหน้า ') + n + ' ' + fig[1].trim().slice(0, 80) });
+  }
+  /* a long notebook: some from every part of it, not only its beginning */
+  return out.length <= DPK_PICS ? out : Array.from({ length: DPK_PICS }, (x, i) => out[Math.floor(i * out.length / DPK_PICS)]);
+}
+/* the pictures the slides use are made and kept now, the others are left out of the deck; labels of pages do not stay in the words */
+async function dpkFix(deck, imgs) {
+  const at = new Map(), kept = [], cut = (t) => String(t || '').replace(/\s*\[pages?\s[^\]]*\]/gi, '').trim();
+  for (const s of deck.slides) {
+    s.title = cut(s.title); s.points = (s.points || []).map(cut).filter(Boolean); s.notes = cut(s.notes); if (s.img == null) continue;
+    if (!at.has(s.img)) {
+      const im = imgs[s.img]; let a = im && im.asset; at.set(s.img, null);
+      if (im && im.page) try { const A = await getAssets(), b = A && (await apShot(im.page)); a = b ? (await A.upload(b, { type: b.type || 'image/jpeg' })).id : null; } catch (e) { a = null; }
+      if (a) { at.set(s.img, kept.length); kept.push({ asset: a, what: im.what }); }
+    }
+    s.img = at.get(s.img);
+  }
+  return kept;
 }
 

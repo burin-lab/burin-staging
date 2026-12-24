@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9UqctnrhnCxA2pdsHqk1LL5t9rSaSyw39xv8aWf/9xw=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IPRjGqjtTUiJVJPyZEycwX0dlwqENNCb9iF33esei0k=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ผู้ดูแล | BURIN</title>
@@ -670,7 +670,7 @@ details.tv[open] summary { margin-bottom: 4px; }
       + keys([['q1', 'ไม่เกิน 16'], ['q2', '17 ถึง 50'], ['q3', '51 ถึง 100'], ['q4', 'เกิน 100 มิลลิวินาที']]) + '<table class="tbl" id="inkTbl"><tr><th>' + esc('เครื่อง') + '</th><th>' + esc('บัญชี') + '</th><th>' + esc('ครึ่งหนึ่ง') + '</th><th>' + esc('9 ใน 10') + '</th><th>' + esc('ช้า') + '</th></tr>'
       + ink.map(function (o) { var b = o.b || [], t = Number(o.n) || 0, slow = (Number(b[4]) || 0) + (Number(b[5]) || 0); return '<tr><td>' + esc(o.os) + '</td><td>' + num(o.users) + '</td><td>' + ph(inkMs(inkAt(b, 0.5))) + '</td><td>' + ph(inkMs(inkAt(b, 0.9))) + '</td><td>' + pct(slow, t) + '</td></tr>'; }).join('') + '</table>';
     else h += '<div class="empty">' + ph('ยังไม่มีข้อมูล') + '</div>';
-    h += '<p class="note">' + ph('เวลาตั้งแต่ปากกาหรือนิ้วขยับ จนจอวาดภาพถัดไป จากเครื่องจริงของผู้ใช้ วัดวินาทีละครั้งระหว่างเขียน ครึ่งหนึ่ง และ 9 ใน 10 ของครั้งที่วัด ไม่เกินกี่มิลลิวินาที 16 หรือน้อยกว่า คือ ทันภาพถัดไปของจอ 60 ภาพต่อวินาที ช้า คือ ร้อยละของครั้งที่เกิน 100 มิลลิวินาที') + '</p></div>';
+    h += '<p class="note">' + ph('เวลาตั้งแต่ปากกาหรือนิ้วเคลื่อนที่ จนจอวาดภาพถัดไป จากเครื่องจริงของผู้ใช้ วัดวินาทีละครั้งระหว่างเขียน ครึ่งหนึ่ง และ 9 ใน 10 ของครั้งที่วัด ไม่เกินกี่มิลลิวินาที 16 หรือน้อยกว่า คือ ทันภาพถัดไปของจอ 60 ภาพต่อวินาที ช้า คือ ร้อยละของครั้งที่เกิน 100 มิลลิวินาที') + '</p></div>';
     var sp = c.space || {}, lv = c.live || {}, ex = c.export || {}, ai = c.ai || {};
     var baht = function (st) { return bt((Number(st) || 0) / 100); };
     h += '<div class="card"><h2>' + ph('ต้นทุนต่อบัญชี') + '</h2>' + kv([
