@@ -477,7 +477,7 @@ async function vxStart(mode) {
   if (mode === 'listen' && !vxMay()) { vxTell(VX_ERR.device, true); return; }
   /* the sound of a press leaves the device here: said once, before the first press */
   if (mode === 'push' && vxAway() && store_ls.get('tp-vxok') !== '1') { vxAskAway(mode); return; }
-  VX.busy = true; vxTell('');
+  VX.busy = true; vxTell(''); rdHush();
   try {
     if (I.way === 'app') {
       const r = await vxShell().voiceStart({ mode, names: [vxName()], gate: flagOn('earlight') });

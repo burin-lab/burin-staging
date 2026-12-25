@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-0580SjYakt0fb5o8G7K9i7MWQE3ct9qvZ2RsW7PoSKo=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-eqEmj9JRx6j4zkIGTt5U3mjFlLG/U6oJHpMHxpDDlko=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -6149,7 +6149,7 @@ function pdfVecLater(vecs, vkey, bw, bh, k, ox, oy) {
     } catch (e) { PDFV.task = null; /* the stored picture stays */ } finally { if (cv && pdfFreeOn() && !(PDFV.last && PDFV.last.cv === cv)) cv.width = cv.height = 0; } /* given up half way: its memory back at once */
   }, 60);
 }
-function redrawLiveBoxes() { try { if (mnRedraw) mnRedraw(); if (typeof SCN !== 'undefined') for (const [id, r] of SCN) { const it = findItem(id); if (it && r.cv && r.cv.isConnected) scRender(it, r); } for (const el of itemsEl.querySelectorAll('.item.sim')) { const it = findItem(el.dataset.id), cv = el.querySelector('canvas.simcv:not(.scncv)'); if (it && it.type === 'sim' && cv) simRender(it, cv, el.querySelector('.sro')); } } catch (e) { /* not ready yet */ } }
+function redrawLiveBoxes() { try { if (mnRedraw) mnRedraw(); if (slRedraw) slRedraw(); if (typeof SCN !== 'undefined') for (const [id, r] of SCN) { const it = findItem(id); if (it && r.cv && r.cv.isConnected) scRender(it, r); } for (const el of itemsEl.querySelectorAll('.item.sim')) { const it = findItem(el.dataset.id), cv = el.querySelector('canvas.simcv:not(.scncv)'); if (it && it.type === 'sim' && cv) simRender(it, cv, el.querySelector('.sro')); } } catch (e) { /* not ready yet */ } }
 /* new lines on top of the sharp layer straight away, without painting the whole visible page again */
 /* zoomed in on an iPad, the words of the notebook's replies (and plain typed notes) are painted into the sharp layer from
    their exact place on the page, and the same words in the box itself are made see-through: Safari enlarges box text as a
@@ -6650,7 +6650,7 @@ const LIVE_TYPES = ['graph', 'video', 'sim', 'lab', 'scene', 'life'];
 function inkSplitItems(items, list) {
   qyNote(items);
   if (!boxInkOn()) return [list, []];
-  const m = new Map(); for (const it of items || []) if (!isUnderItem(it)) m.set(it.id, LIVE_TYPES.includes(it.type) || !!it.vec3 || !!it.circ || !!(it.mag && flagOn('magnet')));
+  const m = new Map(); for (const it of items || []) if (!isUnderItem(it)) m.set(it.id, LIVE_TYPES.includes(it.type) || !!it.vec3 || !!it.circ || !!(it.mag && flagOn('magnet')) || !!(it.solid && flagOn('solid')));
   if (!m.size) return [list, []];
   const a = [], b = []; for (const r of list) (r.s.on && m.has(r.s.on) && (r.s.k !== 'h' || m.get(r.s.on)) ? b : a).push(r); return [a, b];
 }
@@ -6940,7 +6940,7 @@ function buildItemEl(it, forExport) {
   if (it.fs) d.style.fontSize = clamp(+it.fs || 24, 12, 80) + 'px';
   if (it.tp && !it.lock && flagOn('tpl')) { d.classList.add('tptx'); if (okHex(it.ink) && (lum(it.ink) > 0.4) === !!darkBg(curBg())) d.style.color = it.ink; } /* the printed words of a page template (task 8.4) */
   d.dataset.id = it.id;
-  if (it.type === 'svg') { if (it.vec3) buildVecFig(d, it, forExport); else if (it.fluid && flagOn('fluid') && !it.still) flHold(d, it, forExport); else if (it.mag && !forExport && !it.still && flagOn('magnet')) { if (MODOK.magnet) mnBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'magnet'); } } else d.innerHTML = cleanSvg(it.svg) || '';
+  if (it.type === 'svg') { if (it.vec3) buildVecFig(d, it, forExport); else if (it.fluid && flagOn('fluid') && !it.still) flHold(d, it, forExport); else if (it.solid && !forExport && !it.still && flagOn('solid')) { if (MODOK.solid) slBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'solid'); } } else if (it.mag && !forExport && !it.still && flagOn('magnet')) { if (MODOK.magnet) mnBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'magnet'); } } else d.innerHTML = cleanSvg(it.svg) || '';
     /* a passage as a moving picture (task 8.14, m/moving.js): its still is there at once and stays when the part is off */
     if (movIs(it) && !forExport && !it.still) { if (MODOK.moving) mgBuild(d, it, forExport); else need('moving').then(() => { const e = itemElOf(it.id); if (e) { e._sig = null; renderItems(); } }).catch(() => {}); } if (it.circ && !forExport && !it.still && flagOn('circuit')) { if (MODOK.circuit) ckBuild(d, it); else need('circuit').then(() => { if (d.isConnected) ckBuild(d, findItem(it.id) || it); }, () => {}); } }
   else if (it.type === 'img') {
@@ -9754,6 +9754,18 @@ function orb3Commit(kind, pt) {
   });
   return true;
 }
+/* a solid or the axes in space drawn with the pen tool become a figure that turns, where and as large as it was drawn (task 9.1,
+   m/solid.js); "solid" in flags.json keeps the flat drawing */
+const SOLID_AX = ['c3', 'c3p', 'ccyl', 'csph'];
+function solidCommit(kind, pt) {
+  if (!(isSolidMark(kind) || SOLID_AX.includes(kind)) || !flagOn('solid') || !S.page) return false;
+  clearLive(); emitInk(null); const pid = S.pid, a = pt.a.slice(), b = pt.b.slice(), ink = S.color;
+  need('solid').then(() => { if (S.pid === pid && S.page) slCommit(kind, a, b, ink); }, () => {
+    if (S.pid !== pid) return; const list = shapeStrokeLists(kind, a, b); if (!list.length) return; const before = { [DEV]: clone(S.mine) }, g = 'g' + uid(); for (const s of list) { s.g = g; S.mine.push(s); }
+    pushUndo({ t: 'layers', before, after: { [DEV]: clone(S.mine) } }); saveMine(); /* the part did not load: the flat drawing as before */
+  });
+  return true;
+}
 /* an animal chosen in the shape tool (task 9.10): a tap puts it there, a drag gives its box (corner to corner) */
 function anCommit(kind, pt) {
   const m = /^an:([a-z0-9]+)$/.exec(kind || ''); if (!m || !S.page) return false;
@@ -9769,6 +9781,7 @@ function anCommit(kind, pt) {
 }
 function commitShape(pt) {
   if (orb3Commit(S.shapeKind, pt)) return;
+  if (solidCommit(S.shapeKind, pt)) return;
   if (anCommit(S.shapeKind, pt)) return;
   if (/^ck:/.test(S.shapeKind || '')) { const k = S.shapeKind, pid = S.pid; if (flagOn('circuit')) withMod('circuit', () => { if (S.pid === pid) ckCommit(k, pt); })(); clearLive(); return; }
   const list = shapeStrokeLists(S.shapeKind, pt.a, pt.b);
@@ -12443,7 +12456,7 @@ async function graphFromSelection() {
   if (tv.length && !refs.length) { clearSel(); placeVecFig(tv, box, 'สร้างรูปเวกเตอร์ ' + tv.map((v) => v.name.replace('_', '')).join(', ') + ' แล้ว'); return; }
   /* task 8.19: an element, an ion, a configuration or a change of energy level; a triangle, resistors or forces from
      their numbers: worked out here. Before the graph, which would take R1 = 2 Ω for a function */
-  if (typed && !refs.length && (await ckPutText(typed, box) || await qnPut(typed, box) || await fgPut(typed, box) || await mlPut(typed, box))) return;
+  if (typed && !refs.length && (await slPutText(typed, box) || await ckPutText(typed, box) || await qnPut(typed, box) || await fgPut(typed, box) || await mlPut(typed, box))) return;
   /* a typed function of one variable: graphed here, offline (task 8.15); anything else goes to the AI as before */
   if (typed && !refs.length && await tyReady()) {
     let g = null; try { await loadLib('math'); g = tyGraph(typed); } catch (e) { g = null; }
@@ -12455,7 +12468,7 @@ async function graphFromSelection() {
   if (rd && await lcReady()) {
     const both = (typed ? typed + '\n' : '') + rd, rv = parseVectors(both);
     if (rv.length) { clearSel(); placeVecFig(rv, box, 'สร้างรูปเวกเตอร์ ' + rv.map((v) => v.name.replace('_', '')).join(', ') + ' แล้ว จากลายมือที่อ่านไว้'); return; }
-    if (await ckPutText(both, box, ' จากลายมือที่อ่านไว้') || await qnPut(both, box, ' จากลายมือที่อ่านไว้') || await fgPut(both, box, ' จากลายมือที่อ่านไว้') || await mlPut(both, box, ' จากลายมือที่อ่านไว้')) return;
+    if (await slPutText(both, box) || await ckPutText(both, box, ' จากลายมือที่อ่านไว้') || await qnPut(both, box, ' จากลายมือที่อ่านไว้') || await fgPut(both, box, ' จากลายมือที่อ่านไว้') || await mlPut(both, box, ' จากลายมือที่อ่านไว้')) return;
     let g = null; try { await loadLib('math'); g = tyGraph(both); } catch (e) { g = null; }
     if (g) { clearSel(); placeGraph(g, box); return; }
   }
@@ -13135,7 +13148,7 @@ async function thumbPaint(c, page, strokes, w, pw, ph, dpr, pic) {
     const x = it.x || 0, y = it.y || 0, iw = it.w || 600;
     if (it.type === 'img' || it.type === 'video' || it.type === 'graph' || it.type === 'svg' || it.type === 'sim' || it.type === 'lab') {
       const ih = it.fluid ? svgAr(it, iw) : it.type === 'graph' ? 440 : it.type === 'sim' ? 560 : it.type === 'lab' ? 900 : iw * (it.ar || 0.62);
-      let p = it.type === 'img' ? pic(it) : it.proto && it.type === 'svg' && flagOn('proto') ? { p: svgPic(it.svg) } : isBgItem(it) || (it.type === 'svg' && ((it.mind && flagOn('mindmap')) || (it.circ && flagOn('circuit')) || it.fluid || (it.mag && flagOn('magnet')))) ? { p: svgPic(it.svg), blank: 1 } : null; if (p && p.then) p = { p }; /* pic gives a picture to come, or { p, alpha, blank } */
+      let p = it.type === 'img' ? pic(it) : it.proto && it.type === 'svg' && flagOn('proto') ? { p: svgPic(it.svg) } : isBgItem(it) || (it.type === 'svg' && ((it.mind && flagOn('mindmap')) || (it.circ && flagOn('circuit')) || it.fluid || it.solid || (it.mag && flagOn('magnet')))) ? { p: svgPic(it.svg), blank: 1 } : null; if (p && p.then) p = { p }; /* pic gives a picture to come, or { p, alpha, blank } */
       c.fillStyle = it.type === 'video' ? '#2A313C' : '#E8ECF2'; if (!(p && p.blank)) c.fillRect(x, y, iw, ih);
       if (p && p.p) { const im = await p.p; if (im) { try { c.globalAlpha = p.alpha || 1; c.drawImage(im, x, y, iw, ih); } catch (e) { /* skip */ } c.globalAlpha = 1; } }
       if (it.type === 'graph') { c.strokeStyle = '#2F4BB8'; c.lineWidth = 6; c.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; c.lineTo(x + 30 + t * (iw - 60), y + ih / 2 - Math.sin(t * Math.PI * 2) * ih * 0.3); } c.stroke(); }
@@ -15596,7 +15609,7 @@ function researchTemplate() {
 /* parts that are not needed to open a notebook and write are loaded the first time they are used (moving models,
    the equation solver, drawing from a reference, statistics), so the app opens fast and stays fast however much is added.
    Each part is kept for offline use by the service worker */
-const MODS = { magnet: 'm/magnet.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
+const MODS = { solid: 'm/solid.js', magnet: 'm/magnet.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
 /* switches to turn a part of the app off without putting a new release up: flags.json next to index.html,
    for example {"off": ["video"]}. Read once when the app opens; when it cannot be read, everything stays on */
 const FLAGS = { off: {}, told: {} };
@@ -15732,6 +15745,9 @@ async function fgReady() { if (!flagOn('figs') || !planOn('figs') || !await lcRe
 /* task 8.23: resistors joined in any way, and a drawn circuit, become a circuit that runs (m/circuit.js); "circuit" in flags.json turns it off */
 async function ckReady() { if (!flagOn('circuit') || !await lcReady()) return false; try { await need('circuit'); return true; } catch (e) { return false; } }
 async function ckPutText(text, box, note) { if (!/Ω|โอห์ม|ohm|\\Omega/i.test(text || '') || !await ckReady()) return false; try { return ckText(text, box, note); } catch (e) { return false; } }
+/* task 9.1: a solid with its sizes in words ("ทรงกระบอก รัศมี 3 cm สูง 10 cm") becomes the solid; before the triangles, which would read a prism as one */
+const SOLID_SAY = /ทรงกระบอก|กรวย|ทรงกลม|ลูกบาศก์|พีระมิด|ปริซึม|กล่อง|ทรงสี่เหลี่ยม|cylinder|cone|sphere|cube|pyramid|prism|cuboid|frustum/i;
+async function slPutText(text, box) { if (!SOLID_SAY.test(text || '') || !flagOn('solid') || !await lcReady()) return false; try { await need('solid'); return slFromText(text, box); } catch (e) { return false; } }
 async function fgPut(text, box, note) {
   if (!text || !await fgReady()) return false;
   let f = null; try { f = fgFigure(text); } catch (e) { f = null; }
@@ -15777,6 +15793,7 @@ const acOn = () => flagOn('aicheck') && !S.present && !S.show;
 const acWarm = () => flagsReady().then(() => (acOn() ? need('aicheck').then(() => true) : false)).catch(() => false);
 const acGo = (f) => acWarm().then((ok) => (ok ? f() : null)).catch(() => {});
 let mnBuild, mnPick, mnAdd, mnText, mnAll, mnRedraw;
+let slBuild, slSheet, slAdd, slText, slPut, slMake, slFromText, slCommit, slRedraw;
 let rcCheck, rcView, rcOpen, rcPrompt, rcSize;
 let vxOpen;
 let pbStart, pbSet;
@@ -15792,6 +15809,28 @@ let findShow, findRun, findGo, tocShow, tocHeads, tocMark, keepBoot, keepRender,
 let texToCas, casVars, casWithUnits, casRun, casRowTex, casReady, solveSelection, openBgCut, openSketch, ST, openStats, openVideoLab, dataSelection, poolSection, poolShow, poolGot, poolEnd, openMeasure, openImgMeasure, unitCheck, openCite, captionSel, captionRenumber, hwHubOpen, hwStudentOpen, hwAssignOpen, hwBoard, hwDetail, hwPollRun, hwTaskCheck;
 /* magnetism one can see and move (task 8.23, m/magnet.js, switch "magnet"): [name of the picture, what it is called, its line,
    other words it is found by, the numbers it starts with]. An item keeps a drawing (svg) and its numbers (mag) */
+/* solids and coordinates in space (task 9.1, m/solid.js): what the sheet of models and the search for commands know before it is loaded */
+const SOL_LIST = [
+  ['cube', 'ลูกบาศก์', 'หมุนดู ปรับขนาด ปริมาตรและพื้นที่ผิว', 'cube เรขาคณิต หกหน้า เส้นทแยงมุม'],
+  ['box', 'ทรงสี่เหลี่ยมมุมฉาก', 'กว้าง ยาว สูง คลี่เป็นรูปคลี่ได้', 'กล่อง ปริซึมสี่เหลี่ยม cuboid box ปริมาตร'],
+  ['cyl', 'ทรงกระบอก', 'รัศมี ความสูง และภาคตัด', 'cylinder ปริมาตร พื้นที่ผิวข้าง'],
+  ['cone', 'กรวย', 'สูงตรง สูงเอียง และรูปคลี่', 'cone ปริมาตร พื้นที่ผิว'],
+  ['frus', 'กรวยยอดตัด', 'รัศมีบนและล่างต่างกัน', 'frustum ถังน้ำ แก้วน้ำ'],
+  ['sph', 'ทรงกลม', 'ตัดตรงไหนก็ได้วงกลม', 'sphere ball ลูกบอล'],
+  ['pyr', 'พีระมิดฐานสี่เหลี่ยม', 'สูงตรง สูงเอียง และรูปคลี่', 'pyramid ปิรามิด'],
+  ['tri', 'ปริซึมสามเหลี่ยม', 'หน้าตัดเท่ากันตลอดความยาว', 'triangular prism'],
+  ['hex', 'ปริซึมหกเหลี่ยม', 'เปลี่ยนจำนวนด้านได้ 3 ถึง 12', 'hexagonal prism แปดเหลี่ยม ห้าเหลี่ยม'],
+  ['tube', 'ทรงกระบอกกลวง', 'รัศมีนอกและรัศมีใน', 'tube pipe hollow ท่อ'],
+  ['silo', 'รูปทรงประกอบ', 'กรวยวางบนทรงกระบอก', 'composite solid ไซโล จรวด ต่อกัน'],
+  ['arch', 'ทรงกลมในทรงกระบอก', 'ปริมาตรเป็นสองในสามของทรงกระบอก', 'archimedes อาร์คิมิดีส แนบใน'],
+  ['con', 'ภาคตัดกรวย', 'เอียงระนาบแล้วได้วงกลม วงรี พาราโบลา ไฮเพอร์โบลา', 'conic section ระนาบตัด'],
+  ['net', 'รูปคลี่', 'เลื่อนแถบแล้วผิวคลี่ออกเป็นแผ่น', 'net unfold คลี่ พื้นที่ผิว'],
+  ['ax', 'แกน x y z', 'ระบบพิกัดฉาก', '3d axes coordinate'],
+  ['pt', 'จุด (x, y, z)', 'พิกัดของจุดพร้อมกล่องเส้นประ', 'point coordinate ระยะ'],
+  ['vec', 'เวกเตอร์ในปริภูมิ', 'ขนาดและมุมกับแกนทั้งสาม', 'vector component องค์ประกอบ โคไซน์แสดงทิศทาง'],
+  ['ccyl', 'พิกัดทรงกระบอก', 'บอกจุดด้วย r φ z', 'cylindrical coordinates'],
+  ['csph', 'พิกัดทรงกลม', 'บอกจุดด้วย r θ φ', 'spherical coordinates']
+];
 const MAG_LIST = [
   ['bar', 'แท่งแม่เหล็กและเส้นสนาม', 'ลากและหมุนแท่งแม่เหล็ก ดูเส้นสนาม ผงตะไบเหล็ก เข็มทิศ และแรงระหว่างขั้ว', 'แม่เหล็กถาวร ขั้วเหนือ ขั้วใต้ ดูด ผลัก สนามแม่เหล็ก magnet magnetic field lines compass iron filings pole'],
   ['loop', 'สนามแม่เหล็กของขดลวดวงกลม', 'กระแสในขดลวดวงกลมทำให้เกิดสนาม ทิศตามกฎมือขวา', 'แม่เหล็กไฟฟ้า circular loop coil current electromagnet right hand rule', { k: 'sol', p: { N: 1, I: 4 } }],
@@ -15815,6 +15854,7 @@ const MOD_EXPORTS = {
   proto: ['paFromSel', 'paOpen', 'paWanted', 'pnFromBox', 'pmGot'],
   imgen: ['igCardOffer', 'igPinOffer', 'igMake', 'igLayout', 'igPrice', 'igSource', 'igModel'],
   geo: ['gtOpen', 'gtGot', 'gtClose'], circuit: ['ckBuild', 'ckKick', 'ckPreview', 'ckCommit', 'ckShapes', 'ckPick', 'ckText', 'ckBeside', 'ckFromAI', 'CK_ASK', 'CK_ASK2', 'CK_COUNT'],
+  solid: ['slBuild', 'slSheet', 'slAdd', 'slText', 'slPut', 'slMake', 'slFromText', 'slCommit', 'slRedraw', 'slLog'],
   magnet: ['mnBuild', 'mnPick', 'mnAdd', 'mnText', 'mnAll', 'mnRedraw'],
   loupe: ['lpOpen', 'lpGot'],
   fluid: ['flLog'],
@@ -15854,6 +15894,7 @@ function modSet(name, x) {
   else if (name === 'proto') { paFromSel = x.paFromSel; paOpen = x.paOpen; paWanted = x.paWanted; pnFromBox = x.pnFromBox; pmGot = x.pmGot; }
   else if (name === 'recipe') { rcCheck = x.rcCheck; rcView = x.rcView; rcOpen = x.rcOpen; rcPrompt = x.rcPrompt; rcSize = x.rcSize; }
   else if (name === 'liveask') { lqPanel = x.lqPanel; lqGot = x.lqGot; lqHear = x.lqHear; lqRoom = x.lqRoom; lqHand = x.lqHand; lqAsk = x.lqAsk; lqPill = x.lqPill; }
+  else if (name === 'solid') { slBuild = x.slBuild; slSheet = x.slSheet; slAdd = x.slAdd; slText = x.slText; slPut = x.slPut; slMake = x.slMake; slFromText = x.slFromText; slCommit = x.slCommit; slRedraw = x.slRedraw; }
   else if (name === 'magnet') { mnBuild = x.mnBuild; mnPick = x.mnPick; mnAdd = x.mnAdd; mnText = x.mnText; mnAll = x.mnAll; mnRedraw = x.mnRedraw; }
   else if (name === 'geo') { gtOpen = x.gtOpen; gtGot = x.gtGot; gtClose = x.gtClose; }
   else if (name === 'circuit') { ckBuild = x.ckBuild; ckKick = x.ckKick; ckPreview = x.ckPreview; ckCommit = x.ckCommit; ckShapes = x.ckShapes; ckPick = x.ckPick; ckText = x.ckText; ckBeside = x.ckBeside; ckFromAI = x.ckFromAI; CK_ASK = x.CK_ASK; CK_ASK2 = x.CK_ASK2; CK_COUNT = x.CK_COUNT; }
@@ -23091,7 +23132,7 @@ async function signedUrl(asset, secs) {
 function planStillOn() { return flagOn('learner') && plansOn() && !PLAN.none && planNow() === 'learner'; }
 function planStill(o, many) {
   if (o.type === 'scene' && o.spec) { if (o.spec.animal ? !PLAN_FREE_ANIMALS.includes(o.spec.animal) : (o.spec.mark !== 'orb' && many)) o.still = 1; }
-  else if (o.type === 'svg' && (o.story || o.proto || ((o.mov || o.circ || o.fluid || o.mag) && many))) o.still = 1;
+  else if (o.type === 'svg' && (o.story || o.proto || ((o.mov || o.circ || o.fluid || o.mag || (o.solid && !o.solid.mark)) && many))) o.still = 1;
 }
 async function shareItems(items, secs, sims) {
   const out = [], still = planStillOn(), many = still && (sims != null ? sims : planSimCount()) > PLAN_FREE_SIMS;
@@ -27578,7 +27619,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798150731';
+const BUILD = '1798155933';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -27604,7 +27645,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261224-bb9eb6a2';
+const VERSION = '20261224-2aa09496';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 112;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
@@ -28340,7 +28381,7 @@ async function acctSwitch(email) {
   if (email !== null) store_ls.set('tp-auth-next', email); location.reload();
 }
 /* models in this notebook: the free plan makes PLAN_FREE_SIMS (animals and orbitals are not counted), and five kinds of animal */
-const planIsSim = (it) => !!(it && ((it.fluid) || !!(it && it.circ && it.type === 'svg') || !!(it && it.type === 'svg' && it.mov) || !!(it && it.type === 'scene' && it.spec && !it.spec.animal && it.spec.mark !== 'orb') || (it.type === 'svg' && it.mag)));
+const planIsSim = (it) => !!(it && ((it.fluid) || !!(it.type === 'svg' && it.solid && !it.solid.mark) /* drawn with the pen tool it is a drawing, as an orbital is */ || !!(it && it.circ && it.type === 'svg') || !!(it && it.type === 'svg' && it.mov) || !!(it && it.type === 'scene' && it.spec && !it.spec.animal && it.spec.mark !== 'orb') || (it.type === 'svg' && it.mag)));
 function planSimCount() {
   const pages = (S.nb && S.nb.pages) || []; let n = 0;
   for (const pid of pages.includes(S.pid) ? pages : pages.concat(S.pid ? [S.pid] : [])) {

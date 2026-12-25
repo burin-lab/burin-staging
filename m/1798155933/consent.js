@@ -276,6 +276,7 @@ async function pdLoginAsk() {
   };
   p.querySelector('#bPdOut').onclick = async () => {
     p.querySelector('#bPdOut').disabled = true; done();
+    await aiSignOut(); /* task 3.4 */
     try { await CLOUD.client.auth.signOut({ scope: 'local' }); } catch (e) { /* the page reloads anyway */ }
     location.reload();
   };
