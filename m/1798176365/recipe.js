@@ -369,6 +369,7 @@ function rcFrame() {
   if (!soft && !RC.gl) return rcKick();           /* the program did not link: once more with WebGL 1 */
   if (!soft && !RC.P.ok) { on.forEach((v) => { if (v.need) rcPrep(v); }); if (on.length) rcKick(); return; }
   if (soft ? RC.sj : !rcPoll()) return soft ? 0 : rcKick();
+  if (!soft && !RC.gl) return rcKick();           /* the chip was given up just now: the next frame draws without it */
   const low = on.filter((x) => x.need === 'low').sort((a, b) => (a.lt || 0) - (b.lt || 0));
   let v = low.find((x) => rcPrep(x));
   if (v) return soft ? rcSoftShot(v, now, 0) : rcShot(v, now, 0);

@@ -852,7 +852,7 @@ function anOnTrail(T, x, y) {
 /* one tick of an animal out on the paper: 'draw' or 'skip' (this frame not drawn); false when it is not one (then it
    lives in its box as before) */
 function anPage(it, r, dt) {
-  const sp = it.spec, D = AN[sp.animal]; if (!D || !r.st) return false;
+  const sp = it.spec, D = AN[sp.animal]; if (!D || !r.st) return false; dt = anOsp(it, dt);
   if (!anPageOn(sp) || !r.cv || !r.cv.isConnected || (AN_ENV && AN_ENV.on.has(it.id))) {
     if (r.pg) { r.pg = null; r.st.an = null; } AN_PAGE.delete(it.id); anUnclip(r); return false;
   }
@@ -893,6 +893,7 @@ function anPage(it, r, dt) {
     return 'draw';
   }
   /* who meets whom, ten times a second (not every frame: light on an iPad with many animals) */
+  if (anOrd(AN_PAGE.get(it.id), dt)) pg.socT = 0; /* told to do something (animalgo.js) */
   pg.socT = (pg.socT || 0) + dt; if (pg.socT >= 0.1) { anSocial(it.id, pg.socT, E); pg.socT = 0; }
   const zb = s.z, fb = pg.fy, x0 = s.x, y0 = s.y, step = 0.02, n = Math.max(1, Math.ceil(dt / step));
   if (pg.dp) anDeepGo(AN_PAGE.get(it.id), dt, E);
@@ -2711,4 +2712,25 @@ const AN_LIST = Object.keys(AN).map((k) => [k, AN[k].th, AN[k].hint, AN[k].kw ||
 function anSpec(id) { const D = AN[id]; return D ? { domain: 'bio', dim: 3, title: D.th, animal: id, clean: true, pen: true, mark: 'ani' } : null; }
 /* in the picker of models, subject biology: found by the Thai name, other names and what it does */
 if (SCENE_TPL && SCENE_TPL.bio && !SCENE_TPL.bio.anDone) { SCENE_TPL.bio.anDone = 1; for (const [id, th, hint, kw, grp] of AN_LIST) SCENE_TPL.bio.push([th + ' (สามมิติ)', hint, anSpec(id), kw + ' ' + grp + ' สัตว์ ' + AN[id].en]); }
+
+/* ----- an animal out on the page does what it was told (25 Dec 2026; ordered in app/palmove.js, switch "palmove"): spec.ord
+   { n, q: [steps] } goes with the page, so every screen sees its own animal do it. Steps: go { x, y or id, sp }, jump { c }, wait { s },
+   stay (until told otherwise); after the last one it lives on as before. spec.osp: its own speed */
+function anOrd(A, dt) {
+  const o = A.it.spec.ord, p = A.pg, s = A.s, D = A.D; if (!o || !Array.isArray(o.q)) { p.oq = null; p.on = 0; return false; }
+  if (p.on !== o.n) { p.on = o.n; p.oq = o.q.slice(0, 16).filter((x) => x && typeof x === 'object'); p.oi = 0; p.ot = 0; p.ob = 0; p.hunt = null; p.wish = null; p.dp = null; p.hold = 0; s.perched = false; anFree(A); }
+  if (!p.oq || p.oi >= p.oq.length) { if (p.oq) { p.oq = null; if (s.rx && s.rx.wk === 'ord') s.rx = null; } return false; }
+  const q = p.oq[p.oi], a = anWhere(A), next = () => { p.oi++; p.ot = 0; p.ob = 0; if (s.rx && s.rx.wk === 'ord') s.rx = null; }; p.ot += dt; if (s.rx && s.rx.wk !== 'ord' && s.rx.t < s.rx.T) { if (p.ot > 5) s.rx = null; return true; }
+  const drive = (k, tg, spd) => { s.rx = { k, t: 0, T: 99, wk: 'ord', tg, spd, d: [0, 0, 0], say: '' }; };
+  if (q.k === 'go') {
+    let x = +q.x, y = q.y == null ? null : +q.y; if (q.id) { const it = findItem(q.id), v = it ? anVis(q.id) || (it.B ? null : itemBox(it)) || (it.type === 'life' && typeof lgSee === 'function' ? lgSee(q.id) : null) || it.B : null; if (!v) { next(); return true; } const sd = a.x < (v[0] + v[2]) / 2 ? -1 : 1; x = sd < 0 ? v[0] - A.w * 0.3 : v[2] + A.w * 0.3; y = v[3]; }
+    if (!isFinite(x)) { next(); return true; } x = anCl(x, A.w * 0.3, W - A.w * 0.3); const air = anFlies(D) || D.go === 'swim', far = Math.abs(x - p.fx);
+    if (p.bt > 0.55 && p.ob < 9) p.ob++; if (far < 16 || p.ob > 2 || p.ot > 25) { if (y != null && isFinite(y) && !air && Math.abs(y - p.fy) > 26 && p.ob <= 2) { anLeap(A, x, anCl(y, 30, H - 4)); p.ob = 9; return true; } if (q.keep) { drive('wdo'); return true; } next(); return true; }
+    const sp = D.spd ? (q.sp > 1.4 ? D.fast || D.spd * 2 : D.spd * (q.sp || 1.3)) : 0.2; drive('wgo', anGoal(A, a, x, air ? (y != null && isFinite(y) ? y : a.y) : a.y), sp); return true;
+  }
+  if (q.k === 'jump') { if (p.ot > 0.15 + 0.62 * (p.oj || 0) && (p.oj || 0) < anCl(+q.c || 1, 1, 9)) { p.oj = (p.oj || 0) + 1; anLeap(A, p.fx, p.fy); p.leap.H = Math.max(40, A.h * 0.45); p.leap.T = 0.55; } else if (p.oj >= anCl(+q.c || 1, 1, 9) && p.ot > 0.15 + 0.62 * p.oj) { p.oj = 0; next(); } else drive('wdo'); return true; }
+  if (q.k === 'wait' && p.ot > anCl(+q.s || 1, 0.1, 60)) { next(); return true; }
+  drive('wdo'); if (D.go !== 'fly' && D.go !== 'swim') s.act = 'look'; return true;
+}
+const anOsp = (it, dt) => (it.spec.osp ? dt * anCl(+it.spec.osp || 1, 0.3, 3) : dt);
 

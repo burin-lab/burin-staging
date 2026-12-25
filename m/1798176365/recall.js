@@ -191,7 +191,7 @@ function rlWords(b, tap) {
 /* print in the picture of a page (an imported PDF, a photo): the row of dark points the pen ran along, from blank row to blank row */
 function rlPrint(b) {
   try {
-    const it = visibleItems().find((x) => isUnderItem(x) && (x.x || 0) <= b[0] + 5 && (x.x || 0) + (x.w || W) >= b[2] - 5 && (x.y || 0) <= b[1] && (x.y || 0) + (x.w || W) * (x.ar || 1.4) >= b[3]), im = it && underImgEl(it); if (!im || !im.complete || !im.naturalWidth) return null;
+    const it = visibleItems().find((x) => isUnderItem(x) && !llIs(x) && (x.x || 0) <= b[0] + 5 && (x.x || 0) + (x.w || W) >= b[2] - 5 && (x.y || 0) <= b[1] && (x.y || 0) + (x.w || W) * (x.ar || 1.4) >= b[3]), im = it && underImgEl(it); if (!im || !im.complete || !im.naturalWidth) return null;
     const k = im.naturalWidth / (it.w || W), up = 44, y0 = b[1] - up, w = Math.max(8, Math.round((b[2] - b[0]) * 1)), h = Math.round(b[3] - b[1] + up * 2), cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.drawImage(im, (b[0] - (it.x || 0)) * k, (y0 - (it.y || 0)) * k, (b[2] - b[0]) * k, h * k, 0, 0, w, h);
     const d = c.getImageData(0, 0, w, h).data, row = []; let mean = 0; for (let y = 0; y < h; y++) { let lo = 255, hi = 0; for (let x = 0; x < w; x++) { const g = d[(y * w + x) * 4 + 1]; if (g < lo) lo = g; if (g > hi) hi = g; } row.push(hi - lo); mean += hi; }
     const ink = row.map((v) => v > 70), lo0 = up, hi0 = h - up; let a = -1; for (let y = lo0; y <= hi0 && a < 0; y++) if (ink[y]) a = y; if (a < 0) return null; let z = a; for (let y = a; y <= hi0; y++) if (ink[y]) z = y;

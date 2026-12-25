@@ -422,6 +422,8 @@ async function ikIndex() {
 }
 /* the words of the readings of a page that still match its ink (a reading of lines since changed or turned into
    type is left out) */
+/* one reading with its lines, for what has to know where the words stand (task 9.19) */
+async function ikAt(pid, k) { const m = await apMem(), v = m.get(k), t = v ? await ikTexts(pid, [k]) : []; return t.length ? { t: t[0], ids: v.ids || [] } : null; }
 async function ikTexts(pid, keys) {
   const m = await apMem(), out = [];
   let st = null;

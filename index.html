@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-govGBtALEPoy+3Vg6TIg0qM1kpnkNShcaeo2rV073B4=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-WrvOPCtqIF7ARgIv8HT4KaX1baatXdS83YmdiGC05m0=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -3521,6 +3521,9 @@ function siteBase() {
 }
 async function makeLocalStore() {
   let data = {}, useIdb = false;
+  /* listened to before the data is read: what another window saves meanwhile is in neither the one nor the other, and an audience screen
+     just opened would miss it. Kept, and taken in the usual way once the data is there */
+  const bc = bcOpen('burin-docs'), early = []; if (bc) bc.onmessage = (e) => { early.push(e); };
   try { for (const [k, v] of await IDB.all('docs')) if (typeof k === 'string' && !k.startsWith('cloud:')) data[k] = v; useIdb = true; } catch (e) { useIdb = false; }
   if (!Object.keys(data).length) {
     try { data = JSON.parse(store_ls.get('tp-local') || '{}') || {}; } catch (e) { data = {}; }
@@ -3529,7 +3532,7 @@ async function makeLocalStore() {
   const subs = new Set();
   const persistLs = debounce(() => store_ls.set('tp-local', JSON.stringify(data)), 500);
   const notify = () => subs.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
-  const bc = bcOpen('burin-docs'), wrote = new Set();
+  const wrote = new Set();
   const post = (m) => { try { bc.postMessage(m); } catch (e) { /* ignore */ } };
   if (bc) bc.onmessage = (e) => {
     const m = e.data; if (!m) return;
@@ -3538,6 +3541,7 @@ async function makeLocalStore() {
     if (typeof m.need === 'string') { if (wrote.has(m.need) && data[m.need] != null) post({ k: m.need, v: data[m.need] }); return; }
     if (typeof m.k !== 'string') return; if (m.v == null) delete data[m.k]; else data[m.k] = m.v; notify();
   };
+  if (bc) for (const e of early.splice(0)) bc.onmessage(e);
   const write = (k, v) => {
     const old = data[k];
     if (v == null) delete data[k]; else data[k] = v;
@@ -4325,7 +4329,7 @@ async function getAssetBlob(id, opt) {
         if (!error && data) { IDB.put('blobs', id, data).catch(() => {}); if (pdfSrcOf(id, true)) pdfPicGot(); return data; }
         return null;
       });
-      if (pdfPicOn()) { ASDL.set(id, dl); const off = () => { ASDL.delete(id); }; dl.then(off, off); }
+      if (pdfPicOn()) { ASDL.set(id, dl); const off = () => { ASDL.delete(id); }; dl.then((d) => { if (d) setTimeout(off, 1500); /* one that looked in the device just before it was put there still finds it here, and does not ask the cloud again */ else off(); }, off); }
     }
     /* a PDF page's picture that does not come (not in the cloud, or the network hangs) is drawn from the PDF itself */
     if (!src) return dl;
@@ -5305,13 +5309,22 @@ function tpImg(it) {
 }
 /* a picture placed on the page shows under the writing, like an imported PDF page: the box keeps its place in the boxes
    layer (handles, selection, moving) while the picture itself is shown again in a layer under the ink */
-const isUnderImg = (it) => !!(it && it.type === 'img' && !it.lock && !(it.zk != null && zoOn())), isUnderItem = (it) => isBgItem(it) || isUnderImg(it);
-function underImgEl(it) { return isBgItem(it) && it.type === 'svg' ? tpImg(it) : isBgItem(it) ? itemsBgEl.querySelector('[data-id="' + it.id + '"] img') : (document.getElementById('itemsUnder') || itemsBgEl).querySelector('[data-mirror="' + it.id + '"] img'); }
+/* living things for a page (task 9.19, m/livelay.js, switch "livelay"): under the writing like a picture; without the part, its still. LLH: what the part gives */
+var LLH = { pv: null };
+const llIs = (it) => !!(it && it.type === 'svg' && it.liv && flagOn('livelay'));
+function llMirror(u, m, it) {
+  if (!m) { m = document.createElement('div'); m.className = 'item imgunder livlay'; m.dataset.mirror = it.id; u.appendChild(m); }
+  const w = it.w || 600; m.hidden = zoHid(it); m.style.left = it.x + 'px'; m.style.top = it.y + 'px'; m.style.width = w + 'px'; m.style.height = w * (it.ar || 0.6) + 'px';
+  if (LLH.show) { LLH.show(m, it); return; } if (m._s !== it.svg) { m._s = it.svg; m.innerHTML = cleanSvg(it.svg) || ''; } need('livelay').then(() => { if (!m._l) { m._l = 1; imgUnderSync(); } }).catch(() => {});
+}
+const isUnderImg = (it) => llIs(it) || !!(it && it.type === 'img' && !it.lock && !(it.zk != null && zoOn())), isUnderItem = (it) => isBgItem(it) || isUnderImg(it);
+function underImgEl(it) { return (isBgItem(it) && it.type === 'svg') || llIs(it) ? tpImg(it) : isBgItem(it) ? itemsBgEl.querySelector('[data-id="' + it.id + '"] img') : (document.getElementById('itemsUnder') || itemsBgEl).querySelector('[data-mirror="' + it.id + '"] img'); }
 function imgUnderSync() {
   let u = document.getElementById('itemsUnder');
   if (!u) { u = document.createElement('div'); u.id = 'itemsUnder'; u.setAttribute('aria-hidden', 'true'); itemsBgEl.after(u); itemsXf(); }
   const have = new Map([...u.children].map((m) => [m.dataset.mirror, m])), seen = new Set();
-  for (const it of (S.page && S.page.items) || []) {
+  for (const it of ((S.page && S.page.items) || []).concat(LLH.pv || [])) {
+    if (llIs(it)) { seen.add(it.id); llMirror(u, have.get(it.id), it); continue; }
     if (it && it.type === 'img' && !it.lock && it.zk != null && zoOn()) { zoImgFit(it); continue; } /* task 2.31 */
     if (!isUnderImg(it)) continue;
     const d = itemsEl.querySelector('[data-id="' + it.id + '"]'), im = d && d.querySelector(':scope > img'); if (!im) continue;
@@ -6104,6 +6117,7 @@ function drawSharp() {
   if (vecs.length) { if (PDFV.last && PDFV.last.key === vkey) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(PDFV.last.cv, 0, 0); c.restore(); } else pdfVecLater(vecs, vkey, bw, bh, k, ox, oy); }
   /* what lies on the page picture (a part changed by the companion, task 3.9; a picture put on the page) is drawn again over the PDF's own drawing, which covers the whole page */
   if (vecs.length && PDFV.last && PDFV.last.key === vkey) { const L = ((S.page && S.page.items) || []).filter(isUnderItem); for (const it of L.slice(L.indexOf(vecs[0]) + 1)) { if (vecs.includes(it)) continue; const im = underImgEl(it); if (im && im.complete && im.naturalWidth) { try { c.drawImage(im, it.x, it.y, it.w || 600, (it.w || 600) * (it.ar || 1.414)); } catch (e) { /* skip */ } } } }
+  if (LLH.hole) LLH.hole(c); /* task 9.19 */
   drawInto(c, inkSplit(shownStrokes())[0], selGlow());
   sharpText(c, x0, y0, x1, y1, dq, pr);
   cSharp.hidden = false; if (cTop && !cTop.hidden) topDraw(); S.sharpZoom = S.zoom; S.sharpExact = Math.abs(dq - dpr) < 1e-6 && (window.devicePixelRatio || 1) === dpr; pxSync();
@@ -6613,7 +6627,7 @@ function inkSplit(list) { const ids = topIds(); if (!ids.size) return [list, []]
 function boxUnder(x, y) {
   if (!boxInkOn()) return null; const its = visibleItems();
   for (let i = its.length - 1; i >= 0; i--) {
-    const it = its[i]; if (isBgItem(it) || it.type === 'life' || (it.spec && (it.spec.bare || (it.spec.clean && flagOn('pennear')))) || !itemsEl.querySelector('[data-id="' + it.id + '"]')) continue; /* a frameless picture (an animal out on the paper): a line next to it is ink on the page (owner 22 พ.ย. 2569) */
+    const it = its[i]; if (isBgItem(it) || llIs(it) || it.type === 'life' || (it.spec && (it.spec.bare || (it.spec.clean && flagOn('pennear')))) || !itemsEl.querySelector('[data-id="' + it.id + '"]')) continue; /* a frameless picture (an animal out on the paper): a line next to it is ink on the page (owner 22 พ.ย. 2569) */
     const b = !it.type || it.type === 'text' ? tightItemBox(it) : itemBox(it);
     if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) return it;
   }
@@ -6940,6 +6954,7 @@ function buildItemEl(it, forExport) {
   if (it.fs) d.style.fontSize = clamp(+it.fs || 24, 12, 80) + 'px';
   if (it.tp && !it.lock && flagOn('tpl')) { d.classList.add('tptx'); if (okHex(it.ink) && (lum(it.ink) > 0.4) === !!darkBg(curBg())) d.style.color = it.ink; } /* the printed words of a page template (task 8.4) */
   d.dataset.id = it.id;
+  if (llIs(it) && !forExport) { d.className = 'item livat'; d.style.pointerEvents = 'none'; d.style.display = 'none'; return d; } /* it is in the layer under the ink (imgUnderSync) */
   if (it.type === 'svg') { if (it.vec3) buildVecFig(d, it, forExport); else if (it.fluid && flagOn('fluid') && !it.still) flHold(d, it, forExport); else if (it.solid && !forExport && !it.still && flagOn('solid')) { if (MODOK.solid) slBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'solid'); } } else if (it.maker && !forExport && !it.still && flagOn('maker')) { if (MODOK.maker) bvBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'maker'); } } else if (it.mag && !forExport && !it.still && flagOn('magnet')) { if (MODOK.magnet) mnBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'magnet'); } } else d.innerHTML = cleanSvg(it.svg) || '';
     /* a passage as a moving picture (task 8.14, m/moving.js): its still is there at once and stays when the part is off */
     if (movIs(it) && !forExport && !it.still) { if (MODOK.moving) mgBuild(d, it, forExport); else need('moving').then(() => { const e = itemElOf(it.id); if (e) { e._sig = null; renderItems(); } }).catch(() => {}); } if (it.circ && !forExport && !it.still && flagOn('circuit')) { if (MODOK.circuit) ckBuild(d, it); else need('circuit').then(() => { if (d.isConnected) ckBuild(d, findItem(it.id) || it); }, () => {}); } }
@@ -9930,6 +9945,7 @@ function inPoly(poly, x, y) {
   return inside;
 }
 function itemBox(it) {
+  if (llIs(it)) return [it.x, it.y, it.x, it.y]; /* nothing to go round: one writes over it */
   const d = itemElOf(it.id);
   const h = d ? d.offsetHeight : 60;
   return [it.x, it.y, it.x + (it.w || 600), it.y + h];
@@ -10014,7 +10030,7 @@ function restackSel(toFront) {
 var ZOP = { open: false }; /* var: renderItems and markPicked can run before this line while the app starts */
 function zoOn() { return typeof flagOn !== 'function' || flagOn('zorder'); }
 function zoHid(it) { return !!(it && it.zhide && zoOn()); }
-function zoPin(it) { return !!(it && it.zlock && zoOn()); }
+function zoPin(it) { return !!(it && it.zlock && zoOn()) || llIs(it); }
 function zoOver(it) { return !!(it && it.zk === 1 && !isBgItem(it) && zoOn()); }
 /* is the page's ink seen over this box */
 function zoInkUp(it) { return isUnderItem(it) || zoOver(it); }
@@ -10401,9 +10417,10 @@ function resizeSel(f) {
 }
 function deleteSel() {
   if (!S.sel) return;
-  const removed = [], touched = new Set();
+  const removed = [], touched = new Set(), inp = new Set((S.page && S.page.items || []).filter((t) => t.inp && S.sel.items.includes(t.id)).map((t) => t.id)); /* a box laid over a drawing (inp, app/fluidbox.js): the drawing stays when the box goes */
   for (const r of S.sel.strokes) {
     const arr = layerArr(r.layer); const i = arr.findIndex((s) => s.id === r.id);
+    if (i >= 0 && inp.size && S.sel.ride && S.sel.ride.has(r.id) && inp.has(arr[i].on)) continue;
     if (i >= 0) { removed.push({ layer: r.layer, stroke: arr[i] }); arr.splice(i, 1); touched.add(r.layer); }
   }
   if (removed.length) { pushUndo({ t: 'erase', removed }); saveLayers(touched); }
@@ -13156,7 +13173,7 @@ async function thumbPaint(c, page, strokes, w, pw, ph, dpr, pic) {
     const x = it.x || 0, y = it.y || 0, iw = it.w || 600;
     if (it.type === 'img' || it.type === 'video' || it.type === 'graph' || it.type === 'svg' || it.type === 'sim' || it.type === 'lab') {
       const ih = it.fluid ? svgAr(it, iw) : it.type === 'graph' ? 440 : it.type === 'sim' ? 560 : it.type === 'lab' ? 900 : iw * (it.ar || 0.62);
-      let p = it.type === 'img' ? pic(it) : it.proto && it.type === 'svg' && flagOn('proto') ? { p: svgPic(it.svg) } : isBgItem(it) || (it.type === 'svg' && ((it.mind && flagOn('mindmap')) || (it.circ && flagOn('circuit')) || it.fluid || it.solid || it.maker || (it.mag && flagOn('magnet')))) ? { p: svgPic(it.svg), blank: 1 } : null; if (p && p.then) p = { p }; /* pic gives a picture to come, or { p, alpha, blank } */
+      let p = it.type === 'img' ? pic(it) : it.proto && it.type === 'svg' && flagOn('proto') ? { p: svgPic(it.svg) } : isBgItem(it) || (it.type === 'svg' && (it.liv || (it.mind && flagOn('mindmap')) || (it.circ && flagOn('circuit')) || it.fluid || it.solid || it.maker || (it.mag && flagOn('magnet')))) ? { p: svgPic(it.svg), blank: 1 } : null; if (p && p.then) p = { p }; /* pic gives a picture to come, or { p, alpha, blank } */
       c.fillStyle = it.type === 'video' ? '#2A313C' : '#E8ECF2'; if (!(p && p.blank)) c.fillRect(x, y, iw, ih);
       if (p && p.p) { const im = await p.p; if (im) { try { c.globalAlpha = p.alpha || 1; c.drawImage(im, x, y, iw, ih); } catch (e) { /* skip */ } c.globalAlpha = 1; } }
       if (it.type === 'graph') { c.strokeStyle = '#2F4BB8'; c.lineWidth = 6; c.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; c.lineTo(x + 30 + t * (iw - 60), y + ih / 2 - Math.sin(t * Math.PI * 2) * ih * 0.3); } c.stroke(); }
@@ -15617,7 +15634,7 @@ function researchTemplate() {
 /* parts that are not needed to open a notebook and write are loaded the first time they are used (moving models,
    the equation solver, drawing from a reference, statistics), so the app opens fast and stays fast however much is added.
    Each part is kept for offline use by the service worker */
-const MODS = { maker: 'm/maker.js', solid: 'm/solid.js', sketch3: 'm/sketch3.js', magnet: 'm/magnet.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
+const MODS = { livelay: 'm/livelay.js', maker: 'm/maker.js', solid: 'm/solid.js', sketch3: 'm/sketch3.js', magnet: 'm/magnet.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
 /* switches to turn a part of the app off without putting a new release up: flags.json next to index.html,
    for example {"off": ["video"]}. Read once when the app opens; when it cannot be read, everything stays on */
 const FLAGS = { off: {}, told: {} };
@@ -15814,7 +15831,7 @@ let lqPanel, lqGot, lqHear, lqRoom, lqHand, lqAsk, lqPill;
 let mmOpen, mmEdit, mmUndo, apHost;
 let tplOpen, tplUndo, igCardOffer, igPinOffer, igMake, igLayout, igPrice, igSource, igModel, zoOpen, zoRefresh, zoMark, uzRun, uzFlush, uzAsk, uzBox, adOpen, adOffer, adLearnPull, adIdentKept, inRun, inDrop, arpOpen, arpFlush, rpOpen, rpFlush, ugOpen, smMake, smOpen, buyStart, buySync, buyCard, planPageOpen, planWarn, buyManage, pdDoc, pdSignAsk, pdLoginAsk, pdAIAsk, sbFromSel, sbPlay, sbEdit, bdOpen, bdRead, bdView, qnFigure, qnParse, fgFigure, mlParse, mlSmiles, AN_LIST, anDraw, anTick, anTap, anSpec, anThumb, anPage, anVis;
 let SCENE_TPL, SCN, LIFE, renderScenePicker, scClean, scRender, restoreInk, openMotionPick, insertScene, buildScene, buildLife, sceneDomainFor, lifeBox, animKick, scReset, orb3Mark, ipActors, pwTap;
-let findShow, findRun, findGo, tocShow, tocHeads, tocMark, keepBoot, keepRender, keepSave, keepLoad, keepBanner, trashShow, trashPurge, trashRestore, trashDrop, trashList, expRender, expSave, expLoad, histNote, histOpen, histPurge, histRestore, histVersions, apRender, apSource, apWanted, apReading, ikGet, ikPut, ikPage, ikPageKeep, ikIndex, ikTexts, ikBoard, dpkShow, dpkWanted, dpkSource, cmdShow, cmdList, cmdFind, cmdRun, cleanStart, cleanEnd, cleanFit, arOpen, arBuild, tyGraph, tyTable, tySteps, tyTidy, tyAdvice, acStep, acSay, acVerify, acForgot, acNewPw, acDelSection, devList, devFullOpen, csRender, csUsage, csSwitch;
+let findShow, findRun, findGo, tocShow, tocHeads, tocMark, keepBoot, keepRender, keepSave, keepLoad, keepBanner, trashShow, trashPurge, trashRestore, trashDrop, trashList, expRender, expSave, expLoad, histNote, histOpen, histPurge, histRestore, histVersions, apRender, apSource, apWanted, apReading, ikGet, ikPut, ikPage, ikPageKeep, ikIndex, ikTexts, ikAt, ikBoard, dpkShow, dpkWanted, dpkSource, cmdShow, cmdList, cmdFind, cmdRun, cleanStart, cleanEnd, cleanFit, arOpen, arBuild, tyGraph, tyTable, tySteps, tyTidy, tyAdvice, acStep, acSay, acVerify, acForgot, acNewPw, acDelSection, devList, devFullOpen, csRender, csUsage, csSwitch;
 let texToCas, casVars, casWithUnits, casRun, casRowTex, casReady, solveSelection, openBgCut, openSketch, ST, openStats, openVideoLab, dataSelection, poolSection, poolShow, poolGot, poolEnd, openMeasure, openImgMeasure, unitCheck, openCite, captionSel, captionRenumber, hwHubOpen, hwStudentOpen, hwAssignOpen, hwBoard, hwDetail, hwPollRun, hwTaskCheck;
 /* magnetism one can see and move (task 8.23, m/magnet.js, switch "magnet"): [name of the picture, what it is called, its line,
    other words it is found by, the numbers it starts with]. An item keeps a drawing (svg) and its numbers (mag) */
@@ -15882,14 +15899,14 @@ const MOD_EXPORTS = {
   fluid: ['flLog'],
   liveask: ['lqPanel', 'lqGot', 'lqHear', 'lqRoom', 'lqHand', 'lqAsk', 'lqPill'],
   tour: ['trStart', 'trBoot', 'trShow', 'trHide', 'trFree', 'trGuide', 'trAddTips'], whatsnew: ['wnCheck', 'wnSheet', 'wnTips'],
-  finder: ['fdBoot', 'fdDeck'],
+  finder: ['fdBoot', 'fdDeck'], livelay: ['LL'],
   recall: ['rlOpen', 'rlCover', 'rlFromSel', 'rlForExam', 'rlShow', 'rlRate'],
   gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'],
   zorder: ['zoOpen', 'zoRefresh', 'zoMark'],
   board: ['bdOpen', 'bdRead', 'bdView'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun', 'inDrop'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage'],
   scene: ['SCENE_TPL', 'SCN', 'LIFE', 'renderScenePicker', 'scClean', 'scRender', 'restoreInk', 'openMotionPick', 'insertScene', 'buildScene', 'buildLife', 'sceneDomainFor', 'lifeBox', 'animKick', 'scReset', 'orb3Mark', 'ipActors', 'pwTap'],
   cas: ['texToCas', 'casVars', 'casWithUnits', 'casRun', 'casRowTex', 'casReady', 'solveSelection'],
-  sketch: ['openBgCut', 'openSketch'], stats: ['ST', 'openStats'], video: ['openVideoLab'], data: ['dataSelection', 'poolSection', 'poolShow', 'poolGot', 'poolEnd', 'unitCheck'], measure: ['openMeasure'], imgmeas: ['openImgMeasure'], cite: ['openCite', 'captionSel', 'captionRenumber'], work: ['hwHubOpen', 'hwStudentOpen', 'hwAssignOpen', 'hwBoard', 'hwDetail', 'hwPollRun', 'hwTaskCheck'], search: ['findShow', 'findRun', 'findGo'], toc: ['tocShow', 'tocHeads', 'tocMark'], keep: ['keepBoot', 'keepRender', 'keepSave', 'keepLoad', 'keepBanner'], trash: ['trashShow', 'trashPurge', 'trashRestore', 'trashDrop', 'trashList'], export: ['expRender', 'expSave', 'expLoad'], history: ['histNote', 'histOpen', 'histPurge', 'histRestore', 'histVersions'], aipages: ['apRender', 'apHost', 'apSource', 'apWanted', 'apReading', 'ikGet', 'ikPut', 'ikPage', 'ikPageKeep', 'ikIndex', 'ikTexts', 'ikBoard', 'dpkShow', 'dpkWanted', 'dpkSource'], cmds: ['cmdShow', 'cmdList', 'cmdFind', 'cmdRun'], clean: ['cleanStart', 'cleanEnd', 'cleanFit'], ar: ['arOpen', 'arBuild'], typed: ['tyGraph', 'tyTable', 'tySteps', 'tyTidy', 'tyAdvice'], quantum: ['qnFigure', 'qnParse'], figs: ['fgFigure'], mols: ['mlParse', 'mlSmiles'], animals: ['AN_LIST', 'anDraw', 'anTick', 'anTap', 'anSpec', 'anThumb', 'anPage', 'anVis'], account: ['acStep', 'acSay', 'acVerify', 'acForgot', 'acNewPw', 'acDelSection', 'devList', 'devFullOpen'], cloudset: ['csRender', 'csUsage', 'csSwitch']
+  sketch: ['openBgCut', 'openSketch'], stats: ['ST', 'openStats'], video: ['openVideoLab'], data: ['dataSelection', 'poolSection', 'poolShow', 'poolGot', 'poolEnd', 'unitCheck'], measure: ['openMeasure'], imgmeas: ['openImgMeasure'], cite: ['openCite', 'captionSel', 'captionRenumber'], work: ['hwHubOpen', 'hwStudentOpen', 'hwAssignOpen', 'hwBoard', 'hwDetail', 'hwPollRun', 'hwTaskCheck'], search: ['findShow', 'findRun', 'findGo'], toc: ['tocShow', 'tocHeads', 'tocMark'], keep: ['keepBoot', 'keepRender', 'keepSave', 'keepLoad', 'keepBanner'], trash: ['trashShow', 'trashPurge', 'trashRestore', 'trashDrop', 'trashList'], export: ['expRender', 'expSave', 'expLoad'], history: ['histNote', 'histOpen', 'histPurge', 'histRestore', 'histVersions'], aipages: ['apRender', 'apHost', 'apSource', 'apWanted', 'apReading', 'ikGet', 'ikPut', 'ikPage', 'ikPageKeep', 'ikIndex', 'ikTexts', 'ikAt', 'ikBoard', 'dpkShow', 'dpkWanted', 'dpkSource'], cmds: ['cmdShow', 'cmdList', 'cmdFind', 'cmdRun'], clean: ['cleanStart', 'cleanEnd', 'cleanFit'], ar: ['arOpen', 'arBuild'], typed: ['tyGraph', 'tyTable', 'tySteps', 'tyTidy', 'tyAdvice'], quantum: ['qnFigure', 'qnParse'], figs: ['fgFigure'], mols: ['mlParse', 'mlSmiles'], animals: ['AN_LIST', 'anDraw', 'anTick', 'anTap', 'anSpec', 'anThumb', 'anPage', 'anVis'], account: ['acStep', 'acSay', 'acVerify', 'acForgot', 'acNewPw', 'acDelSection', 'devList', 'devFullOpen'], cloudset: ['csRender', 'csUsage', 'csSwitch']
 };
 function modSet(name, x) {
   if (name === 'scene') { SCENE_TPL = x.SCENE_TPL; SCN = x.SCN; LIFE = x.LIFE; renderScenePicker = x.renderScenePicker; scClean = x.scClean; scRender = x.scRender; restoreInk = x.restoreInk; openMotionPick = x.openMotionPick; insertScene = x.insertScene; buildScene = x.buildScene; buildLife = x.buildLife; sceneDomainFor = x.sceneDomainFor; lifeBox = x.lifeBox; animKick = x.animKick; scReset = x.scReset; orb3Mark = x.orb3Mark; ipActors = x.ipActors; pwTap = x.pwTap; }
@@ -15949,7 +15966,7 @@ function modSet(name, x) {
   else if (name === 'figs') { fgFigure = x.fgFigure; }
   else if (name === 'mols') { mlParse = x.mlParse; mlSmiles = x.mlSmiles; }
   else if (name === 'animals') { AN_LIST = x.AN_LIST; anDraw = x.anDraw; anTick = x.anTick; anTap = x.anTap; anSpec = x.anSpec; anThumb = x.anThumb; anPage = x.anPage; anVis = x.anVis; }
-  else if (name === 'aipages') { apRender = x.apRender; apHost = x.apHost; apSource = x.apSource; apWanted = x.apWanted; apReading = x.apReading; ikGet = x.ikGet; ikPut = x.ikPut; ikPage = x.ikPage; ikPageKeep = x.ikPageKeep; ikIndex = x.ikIndex; ikTexts = x.ikTexts; ikBoard = x.ikBoard; dpkShow = x.dpkShow; dpkWanted = x.dpkWanted; dpkSource = x.dpkSource; }
+  else if (name === 'aipages') { apRender = x.apRender; apHost = x.apHost; apSource = x.apSource; apWanted = x.apWanted; apReading = x.apReading; ikGet = x.ikGet; ikPut = x.ikPut; ikPage = x.ikPage; ikPageKeep = x.ikPageKeep; ikIndex = x.ikIndex; ikTexts = x.ikTexts; ikAt = x.ikAt; ikBoard = x.ikBoard; dpkShow = x.dpkShow; dpkWanted = x.dpkWanted; dpkSource = x.dpkSource; }
   else if (name === 'history') { histNote = x.histNote; histOpen = x.histOpen; histPurge = x.histPurge; histRestore = x.histRestore; histVersions = x.histVersions; }
   else if (name === 'keep') { keepBoot = x.keepBoot; keepRender = x.keepRender; keepSave = x.keepSave; keepLoad = x.keepLoad; keepBanner = x.keepBanner; }
   else if (name === 'work') { hwHubOpen = x.hwHubOpen; hwStudentOpen = x.hwStudentOpen; hwAssignOpen = x.hwAssignOpen; hwBoard = x.hwBoard; hwDetail = x.hwDetail; hwPollRun = x.hwPollRun; hwTaskCheck = x.hwTaskCheck; }
@@ -15989,10 +16006,11 @@ function movText() { return !!S.sel && flagOn('moving') && !S.sel.strokes.some((
 /* typed words that say something: not a table, not a formula by itself */
 function movWords() { return flagOn('moving') && S.sel.items.some((id) => { const it = findItem(id), t = it && (!it.type || it.type === 'text') ? it.md || '' : ''; return !/\|\s*-{3}/.test(t) && /[ก-๙]{4}|[A-Za-z]{4}/.test(t.replace(/\$[^$]*\$/g, ' ')); }); }
 function movIs(it) { return !!it && it.type === 'svg' && !!it.mov && flagOn('moving'); }
-function animOnPage() { return ((S.page && S.page.items) || []).filter((it) => ANIM_TYPES.includes(it.type) || movIs(it) || (it.fluid && FLU.play) || (it.mag && flagOn('magnet') && !/^(bar|mc)$/.test(it.mag.k)) || (it.circ && flagOn('circuit'))); }
+function animOnPage() { return ((S.page && S.page.items) || []).filter((it) => ANIM_TYPES.includes(it.type) || movIs(it) || llIs(it) || (it.fluid && FLU.play) || (it.mag && flagOn('magnet') && !/^(bar|mc)$/.test(it.mag.k)) || (it.circ && flagOn('circuit'))); }
 function animAny() {
-  if (mnAll && mnAll()) return true;
+  if (mnAll && mnAll()) return true; if (LLH.any && LLH.any()) return true;
   for (const it of animOnPage()) {
+    if (llIs(it)) continue;
     if (it.fluid) { if (FLU.playing(it.id)) return true; continue; }
     if (it.mov) { if (MODOK.moving && mgIs(it.id)) return true; continue; }
     const r = it.circ ? { playing: animOn() } : it.type === 'life' ? (LIFE && LIFE.get(it.id)) : it.type === 'scene' ? (SCN && SCN.get(it.id)) : SIMRT.get(it.id);
@@ -16001,8 +16019,9 @@ function animAny() {
   return false;
 }
 function animSet(on, quiet) {
-  store_ls.set('tp-anim', on ? 'on' : 'off'); if (mnAll) mnAll(on);
+  store_ls.set('tp-anim', on ? 'on' : 'off'); if (mnAll) mnAll(on); if (LLH.all) LLH.all(on);
   for (const it of animOnPage()) {
+    if (llIs(it)) continue;
     if (it.mov) { if (MODOK.moving) mgSet(it.id, on); continue; }
     if (it.fluid) { FLU.play(it.id, on); continue; }
     const el = itemsEl.querySelector('.item[data-id="' + it.id + '"]'), pb = el && el.querySelector('[data-s="play"]');
@@ -23156,7 +23175,7 @@ async function signedUrl(asset, secs) {
 function planStillOn() { return flagOn('learner') && plansOn() && !PLAN.none && planNow() === 'learner'; }
 function planStill(o, many) {
   if (o.type === 'scene' && o.spec) { if (o.spec.animal ? !PLAN_FREE_ANIMALS.includes(o.spec.animal) : (o.spec.mark !== 'orb' && many)) o.still = 1; }
-  else if (o.type === 'svg' && (o.story || o.proto || ((o.mov || o.maker || o.circ || o.fluid || o.mag || (o.solid && !o.solid.mark)) && many))) o.still = 1;
+  else if (o.type === 'svg' && (o.story || o.proto || ((o.liv || o.mov || o.maker || o.circ || o.fluid || o.mag || (o.solid && !o.solid.mark)) && many))) o.still = 1;
 }
 async function shareItems(items, secs, sims) {
   const out = [], still = planStillOn(), many = still && (sims != null ? sims : planSimCount()) > PLAN_FREE_SIMS;
@@ -27643,7 +27662,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798166472';
+const BUILD = '1798176365';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -27669,7 +27688,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261225-b3cc40fc';
+const VERSION = '20261225-810be9c6';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 112;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
@@ -28405,7 +28424,7 @@ async function acctSwitch(email) {
   if (email !== null) store_ls.set('tp-auth-next', email); location.reload();
 }
 /* models in this notebook: the free plan makes PLAN_FREE_SIMS (animals and orbitals are not counted), and five kinds of animal */
-const planIsSim = (it) => !!(it && ((it.fluid) || (it.type === 'svg' && it.maker) || !!(it.type === 'svg' && it.solid && !it.solid.mark) /* drawn with the pen tool it is a drawing, as an orbital is */ || !!(it && it.circ && it.type === 'svg') || !!(it && it.type === 'svg' && it.mov) || !!(it && it.type === 'scene' && it.spec && !it.spec.animal && it.spec.mark !== 'orb') || (it.type === 'svg' && it.mag)));
+const planIsSim = (it) => !!(it && ((it.fluid) || (it.type === 'svg' && it.maker) || !!(it.type === 'svg' && it.solid && !it.solid.mark) /* drawn with the pen tool it is a drawing, as an orbital is */ || !!(it && it.circ && it.type === 'svg') || !!(it && it.type === 'svg' && (it.mov || it.liv)) || !!(it && it.type === 'scene' && it.spec && !it.spec.animal && it.spec.mark !== 'orb') || (it.type === 'svg' && it.mag)));
 function planSimCount() {
   const pages = (S.nb && S.nb.pages) || []; let n = 0;
   for (const pid of pages.includes(S.pid) ? pages : pages.concat(S.pid ? [S.pid] : [])) {
@@ -30165,6 +30184,8 @@ function trNew() { if (trOn() && !store_ls.get('tp-tr')) { store_ls.set('tp-tr',
 let trLooked = false;
 /* pictures and models for what the page is about (task 3.8, finder.js): looked for a while after the app has opened */
 flagsReady().then(() => { if (flagOn('finder') && !S.present && !S.show) setTimeout(() => whenCalm(() => { if (!isStudentSide() && !S.student) return need('finder').then(() => fdBoot()); }, 'finder'), 9000); });
+/* living things for the topic of the page (task 9.19, livelay.js): it looks by itself on the presenter's side only; a page that has them loads it anyway */
+flagsReady().then(() => { if (flagOn('livelay') && !S.present && !S.show) setTimeout(() => whenCalm(() => { if (!isStudentSide() && !S.student) return need('livelay'); }, 'livelay'), 12000); });
 function trLook() { if (trLooked || !store_ls.get('tp-tr')) return; trLooked = true; flagsReady().then(() => { if (trOn() && store_ls.get('tp-tr')) return need('tour').then(() => (wnPending() ? need('whatsnew').then(() => wnTips()).catch(() => {}) : null)).then(() => trBoot()); }).catch(() => {}); }
 $('#bTour').onclick = () => need('tour').then(() => trStart(true)).catch(() => {});
 setTimeout(trLook, 3000);

@@ -715,7 +715,8 @@ async function mgDo(q, box, text) { if (!q) return null; if (q.model) { const sp
 async function mgRun(text, box, sel, ink, skip) {
   if (MG.busy) return; if (!planSimOk({})) return; MG.busy = true; const pid = S.pid; let FW = null;
   try {
-    if (text) { const sp = await mgProblem(text); if (S.pid !== pid) return; if (sp && !(skip || []).includes(sp.title)) { mgPutModel(sp, box); return; } const q = mgPick(text, skip); if (q && (await mgDo(q, box, text) || S.pid !== pid)) return; if (S.pid !== pid) return; if (q) return mgNone(sel); }
+    if (text) { const sp = await mgProblem(text); if (S.pid !== pid) return; if (sp && !(skip || []).includes(sp.title)) { mgPutModel(sp, box); return; } const q = mgPick(text, skip); if (q && (await mgDo(q, box, text) || S.pid !== pid)) return; if (S.pid !== pid) return; if (q) return mgNone(sel);
+      /* a topic with living things for the page (task 9.19): shown first, placed by a second tap */ if (flagOn('livelay')) { try { await need('livelay'); if (S.pid !== pid || (LLH.take && await LLH.take(text))) return; } catch (e) { /* that part is off */ } } }
     const task = ink.length ? 'read' : 'gen', lim = AI.limits ? AI.limits(task) : null, can = AI.ready(task) && !(ink.length && lim && !lim.images);
     if (!can) { if (ink.length && !text) { needAIInk('read', true); return; } mgNone(sel); return; }
     const ctl = new AbortController(); FW = floatWait('กำลังหาภาพเคลื่อนไหวที่ตรงกับเรื่อง', ['อ่านเรื่อง', 'เลือกแบบที่ถูกต้อง'], () => ctl.abort(), box); const im = ink.length ? await inkBlob(ink, 14) : null; if (ink.length && !im && !text) { mgNone(sel); return; }
