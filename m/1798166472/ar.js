@@ -328,7 +328,7 @@ async function arShow(id) {
   if (kept) { const k = document.createElement('a'); k.rel = 'ar'; k.href = AR_DIR + 'burin-' + id + '.usdz'; const ki = document.createElement('img'); ki.src = pic; ki.alt = ''; k.appendChild(ki); way('เปิดจากที่อยู่ในเว็บ', 'web', k).addEventListener('click', stay); }
   const dl = document.createElement('a'); dl.href = usdz; dl.download = 'burin-' + id + '.usdz'; way('บันทึกไฟล์ .usdz', 'save', dl);
   if (navigator.canShare) { const f = new File([b.usdz], 'burin-' + id + '.usdz', { type: 'model/vnd.usdz+zip' }); if (navigator.canShare({ files: [f] })) { const sb = document.createElement('button'); sb.type = 'button'; way('ส่งไฟล์ไปแอปอื่น', 'share', sb).addEventListener('click', () => { navigator.share({ files: [f] }).catch(() => {}); }); } }
-  const gl = document.createElement('a'); gl.href = glb; gl.download = 'burin-' + id + '.glb'; way('บันทึกไฟล์ .glb สำหรับ Android', 'glb', gl);
+  const gl = document.createElement('a'); gl.href = glb; gl.download = 'burin-' + id + '.glb'; way('บันทึกไฟล์ .glb', 'glb', gl);
   AR.busy = false; arText();
 }
 /* one try: noted with the time, and whether this page went out of sight soon after (AR Quick Look opened over it) */

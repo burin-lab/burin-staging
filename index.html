@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-p8/VokM6L6aDL7eLRt1wqZtawvqvBnTIC/Kf0rB3cFg=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-govGBtALEPoy+3Vg6TIg0qM1kpnkNShcaeo2rV073B4=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -15876,7 +15876,7 @@ const MOD_EXPORTS = {
   imgen: ['igCardOffer', 'igPinOffer', 'igMake', 'igLayout', 'igPrice', 'igSource', 'igModel'],
   geo: ['gtOpen', 'gtGot', 'gtClose'], circuit: ['ckBuild', 'ckKick', 'ckPreview', 'ckCommit', 'ckShapes', 'ckPick', 'ckText', 'ckBeside', 'ckFromAI', 'CK_ASK', 'CK_ASK2', 'CK_COUNT'],
   maker: ['bvBuild', 'bvPick', 'bvNew', 'bvRedraw', 'mkrOps'],
-  solid: ['slBuild', 'slSheet', 'slAdd', 'slText', 'slPut', 'slMake', 'slFromText', 'slCommit', 'slRedraw', 'slFromSel', 'slLog'],
+  solid: ['slOps', 'slBuild', 'slSheet', 'slAdd', 'slText', 'slPut', 'slMake', 'slFromText', 'slCommit', 'slRedraw', 'slFromSel', 'slLog'],
   magnet: ['mnBuild', 'mnPick', 'mnAdd', 'mnText', 'mnAll', 'mnRedraw'],
   loupe: ['lpOpen', 'lpGot'],
   fluid: ['flLog'],
@@ -27643,7 +27643,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798162715';
+const BUILD = '1798166472';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -27669,7 +27669,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261225-0f9dd1b4';
+const VERSION = '20261225-b3cc40fc';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 112;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }

@@ -706,6 +706,7 @@ function flCss() {
 }
 /* one change, one step of undo; the box takes a new still picture with it */
 function flSave(r, fn, own) {
+  if (r.save) { r.save(fn); return; } /* a box in three dimensions (fluid3.js) */
   const it0 = findItem(r.id); if (!it0) return; const before = clone(S.page.items || []), items = clone(before), it = items.find((x) => x.id === r.id), t = it.fluid && it.fluid.t; if (fn) fn(r.f); it.fluid = Object.assign(flClean(r.f), t ? { t } : {}); r.f = flClean(it.fluid);
   if (r.f.k === 'flow') { const bare = (q) => { q = Object.assign({}, flClean(q)); delete q.rf; return JSON.stringify(q); }; if (own) r.ref = r.refs[r.refK] = own; if (r.ref && (own || bare(it.fluid) !== bare(it0.fluid))) { r.f.rf = it.fluid.rf = [r.refK, +r.ref.q.toPrecision(5), r.ref.own ? 1 : 0]; r.refS = r.f.rf.join(); } }
   try { it.svg = flStill(it); } catch (e) { /* the picture before stays */ } if (JSON.stringify(it.fluid) === JSON.stringify(it0.fluid)) return; setItems(items, before);
@@ -720,7 +721,7 @@ function flSlide(r, name, o) {
 }
 const flPickSel = (r, cap, L, get, set) => { const l = flEl('label', 'flsl'), s = flEl('select'); l.style.flex = '0 1 auto'; l.append(flEl('span', '', cap), s); for (const [k, n] of L) { const o = flEl('option', '', n); o.value = k; s.appendChild(o); } s.onchange = () => { r.touch = performance.now(); flSave(r, (f) => set(f, s.value)); }; r.sync.push(() => { s.value = get(r.f); }); return l; };
 /* a stopped box works out its new picture out of sight, then shows it */
-function flWake(r) { if (r.playing) { flKick(); return; } if (r.f.k === 'flow') { r.once = Math.round(1.6 * FL_LV[r.lv] / (r.u0 || 0.08)); r.rush = true; } else { r.st = null; } r.dirty = true; const it = findItem(r.id); if (it && r.f.k !== 'flow') { if (r.f.k === 'buoy') for (let i = 0; i < 400; i++) flStat(it, r, 0.03); requestAnimationFrame(() => flPaint(it, r)); } flKick(); }
+function flWake(r) { if (r.wake) { r.wake(); return; } if (r.playing) { flKick(); return; } if (r.f.k === 'flow') { r.once = Math.round(1.6 * FL_LV[r.lv] / (r.u0 || 0.08)); r.rush = true; } else { r.st = null; } r.dirty = true; const it = findItem(r.id); if (it && r.f.k !== 'flow') { if (r.f.k === 'buoy') for (let i = 0; i < 400; i++) flStat(it, r, 0.03); requestAnimationFrame(() => flPaint(it, r)); } flKick(); }
 
 function flBuild(d, it) {
   flCss(); const r = flRt(it), kind = r.f.k; r.f = flClean(it.fluid); if (r.host && kind !== r.f.k) r.host = null;
@@ -797,4 +798,679 @@ Object.assign(FLU, {
     if (!S.page) return; const pg = $('#page'), small = pg && pg.getBoundingClientRect().width / W < 0.6, w = small ? W - 24 : Math.min(640, W - 24), /* on a phone as wide as the page */ t = flTitle(f), g = Object.assign(flClean(Object.assign({ Um: f.U }, f)), { t }), it = { type: 'svg', tfit: 1, w, fluid: g }, [x, y] = at || viewSpot(w, w * flTall(g) + (small ? 560 : 190)); it.x = x; it.y = y; it.svg = flStill(it); addItem(it);
   }
 });
+
+/* ---------- moving fluids in three dimensions, the computation (task 9.11, session 2). fl3Core() is one self-contained function on
+   purpose, like flCore() of fluidcore.js: the view starts it in a worker of its own (from its text); without workers it runs a slice
+   at a time in the page, and tests/t_fluid3phys.js runs it alone, stepping the time itself.
+
+   Method: lattice Boltzmann, D3Q19. Central moments (De Rosis 2017): the shear moments are relaxed with the viscosity, all others at
+   once to equilibrium, which stays stable at low viscosity on coarse grids. A small eddy viscosity (Smagorinsky, Cs up to 0.12)
+   stands for eddies smaller than a cell; it fades out where the grid itself carries the viscosity (cell Reynolds number under 8),
+   so laminar flow is not made thicker. Curved surfaces: the wall is met where it really is between two nodes (Bouzidi, Firdaouss,
+   Lallemand 2001), also a sheet thinner than a cell (the edge of a wing). Force: momentum exchange at the surface.
+   One copy of the flow is kept: each step writes it two layers up or down in the same memory (Pohl et al. 2003).
+
+   Box: x downstream, y up, z sideways; 2 : 1 : 1. Node i lies at (i + 0.5) / nx of the length; walls lie half a cell outside the first
+   and last node. Inlet at x = 0, soft outlet, smooth sides; floor: a ground the fluid sticks to. Lattice units: dx = dt = 1,
+   cs2 = 1/3, density about 1.
+
+   What the numbers are worth. Speeds, pressures and the shape of the wake are those of the grid: good for seeing how a fluid moves
+   round a thing. A force as a number is another matter. Only a sphere was compared with published values (Re 20 to 150, diameter a
+   tenth to a fifth of the box, 64 to 96 cells long, at most 16 for the Reynolds number of a cell): its drag divided by fl3Free(), which takes out the
+   walls near it, is within a tenth of them (tests/t_fluid3phys.js; fifty more
+   places and sizes at random: within 7 percent, the unluckiest place found 8). fl3Free is one constant fitted to those runs, not a law. A
+   cylinder across the box came out 25 to 65 percent high, unevenly, because the box is too narrow for it; wings have the right sign
+   and order of lift, no more; at higher speeds the thin layer at the surface is finer than the grid. There fl3Sure() says no, and
+   nothing but arrows and "more" or "less" may be shown ---------- */
+function fl3Core() {
+  'use strict';
+  const CX = [0, 1, -1, 0, 0, 0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0], CY = [0, 0, 0, 1, -1, 0, 0, 1, -1, -1, 1, 0, 0, 0, 0, 1, -1, 1, -1], CZ = [0, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, 1, -1, -1, 1, 1, -1, -1, 1];
+  const Q = 19, OP = CX.map((c, i) => (i ? (i & 1 ? i + 1 : i - 1) : 0)), WT = CX.map((c, i) => (i ? (i < 7 ? 1 / 18 : 1 / 36) : 1 / 3));
+  const find = (x, y, z) => CX.findIndex((c, i) => c === x && CY[i] === y && CZ[i] === z), MY = CX.map((c, i) => find(c, -CY[i], CZ[i])), MZ = CX.map((c, i) => find(c, CY[i], -CZ[i]));
+  const CS2 = 0.12 * 0.12, UMAX = 0.36, HEAD = 65536;
+  const feq = (i, r, u, v, w) => { const c = 3 * (CX[i] * u + CY[i] * v + CZ[i] * w); return WT[i] * r * (1 + c + 0.5 * c * c - 1.5 * (u * u + v * v + w * w)); };
+
+  /* the inner loops as WebAssembly (tools/fluid3k.c, written here by tools/fluid3k.py); null: the JavaScript ones below run */
+  const K_SIMD = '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DQAgASB6SSB7IAZJcQ0AIAEgfEkgfSAGSXENACABIH5JIH8gBklxDQAgASAISSACIAZJcQ0AIAEggAFJIIEBIAZJcQ0AIFNBAEgiAA0AIAEgcEkgcSAGSXENACAADQAgASBgSSBhIAZJcQ0AIAANACACIHZJIHcgCElxDQAgAA0AIAIgZkkgZyAISXENACAADQAgAiBXaiEAIAEgWGohCCBWIQsglQEhBgNAIAIgBv0AAgAgBiAJaiINIAlqIg8gCWoiESAJaiITIAlqIhUgCWoiFyAJaiIZIAlqIhsgCWoiHSAJaiIfIAlqIiEgCWoiIyAJaiIlIAlqIicgCWoiKSAJaiKWASAJaiKXASAJav0AAgAimAEglwH9AAIAIpkBIJYB/QACACKaASAp/QACACKbASAn/QACACKcASAl/QACACKdASAj/QACACKeASAh/QACACKfASAf/QACACKgASAd/QACACKhASAb/QACACKiASAZ/QACACKjASAX/QACACKkASAV/QACACKlASAT/QACACKmASAR/QACACKnASAP/QACACKoASAN/QACACKpAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kAf3kASKqAf0Mq6qqPquqqj6rqqo+q6qqPv3mAf0Mq6qqvquqqr6rqqq+q6qqvv3kAf0LAgAgAUEgaiClASCfASCeAf3lASKeASCbASCaAf3lASKbAf3kAf3kASCkASCdASCcAf3lASKaASCZASCYAf3lASKcAf3kAf3kAf3lAf0MAACAPwAAgD8AAIA/AACAPyCqAf3nASKYAf3mASKZASCpASChASCgAf3lASKdASCjASCiAf3lASKfAf3kASCeAf3kASCaAf3kAf3kASCoAf3lASCYAf3mASKaAf0NCAkKCxwdHh8AAQIDDA0ODyCnASCfASCdAf3lASCbAf3kASCcAf3kAf3kASCmAf3lASCYAf3mASKYAf0NAAECAwQFBgccHR4fDA0OD/0LAgAgAUEQaiCYASCZAf0NBAUGBxQVFhcAAQIDCAkKCyCaAf0NAAECAwQFBgcYGRobDA0OD/0LAgAgASCaASCYAf0NAAECAxAREhMAAQIDBAUGByCZAf0NAAECAwQFBgcQERITDA0OD/0LAgAgAUEwaiEBIAJBEGohAiAGQRBqIQYgC0F8aiILDQALIFYhBiAIIQEgACECIFYgA0YNAgwBCyABIQggAiEAQQAhBgsgAyAGayEBIIMBIAZBAnQilgFqIQYghAEglgFqIQIghQEglgFqIQsghgEglgFqIQ0ghwEglgFqIQ8giAEglgFqIREgiQEglgFqIRMgigEglgFqIRUgiwEglgFqIRcgjAEglgFqIRkgjQEglgFqIRsgjgEglgFqIR0gjwEglgFqIR8gkAEglgFqISEgkQEglgFqISMgkgEglgFqISUgkwEglgFqIScglAEglgFqISkglQEglgFqIZYBA0AgCEEIaiAbIAdqKgIAIqsBIB0gB2oqAgAirAGTIq0BICMgB2oqAgAirgEgJSAHaioCACKvAZMisAGSIA8gB2oqAgAisQGSIB8gB2oqAgAisgEgISAHaioCACKzAZMitAEgJyAHaioCACK1ASApIAdqKgIAIrYBkyK3AZIgESAHaioCACK4AZKTQwAAgD8glgEgB2oqAgAgtgEgtQEgrwEgrgEgswEgsgEgrAEgqwEgGSAHaioCACK5ASAXIAdqKgIAIroBIBUgB2oqAgAiuwEgEyAHaioCACK8ASC4ASCxASANIAdqKgIAIr0BIAsgB2oqAgAivgEgAiAHaioCACK/ASAGIAdqKgIAIsABkpKSkpKSkpKSkpKSkpKSkpKSIqwBlSKrAZQ4AgAgCEEEaiC+ASC8ASC7AZMirgEgugEguQGTIq8BkyCwAZIgtwGSkiC9AZMgqwGUOAIAIAggwAEgrwEgrgGSIK0BkiC0AZKSIL8BkyCrAZQ4AgAgACAHaiCsAUOrqqo+lEOrqqq+kjgCACAHQQRqIQcgCEEMaiEIIAFBf2oiAQ0ACyAAIAdqIQIgCCEBCyCDASBTaiGDASCEASBTaiGEASCFASBTaiGFASCGASBTaiGGASCHASBTaiGHASCIASBTaiGIASCJASBTaiGJASCKASBTaiGKASCLASBTaiGLASCMASBTaiGMASCNASBTaiGNASCOASBTaiGOASCPASBTaiGPASCQASBTaiGQASCRASBTaiGRASCSASBTaiGSASCTASBTaiGTASCUASBTaiGUASCVASBTaiGVASCCASAERyEHIIIBQQFqIYIBIAcNAAsgCiBVaiEKIAwgVWohDCAOIFVqIQ4gECBVaiEQIBIgVWohEiAUIFVqIRQgFiBVaiEWIBggVWohGCAaIFVqIRogHCBVaiEcIB4gVWohHiAgIFVqISAgIiBVaiEiICQgVWohJCAmIFVqISYgKCBVaiEoICogVWohKiArIFVqISsgWSBVaiFZIFpBAWohWiBbIAVHIQcgW0EBaiFbIAcNAAsLCw==';
+  const K_PLAIN = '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';
+  let KM = null, kind = 'js';
+  const load = (k) => { try { const b = k === 'simd' ? K_SIMD : K_PLAIN, by = b ? Uint8Array.from(atob(b), (c) => c.charCodeAt(0)) : null; if (by && WebAssembly.validate(by)) { KM = new WebAssembly.Module(by); kind = k; return true; } } catch (e) { /* the next one */ } return false; };
+  const use = (k) => { KM = null; kind = 'js'; if (typeof WebAssembly === 'object' && typeof atob === 'function') for (const n of ['simd', 'wasm']) if ((!k || k === n) && load(n)) break; return kind; };
+  use();
+
+  /* ---------- shapes. All lengths in shares of the length of the box ---------- */
+  /* the outline of a wing (NACA 0012 with a closed edge) or of a gabled house, sizes 1 by 1 round the middle, y up, counterclockwise */
+  const OUT = { house: [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.1], [0, 0.5], [-0.5, 0.1]], wing: [] };
+  { const a = [], b = []; for (let i = 0; i <= 28; i++) { const u = (1 - Math.cos(i * Math.PI / 28)) / 2, t = 0.6 * (0.2969 * Math.sqrt(u) - 0.126 * u - 0.3516 * u * u + 0.2843 * u * u * u - 0.1036 * u * u * u * u); if (i) a.push([u - 0.5, -t]); if (i < 28) b.unshift([u - 0.5, t]); } OUT.wing = a.concat(b); }
+  function poly(P, x, y, sx, sy) {
+    let d = 1e18, s = 1;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const ax = P[i][0] * sx, ay = P[i][1] * sy, ex = P[j][0] * sx - ax, ey = P[j][1] * sy - ay, wx = x - ax, wy = y - ay, L = ex * ex + ey * ey, t = L ? Math.max(0, Math.min(1, (wx * ex + wy * ey) / L)) : 0, bx = wx - ex * t, by = wy - ey * t;
+      d = Math.min(d, bx * bx + by * by); const p = y >= ay, q = y < ay + ey, c = ex * wy > ey * wx; if ((p && q && c) || (!p && !q && !c)) s = -s;
+    }
+    return s * Math.sqrt(d);
+  }
+  const both = (a, b) => Math.min(Math.max(a, b), 0) + Math.sqrt(Math.max(a, 0) * Math.max(a, 0) + Math.max(b, 0) * Math.max(b, 0));
+  /* the distance to the surface, negative inside: exact for every shape, turned about z through its middle, nose (the side the stream meets) up */
+  function sdf(o, x, y, z) {
+    let X = x - o.x, Y = y - o.y; const Z = z - o.z;
+    if (o.k === 'ball') return Math.sqrt(X * X + Y * Y + Z * Z) - o.a / 2;
+    if (o.r) { const a = o.r * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), t = X * c - Y * s; Y = X * s + Y * c; X = t; }
+    if (o.k === 'cyl') return both(Math.sqrt(X * X + Y * Y) - o.a / 2, Math.abs(Z) - o.c / 2);
+    if (o.k === 'post') return both(Math.sqrt(X * X + Z * Z) - o.a / 2, Math.abs(Y) - o.b / 2);
+    if (o.k === 'wing') return both(poly(OUT.wing, X, Y, o.a, o.a), Math.abs(Z) - o.c / 2);
+    if (o.k === 'house') return both(poly(OUT.house, X, Y, o.a, o.b), Math.abs(Z) - o.c / 2);
+    return both(both(Math.abs(X) - o.a / 2, Math.abs(Y) - o.b / 2), Math.abs(Z) - o.c / 2);
+  }
+  const round = (o) => (o.k === 'ball' ? o.a / 2 : Math.sqrt((o.k === 'cyl' ? 2 : 1) * o.a * o.a + (o.k === 'post' ? o.a * o.a : 0) + (o.k === 'cyl' || o.k === 'wing' ? 0 : (o.b || 0) * (o.b || 0)) + (o.k === 'post' ? 0 : (o.c || 0) * (o.c || 0))) / 2 + (o.k === 'wing' ? 0.01 * o.a : 0));
+
+  /* ---------- a box of fluid ---------- */
+  function make(o, old) {
+    const nx = Math.max(16, Math.round(o.nx / 8) * 8), ny = o.ny || nx / 2, nz = o.nz || nx / 2, S = nx + 4, P = S * (ny + 2), N = P * (nz + 2), M = N + 2 * P, C = nx * ny * nz;
+    const bytes = HEAD + 4 * (S + 4 * C + Q * M); let mem = null, ex = null, buf = null;
+    if (old && old.bytes === bytes && old.kind === kind) { mem = old.mem; ex = old.ex; buf = old.buf; }
+    else if (KM) try { mem = new WebAssembly.Memory({ initial: Math.ceil(bytes / 65536) }); ex = new WebAssembly.Instance(KM, { env: { memory: mem } }).exports; buf = mem.buffer; } catch (e) { mem = ex = buf = null; }
+    if (!buf) buf = new ArrayBuffer(bytes);
+    let off = HEAD; const arr = (n) => { const a = new Float32Array(buf, off, n); off += 4 * n; return a; };
+    const s = { nx, ny, nz, S, P, N, M, C, bytes, kind, mem, ex, buf, u: o.u >= 0 ? o.u : 0.05, nu: o.nu || 0.01, floor: !!o.floor, tau: arr(S), v: arr(3 * C), p: arr(C), F: arr(Q * M), at: 0, solid: new Uint8Array(N), face: new Float64Array(4 * ny * nz), o: [],
+      t: 0, ramp: 0, uc: 0, ri: 1, uo: 0, bad: 0, fx: 0, fy: 0, fz: 0 };
+    shape(s, []); rest(s); shape(s, o.o || []); return s;
+  }
+  function rest(s) { for (let i = 0; i < Q; i++) s.F.fill(WT[i], i * s.M, (i + 1) * s.M); s.t = 0; s.ramp = 0; s.uc = s.u; s.ri = 1; s.uo = 0; }
+  /* new shapes, also while it flows: nodes that come free start at rest with the density round them */
+  function shape(s, list) {
+    const { nx, ny, nz, S, P, N, M, F } = s, was = s.solid, now = new Uint8Array(N), h = 1 / nx, near = new Float32Array(N).fill(9), A = list.filter((o) => o && o.a > 0).map((o) => ({ o, R: round(o) })), W = ny * h, D = nz * h; s.o = list;
+    /* the smooth sides are mirrors: a shape that touches one goes on behind it */
+    const dist = (x, y, z) => { if (y < 0 && !s.floor) y = -y; else if (y > W) y = 2 * W - y; if (z < 0) z = -z; else if (z > D) z = 2 * D - z; let d = 9; for (const a of A) d = Math.min(d, sdf(a.o, x, y, z)); return d; };
+    for (const { o, R } of A) {
+      const cut = (c, n) => [Math.max(1, Math.floor((c - R) * nx - 1)), Math.min(n, Math.ceil((c + R) * nx + 2))], [x0, x1] = cut(o.x, nx), [y0, y1] = cut(o.y, ny), [z0, z1] = cut(o.z, nz);
+      for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const n = z * P + y * S + x, d = sdf(o, (x - 0.5) * h, (y - 0.5) * h, (z - 0.5) * h); if (d < near[n]) near[n] = d; if (d <= 0.005 * h) now[n] = 1; }
+    }
+    /* behind a mirror: is the node solid there? */
+    const mirror = (x, y, z) => { if (y < 1) { if (s.floor) return 0; y = 1; } return now[Math.max(1, Math.min(nz, z)) * P + Math.min(ny, y) * S + x]; };
+    /* how far along its link i a node meets a surface, in shares of the link (9: not at all). Between two nodes of the fluid a sheet
+       counts, seen from both sides, or the push would not add up; a surface only grazed there does not (steep), or it would hold back
+       what slides along it */
+    const len = CX.map((c, i) => Math.sqrt(c * c + CY[i] * CY[i] + CZ[i] * CZ[i]) * h);
+    const trace = (x, y, z, i, steep) => {
+      const l = len[i], d0 = dist((x - 0.5) * h, (y - 0.5) * h, (z - 0.5) * h); let t = d0;
+      for (let k = 0; k < 40 && t <= l; k++) { const q = t / l, d = dist((x - 0.5 + CX[i] * q) * h, (y - 0.5 + CY[i] * q) * h, (z - 0.5 + CZ[i] * q) * h); if (d < 0.003 * h) return d0 < steep * t ? 9 : Math.max(0.001, q); t += Math.max(d, 0.002 * h); }
+      return 9;
+    };
+    const L = [], Qs = [], hit = new Float32Array(Q), dead = [], skin = [];
+    if (A.length) for (let z = 1; z <= nz; z++) for (let y = 1; y <= ny; y++) for (let x = 1; x <= nx; x++) {
+      const n = z * P + y * S + x; if (now[n]) { dead.push(n); continue; } if (near[n] > 1.5 * h) continue;
+      let any = false;
+      for (let i = 1; i < Q; i++) {
+        hit[i] = 9; if (near[n] > len[i]) continue; const X = x + CX[i], Y = y + CY[i], Z = z + CZ[i];
+        if (mirror(X, Y, Z)) { const q = trace(x, y, z, i, 0); hit[i] = q > 1 ? 1 : q; } else { const q = trace(x, y, z, i, 0.35); hit[i] = q <= 1 && trace(X, Y, Z, OP[i], 0.35) <= 1 ? q : 9; }
+        if (hit[i] <= 1) any = true;
+      }
+      if (!any) continue;
+      for (let i = 1; i < Q; i++) {
+        const o = OP[i], X = x - CX[i], Y = y - CY[i]; let q = hit[o]; if (q > 1 || X < 1 || X > nx || (s.floor && Y < 1)) continue;
+        const X2 = x + CX[i], Y2 = y + CY[i], Z2 = z + CZ[i]; if (q < 0.5 && (hit[i] <= 1 || X2 < 1 || X2 > nx || Y2 < 1 || Y2 > ny || Z2 < 1 || Z2 > nz)) q = 0.5;
+        L.push(n, i); Qs.push(q); const m = n - CX[i] - CY[i] * S - CZ[i] * P; if (now[m]) skin.push(m, n);
+      }
+    }
+    const read = s.at, rho = (n) => { let r = 0; for (let i = 0; i < Q; i++) r += F[read + i * M + n]; return r; };
+    for (let z = 1; z <= nz; z++) for (let y = 1; y <= ny; y++) for (let x = 1; x <= nx; x++) { const n = z * P + y * S + x; if (!was[n] || now[n]) continue;
+      let r = 0, c = 0; for (let i = 1; i < Q; i++) { const X = x + CX[i], Y = y + CY[i], Z = z + CZ[i], m = Z * P + Y * S + X; if (X >= 1 && X <= nx && Y >= 1 && Y <= ny && Z >= 1 && Z <= nz && !was[m]) { r += rho(m); c++; } }
+      r = c ? r / c : 1; for (let i = 0; i < Q; i++) F[read + i * M + n] = WT[i] * r; }
+    s.solid = now; s.links = Int32Array.from(L); s.q = Float32Array.from(Qs); s.back = new Float32Array(Qs.length); s.dead = Int32Array.from(dead); s.skin = Int32Array.from(skin); still(s);
+  }
+  /* inside a shape nothing moves */
+  function still(s) { for (const n of s.dead) for (let i = 0; i < Q; i++) s.F[s.at + i * s.M + n] = WT[i]; }
+
+  /* the loops of tools/fluid3k.c in JavaScript */
+  function collide(s, from, to, back, smag, keep) {
+    const { nx, ny, nz, S, P, M, F, tau } = s, sh = to - from, w3 = 1 / 3, w9 = 1 / 9;
+    const lim = (v) => (v > UMAX ? UMAX : v < -UMAX ? -UMAX : v);
+    for (let l = 0; l < nz; l++) { const z = back ? nz - l : l + 1; for (let y = 1; y <= ny; y++) for (let x = 1; x <= nx; x++) {
+      const n = from + z * P + y * S + x;
+      const f0 = F[n], f1 = F[n + M - 1], f2 = F[n + 2 * M + 1], f3 = F[n + 3 * M - S], f4 = F[n + 4 * M + S], f5 = F[n + 5 * M - P], f6 = F[n + 6 * M + P];
+      const f7 = F[n + 7 * M - 1 - S], f8 = F[n + 8 * M + 1 + S], f9 = F[n + 9 * M - 1 + S], f10 = F[n + 10 * M + 1 - S], f11 = F[n + 11 * M - 1 - P], f12 = F[n + 12 * M + 1 + P], f13 = F[n + 13 * M - 1 + P], f14 = F[n + 14 * M + 1 - P];
+      const f15 = F[n + 15 * M - S - P], f16 = F[n + 16 * M + S + P], f17 = F[n + 17 * M - S + P], f18 = F[n + 18 * M + S - P];
+      const a = f7 + f8, b = f9 + f10, c = f11 + f12, d = f13 + f14, e = f15 + f16, h = f17 + f18, da = f7 - f8, db = f9 - f10, dc = f11 - f12, dd = f13 - f14, de = f15 - f16, dh = f17 - f18;
+      const ab = a + b, cd = c + d, eh = e + h, ax = f1 + f2, ay = f3 + f4, az = f5 + f6;
+      let r = f0 + ax + ay + az + ab + cd + eh; if (r > 1.6) r = 1.6; else if (r < 0.5) r = 0.5;
+      const u = lim((f1 - f2 + da + db + dc + dd) / r), v = lim((f3 - f4 + da - db + de + dh) / r), w = lim((f5 - f6 + dc - dd + de - dh) / r);
+      const uu = u * u, vv = v * v, ww = w * w, ru = r * u, rv = r * v, rw = r * w;
+      const w1 = ax + ab + cd, w2 = ay + ab + eh, wz = az + cd + eh, za = ru * v, zb = ru * w, zc = rv * w, n1 = w1 - r * uu, n2 = w2 - r * vv, n3 = wz - r * ww, tr = w3 * (n1 + n2 + n3), d1 = n1 - tr, d2 = n2 - tr, d3 = n3 - tr, e1 = a - b - za, e2 = c - d - zb, e3 = e - h - zc;
+      const tt = tau[x], k = 1 - 2 / (tt + Math.sqrt(tt * tt + smag * Math.sqrt(d1 * d1 + d2 * d2 + d3 * d3 + 2 * (e1 * e1 + e2 * e2 + e3 * e3)) / r));
+      const r3 = r * w3, r9 = r * w9, k2 = r3 + k * d2, k3 = r3 + k * d3, kxy = k * e1, kxz = k * e2, kyz = k * e3, m1 = r3 + k * d1 + r * uu, m2 = k2 + r * vv, m3 = k3 + r * ww;
+      /* third moments: what they have over those of a smooth flow is kept by the share keep. The fourth is that of a flow in balance */
+      const xA = keep * (da - db - 2 * u * ((a - b) - za) - v * w1), yA = keep * (da + db - 2 * v * ((a - b) - za) - u * w2), tA = xA + 2 * u * kxy + v * m1, sA = yA + 2 * v * kxy + u * m2, hA = r9 + uu * k2 + vv * m1 + 4 * u * v * kxy + 2 * (v * xA + u * yA), qA = kxy + za;
+      const xB = keep * (dc - dd - 2 * u * ((c - d) - zb) - w * w1), yB = keep * (dc + dd - 2 * w * ((c - d) - zb) - u * wz), tB = xB + 2 * u * kxz + w * m1, sB = yB + 2 * w * kxz + u * m3, hB = r9 + uu * k3 + ww * m1 + 4 * u * w * kxz + 2 * (w * xB + u * yB), qB = kxz + zb;
+      const xC = keep * (de - dh - 2 * v * ((e - h) - zc) - w * w2), yC = keep * (de + dh - 2 * w * ((e - h) - zc) - v * wz), tC = xC + 2 * v * kyz + w * m2, sC = yC + 2 * w * kyz + v * m3, hC = r9 + vv * k3 + ww * m2 + 4 * v * w * kyz + 2 * (w * xC + v * yC), qC = kyz + zc;
+      const g = n + sh;
+      F[g] = r - m1 - m2 - m3 + hA + hB + hC;
+      const p1 = 0.5 * (m1 - hA - hB), j1 = 0.5 * (ru - sA - sB), p2 = 0.5 * (m2 - hA - hC), j2 = 0.5 * (rv - tA - sC), p3 = 0.5 * (m3 - hB - hC), j3 = 0.5 * (rw - tB - tC);
+      F[g + M] = p1 + j1; F[g + 2 * M] = p1 - j1; F[g + 3 * M] = p2 + j2; F[g + 4 * M] = p2 - j2; F[g + 5 * M] = p3 + j3; F[g + 6 * M] = p3 - j3;
+      const a1 = 0.25 * (hA + qA), a2 = 0.25 * (sA + tA), a3 = 0.25 * (hA - qA), a4 = 0.25 * (sA - tA); F[g + 7 * M] = a1 + a2; F[g + 8 * M] = a1 - a2; F[g + 9 * M] = a3 + a4; F[g + 10 * M] = a3 - a4;
+      const b1 = 0.25 * (hB + qB), b2 = 0.25 * (sB + tB), b3 = 0.25 * (hB - qB), b4 = 0.25 * (sB - tB); F[g + 11 * M] = b1 + b2; F[g + 12 * M] = b1 - b2; F[g + 13 * M] = b3 + b4; F[g + 14 * M] = b3 - b4;
+      const c1 = 0.25 * (hC + qC), c2 = 0.25 * (sC + tC), c3 = 0.25 * (hC - qC), c4 = 0.25 * (sC - tC); F[g + 15 * M] = c1 + c2; F[g + 16 * M] = c1 - c2; F[g + 17 * M] = c3 + c4; F[g + 18 * M] = c3 - c4;
+    } }
+  }
+  const ip = [1, 7, 9, 11, 13], im = [2, 8, 10, 12, 14];
+  /* density and speed of one node, in A */
+  const A4 = new Float64Array(4);
+  function node(F, n, M) {
+    let r = 0, u = 0, v = 0, w = 0; for (let i = 0, k = n; i < Q; i++, k += M) { const a = F[k]; r += a; u += CX[i] * a; v += CY[i] * a; w += CZ[i] * a; }
+    A4[0] = r; A4[1] = u / r; A4[2] = v / r; A4[3] = w / r;
+  }
+  function step(s) {
+    const { nx, ny, nz, S, P, M, F, links, q, back } = s, B = s.at, m1 = nx - 1;
+    /* from rest: the inlet speeds up over the first moments, without a bang of sound; a new speed is met just as softly */
+    if (s.ramp < 1) s.ramp = Math.min(1, s.ramp + 1 / (1.2 * nx)); s.uc += (s.u - s.uc) * Math.min(1, 6 / nx); const rp = s.ramp * s.ramp * (3 - 2 * s.ramp) * s.uc;
+    /* sound must leave by both ends, or the box rings like an organ pipe: a plane wave that comes to an end is let through (its
+       speed and density go together, du = -+ cs d rho), only the slow mean is held to what was asked */
+    let ri = 0, uo = 0, j = 0; const T = ny * nz, E = s.face;
+    for (let z = 1; z <= nz; z++) for (let y = 1; y <= ny; y++) { const a = B + z * P + y * S + 1; let r = 0; for (let i = 0, k = a; i < Q; i++, k += M) r += F[k]; node(F, a + m1, M); E[j++] = A4[0]; E[j++] = A4[1]; E[j++] = A4[2]; E[j++] = A4[3]; ri += r; uo += A4[1]; }
+    ri /= T; uo /= T; j = 0; const lp = 1 / (2 * nx); s.ri += (ri - s.ri) * lp; s.uo += (uo - s.uo) * lp;
+    const ue = rp - 0.577 * (ri - s.ri), ro = 1 + (uo - s.uo) / 0.577;
+    /* at the start the stream is a little uneven, as in life: a perfectly even one would take minutes to begin to swing */
+    const kick = !s.even && s.t < 3 * nx ? 0.2 * Math.sin(Math.PI * s.t / (3 * nx)) : 0;
+    for (let z = 1; z <= nz; z++) for (let y = 1; y <= ny; y++) {
+      const n = B + z * P + y * S, u = ue * (1 + kick * (y / ny - 0.5 + 0.4 * (z / nz - 0.5))), e = n + nx; for (const i of ip) F[n + i * M] = feq(i, 1, u, 0, 0);
+      const r = E[j++], a = E[j++], b = E[j++], c = E[j++], a1 = a < 0 ? 0 : a, k = a < 0 ? 0.5 : 1;
+      for (const i of im) F[e + 1 + i * M] = feq(i, ro, a1, b * k, c * k) + 0.9 * (F[e + i * M] - feq(i, r, a, b, c));
+    }
+    /* the smooth sides send back what comes, mirrored; the ground sends it back where it came from */
+    const lo = B + S, hi = B + ny * S;
+    for (const i of [3, 7, 10, 15, 17]) { const a = i * M, b = MY[i] * M; for (let z = 1; z <= nz; z++) { const l = lo + z * P, h = hi + z * P; if (!s.floor) for (let x = 0; x <= nx + 1; x++) F[l - S + a + x] = F[l + b + x]; for (let x = 0; x <= nx + 1; x++) F[h + S + b + x] = F[h + a + x]; } }
+    for (const i of [5, 11, 14, 15, 18]) { const a = i * M, b = MZ[i] * M; for (let y = 0; y <= ny + 1; y++) { const l = B + P + y * S, h = B + nz * P + y * S; for (let x = 0; x <= nx + 1; x++) { F[l - P + a + x] = F[l + b + x]; F[h + P + b + x] = F[h + a + x]; } } }
+    if (s.floor) for (const i of [3, 7, 10, 15, 17]) { const a = i * M - CX[i] - S - CZ[i] * P, b = OP[i] * M; for (let z = 1; z <= nz; z++) { const l = lo + z * P; for (let x = 1; x <= nx; x++) F[l + a + x] = F[l + b + x]; } }
+    /* the surface of the shapes: what hits it comes back, from where the surface is; the push on it is added up */
+    let fx = 0, fy = 0, fz = 0; const nl = q.length;
+    for (j = 0; j < nl; j++) {
+      const n = B + links[2 * j], i = links[2 * j + 1], o = OP[i], qq = q[j], out = F[o * M + n];
+      const v = qq < 0.5 ? 2 * qq * out + (1 - 2 * qq) * F[o * M + n + CX[i] + CY[i] * S + CZ[i] * P] : (out + (2 * qq - 1) * F[i * M + n]) / (2 * qq);
+      back[j] = v; const m = out + v - 2 * WT[i]; fx -= CX[i] * m; fy -= CY[i] * m; fz -= CZ[i] * m;
+    }
+    for (j = 0; j < nl; j++) { const i = links[2 * j + 1]; F[B + i * M + links[2 * j] - CX[i] - CY[i] * S - CZ[i] * P] = back[j]; }
+    s.fx = fx; s.fy = fy; s.fz = fz;
+    /* keep: where the grid carries the flow, the third moments are relaxed slowly (1/12, the 'magic' number of two-time relaxation), or
+       a sphere ten cells wide drags six percent too much; at high speed at once, which never breaks */
+    const t0 = 3 * s.nu + 0.5, sp = Math.floor(nx * 0.9), tq = s.tau; for (let x = 0; x < S; x++) tq[x] = t0 + (x > sp ? 0.2 * (x - sp) / (nx - sp) : 0);
+    const cell = s.u / s.nu, smag = 25.4558 * CS2 * Math.max(0, Math.min(1, (cell - 8) / 32)), keep = Math.max(0, Math.min(1, (32 - cell) / 16)) * (1 - 1 / (0.5 + 1 / (36 * s.nu))), to = B ? 0 : 2 * P, bk = to ? 1 : 0;
+    if (s.ex) s.ex.collide(F.byteOffset + 4 * B, F.byteOffset + 4 * to, tq.byteOffset, nx, ny, nz, S, M, bk, UMAX, smag, keep); else collide(s, B, to, bk, smag, keep);
+    s.at = to; s.t++;
+  }
+  /* speed and pressure into s.v and s.p. Inside a shape the speed is nought; the nodes just under its surface take the pressure of
+     the fluid that touches them, so a picture can read the pressure on the surface itself */
+  function read(s) {
+    const { nx, ny, nz, S, P, M, F, v, p } = s;
+    if (s.ex) s.ex.read(F.byteOffset + 4 * s.at, v.byteOffset, p.byteOffset, nx, ny, nz, S, M);
+    else { let c = 0; for (let z = 1; z <= nz; z++) for (let y = 1; y <= ny; y++) for (let x = 1; x <= nx; x++, c++) { node(F, s.at + z * P + y * S + x, M); p[c] = (A4[0] - 1) / 3; v[3 * c] = A4[1]; v[3 * c + 1] = A4[2]; v[3 * c + 2] = A4[3]; } }
+    const at = (n) => { const z = (n / P) | 0, y = ((n - z * P) / S) | 0; return ((z - 1) * ny + y - 1) * nx + n - z * P - y * S - 1; };
+    for (const n of s.dead) { const c = at(n); v[3 * c] = v[3 * c + 1] = v[3 * c + 2] = p[c] = 0; }
+    const K = s.skin; for (let i = 0; i < K.length;) { const n = K[i]; let a = 0, k = 0; for (; i < K.length && K[i] === n; i += 2) { a += p[at(K[i + 1])]; k++; } p[at(n)] = a / k; }
+  }
+  /* a flow that broke anyway starts again thicker, never a picture of nonsense */
+  function check(s) {
+    let bad = 0, c = 0; const F = s.F, n1 = s.at + s.P * s.nz; for (let k = s.at + s.P + s.S + 1; k < n1; k += 61) { const n = k - s.at, x = n % s.S; if (x < 1 || x > s.nx || s.solid[n]) continue; node(F, k, s.M); c++; const a = Math.abs(A4[1]) + Math.abs(A4[2]) + Math.abs(A4[3]); if (!(a < 1)) { if (!isFinite(a)) { bad = 1e9; break; } bad++; } else if (A4[0] < 0.55 || A4[0] > 1.55) bad++; }
+    if (bad <= c * 0.02) return false; s.bad++; s.nu *= 2; rest(s); return true;
+  }
+  function run(s, n) { let x = 0, y = 0, z = 0, bad = 0; for (let i = 1; i <= n; i++) { step(s); x += s.fx; y += s.fy; z += s.fz; if (i % 50 === 0 || i === n) { still(s); if (check(s)) bad = 1; } } return { f: [x / n, y / n, z / n], bad }; }
+
+  /* ---------- the same answers in a worker or in the page: one message in, one out ---------- */
+  const ALL = new Map(), clock = typeof performance === 'object' ? () => performance.now() : () => Date.now();
+  function serve(m) {
+    if (m.op === 'free') { ALL.delete(m.id); return null; }
+    if (m.op === 'make') { const old = ALL.get(m.id); ALL.set(m.id, make(m, old)); return null; }
+    const s = ALL.get(m.id); if (!s) return m.op === 'run' ? { id: m.id, lost: 1 } : null;
+    if (m.op === 'set') { if (m.u > 0) s.u = m.u; else if (m.u === 0) s.u = 0; if (m.nu > 0) s.nu = m.nu; if (m.o) shape(s, m.o); return null; }
+    /* in slices of one step for the clock: a step is a few milliseconds */
+    const a = clock(), top = m.max > 0 ? m.max : m.ms > 0 ? 1e9 : 0; let n = 0, x = 0, y = 0, z = 0, bad = 0, t = 0;
+    while (n < top) { step(s); n++; x += s.fx; y += s.fy; z += s.fz; if (n % 50 === 0) { still(s); if (check(s)) bad = 1; } t = clock() - a; if (m.ms > 0 && t + 0.5 * t / n >= m.ms) break; }
+    if (n) { still(s); if (check(s)) { bad = 1; x = y = z = 0; } } const w = m.want || {}, out = { id: m.id, t: s.t, steps: n, ms: 0, nx: s.nx, ny: s.ny, nz: s.nz, v: null, p: null, f: n ? [x / n, y / n, z / n] : [s.fx, s.fy, s.fz], bad, nu: s.nu, kind: s.kind };
+    if (w.v || w.p) { read(s); if (w.v) out.v = s.v.slice(); if (w.p) out.p = s.p.slice(); }
+    out.ms = clock() - a; return out;
+  }
+  return { get kind() { return kind; }, serve, sdf, OUT, use, make, shape, step, run, rest, read, check };
+}
+/* the drag of a shape in this box over its drag in an endless stream: the walls near it speed the stream up. a: the diameter in shares of the length */
+function fl3Free(k, a) { return k === 'ball' ? 1 + 9 * a * a : 1; }
+/* may the force be shown as a number? Only in what t_fluid3phys.js compared with published values: one sphere by itself in the middle
+   of a box without a floor. o: the shape (size and place are looked at too; without it a sphere of 0.15 in the middle is meant) */
+function fl3Sure(k, Re, nx, o) {
+  const a = o && o.a ? o.a : 0.15; if (k !== 'ball' || !(Re >= 20 && Re <= 150) || !(nx >= 64 && nx <= 96) || a < 0.0999 || a > 0.2001 || Re / (a * nx) > 16) return false;
+  return !o || o.x == null || (o.x >= 0.25 && o.x <= 0.4 && Math.abs(o.y - 0.25) <= 0.05 && Math.abs(o.z - 0.25) <= 0.05);
+}
+if (typeof module === 'object' && module && module.exports) module.exports = { fl3Core, fl3Free, fl3Sure };
+
+/* ---------- moving fluids in three dimensions (task 9.11, session 2): the box on the page. Switch "fluid3", in the part "fluid".
+   The same kind of box as in two dimensions (fluid.js, fluidbox.js): { type: 'svg', svg: a still picture, fluid: { d: 3, ... } }.
+
+   The flow is computed by fluid3core.js in a worker of its own, one message under way for all boxes together, with a rest between
+   two of them so that the tablet stays cool. The page keeps the last answer (speed at every node) and lets small particles go
+   along with it. A finer grid is started beside the one that is shown and takes its place when its stream has settled.
+
+   The picture is ordinary light WebGL: a few hundred triangles for the things, ribbons for the particles, one flat plane with a small
+   texture. No shader has a loop and nothing is read back. One WebGL canvas serves all boxes; a finished picture is copied to the canvas
+   of its box. Finished is what a fence says, never the clock after a drawing call (see rcPoll in recipe.js): the next picture is only
+   sent when the one before is done, and they become smaller when that takes too long. Without WebGL the same scene is drawn with
+   the plain 2D canvas (fl3Soft), which also writes the still picture ---------- */
+const FL3_FL = ['air', 'water', 'sea', 'oil', 'glyc', 'honey'], FL3_LV = [64, 96, 128], FL3_H = 0.52, FL3_CAM = { yaw: -0.42, pitch: 0.3, zoom: 1 };
+const FL3R = new Map(), FL3 = { w: null, dead: false, core: null, busy: null, raf: 0, ts: 0, fr: 0, drag: false, n: 0 };
+const fl3On = () => flagOn('fluid3'), fl3Clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- the data of a box, made safe (it may come from another device) ---------- */
+function fl3Clean(f) {
+  f = f && typeof f === 'object' ? f : {}; const o = { d: 3, v: 1 }, fl = f.fl && typeof f.fl === 'object' ? f.fl.k : f.fl, one = (v, L, d) => (L.includes(v) ? v : d);
+  o.fl = one(fl, FL3_FL, 'air'); o.floor = f.floor ? 1 : 0;
+  o.o = (Array.isArray(f.o) ? f.o : []).slice(0, 8).filter((q) => q && ['ball', 'box', 'cyl', 'post', 'wing', 'house'].includes(q.k)).map((q) => { const a = flNum(q.a, 0.15, 0.03, 0.5); return { k: q.k, x: flNum(q.x, 0.3, 0.05, 0.95), y: flNum(q.y, 0.25, 0, 0.5), z: flNum(q.z, 0.25, 0, 0.5), a, b: flNum(q.b, a, 0.02, 0.5), c: flNum(q.c, a, 0.02, 0.5), r: flNum(q.r, 0, -30, 30) }; });
+  if (!o.o.length) o.o.push({ k: 'ball', x: 0.3, y: 0.25, z: 0.25, a: 0.15, b: 0.15, c: 0.15, r: 0 });
+  o.U = flNum(f.U, 5, 1e-6, 300); o.Um = flNum(f.Um, o.U, 1e-5, 100); o.w = flNum(f.w, 1, 1e-3, 1e4);
+  o.cut = one(f.cut, ['len', 'cross', 'lev'], ''); o.at = flNum(f.at, 0.5, 0, 1); o.c = f.c === 'p' ? 'p' : 'v'; o.sp = f.sp ? 1 : 0;
+  o.rk = one(f.rk, ['h', 'v', 'all', 'no'], 'h'); o.rp = flNum(f.rp, 0.5, 0.02, 0.98); o.frc = f.frc ? 1 : 0;
+  return o;
+}
+/* A version of the app that knows only the boxes in two dimensions would read this as an empty stream and write that over it. The name of
+   the fluid is therefore something it cannot read: it stops there and shows the still picture (flHold) */
+function fl3Pack(f, t) { const g = fl3Clean(f); g.fl = { k: g.fl, toString: 0, valueOf: 0 }; if (t) g.t = String(t); return g; }
+/* the length that counts (Reynolds number, the slider of the size), as a share of the box, and its name */
+const fl3L = (f) => { const o = f.o[0]; return o.k === 'house' || (o.k === 'box' && f.floor) ? Math.max(...f.o.map((q) => q.b)) : o.a; };
+const fl3Lname = (f) => { const k = f.o[0].k; return k === 'wing' ? 'ความยาวคอร์ด' : k === 'house' || (k === 'box' && f.floor) ? 'ความสูงอาคาร' : k === 'box' ? 'ความยาวด้าน' : 'เส้นผ่านศูนย์กลาง'; };
+const fl3Lrange = (f) => { const k = f.o[0].k; return k === 'house' || (k === 'box' && f.floor) ? [2, 200] : k === 'wing' ? [0.05, 10] : [0.005, 5]; };
+const fl3Re = (f) => f.U * fl3L(f) * f.w / FL_FL[f.fl][2];
+const fl3Wing = (f) => f.o.find((o) => o.k === 'wing');
+
+/* ---------- the things in the stream as triangles, the same shapes as sdf() of fluid3core.js ----------
+   fine: for the chip; else for the plain canvas, with whole sides in one piece unless many (each piece has its own colour).
+   p points, n directions of the surface, u where the windows of a building are (0 0: none), q triangles */
+function fl3Mesh(o, fine, many) {
+  const p = [], n = [], u = [], q = [], c = Math.cos((o.r || 0) * Math.PI / 180), s = Math.sin((o.r || 0) * Math.PI / 180);
+  const add = (x, y, z, a, b, d, U, V) => { p.push(o.x + x * c + y * s, o.y - x * s + y * c, o.z + z); n.push(a * c + b * s, -a * s + b * c, d); u.push(U || 0, V || 0); return p.length / 3 - 1; };
+  const tri = (a, b, d) => { const P = (i, k) => p[3 * i + k], e = [0, 1, 2].map((k) => P(b, k) - P(a, k)), g = [0, 1, 2].map((k) => P(d, k) - P(a, k)), m = (e[1] * g[2] - e[2] * g[1]) * (n[3 * a] + n[3 * b] + n[3 * d]) + (e[2] * g[0] - e[0] * g[2]) * (n[3 * a + 1] + n[3 * b + 1] + n[3 * d + 1]) + (e[0] * g[1] - e[1] * g[0]) * (n[3 * a + 2] + n[3 * b + 2] + n[3 * d + 2]); if (Math.abs(m) > 1e-14) m > 0 ? q.push(a, b, d) : q.push(a, d, b); };
+  /* a sheet of i by j pieces; at(s, t) gives a point, its direction and its place among the windows */
+  const sheet = (I, J, at) => { const b = p.length / 3; for (let j = 0; j <= J; j++) for (let i = 0; i <= I; i++) add(...at(i / I, j / J)); for (let j = 0; j < J; j++) for (let i = 0; i < I; i++) { const k = b + j * (I + 1) + i; tri(k, k + 1, k + I + 2); tri(k, k + I + 2, k + I + 1); } };
+  const flat = (A, B, C, D, N, I, J, wu, wv) => sheet(I, J, (s, t) => { const m = (k) => (A[k] * (1 - s) + B[k] * s) * (1 - t) + (D[k] * (1 - s) + C[k] * s) * t; return [m(0), m(1), m(2), ...N, wu ? s * wu + 1 : 0, wv ? t * wv + 1 : 0]; });
+  const T = 2 * Math.PI, a = o.a / 2, b = o.b / 2, d = o.c / 2, g = fine ? 1 : 0.5;
+  if (o.k === 'ball') sheet(40 * g, 26 * g, (s, t) => { const v = Math.PI * t, h = Math.sin(v), x = h * Math.cos(T * s), z = h * Math.sin(T * s), y = -Math.cos(v); return [a * x, a * y, a * z, x, y, z]; });
+  else if (o.k === 'post' || o.k === 'cyl') {
+    const up = o.k === 'post', L = up ? b : d, pc = fine ? 14 : many ? 7 : 1, put = (x, y, h, nx, ny, nh) => (up ? [x, h, y, nx, nh, ny] : [x, y, h, nx, ny, nh]);
+    sheet(40 * g, pc, (s, t) => put(a * Math.cos(T * s), a * Math.sin(T * s), L * (2 * t - 1), Math.cos(T * s), Math.sin(T * s), 0)); for (const e of [-1, 1]) sheet(40 * g, fine ? 3 : 1, (s, t) => put(a * t * Math.cos(T * s), a * t * Math.sin(T * s), L * e, 0, 0, e));
+  } else if (o.k === 'wing') {
+    const N = fine ? 28 : 14, th = (x) => 0.6 * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x * x * x - 0.1036 * x * x * x * x), X = (i) => (1 - Math.cos(i * Math.PI / N)) / 2;
+    for (const e of [1, -1]) sheet(N, fine ? 16 : many ? 6 : 1, (s, t) => { const i = Math.round(s * N), x = X(i), h = th(x), x0 = X(Math.max(0, i - 1)), x1 = X(Math.min(N, i + 1)), dx = x1 - x0, dy = i ? th(x1) - th(x0) : 1, l = Math.hypot(dx, dy); return [(x - 0.5) * o.a, e * h * o.a, d * (2 * t - 1), i ? -dy / l : -1, i ? e * dx / l : 0, 0]; });
+    for (const e of [1, -1]) sheet(N, 2, (s, t) => { const x = X(Math.round(s * N)); return [(x - 0.5) * o.a, th(x) * o.a * (2 * t - 1), d * e, 0, 0, e]; });
+  } else {
+    const h = o.k === 'house', top = h ? b * 0.2 : b, M = fine ? 8 : many ? 3 : 1, wn = o.b > 0.14 && !h ? Math.round(o.b / 0.028) : 0, wx = wn ? Math.max(2, Math.round(o.a / 0.028)) : 0, wz = wn ? Math.max(2, Math.round(o.c / 0.028)) : 0;
+    for (const e of [1, -1]) { flat([-a, -b, d * e], [a, -b, d * e], [a, top, d * e], [-a, top, d * e], [0, 0, e], M, M, wx, wn); flat([a * e, -b, -d], [a * e, -b, d], [a * e, top, d], [a * e, top, -d], [e, 0, 0], M, M, wz, wn); if (h) { const l = Math.hypot(b - top, a); flat([a * e, top, -d], [a * e, top, d], [0, b, d], [0, b, -d], [e * (b - top) / l, a / l, 0], M, M); flat([-a, top, d * e], [a, top, d * e], [0, b, d * e], [0, b, d * e], [0, 0, e], M, M); } }
+    if (!h) flat([-a, b, -d], [a, b, -d], [a, b, d], [-a, b, d], [0, 1, 0], M, M); flat([-a, -b, -d], [a, -b, -d], [a, -b, d], [-a, -b, d], [0, -1, 0], 2, 2);
+  }
+  return { p, n, u, q };
+}
+
+/* ---------- the worker, or the page itself where there is none ---------- */
+function fl3Ask(m) {
+  if (!FL3.dead) {
+    if (!FL3.w) try {
+      const u = URL.createObjectURL(new Blob(['const C = (' + fl3Core.toString() + ')(); onmessage = (e) => { const r = C.serve(e.data); if (r) postMessage(r, [r.v && r.v.buffer, r.p && r.p.buffer].filter(Boolean)); };'], { type: 'text/javascript' }));
+      FL3.w = new Worker(u); FL3.w.onmessage = (e) => fl3Got(e.data); FL3.w.onerror = () => fl3Lost(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    } catch (e) { FL3.w = null; FL3.dead = true; }
+    if (FL3.w) { try { FL3.w.postMessage(m); return; } catch (e) { FL3.dead = true; } }
+  }
+  const r = fl3Here().serve(m); if (r) fl3Got(r);
+}
+const fl3Here = () => FL3.core || (FL3.core = fl3Core());
+/* a browser that does not start the worker: everything again in the page, a few milliseconds a frame */
+function fl3Lost() { if (FL3.dead) return; FL3.dead = true; try { FL3.w.terminate(); } catch (e) { /* never ran */ } FL3.w = null; FL3.busy = null; for (const r of FL3R.values()) { r.run = r.up = null; } fl3Kick(); }
+
+/* what the grid is told. The speed on the grid is the same for all streams (a cell in twelve steps); what makes honey different from
+   air is the Reynolds number, set by the viscosity. A very thick one goes slower, or its viscosity would be too much for the method */
+function fl3Set(f, nx) { const L = fl3L(f) * nx, Re = fl3Re(f); let u = 0.08; if (u * L / Re > 0.3) u = Math.max(0.004, 0.3 * Re / L); return { u, nu: Math.min(0.8, u * L / Re) }; }
+const fl3Shapes = (f) => f.o.map((o) => Object.assign({}, o));
+function fl3New(r, nx) { const s = { sid: r.id + '#' + (++FL3.n), nx, t: 0, sm: 0, key: '' }, c = fl3Set(r.f, nx); s.u = c.u; s.key = fl3Key(r.f, c); s.ok = JSON.stringify(r.f.o) + r.f.floor; fl3Ask({ op: 'make', id: s.sid, nx, u: c.u, nu: c.nu, o: fl3Shapes(r.f), floor: !!r.f.floor }); return s; }
+const fl3Key = (f, c) => c.u.toFixed(6) + '|' + c.nu.toExponential(4) + '|' + JSON.stringify(f.o) + f.floor;
+const fl3Quit = (s) => { if (s) fl3Ask({ op: 'free', id: s.sid }); };
+const fl3Cross = (s) => s.t * s.u / s.nx; /* how many times the stream has gone through the box */
+function fl3Go(r) {
+  if (!r.run) r.run = fl3New(r, FL3_LV[0]);
+  /* something was changed: that is shown at once, on the grid that runs; the finer one waits */
+  const press = r.f.sp || (r.f.cut && r.f.c === 'p'); if (r.up && ((press && !r.Pr) || (r.dirty && fl3Key(r.f, fl3Set(r.f, r.up.nx)) !== r.up.key))) { fl3Quit(r.up); r.up = null; r.late = performance.now() + 9000; }
+  /* a new shape is a longer piece of work than a step: it waits until the slider rests a moment */
+  const shp = JSON.stringify(r.f.o); if (r.shp !== shp) { r.shp = shp; r.shpT = performance.now(); }
+  if (r.dirty && (performance.now() - r.shpT > 160 || r.run.ok === shp + r.f.floor)) { const s = r.run, c = fl3Set(r.f, s.nx), k = fl3Key(r.f, c), ok = JSON.stringify(r.f.o) + r.f.floor; if (k !== s.key) { const m = { op: 'set', id: s.sid, u: c.u, nu: c.nu }; if (ok !== s.ok) m.o = fl3Shapes(r.f); s.key = k; s.ok = ok; s.u = c.u; s.chg = s.t; r.avg = null; fl3Ask(m); } r.dirty = false; }
+  const s = r.up || r.run, see = r.up ? fl3Cross(s) > 1.5 : FL3.dead ? (r.asks = (r.asks || 0) + 1) % 6 === 1 : true; FL3.busy = r.id; FL3.at = performance.now();
+  fl3Ask({ op: 'run', id: s.sid, ms: FL3.dead ? 5 : 40, max: 0, want: { v: see ? 1 : 0, p: see && press ? 1 : 0 } });
+}
+function fl3Got(m) {
+  FL3.busy = null; const r = [...FL3R.values()].find((x) => (x.run && x.run.sid === m.id) || (x.up && x.up.sid === m.id)); if (!r) return; const up = r.up && r.up.sid === m.id, s = up ? r.up : r.run, now = performance.now();
+  if (m.lost) { if (up) r.up = null; else r.run = null; r.lost = (r.lost || 0) + 1; return; } r.lost = 0; s.t = m.t; if (m.bad) r.bad = (r.bad || 0) + 1; if (m.steps) s.sm = s.sm ? s.sm * 0.9 + m.ms / m.steps * 0.1 : m.ms / m.steps; r.tot = (r.tot || 0) + (m.steps || 0);
+  const x = fl3Cross(s); r.next = now + (FL3.dead ? 0 : (x < 1.5 ? 0.15 : x < 8 ? 0.7 : 2.5) * m.ms);
+  if (up && m.v) { fl3Quit(r.run); r.run = s; r.up = null; r.avg = null; }
+  if (m.v && !(up && r.up)) {
+    r.F = m.v; r.Pr = m.p || null; if (m.p) fl3Zero(r, m); r.gx = m.nx; r.gy = m.ny; r.gz = m.nz; r.fu = s.u; r.fresh = true; r.age = x; r.kind = m.kind || ''; if (r.once && (m.t - (r.since || 0)) * s.u / s.nx >= 1.4) r.once = false; if (r.playing || !r.once || !r.shown1) { r.need = 1; r.shown1 = 1; }
+    if (!r.say1 || now - r.say1 > 900) { r.say1 = now; r.back = fl3Back(r); fl3Read(r); }
+  }
+  if (!up && m.f && m.steps) { const o = r.f.o, A = o.reduce((a, q) => a + fl3Area(q), 0) * m.nx * m.nx, q = 0.5 * s.u * s.u * A || 1, k = Math.min(1, 1.2 * m.steps * s.u / (fl3L(r.f) * m.nx) / 8), v = [m.f[0] / q, m.f[1] / q]; if (!r.avg) r.avg = v; else for (const i of [0, 1]) r.avg[i] += (v[i] - r.avg[i]) * k; }
+  /* a finer grid when this device can bring it to a settled stream in some twenty seconds, for one box at a time;
+     not while a number is shown, which would have to settle again */
+  if (!r.up && r.playing && !FL3.dead && now > (r.late || 0) && x > 1.6 && s.sm) { const i = FL3_LV.indexOf(s.nx), n2 = FL3_LV[i + 1]; if (n2 && !fl3Known(r, s.nx) && [...FL3R.values()].filter((q) => q.playing && q.el && q.el.isConnected).length === 1 && s.sm * Math.pow(n2 / s.nx, 3.1) * 1.6 * n2 / s.u < 18000) r.up = fl3New(r, n2); }
+  fl3Kick();
+}
+/* the area a thing turns to the stream (a wing: seen from above), as a share of the length squared */
+const fl3Area = (o) => (o.k === 'ball' ? Math.PI * o.a * o.a / 4 : o.k === 'wing' || o.k === 'cyl' ? o.a * o.c : o.k === 'post' ? o.a * o.b : o.k === 'house' ? o.b * o.c : o.b * o.c);
+/* pressure is told against that of the free stream: the mean far from the things, before the outlet */
+function fl3Zero(r, m) { let a = 0, c = 0; const x = Math.round(m.nx * 0.88); for (let z = 1; z < m.nz; z += 3) for (let y = 1; y < m.ny; y += 3) { a += m.p[(z * m.ny + y) * m.nx + x]; c++; } r.p0 = a / c; }
+/* does the stream run backwards behind the first thing? A ball has a small eddy there already from Re of about 24 */
+function fl3Back(r) { let b = 0; const F = r.F, t = -0.01 * r.fu, nx = r.gx, x0 = Math.ceil(r.f.o[0].x * nx); for (let n = 0; n < F.length / 3; n += nx) for (let x = x0; x < nx - 4; x++) if (F[3 * (n + x)] < t) b++; return b * Math.pow(64 / nx, 3) >= 8; }
+
+/* speed at a place, between the nodes, into fl3V (shares of the speed at the inlet) */
+const fl3V = new Float64Array(3);
+function fl3At(r, x, y, z) {
+  const nx = r.gx, ny = r.gy, F = r.F; x = fl3Clamp(x * nx - 0.5, 0, nx - 1.001); y = fl3Clamp(y * nx - 0.5, 0, ny - 1.001); z = fl3Clamp(z * nx - 0.5, 0, r.gz - 1.001);
+  const i = x | 0, j = y | 0, k = z | 0, a = x - i, b = y - j, c = z - k, n = 3 * ((k * ny + j) * nx + i), Y = 3 * nx, Z = Y * ny, w0 = (1 - b) * (1 - c), w1 = b * (1 - c), w2 = (1 - b) * c, w3 = b * c, e = 1 - a, q = 1 / r.fu;
+  for (let d = 0; d < 3; d++) { const m = n + d; fl3V[d] = q * (e * (F[m] * w0 + F[m + Y] * w1 + F[m + Z] * w2 + F[m + Y + Z] * w3) + a * (F[m + 3] * w0 + F[m + 3 + Y] * w1 + F[m + 3 + Z] * w2 + F[m + 3 + Y + Z] * w3)); }
+}
+/* one value between the nodes, as a share of the push of the stream (0.5 u u) */
+function fl3P(r, x, y, z) { const nx = r.gx, ny = r.gy, F = r.Pr; x = fl3Clamp(x * nx - 0.5, 0, nx - 1.001); y = fl3Clamp(y * nx - 0.5, 0, ny - 1.001); z = fl3Clamp(z * nx - 0.5, 0, r.gz - 1.001); const i = x | 0, j = y | 0, k = z | 0, a = x - i, b = y - j, c = z - k, n = (k * ny + j) * nx + i, Z = nx * ny, L = (m) => (F[m] * (1 - a) + F[m + 1] * a) * (1 - b) + (F[m + nx] * (1 - a) + F[m + nx + 1] * a) * b; return ((L(n) * (1 - c) + L(n + Z) * c) - r.p0) / (0.5 * r.fu * r.fu); }
+
+/* ---------- the particles: they start at the rake near the inlet and leave a short tail that fades ---------- */
+const FL3_N = 260, FL3_K = 11, FL3_DT = 0.042;
+const fl3Rnd = (r) => { r.sd = ((r.sd || 11) * 16807) % 2147483647; return r.sd / 2147483647; };
+function fl3Start(r, i) {
+  const f = r.f, T = r.T, a = fl3Rnd(r), b = fl3Rnd(r), j = (fl3Rnd(r) - 0.5) * 0.007, k = (fl3Rnd(r) - 0.5) * 0.007; let y, z;
+  if (f.rk === 'v') { const n = 12; y = (Math.floor(a * n) + 0.5) / n * 0.46 + 0.02 + j; z = f.rp * 0.5 + k; } else if (f.rk === 'all') { y = 0.01 + 0.48 * a; z = 0.01 + 0.48 * b; } else { const n = 14; z = (Math.floor(a * n) + 0.5) / n * 0.46 + 0.02 + j; y = Math.max(0.006, f.rp * 0.5 + k); }
+  T.w[i] = 0; T.n[i] = 0; const q = 3 * i * FL3_K; T.p[q] = 0.035; T.p[q + 1] = y; T.p[q + 2] = z; T.v[i * FL3_K] = 1;
+}
+function fl3Move(r, dt) {
+  if (!r.F || r.age < 0.3 || r.f.rk === 'no') { r.T = null; return; } let T = r.T, key = r.f.rk;
+  if (!T || T.key !== key) { T = r.T = { key, p: new Float32Array(FL3_N * FL3_K * 3), v: new Float32Array(FL3_N * FL3_K), w: new Float32Array(FL3_N).fill(1), n: new Uint8Array(FL3_N), a: 0, c: 0 }; for (let k = 0; k < 110; k++) fl3Move1(r, FL3_DT); }
+  while (dt > 0) { fl3Move1(r, Math.min(FL3_DT, dt)); dt -= FL3_DT; }
+}
+/* the speed on the screen: through the box in 3.2 seconds, a little faster or slower with the slider */
+const fl3Rate = (f) => fl3Clamp(Math.sqrt(f.U / f.Um), 0.45, 2.2) / 3.2;
+function fl3Move1(r, dt) {
+  const T = r.T, { p, v, w, n } = T, s = dt * fl3Rate(r.f), K = FL3_K; T.a += dt; T.c = Math.min(9, T.c + s * FL3_N * 0.92); /* they leave the rake one after the other, evenly */ const shift = T.a >= FL3_DT - 1e-9; if (shift) T.a = 0;
+  for (let i = 0; i < FL3_N; i++) {
+    if (w[i] > 0) { if (T.c < 1) continue; T.c--; fl3Start(r, i); } w[i] -= dt; const q = 3 * i * K, m = i * K; if (shift) { p.copyWithin(q + 3, q, q + 3 * K - 3); v.copyWithin(m + 1, m, m + K - 1); if (n[i] < K - 1) n[i]++; }
+    let x = p[q], y = p[q + 1], z = p[q + 2]; fl3At(r, x, y, z); fl3At(r, x + fl3V[0] * s / 2, y + fl3V[1] * s / 2, z + fl3V[2] * s / 2); x += fl3V[0] * s; y += fl3V[1] * s; z += fl3V[2] * s; const a = Math.hypot(fl3V[0], fl3V[1], fl3V[2]);
+    if (x > 0.992 || x < 0 || y < 0 || y > 0.5 || z < 0 || z > 0.5 || w[i] < -9) { w[i] = 1; n[i] = 0; continue; }
+    p[q] = x; p[q + 1] = y; p[q + 2] = z; v[m] = a;
+  }
+}
+
+/* ---------- the camera: goes round the middle of the box, always so far that the whole box is seen ---------- */
+function fl3Cam(cam, w, h) {
+  const { yaw, pitch, zoom } = cam, sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), d = [sy * cp, sp, cy * cp], R = [cy, 0, -sy], U = [-sy * sp, cp, -cy * sp], F = 5.2, as = w / h, C = [0.5, 0.25, 0.25], dot = (a, p) => a[0] * p[0] + a[1] * p[1] + a[2] * p[2];
+  const Q = []; for (const x of [-0.5, 0.5]) for (const y of [-0.25, 0.25]) for (const z of [-0.25, 0.25]) Q.push([dot(R, [x, y, z]), dot(U, [x, y, z]), dot(d, [x, y, z])]);
+  let D = 0, mx = 0, my = 0; for (let k = 0; k < 3; k++) { let e = 0; const lx = 0.93, ly = 0.9; if (k) { let a = 9, b = -9, c = 9, g = -9; for (const q of Q) { const s = F / (D - q[2]), X = q[0] * s / as, Y = q[1] * s; a = Math.min(a, X); b = Math.max(b, X); c = Math.min(c, Y); g = Math.max(g, Y); } mx = (a + b) / 2; my = (c + g) / 2; D *= Math.max((b - a) / 2 / lx, (g - c) / 2 / ly); } else { for (const q of Q) e = Math.max(e, q[2] + F * Math.abs(q[0]) / as / lx, q[2] + F * Math.abs(q[1]) / ly); D = e; } }
+  const S = F * zoom, n = D - 0.75, f = D + 0.75, A = (f + n) / (f - n), B = -2 * f * n / (f - n), row = [[0, 1, 2].map((i) => S * R[i] / as + mx * zoom * d[i]), [0, 1, 2].map((i) => S * U[i] + my * zoom * d[i]), [0, 1, 2].map((i) => -A * d[i]), [0, 1, 2].map((i) => -d[i])], off = [-mx * zoom * D, -my * zoom * D, A * D + B, D], M = new Float32Array(16);
+  row.forEach((a, i) => { for (let j = 0; j < 3; j++) M[4 * j + i] = a[j]; M[12 + i] = off[i] - dot(a, C); });
+  /* a place in the box on the canvas: x, y, and how far away */
+  const to = (x, y, z) => { const q = M[3] * x + M[7] * y + M[11] * z + M[15]; return [(0.5 + 0.5 * (M[0] * x + M[4] * y + M[8] * z + M[12]) / q) * w, (0.5 - 0.5 * (M[1] * x + M[5] * y + M[9] * z + M[13]) / q) * h, q]; };
+  return { M, to, d, eye: C.map((c, i) => c + D * d[i]) };
+}
+
+/* ---------- colours ---------- slow to fast: amber to deep blue, all of it seen on white; the plane and the pressure as in two dimensions */
+const FL3_LUT = flLut([[236, 160, 52], [150, 178, 96], [58, 164, 160], [38, 118, 190], [30, 66, 150], [36, 36, 104]]), FL3_VM = 1.4;
+const fl3Css = (l, i) => { const q = l[fl3Clamp(Math.round(i), 0, 255)]; return 'rgb(' + (q & 255) + ',' + ((q >> 8) & 255) + ',' + ((q >> 16) & 255) + ')'; };
+const fl3Bar = (l) => 'linear-gradient(90deg,' + [0, 51, 102, 153, 204, 255].map((i) => fl3Css(l, i)).join(',') + ')';
+/* the plane that cuts the box: its corners, and its colours as a small picture */
+function fl3Plane(f) { const s = f.at, c = f.cut; if (c === 'len') { const z = 0.5 * s; return [[0, 0, z], [1, 0, z], [1, 0.5, z], [0, 0.5, z]]; } if (c === 'cross') return [[s, 0, 0.5], [s, 0, 0], [s, 0.5, 0], [s, 0.5, 0.5]]; const y = 0.5 * s; return [[0, y, 0.5], [1, y, 0.5], [1, y, 0], [0, y, 0]]; }
+function fl3Slice(r, k) {
+  const f = r.f, c = f.cut, nx = r.gx, W = c === 'cross' ? r.gz : nx, H = c === 'lev' ? r.gz : r.gy, q = r.cutU && r.cutU.length === W * H ? r.cutU : (r.cutU = new Uint32Array(W * H)), p = f.c === 'p', L = p ? FL_LUT.p : FL_LUT.v; if (p && !r.Pr) return null; k = k || 1;
+  for (let j = 0; j < H; j += k) for (let i = 0; i < W; i += k) { const a = (i + 0.5) / nx, b = (j + 0.5) / nx, x = c === 'cross' ? f.at : a, y = c === 'lev' ? 0.5 * f.at : b, z = c === 'len' ? 0.5 * f.at : 0.5 - (c === 'cross' ? a : b); let v; if (p) v = 128 + 127 * fl3P(r, x, y, z) / 1.1; else { fl3At(r, x, y, z); v = 255 * Math.hypot(fl3V[0], fl3V[1], fl3V[2]) / FL3_VM; } q[j * W + i] = L[v > 255 ? 255 : v < 0 ? 0 : v | 0]; }
+  return { W, H, q };
+}
+/* the lines of the scene: the edges of the box, squares on the ground, the frame of the plane and the rake: [from, to, kind, half width, alpha] */
+function fl3Edges(f) {
+  const L = [], e = 0.5; for (let i = 1; i < 10; i++) L.push([[i / 10, 0, 0], [i / 10, 0, e], -2, 0.5, 0.5]); for (let i = 1; i < 5; i++) L.push([[0, 0, i / 10], [1, 0, i / 10], -2, 0.5, 0.5]);
+  for (const y of [0, e]) for (const z of [0, e]) L.push([[0, y, z], [1, y, z], -2, 0.7, 1]); for (const x of [0, 1]) for (const z of [0, e]) L.push([[x, 0, z], [x, e, z], -2, 0.7, 1]); for (const x of [0, 1]) for (const y of [0, e]) L.push([[x, y, 0], [x, y, e], -2, 0.7, 1]); return L;
+}
+function fl3Tools(f) {
+  const L = []; if (f.cut) { const P = fl3Plane(f); P.forEach((a, i) => L.push([a, P[(i + 1) % 4], -1, 0.9, 0.75])); } const y = 0.5 * f.rp;
+  if (f.rk === 'h') L.push([[0.03, y, 0.03], [0.03, y, 0.47], -1, 1.8, 0.9]); else if (f.rk === 'v') L.push([[0.03, 0.02, y], [0.03, 0.48, y], -1, 1.8, 0.9]); return L;
+}
+
+/* ---------- WebGL, shared by all boxes ---------- */
+const FL3G = { gl: null, cv: null, no: false, lost: 0, gen: 0, job: null, px: 5e5, slow: 0, quick: 0 };
+const FL3_MV = `attribute vec3 aP,aN;attribute vec2 aU;attribute float aV;uniform mat4 uM;uniform float uSh;varying vec3 vN,vP;varying vec2 vU;varying float vV;
+void main(){vec3 p=aP;if(uSh>.5)p=vec3(p.x+.12*p.y,.0012,p.z-.1*p.y);vN=aN;vP=aP;vU=aU;vV=aV;gl_Position=uM*vec4(p,1.);}`;
+const FL3_MF = `varying vec3 vN,vP;varying vec2 vU;varying float vV;uniform vec4 uC;uniform vec3 uE;uniform float uK;uniform sampler2D uT,uS;
+void main(){if(uK>2.5){gl_FragColor=uC;return;}if(uK>1.5){gl_FragColor=vec4(texture2D(uS,vU).rgb*uC.a,uC.a);return;}
+vec3 n=normalize(vN),c=uC.rgb;vec2 g=abs(fract(vU)-.5);c=mix(c,vec3(.36,.45,.57),step(.5,vU.x)*step(.5,vU.y)*(1.-smoothstep(.24,.3,g.x))*(1.-smoothstep(.26,.32,g.y))*.62);
+if(uK>.5)c=texture2D(uT,vec2(vV,.75)).rgb;
+float d=max(0.,dot(n,vec3(-.42,.78,.46)));vec3 h=normalize(normalize(uE-vP)+vec3(-.42,.78,.46));
+c*=.6+.12*n.y+.42*d;c+=.16*pow(max(0.,dot(n,h)),40.);gl_FragColor=vec4(min(c,1.),1.);}`;
+const FL3_RV = `attribute vec3 aP,aT;attribute vec3 aA;uniform mat4 uM;uniform vec3 uR;varying vec2 vA;
+void main(){vec4 a=uM*vec4(aP,1.),b=uM*vec4(aP+aT,1.);vec2 d=(b.xy/b.w-a.xy/a.w)*uR.xy;float l=length(d);d=l>1e-5?d/l:vec2(1.,0.);
+a.xy+=vec2(-d.y,d.x)*aA.x*uR.z*2./uR.xy*a.w;vA=aA.yz;gl_Position=a;}`;
+const FL3_RF = `varying vec2 vA;uniform sampler2D uT;uniform float uD,uI;
+void main(){vec3 c=vA.x<-1.5?vec3(.68,.73,.8):(vA.x<-.5||uI>.5)?vec3(.1,.15,.27):texture2D(uT,vec2(vA.x,.25)).rgb;float a=vA.y*uD;gl_FragColor=vec4(c*a,a);}`;
+function fl3GL() {
+  if (FL3G.gl || FL3G.no) return FL3G.gl; const G = FL3G, cv = document.createElement('canvas'), o = { antialias: true, depth: true, stencil: true, alpha: false, preserveDrawingBuffer: true }; cv.width = cv.height = 16; let gl = null, g2 = false;
+  try { if (!window.__fl3NoGL && G.lost < 3) { gl = cv.getContext('webgl2', o); g2 = !!gl; gl = gl || cv.getContext('webgl', o); } } catch (e) { gl = null; } if (!gl) { G.no = true; return null; }
+  const pre = 'precision ' + (gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump') + ' float;\n';
+  const mk = (v, f, at) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, pre + f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } at.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link'); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
+  try {
+    G.m = mk(FL3_MV, FL3_MF, ['aP', 'aN', 'aU', 'aV']); G.r = mk(FL3_RV, FL3_RF, ['aP', 'aT', 'aA']); G.lut = fl3Tex(gl); const b = new Uint32Array(512); b.set(FL3_LUT); b.set(FL_LUT.p, 256); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(b.buffer)); G.none = fl3Tex(gl); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    G.quad = gl.createBuffer(); G.lines = gl.createBuffer(); G.tr = gl.createBuffer(); const I = []; for (let i = 0; i < 80; i++) I.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 2, 4 * i + 1, 4 * i + 3); G.li = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.li); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
+  } catch (e) { G.no = true; G.why = String(e && e.message).slice(0, 200); return null; }
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (G.cv !== cv) return; G.gl = G.cv = G.job = null; G.lost++; for (const r of FL3R.values()) { r.g = null; r.need = 1; } fl3Kick(); });
+  G.g2 = g2; G.cv = cv; G.gen++; return (G.gl = gl);
+}
+function fl3Tex(gl) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; }
+/* the triangles of a box on the chip, made again when a shape changes */
+function fl3Parts(r) {
+  const k = JSON.stringify(r.f.o) + r.f.floor; if (r.mk === k && r.ms) return r.ms; const P = [], N = [], U = [], Q = []; for (const o of r.f.o) { const m = fl3Mesh(o, true), b = P.length / 3; P.push(...m.p); N.push(...m.n); U.push(...(r.f.floor ? m.u : m.u.map(() => 0))); for (const i of m.q) Q.push(b + i); }
+  r.mk = k; r.g = null; r.pvN = 0; return (r.ms = { p: P, n: N, u: U, q: Q, v: new Float32Array(P.length / 3) });
+}
+function fl3Bufs(gl, r) {
+  const m = fl3Parts(r); if (r.g && r.g.gen === FL3G.gen) return r.g; const n = m.p.length / 3, a = new Float32Array(8 * n); for (let i = 0; i < n; i++) { a.set([m.p[3 * i], m.p[3 * i + 1], m.p[3 * i + 2], m.n[3 * i], m.n[3 * i + 1], m.n[3 * i + 2], m.u[2 * i], m.u[2 * i + 1]], 8 * i); }
+  const g = { gen: FL3G.gen, n: m.q.length, v: gl.createBuffer(), i: gl.createBuffer(), s: gl.createBuffer(), t: fl3Tex(gl) }; gl.bindBuffer(gl.ARRAY_BUFFER, g.v); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, g.s); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.q), gl.STATIC_DRAW);
+  r.cutK = ''; r.pvN = 0; return (r.g = g);
+}
+/* the pressure on the surface, half a cell off it */
+function fl3Skin(r) { const m = fl3Parts(r), h = 0.5 / r.gx, v = m.v; for (let i = 0; i < v.length; i++) { const k = 3 * i, a = 0.5 + 0.5 * fl3P(r, m.p[k] + m.n[k] * h, m.p[k + 1] + m.n[k + 1] * h, m.p[k + 2] + m.n[k + 2] * h) / 1.1, w = r.pvN && r.playing ? 0.35 : 1; v[i] += (fl3Clamp(a, 0.002, 0.998) - v[i]) * w; } r.pvN = 1; }
+/* the ribbons of the particles: two points across for each point of a tail, thinner and fainter towards its end */
+const FL3B = { t: null, i: null, l: new Float32Array(80 * 4 * 9) };
+function fl3Ribbons(r) {
+  const T = r.T, K = FL3_K, A = FL3B.t || (FL3B.t = new Float32Array(FL3_N * K * 2 * 9)); let o = 0; if (!T) return 0;
+  for (let i = 0; i < FL3_N; i++) for (let k = 0, m = T.n[i], on = T.w[i] <= 0; k < K; k++) {
+    const j = Math.min(k, m), q = 3 * (i * K + j), a = 3 * (i * K + Math.max(0, j - 1)), b = 3 * (i * K + Math.min(m, j + 1)), p = T.p, t = 1 - k / (K - 1), al = on && m ? t * (0.95 - 0.15 * t) * Math.min(1, -T.w[i] * 5) : 0, v = fl3Clamp(T.v[i * K + j] / FL3_VM, 0.002, 0.998), wd = 0.45 + 0.95 * t;
+    for (const s of [1, -1]) { A[o++] = p[q]; A[o++] = p[q + 1]; A[o++] = p[q + 2]; A[o++] = p[a] - p[b] || 1e-4; A[o++] = p[a + 1] - p[b + 1]; A[o++] = p[a + 2] - p[b + 2]; A[o++] = s * wd; A[o++] = v; A[o++] = al; }
+  }
+  return o;
+}
+function fl3Lines(L, A) { let o = 0; for (const [a, b, k, w, al] of L) { const t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; for (const p of [a, b]) for (const s of [w, -w]) { A[o++] = p[0]; A[o++] = p[1]; A[o++] = p[2]; A[o++] = t[0] * 0.1; A[o++] = t[1] * 0.1; A[o++] = t[2] * 0.1; A[o++] = s; A[o++] = k; A[o++] = al; } } return o; }
+
+/* sends one picture to the chip; it is copied to its box when it is done (fl3Done) */
+function fl3Send(gl, r, w, h, full) {
+  const G = FL3G, f = r.f, z = Math.min((window.devicePixelRatio || 1) * Math.max(1, (S.base || 1) * (S.zoom || 1)), Math.sqrt((full ? Math.max(G.px, 9e5) : G.px) / (w * h))), pw = Math.max(16, Math.round(w * z)), ph = Math.max(16, Math.round(h * z)), g = fl3Bufs(gl, r), cam = fl3Cam(r.cam, w, h);
+  if (G.cv.width < pw || G.cv.height < ph) { G.cv.width = Math.max(G.cv.width, pw); G.cv.height = Math.max(G.cv.height, ph); }
+  gl.viewport(0, 0, pw, ph); gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); gl.clearColor(0.992, 0.992, 0.984, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.frontFace(gl.CCW);
+  const at = (L, st) => { let o = 0; for (let i = 0; i < 4; i++) { if (i < L.length) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, L[i], gl.FLOAT, false, st * 4, o * 4); o += L[i]; } else gl.disableVertexAttribArray(i); } };
+  const m = G.m, q = G.r, mesh = () => { gl.useProgram(m.p); gl.uniformMatrix4fv(m.u.uM, false, cam.M); gl.uniform3fv(m.u.uE, cam.eye); gl.uniform1f(m.u.uSh, 0); gl.uniform1i(m.u.uT, 0); gl.uniform1i(m.u.uS, 1); }, body = () => { gl.bindBuffer(gl.ARRAY_BUFFER, g.v); at([3, 3, 2], 8); gl.bindBuffer(gl.ARRAY_BUFFER, g.s); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); };
+  const quad = (P, uv) => { const a = []; P.forEach((p, i) => a.push(...p, 0, 1, 0, uv ? [0, 1, 1, 0][i] : 0, uv ? [0, 0, 1, 1][i] : 0)); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); at([3, 3, 2], 8); gl.vertexAttrib1f(3, 0); gl.drawArrays(gl.TRIANGLE_FAN, 0, 4); };
+  const rib = (dim, ink) => { gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uM, false, cam.M); gl.uniform3f(q.u.uR, pw, ph, pw / w); gl.uniform1i(q.u.uT, 0); gl.uniform1f(q.u.uD, dim); gl.uniform1f(q.u.uI, ink); };
+  const lines = (L) => { if (!L.length) return; const n = fl3Lines(L, FL3B.l); rib(1, 0); gl.bindBuffer(gl.ARRAY_BUFFER, G.lines); gl.bufferData(gl.ARRAY_BUFFER, FL3B.l.subarray(0, n), gl.STREAM_DRAW); at([3, 3, 3], 9); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.li); gl.drawElements(gl.TRIANGLES, 6 * L.length, gl.UNSIGNED_SHORT, 0); };
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.none); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.lut);
+  /* the ground, only from above; the shadow of the things on it, each point once (stencil) */
+  mesh(); gl.uniform1f(m.u.uK, 3); if (cam.eye[1] > 0) { if (f.floor) gl.uniform4f(m.u.uC, 0.9, 0.918, 0.938, 1); else gl.uniform4f(m.u.uC, 0.965, 0.973, 0.98, 1); quad([[0, 0, 0.5], [1, 0, 0.5], [1, 0, 0], [0, 0, 0]]);
+    gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); const a = f.floor ? 0.17 : 0.08; gl.uniform4f(m.u.uC, 0.08 * a, 0.13 * a, 0.24 * a, a); gl.uniform1f(m.u.uSh, 1); body(); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0); gl.disable(gl.STENCIL_TEST); }
+  lines(fl3Edges(f));
+  if (f.sp && r.Pr && (r.fresh || !r.pvN)) { fl3Skin(r); gl.bindBuffer(gl.ARRAY_BUFFER, g.s); gl.bufferData(gl.ARRAY_BUFFER, r.ms.v, gl.DYNAMIC_DRAW); }
+  mesh(); gl.uniform1f(m.u.uK, f.sp && r.Pr ? 1 : 0); if (f.floor) gl.uniform4f(m.u.uC, 0.87, 0.885, 0.91, 1); else gl.uniform4f(m.u.uC, 0.62, 0.69, 0.79, 1); body(); gl.enable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE);
+  /* the particles; with a plane also faintly those behind it */
+  const nT = fl3Ribbons(r), trace = (dim) => { rib(dim, f.cut ? 1 : 0); gl.bindBuffer(gl.ARRAY_BUFFER, G.tr); at([3, 3, 3], 9); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.ti); gl.depthMask(false); gl.drawElements(gl.TRIANGLES, FL3_N * (FL3_K - 1) * 6, gl.UNSIGNED_SHORT, 0); gl.depthMask(true); };
+  if (nT) { gl.bindBuffer(gl.ARRAY_BUFFER, G.tr); gl.bufferData(gl.ARRAY_BUFFER, FL3B.t, gl.STREAM_DRAW); if (G.tg !== G.gen) { const I = new Uint16Array(FL3_N * (FL3_K - 1) * 6); let o = 0; for (let i = 0; i < FL3_N; i++) for (let k = 0; k < FL3_K - 1; k++) { const a = 2 * (i * FL3_K + k); I[o++] = a; I[o++] = a + 1; I[o++] = a + 2; I[o++] = a + 2; I[o++] = a + 1; I[o++] = a + 3; } G.ti = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.ti); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); G.tg = G.gen; } if (f.cut) trace(0.6); }
+  if (f.cut && r.F) { const k = f.cut + f.at + f.c, s = r.cutK !== k || r.fresh ? fl3Slice(r) : null; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.t); if (s) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, s.W, s.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(s.q.buffer)); r.cutK = k; } gl.activeTexture(gl.TEXTURE0); if (r.cutK === k) { mesh(); gl.uniform1f(m.u.uK, 2); gl.uniform4f(m.u.uC, 1, 1, 1, 0.86); quad(fl3Plane(f), true); } }
+  lines(fl3Tools(f)); if (nT) trace(f.cut ? 0.5 : 1); r.fresh = false;
+  G.job = { r, pw, ph, w, h, cam, full, fr: FL3.fr, t: performance.now(), s: G.g2 ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null }; gl.flush();
+}
+/* is the picture that was sent there? then it goes to its box. false: still under way. Without fences (WebGL 1) one frame is left free */
+function fl3Done() {
+  const G = FL3G, J = G.job, gl = G.gl; if (!J) return true; if (!gl || gl.isContextLost()) { G.job = null; return true; } const n = FL3.fr - J.fr, late = performance.now() - J.t > 4000;
+  if (J.s ? !late && gl.clientWaitSync(J.s, 0, 0) === gl.TIMEOUT_EXPIRED : n < 2) return false; if (J.s) gl.deleteSync(J.s); G.job = null; if (late) { G.no = true; G.gl = null; for (const r of FL3R.values()) r.need = 1; return true; }
+  /* the size of the moving pictures follows how many frames the chip took */
+  if (!J.full) { if (n > 2) { G.quick = 0; if (++G.slow >= 4) { G.slow = 0; G.px = Math.max(9e4, G.px * 0.75); } } else { G.slow = 0; if (n < 2 && ++G.quick > 90) { G.quick = 0; G.px = Math.min(9e5, G.px * 1.2); } } J.r.wait = J.r.wait ? J.r.wait * 0.95 + n * 0.05 : n; }
+  const r = J.r, cv = r.cv; if (!cv || !cv.isConnected) return true; if (cv.width !== J.pw || cv.height !== J.ph) { cv.width = J.pw; cv.height = J.ph; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(G.cv, 0, G.cv.height - J.ph, J.pw, J.ph, 0, 0, J.pw, J.ph); c.setTransform(J.pw / J.w, 0, 0, J.pw / J.w, 0, 0); fl3Over(c, J.w, J.h, r, J.cam); r.shown = (r.shown || 0) + 1; return true;
+}
+
+/* ---------- the same scene with the plain 2D canvas: far things first. Also writes the still picture (flSvgCtx) ---------- */
+function fl3Soft(c, w, h, r, o) {
+  o = o || {}; const f = r.f, cam = fl3Cam(o.cam || r.cam, w, h), to = (p) => cam.to(p[0], p[1], p[2]), line = (P, close) => { c.beginPath(); P.forEach((p, i) => { const a = to(p); i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1]); }); if (close) c.closePath(); };
+  c.lineJoin = c.lineCap = 'round'; if (!o.svg) { c.fillStyle = '#FDFDFB'; c.fillRect(0, 0, w, h); } line([[0, 0, 0], [1, 0, 0], [1, 0, 0.5], [0, 0, 0.5]], true); c.fillStyle = f.floor ? '#E6EAEF' : '#F6F8FA'; c.fill();
+  c.strokeStyle = '#C3CCD8'; for (const [a, b, , t] of fl3Edges(f)) { c.lineWidth = 1.6 * t; line([a, b]); c.stroke(); }
+  /* the lines of the stream, in short pieces: behind the things, or before them */
+  const L = r.F ? (o.svg || !r.T ? fl3Stream(r) : fl3Tails(r)) : [], C = f.o.reduce((a, q) => [a[0] + q.x / f.o.length, a[1] + q.y / f.o.length, a[2] + q.z / f.o.length], [0, 0, 0]), dc = to(C)[2], cutF = f.cut ? { len: C[2] - 0.5 * f.at, cross: C[0] - f.at, lev: C[1] - 0.5 * f.at }[f.cut] * cam.d[{ len: 2, cross: 0, lev: 1 }[f.cut]] : 0;
+  const run = (front) => { for (const q of L) { const m = q.p[q.p.length >> 1]; if ((to(m)[2] < dc) !== front) continue; c.strokeStyle = f.cut ? '#1A2745' : fl3Css(FL3_LUT, 255 * q.v / FL3_VM); c.lineWidth = q.w || 1.8; line(q.p); c.stroke(); } };
+  const plane = () => { const s = fl3Slice(r); if (!s) return; const P = fl3Plane(f), J = o.svg ? 14 : 28, I = f.cut === 'cross' ? J : 2 * J, g = (a, b) => [0, 1, 2].map((k) => P[0][k] + (P[1][k] - P[0][k]) * a + (P[3][k] - P[0][k]) * b); for (let j = 0; j < J; j++) for (let i = 0; i < I; i++) { const x = Math.min(s.W - 1, Math.floor((i + 0.5) / I * s.W)), y = Math.min(s.H - 1, Math.floor((j + 0.5) / J * s.H)), v = s.q[y * s.W + x]; const e = 0.02; line([g(i / I, j / J), g((i + 1 + e) / I, j / J), g((i + 1 + e) / I, (j + 1 + e) / J), g(i / I, (j + 1 + e) / J)], true); c.fillStyle = 'rgba(' + (v & 255) + ',' + ((v >> 8) & 255) + ',' + ((v >> 16) & 255) + ',' + (o.svg ? 1 : 0.9) + ')'; c.fill(); } line(P, true); c.lineWidth = 1.6; c.strokeStyle = '#3B4660'; c.stroke(); };
+  const things = () => { for (const q of f.o.slice().sort((a, b) => to([b.x, b.y, b.z])[2] - to([a.x, a.y, a.z])[2])) { const m = fl3Mesh(q, false, !!(f.sp && r.Pr)), T = []; for (let i = 0; i < m.q.length; i += 3) { const [a, b, d] = [m.q[i], m.q[i + 1], m.q[i + 2]], g = (k) => [m.p[3 * k], m.p[3 * k + 1], m.p[3 * k + 2]], n = [0, 1, 2].map((k) => (m.n[3 * a + k] + m.n[3 * b + k] + m.n[3 * d + k]) / 3), A = g(a), v = [0, 1, 2].map((k) => cam.eye[k] - A[k]); if (n[0] * v[0] + n[1] * v[1] + n[2] * v[2] < 0) continue; T.push([to(A)[2], A, g(b), g(d), n]); }
+    T.sort((a, b) => b[0] - a[0]); for (const [, a, b, d, n] of T) { const s = 0.6 + 0.12 * n[1] + 0.42 * Math.max(0, -0.42 * n[0] + 0.78 * n[1] + 0.46 * n[2]); let k = f.floor ? [222, 226, 232] : [158, 176, 201]; if (f.sp && r.Pr) { const u = fl3Css(FL_LUT.p, 128 + 127 * fl3P(r, a[0] + n[0] * 0.01, a[1] + n[1] * 0.01, a[2] + n[2] * 0.01) / 1.1).match(/\d+/g); k = u.map(Number); } c.fillStyle = '#' + k.map((v) => ('0' + Math.min(255, Math.round(v * s)).toString(16)).slice(-2)).join(''); c.strokeStyle = c.fillStyle; c.lineWidth = 0.8; line([a, b, d], true); c.fill(); if (!o.svg || T.length < 520) c.stroke(); } } };
+  if (f.cut && r.F && cutF >= 0) plane(); run(false); things(); if (f.cut && r.F && cutF < 0) plane(); run(true);
+  c.strokeStyle = '#3B4660'; for (const [a, b, , t] of fl3Tools(f)) { if (t < 1 || o.svg) continue; c.lineWidth = 3; line([a, b]); c.stroke(); } fl3Over(c, w, h, r, cam, o.svg);
+}
+function fl3Tails(r) { const T = r.T, out = []; for (let i = 0; i < FL3_N; i += 2) { if (T.w[i] > 0 || T.n[i] < 2) continue; const P = []; for (let k = 0; k <= T.n[i]; k += 2) { const q = 3 * (i * FL3_K + k); P.push([T.p[q], T.p[q + 1], T.p[q + 2]]); } if (P.length > 1) out.push({ p: P, v: T.v[i * FL3_K] }); } return out; }
+/* lines along the stream of this moment, from the rake */
+function fl3Stream(r) {
+  const f = r.f, out = [], S0 = []; if (f.rk === 'no') return out; if (f.rk === 'v') for (let i = 0; i < 12; i++) S0.push([(i + 0.5) / 12 * 0.46 + 0.02, f.rp * 0.5]); else if (f.rk === 'all') for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) S0.push([0.05 + j * 0.13, 0.04 + i * 0.084]); else for (let i = 0; i < 14; i++) S0.push([Math.max(0.006, f.rp * 0.5), (i + 0.5) / 14 * 0.46 + 0.02]);
+  for (const [y0, z0] of S0) { let x = 0.03, y = y0, z = z0, P = [[x, y, z]], v = 0, n = 0; for (let k = 0; k < 170; k++) { fl3At(r, x, y, z); const a = Math.hypot(fl3V[0], fl3V[1], fl3V[2]); if (a < 0.03) break; const s = 0.01 / a; x += fl3V[0] * s; y += fl3V[1] * s; z += fl3V[2] * s; if (x > 1 || x < 0 || y < 0 || y > 0.5 || z < 0 || z > 0.5) break; v += a; n++; if (k % 3 === 2) P.push([x, y, z]); if (P.length === 6) { out.push({ p: P, v: v / n }); P = [[x, y, z]]; v = n = 0; } } if (P.length > 1) out.push({ p: P, v: v / Math.max(1, n) }); }
+  return out;
+}
+/* over the picture: which way the stream goes, the forces, and the two knobs that are moved by hand */
+function fl3Over(c, w, h, r, cam, svg) {
+  const f = r.f, to = cam.to, k = cam.d[2] < 0 ? 0 : 0.5, y = (p) => p[1] + (cam.d[1] >= 0 ? 15 : -15), A = to(0.02, 0, k), B = to(0.2, 0, k);
+  if (Math.hypot(B[0] - A[0], B[1] - A[1]) > 24) { flArrow(c, A[0], y(A), B[0], y(B), '#2676BE', 3); flVecName(c, 'v', '', B[0] + (B[0] > A[0] ? 9 : -20), y(B) + 6, '#2676BE', 18); }
+  if (f.frc && r.avg && r.age > 1.2) { const q = f.o[0], v = r.avg, L = (x) => Math.sign(x) * Math.min(0.24, Math.sqrt(Math.abs(x)) * 0.17), D = L(v[0]), U = L(v[1]), p = to(q.x, q.y, q.z), d = to(q.x + D, q.y, q.z), u = to(q.x, q.y + U, q.z); if (Math.abs(D) > 0.02) { flArrow(c, p[0], p[1], d[0], d[1], FL_W, 4); flVecName(c, 'F', 'D', d[0] + 8, d[1] + 7, FL_W, 20); } if (Math.abs(U) > 0.06) { flArrow(c, p[0], p[1], u[0], u[1], FL_B, 4); flVecName(c, 'F', 'L', u[0] + 9, u[1] + (U > 0 ? 4 : 8), FL_B, 20); } }
+  r.hd = {}; const P = f.cut && fl3Plane(f), K = P && to(...(f.cut === 'len' ? P[2] : f.cut === 'cross' ? P[k ? 3 : 2] : P[k ? 1 : 2])), y0 = 0.5 * f.rp, R = f.rk === 'h' ? to(0.03, y0, k ? 0.47 : 0.03) : f.rk === 'v' ? to(0.03, 0.48, y0) : null;
+  const knob = (p, col) => { c.beginPath(); c.arc(p[0], p[1], 8, 0, 6.3); c.fillStyle = col; c.fill(); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.stroke(); }; if (K) { r.hd.cut = K; if (!svg) knob(K, '#B3261E'); } if (R) { r.hd.rk = R; if (!svg) knob(R, '#2F4BB8'); } r.camN = cam;
+}
+
+/* ---------- every frame ---------- the box last touched at the full rate, the others at a sixth; nothing while the pen writes, while the page moves
+   under a finger, or while a box is out of sight */
+function fl3Kick() { if (!FL3.raf) FL3.raf = requestAnimationFrame(fl3Tick); }
+function fl3Tick(ts) {
+  FL3.raf = 0; FL3.fr++; let any = false, top = null; const pen = S.penDown > 0, hold = pen || (!FL3.drag && flowMoving()), gap = Math.min(0.06, (ts - (FL3.ts || ts)) / 1000); FL3.ts = ts; const now = performance.now();
+  for (const [id, r] of FL3R) { const it = findItem(id); if (!it || !it.fluid || !r.el || !r.el.isConnected) { if ((r.gone = (r.gone || 0) + 1) > 600) { fl3Quit(r.run); fl3Quit(r.up); if (r.g && FL3G.gl && r.g.gen === FL3G.gen) { for (const k of ['v', 'i', 's']) FL3G.gl.deleteBuffer(r.g[k]); FL3G.gl.deleteTexture(r.g.t); } FL3R.delete(id); } else any = true; continue; } r.gone = 0; if (r.playing || r.once || r.need) { any = true; if (FL3.fr % 8 === 0 || r.off == null) r.off = offView(r.cv); if (!r.off && (!top || r.touch > top.touch)) top = r; } }
+  if (FL3.busy && now - FL3.at > 20000) FL3.busy = null; /* an answer that never came */
+  if (!hold) {
+    if (!FL3.busy) { const L = [...FL3R.values()].filter((r) => r.el && r.el.isConnected && !r.off && (r.playing || r.once) && (r.lost || 0) < 6 && now >= (r.next || 0)).sort((a, b) => (a.asked || 0) - (b.asked || 0)); if (L[0]) { L[0].asked = now; fl3Go(L[0]); } }
+    for (const r of FL3R.values()) if (r.playing) r.gap = Math.min(0.12, (r.gap || 0) + gap);
+    if (fl3Done()) { const L = [...FL3R.values()].filter((r) => r.el && r.el.isConnected && !r.off && (r.need || (r.playing && (r === top || FL3.fr - (r.pf || 0) >= 6)))).sort((a, b) => (a.pf || 0) - (b.pf || 0)); if (L[0]) fl3Paint(L[0]); }
+  }
+  if (any || FL3G.job) fl3Kick();
+}
+function fl3Paint(r) {
+  if (!r.cv || !r.cv.isConnected) return; const t0 = performance.now(), w = r.cv.clientWidth || 600, h = r.cv.clientHeight || 312; r.pf = FL3.fr; r.need = 0; if (r.playing || !r.T || r.T.key !== r.f.rk) fl3Move(r, r.gap || 0); r.gap = 0;
+  const gl = fl3GL(); if (gl) { fl3Send(gl, r, w, h, !r.playing); r.how = 'webgl'; } else { const k = Math.min(window.devicePixelRatio || 1, Math.sqrt(4e5 / (w * h))), a = Math.round(w * k), b = Math.round(h * k), cv = r.cv; if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } const c = cv.getContext('2d'); c.setTransform(a / w, 0, 0, a / w, 0, 0); fl3Soft(c, w, h, r); r.how = 'canvas'; r.shown = (r.shown || 0) + 1; }
+  r.draw = (r.draw || 0) * 0.93 + (performance.now() - t0) * 0.07; /* what the page did, not the chip */
+}
+
+/* ---------- words and numbers under the picture ---------- */
+/* A number of the computed flow is only shown for what the computation has been held against published values (fl3Sure of fluid3core.js): one
+   ball by itself in a slow or thick stream, and only once the stream has settled after the last change. Everything else is told in words */
+const fl3Known = (r, nx) => { const f = r.f, o = f.o[0]; return f.o.length === 1 && !f.floor && fl3Sure(o.k, fl3Re(f), nx, o) ? 1 / fl3Free(o.k, o.a) : 0; };
+function fl3Words(r) {
+  const f = r.f, k = f.o[0].k, back = r.back || (k === 'ball' && fl3Re(f) > 24) /* measured: from there a ball has a ring eddy, at first smaller than the cells of this grid */, w = fl3Wing(f); if (!r.F || r.age < 0.9) return 'กระแสกำลังเริ่มไหลผ่านกล่อง';
+  if (w) return Math.abs(w.r) < 1 ? 'ปีกสมมาตรวางตรงกับกระแส ด้านบนและด้านล่างไหลเหมือนกัน' : w.r > 0 ? 'ด้านล่างปีกความดันสูงกว่าด้านบน กระแสจึงม้วนขึ้นอ้อมปลายปีกทั้งสองข้าง' : 'มุมติดลบ ด้านบนปีกความดันสูงกว่า กระแสจึงม้วนลงอ้อมปลายปีกทั้งสองข้าง';
+  if (f.floor && f.o.length > 1) return 'เทียบกระแสที่ลอดช่องระหว่างอาคารกับกระแสด้านหลังอาคาร';
+  if (k === 'house' || (k === 'box' && f.floor)) return back ? 'กระแสอ้อมสองข้างและข้ามหลังคา แล้ววนย้อนด้านหลังอาคาร' : 'กระแสอ้อมสองข้างและข้ามหลังคา';
+  if (k === 'post') return back ? 'กระแสแยกอ้อมเสาสองข้าง แล้ววนย้อนด้านหลังเสา' : 'กระแสแยกอ้อมเสาสองข้าง แล้วบรรจบกันด้านหลัง';
+  if (k === 'box') return back ? 'กระแสปะทะผิวหน้า หลุดออกที่ขอบ แล้ววนย้อนด้านหลังกล่อง' : 'กระแสอ้อมกล่องแล้วบรรจบกันด้านหลัง';
+  return back ? 'กระแสไหลเร็วขึ้นข้างทรงกลม หลุดออกจากผิว แล้ววนย้อนด้านหลัง' : 'กระแสไหลแนบผิวทรงกลม แล้วบรรจบกันด้านหลัง';
+}
+/* Thai lines break only at the spaces */
+function fl3Say(e, t) { if (e.dataset.t === t) return; e.dataset.t = t; e.textContent = ''; if (UI_LANG !== 'th') { e.textContent = t; return; } t.split(' ').forEach((x, i) => { if (i) e.appendChild(document.createTextNode(' ')); const s = flEl('span', '', x); s.style.whiteSpace = 'nowrap'; e.appendChild(s); }); }
+function fl3Read(r) {
+  if (!r.ro) return; const f = r.f, Re = fl3Re(f), K = r.run ? fl3Known(r, r.run.nx) : 0, L = [['Re', Re >= 1e4 ? flSci(Re) : String(+Re.toPrecision(3))]];
+  if (K && r.avg && (r.run.t - (r.run.chg || 0)) * r.run.u / r.run.nx > 3) { const c = r.avg[0] * K; L.push(['C_D', c.toFixed(c < 1 ? 2 : 1)], ['แรงต้าน', flU(c * 0.5 * FL_FL[f.fl][1] * f.U * f.U * fl3Area(f.o[0]) * f.w * f.w, 'N')]); }
+  const s = L.map(([k, v]) => '<span><i>' + (k === 'C_D' ? 'C<sub>D</sub>' : esc(k)) + '</i> <b>' + esc(v) + '</b></span>').join(''); if (r.roS !== s) { r.roS = s; r.ro.innerHTML = s; }
+  fl3Say(r.say, fl3Words(r)); fl3Say(r.apx, K ? 'ผลคำนวณโดยประมาณ แรงต้านต่างจากค่าที่ตีพิมพ์ไม่เกินราว 10%' : 'ผลคำนวณโดยประมาณเพื่อการเรียนรู้');
+  if (r.inf && r.inf.offsetParent) r.inf.textContent = r.F ? 'ตาราง ' + r.gx + ' x ' + r.gy + ' x ' + r.gz + ' จุด 1 วินาทีบนจอเท่ากับ ' + flTime(f.w / f.U * fl3Rate(f)) + ' จริง' : '';
+}
+/* what the colours mean, under the picture */
+function fl3Key2(r) {
+  const f = r.f, k = r.key, L = []; if (f.cut) L.push(f.c === 'p' ? ['ความดัน', 'ต่ำ', 'สูง', FL_LUT.p] : ['ความเร็ว', 'ช้า', 'เร็ว', FL_LUT.v]); else if (f.rk !== 'no') L.push(['ความเร็ว', 'ช้า', 'เร็ว', FL3_LUT]); if (f.sp && !(f.cut && f.c === 'p')) L.push(['ความดันบนผิว', 'ต่ำ', 'สูง', FL_LUT.p]);
+  k.textContent = ''; for (const [n, a, b, l] of L) { const s = flEl('span', 'fl3k'), g = flEl('i'); g.style.background = fl3Bar(l); s.append(flEl('b', '', n), flEl('span', '', a), g, flEl('span', '', b)); k.appendChild(s); }
+}
+
+/* ---------- the still picture ---------- */
+/* a small quick run (32 by 16 by 16) for a box that has not run yet */
+function fl3Quick(f) { const C = fl3Here(), c = fl3Set(f, 32); C.serve({ op: 'make', id: '__q3', nx: 32, u: c.u, nu: c.nu, o: fl3Shapes(f), floor: !!f.floor }); const m = C.serve({ op: 'run', id: '__q3', ms: 0, max: 260, want: { v: 1, p: 1 } }); C.serve({ op: 'free', id: '__q3' }); return { F: m.v, Pr: m.p, gx: m.nx, gy: m.ny, gz: m.nz, fu: c.u }; }
+const fl3Title = (f) => String((f && f.t) || 'การไหลสามมิติ').replace(/[<>]/g, '').slice(0, 60);
+function fl3Still(it) {
+  const f = fl3Clean(it.fluid), w0 = Math.max(240, it.w || 620), w = w0 - 2 * FL_SIDE, h = Math.round(w * FL3_H), c = flSvgCtx(), live = FL3R.get(it.id), p = f.sp || (f.cut && f.c === 'p'); let r = { f, cam: FL3_CAM, avg: null };
+  try { if (live && live.F && (live.age || 0) > 1 && (!p || live.Pr)) Object.assign(r, { F: live.F, Pr: live.Pr, p0: live.p0, gx: live.gx, gy: live.gy, gz: live.gz, fu: live.fu, avg: live.avg, age: live.age }); else { Object.assign(r, fl3Quick(f)); fl3Zero(r, { p: r.Pr, nx: r.gx, ny: r.gy, nz: r.gz }); } } catch (e) { r = { f, cam: FL3_CAM }; }
+  try { fl3Soft(c, w, h, r, { svg: 1, cam: FL3_CAM }); } catch (e) { /* the frame is enough */ }
+  const Re = fl3Re(f), L = ['Re ' + (Re >= 1e4 ? flSci(Re) : +Re.toPrecision(3)), FL_FL[f.fl][0], 'ความเร็ว ' + flSpeed(f.U)], H = FL_HEAD + h + 40;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w0 + ' ' + H + '"><rect x="0.5" y="0.5" width="' + (w0 - 1) + '" height="' + (H - 1) + '" rx="12" fill="#FFFFFF" stroke="#D6DCE4"/><text x="' + FL_SIDE + '" y="33" font-size="16" font-weight="bold" font-family="Sarabun, sans-serif" fill="#14181F">' + esc(fl3Title(it.fluid)) + '</text><g transform="translate(' + FL_SIDE + ' ' + FL_HEAD + ')"><rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#FDFDFB"/>' + c.out.join('') + '</g><text x="' + FL_SIDE + '" y="' + (H - 14) + '" font-size="14" font-family="Sarabun, sans-serif" fill="#39424F">' + esc(L.join('   ')) + '</text></svg>';
+}
+
+/* ---------- the box ---------- */
+const fl3FlowKey = (f) => JSON.stringify([f.o, f.floor, f.fl, f.U, f.w]);
+function fl3Save(r, fn) {
+  const it0 = findItem(r.id), k0 = fl3FlowKey(r.f); if (!it0) return; if (fn) { fn(r.f); if (fl3FlowKey(r.f) !== k0) fl3Wake(r, true); } const before = clone(S.page.items || []), items = clone(before), it = items.find((x) => x.id === r.id); it.fluid = fl3Pack(r.f, it0.fluid && it0.fluid.t); r.f = fl3Clean(it.fluid); r.dirty = true;
+  if (JSON.stringify(it.fluid) === JSON.stringify(fl3Pack(it0.fluid, it0.fluid && it0.fluid.t))) { fl3Wake(r); return; } try { it.svg = fl3Still(it); } catch (e) { /* the picture before stays */ } setItems(items, before);
+}
+/* a stopped box works out its new picture out of sight, then shows it */
+function fl3Wake(r, flow) { r.need = 1; if (!r.playing && flow) { r.once = true; r.next = 0; r.since = r.run ? r.run.t : 0; } fl3Kick(); }
+function fl3Css1() {
+  if ($('#fl3Css')) return; const s = document.createElement('style'); s.id = 'fl3Css';
+  s.textContent = '.item.flbox .fl3key{display:flex;flex-wrap:wrap;gap:4px 22px;margin:8px 2px 0;font-size:calc(13px*var(--k,1));color:#5A6472}.item.flbox .fl3k{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.item.flbox .fl3k b{color:#14181F;font-weight:600}.item.flbox .fl3k i{display:block;width:calc(92px*var(--k,1));height:calc(9px*var(--k,1));border-radius:3px}'
+    + '.item.flbox .fl3say{margin:7px 2px 0;font-size:calc(14.5px*var(--k,1));line-height:1.5;color:#14181F}.item.flbox .fl3say.s{margin-top:1px;font-size:calc(13px*var(--k,1));color:#5A6472}.item.flbox .fl3row .flsl{min-width:min(100%,calc(150px*var(--k,1)))}.item.flbox .fl3row .fl3sl{min-width:min(100%,calc(235px*var(--k,1)))}.item.flbox .fl3cv{cursor:grab}.item.flbox .fl3cv:active{cursor:grabbing}';
+  document.head.appendChild(s);
+}
+function fl3Build(d, it) {
+  flCss(); fl3Css1(); let r = FL3R.get(it.id); const f = fl3Clean(it.fluid);
+  if (!r) { r = { id: it.id, f, cam: Object.assign({}, FL3_CAM), playing: animOn() && !matchMedia('(prefers-reduced-motion: reduce)').matches, touch: 0 }; r.once = !r.playing; r.save = (fn) => fl3Save(r, fn); r.wake = () => { const k = r.keep; r.keep = 0; fl3Wake(r, !k); }; FL3R.set(it.id, r); }
+  const anew = fl3FlowKey(f) !== fl3FlowKey(r.f) || (!r.Pr && r.F && (f.sp || (f.cut && f.c === 'p'))); r.f = f; if (anew) fl3Wake(r, true);
+  d.classList.remove('svg'); d.classList.add('graph', 'sim', 'live', 'no-ink', 'flbox'); if (S.present || S.show) d.classList.add('look'); if (!r.host) fl3Make(r); r.host[0].firstChild.textContent = fl3Title(it.fluid);
+  d.textContent = ''; for (const e of r.host) d.appendChild(e); r.el = d; if (!r.touch) r.touch = performance.now(); r.cv.style.aspectRatio = '1000 / ' + 1000 * FL3_H; if (!('aspectRatio' in r.cv.style)) r.cv.style.height = Math.round(((it.w || 620) - 2 * FL_SIDE) * FL3_H) + 'px';
+  { const pg = $('#page'), z = pg ? pg.getBoundingClientRect().width / W : 1; d.style.setProperty('--k', String(z > 0.05 ? Math.max(1, Math.min(2.8, 0.92 / z)) : 1)); }
+  for (const g of r.sync) g(); r.dirty = true; r.off = null; r.need = 1; fl3Key2(r); fl3Read(r); fl3Kick();
+}
+function fl3Play(r, on) { r.playing = on; r.touch = performance.now(); if (on) r.once = false; if (r.pb) r.pb.textContent = on ? 'หยุด' : 'เล่น'; r.need = 1; fl3Kick(); }
+function fl3Make(r) {
+  r.sync = []; const f = r.f, head = flEl('div', 'gh'), ti = flEl('span'), sb = flEl('span', 'sbtns'), pb = r.pb = flEl('button', '', r.playing ? 'หยุด' : 'เล่น'), rb = flEl('button', '', 'เริ่มใหม่'), mb = flEl('button', '', 'ปรับ'); pb.dataset.s = 'play'; head.append(ti, sb); sb.append(pb, rb, mb);
+  const cv = r.cv = flEl('canvas', 'flcv fl3cv'), row = flEl('div', 'flrow'), more = flEl('div', 'flmore'); r.key = flEl('div', 'fl3key'); r.ro = flEl('div', 'sro'); r.say = flEl('div', 'fl3say'); r.apx = flEl('div', 'fl3say s'); more.hidden = true; mb.setAttribute('aria-expanded', 'false'); cv.setAttribute('role', 'img'); r.sync.push(() => cv.setAttribute('aria-label', head.firstChild.textContent));
+  pb.onclick = () => fl3Play(r, !r.playing); rb.onclick = () => { r.touch = performance.now(); fl3Quit(r.run); fl3Quit(r.up); r.run = r.up = r.F = r.Pr = r.T = r.avg = null; r.age = 0; r.shown1 = 0; r.pvN = 0; r.cam = Object.assign({}, FL3_CAM); fl3Wake(r, true); fl3Read(r); }; mb.onclick = () => { more.hidden = !more.hidden; mb.setAttribute('aria-expanded', more.hidden ? 'false' : 'true'); r.touch = performance.now(); fl3Read(r); };
+  const line = (...a) => { const l = flEl('div', 'flrow'); l.append(...a); more.appendChild(l); };
+  const spd = flSlide(r, 'ความเร็วเข้า', { log: 1, lo: (g) => g.Um / 25, hi: (g) => g.Um * 25, get: (g) => g.U, set: (g, v) => { g.U = v; }, show: (v) => flSpeed(v) }), ang = flSlide(r, 'มุมปะทะ', { lo: -20, hi: 30, d: 1, get: (g) => (fl3Wing(g) ? fl3Wing(g).r : 0), set: (g, v) => { if (fl3Wing(g)) fl3Wing(g).r = v; }, show: (v) => v + '°', no: (g) => !fl3Wing(g) });
+  const size = flSlide(r, fl3Lname(f), { log: 1, lo: (g) => fl3Lrange(g)[0], hi: (g) => fl3Lrange(g)[1], get: (g) => g.w * fl3L(g), set: (g, v) => { g.w = v / fl3L(g); }, show: (v) => flLen(v) });
+  const cut = flPickSel(r, 'แผ่นตัด', [['', 'ไม่แสดง'], ['len', 'ตามยาว'], ['cross', 'ตามขวาง'], ['lev', 'แนวราบ']], (g) => g.cut, (g, v) => { g.cut = v; if (v === 'cross') g.at = Math.min(0.95, g.o[0].x + g.o[0].a / 2 + 0.08); else if (v) g.at = 2 * (v === 'len' ? g.o[0].z : g.o[0].y); }), cc = flPickSel(r, 'สีบนแผ่นตัด', [['v', 'ความเร็ว'], ['p', 'ความดัน']], (g) => g.c, (g, v) => { g.c = v; });
+  /* moving the plane changes the picture, not the flow */
+  const pos = flSlide(r, 'ตำแหน่ง', { lo: 0, hi: 1, d: 0.01, get: (g) => g.at, set: (g, v) => { g.at = v; r.keep = 1; }, show: (v) => Math.round(v * 100) + '%', no: (g) => !g.cut }); r.sync.push(() => { cc.hidden = !r.f.cut; });
+  row.classList.add('fl3row'); for (const e of [spd, ang, pos]) e.classList.add('fl3sl'); row.append(spd, ang, cut, flChip(r, 'สีความดันบนผิว', (g) => g.sp, (g) => { g.sp = g.sp ? 0 : 1; }), pos);
+  line(flPickSel(r, 'ของไหล', FL3_FL.map((k) => [k, FL_FL[k][0]]), (g) => g.fl, (g, v) => { g.fl = v; }), size); line(flPickSel(r, 'ปล่อยอนุภาคจาก', [['h', 'ราวแนวนอน'], ['v', 'ราวแนวตั้ง'], ['all', 'ทั่วทั้งกล่อง'], ['no', 'ไม่แสดง']], (g) => g.rk, (g, v) => { g.rk = v; }), flChip(r, 'ลูกศรแรง', (g) => g.frc, (g) => { g.frc = g.frc ? 0 : 1; }), cc);
+  const n1 = flEl('div', 'flnote'), n2 = flEl('div', 'flnote'); fl3Say(n1, 'ลากด้วยนิ้วเดียวเพื่อหมุน กางสองนิ้วเพื่อขยาย แตะสองครั้งเพื่อกลับมุมเริ่ม จุดสีน้ำเงินเลื่อนราวปล่อยอนุภาค จุดสีแดงเลื่อนแผ่นตัด'); fl3Say(n2, 'คำนวณในเครื่องนี้บนตารางหยาบ จึงใช้ดูลักษณะการไหล ไม่ใช่ผลรับรองทางวิศวกรรม'); more.append(n1, n2);
+  r.inf = flEl('button', 'flinf'); r.inf.title = 'คัดลอกบันทึก'; r.inf.onclick = () => logOut('fluid log ' + VERSION + ' ' + navigator.userAgent + '\n' + FLU.log()); more.appendChild(r.inf);
+  r.host = [head, cv, r.key, row, r.ro, r.say, r.apx, more]; fl3Hands(cv, r);
+  if (window.ResizeObserver) new ResizeObserver(() => { r.need = 1; fl3Kick(); }).observe(cv);
+}
+/* one finger (or the mouse) turns, two make it larger, a double tap goes back; the two knobs are taken first. The pen writes on the box
+   by the app's own way (boxink) */
+function fl3Hands(cv, r) {
+  const pts = new Map(); let d0 = 0, z0 = 1, tap = 0, knob = null, moved = 0; const see = () => { r.need = 1; fl3Kick(); };
+  const at = (e) => { const b = cv.getBoundingClientRect(), k = cv.clientWidth / (b.width || 1); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
+  cv.addEventListener('pointerdown', (e) => {
+    if (S.present || S.show || e.button > 0 || S.tool === 'lasso' || S.tool === 'laser') return; e.stopPropagation(); e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } if (e.isPrimary) pts.clear(); pts.set(e.pointerId, [e.clientX, e.clientY]); r.touch = performance.now(); FL3.drag = true; const p = at(e);
+    if (pts.size === 1) { moved = 0; knob = null; for (const k of ['cut', 'rk']) { const h = r.hd && r.hd[k]; if (h && Math.hypot(h[0] - p[0], h[1] - p[1]) < (e.pointerType === 'mouse' ? 13 : 26) * cv.clientWidth / (cv.getBoundingClientRect().width || 1)) knob = k; } } else { knob = null; const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = r.cam.zoom; }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const o = pts.get(e.pointerId); if (!o) return; e.stopPropagation(); const dx = e.clientX - o[0], dy = e.clientY - o[1], k = cv.clientWidth / (cv.getBoundingClientRect().width || 1); pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.hypot(dx, dy); const f = r.f, c = r.cam;
+    if (pts.size >= 2) { const [a, b] = [...pts.values()]; if (d0 > 8) c.zoom = fl3Clamp(z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / d0, 0.6, 4); }
+    else if (knob && r.camN) { /* along the way the thing can go, as it is seen */ const ax = knob === 'rk' ? (f.rk === 'h' ? 1 : 2) : { len: 2, cross: 0, lev: 1 }[f.cut], q = [0.5, 0.25, 0.25], A = r.camN.to(...q); q[ax] += 0.1; const B = r.camN.to(...q), u = B[0] - A[0], v = B[1] - A[1], s = u * u + v * v > 30 ? (dx * k * u + dy * k * v) / (u * u + v * v) * 0.1 : 0, g = ax ? 2 * s : s; if (knob === 'rk') { f.rp = fl3Clamp(f.rp + g, 0.02, 0.98); r.T = null; } else f.at = fl3Clamp(f.at + g, 0, 1); for (const h of r.sync) h(); }
+    else { c.yaw -= dx * 0.009; c.pitch = fl3Clamp(c.pitch + dy * 0.009, -0.5, 1.5); } see();
+  });
+  const up = (e) => { if (!pts.delete(e.pointerId)) return; e.stopPropagation(); if (pts.size) { d0 = 0; return; } FL3.drag = false; if (knob) { knob = null; fl3Save(r); return; } const t = performance.now(); if (e.type === 'pointerup' && moved < 8) { if (t - tap < 340) { r.cam = Object.assign({}, FL3_CAM); tap = 0; } else tap = t; } else tap = 0; see(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { if (S.present || S.show) return; e.preventDefault(); e.stopPropagation(); r.cam.zoom = fl3Clamp(r.cam.zoom * Math.exp(-e.deltaY * 0.0015), 0.6, 4); see(); }, { passive: false });
+}
+
+/* ---------- into the part: a box with d: 3 goes here, all others where they went before ---------- */
+{ const two = Object.assign({}, FLU), is = (it) => !!(it && it.fluid && it.fluid.d === 3), rt = (id) => FL3R.get(id);
+  Object.assign(FLU, {
+    build(d, it) { if (!is(it)) return two.build(d, it); if (!fl3On()) { d.innerHTML = cleanSvg(it.svg) || ''; return; } fl3Build(d, it); },
+    still: (it) => (is(it) ? fl3Still(it) : two.still(it)), read: (id) => rt(id) || two.read(id),
+    out(d, it) { if (!is(it)) return two.out(d, it); d.innerHTML = cleanSvg(it.svg) || ''; const r = rt(it.id); if (r && r.shown && r.cv.isConnected) { const c = document.createElement('canvas'); c.width = r.cv.width; c.height = r.cv.height; try { c.getContext('2d').drawImage(r.cv, 0, 0); } catch (e) { return; } c.style.cssText = 'position:absolute;left:' + FL_SIDE + 'px;top:' + FL_HEAD + 'px;width:' + ((it.w || 620) - 2 * FL_SIDE) + 'px;height:auto'; d.appendChild(c); } },
+    noWorker: () => { two.noWorker(); fl3Lost(); }, playing: (id) => { const r = rt(id); return r ? r.playing : two.playing(id); }, play(id, on) { const r = rt(id); if (r) fl3Play(r, on); else two.play(id, on); },
+    log() { const L = []; for (const r of FL3R.values()) if (r.run) L.push('fluid3 ' + (FL3.dead ? 'page' : 'worker') + ' ' + (r.kind || '') + ' ' + r.run.nx + (r.up ? '>' + r.up.nx : '') + ' step ' + (r.run.sm || 0).toFixed(2) + ' ms passes ' + fl3Cross(r.run).toFixed(1) + ' draw ' + (r.how || '') + ' ' + (r.draw || 0).toFixed(1) + ' ms wait ' + (r.wait || 0).toFixed(1) + ' frames size ' + r.cv.width + 'x' + r.cv.height + ' lost ' + FL3G.lost + ' broke ' + (r.bad || 0) + (FL3G.why ? ' ' + FL3G.why : '')); return two.log() + (L.length ? '; ' + L.join('; ') : ''); },
+    insert(f, at) { if (!f || f.d !== 3) return two.insert(f, at); if (!S.page || !fl3On()) return; const pg = $('#page'), small = pg && pg.getBoundingClientRect().width / W < 0.6, w = small ? W - 24 : Math.min(640, W - 24), g = fl3Pack(Object.assign({ Um: f.U }, f), fl3Title(f)), it = { type: 'svg', tfit: 1, w, fluid: g }, [x, y] = at || viewSpot(w, w * FL3_H + (small ? 790 : 230)); it.x = x; it.y = y; it.svg = fl3Still(it); addItem(it); }
+  });
+}
 

@@ -1792,13 +1792,14 @@ function renderScenePicker(box, dom, q) {
   const tabs = document.createElement('div'); tabs.className = 'chips'; box.appendChild(tabs);
   /* the notebook's own subject first */
   const order = SCENE_SUBJ.slice().sort((a, b) => (a[0] === own ? -1 : b[0] === own ? 1 : 0));
-  for (const [k, n] of order) { const cnt = (SCENE_TPL[k] || []).length + (k === 'phys' ? Object.keys(SIMS).length + (MODOK.circuit && flagOn('circuit') ? CK_COUNT : 0) + (flagOn('magnet') ? MAG_LIST.length : 0) : 0); const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n + ' ' + cnt; b.dataset.d = k; b.setAttribute('aria-pressed', !q && k === dom ? 'true' : 'false'); b.onclick = () => renderScenePicker(box, k); tabs.appendChild(b); }
+  for (const [k, n] of order) { const cnt = (SCENE_TPL[k] || []).length + (k === 'phys' ? Object.keys(SIMS).length + (MODOK.circuit && flagOn('circuit') ? CK_COUNT : 0) + (flagOn('magnet') ? MAG_LIST.length : 0) + (flagOn('maker') ? MAKER_LIST.length : 0) : k === 'math' && flagOn('solid') ? SOL_LIST.length : 0); const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n + ' ' + cnt; b.dataset.d = k; b.setAttribute('aria-pressed', !q && k === dom ? 'true' : 'false'); b.onclick = () => renderScenePicker(box, k); tabs.appendChild(b); }
   const ai = document.createElement('div'); ai.className = 'scnai';
   ai.innerHTML = '<label class="field"><span>ไม่มีแบบที่ต้องการ อธิบายสิ่งที่อยากให้เคลื่อนที่ แล้วให้ AI สร้าง</span><textarea rows="2" placeholder="เช่น กล่อง 2 kg ถูกดึงด้วยแรง 10 N ทำมุม 30 องศา บนพื้นที่มีแรงเสียดทาน 0.2"></textarea></label><button class="btn solid" type="button">สร้างแบบจำลอง</button><div class="note small">หรือวาดภาพบนหน้า วงรอบด้วยบ่วงเลือก แล้วกด "เคลื่อนที่ได้"</div>';
   ai.querySelector('button').onclick = async () => {
     const t = ai.querySelector('textarea').value.trim(), mv = flagOn('moving') ? await need('moving').then(() => 1).catch(() => 0) : 0; if (!t) { if (mv) { $('#simSheet').hidden = true; mgFromPage(); } return; }
     /* task 8.19: a problem of a clear kind (free fall, projectile, incline, spring, pendulum) is built here with its numbers, no AI */
     let loc = null; try { loc = typeof stScene === 'function' ? stScene(t) : null; } catch (e) { loc = null; }
+    if (flagOn('solid')) { let g = null; try { await need('solid'); g = slText(t); } catch (e) { g = null; } if (g) { $('#simSheet').hidden = true; slPut(slMake(g)); return; } } /* task 9.1 */
     if (!loc && typeof flAsText === 'function') { const fl = flAsText(t); if (fl) { $('#simSheet').hidden = true; flInsert(fl); return; } }
     if (!loc && flagOn('magnet') && /แม่เหล็ก|หม้อแปลง|มอเตอร์|โซ[เล]|เหนี่ยวนำ|เครื่องกำเนิด|ไดนาโม|ราง|ขดลวด|magnet|transformer|motor|solenoid|coil|generator|dynamo|alternator|rail|wire|gap|reluctance|filings/i.test(t)) { let g = null; try { await need('magnet'); g = mnText(t); } catch (e) { g = null; } if (g) { $('#simSheet').hidden = true; if (mnAdd(g.key, g.p)) toast('สร้างแบบจำลองจากตัวเลขในโจทย์แล้ว ' + g.note, 4000); return; } } /* task 8.23 */
     if (loc) { $('#simSheet').hidden = true; insertScene(loc); toast('สร้างแบบจำลองจากตัวเลขในโจทย์แล้ว ' + (loc.note || ''), 4000); return; }
@@ -1833,8 +1834,12 @@ function renderScenePicker(box, dom, q) {
       else need('circuit').then(() => { if (tabs.isConnected) { const sh = box.closest('.panel'), y = sh ? sh.scrollTop : 0, f = document.activeElement === si; renderScenePicker(box, dom, si.value); if (sh) sh.scrollTop = y; if (f) { const n = box.querySelector('.scnsearch input'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } } }, () => {});
     }
     if (d === 'phys' && typeof flPick === 'function') shown += flPick(box, q);
+    /* solids and coordinates in space (task 9.1, m/solid.js) */
+    if (d === 'math' && flagOn('solid')) { const sh = document.createElement('div'); box.appendChild(sh); if (slSheet) shown += slSheet(sh, q); else { if (SOL_LIST.some((x) => !q || (x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q))) shown++; need('solid').then(() => sh.isConnected && slSheet(sh, q)).catch(() => {}); } }
     /* magnetism (task 8.23, m/magnet.js): its own pictures, put in when the part is there */
     if (d === 'phys' && flagOn('magnet')) { const mh = document.createElement('div'); box.appendChild(mh); if (mnPick) shown += mnPick(mh, q); else { const n = MAG_LIST.some((x) => !q || (x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q)); if (n) shown++; need('magnet').then(() => mh.isConnected && mnPick(mh, q)).catch(() => {}); } }
+    /* a board that is programmed (task 9.15, m/maker.js) */
+    if (d === 'phys' && flagOn('maker')) { const bh = document.createElement('div'); box.appendChild(bh); if (bvPick) shown += bvPick(bh, q); else { if (MAKER_LIST.some((x) => !q || ('บอร์ด โค้ด arduino micro:bit ' + x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q))) shown++; need('maker').then(() => bh.isConnected && !bh.firstChild && bvPick(bh, q)).catch(() => {}); } }
     /* the hand-built physics laboratory models belong to physics only */
     if (d === 'phys' && typeof renderSimPicker === 'function') {
       const sg = document.createElement('div'); sg.className = 'simgrid'; renderSimPicker(sg, q);
@@ -1988,14 +1993,30 @@ const FL_TPL = [
   ['น้ำพุ่งจากรูถัง', 'รูลึกกว่าน้ำพุ่งเร็วกว่า รูกลางตกไกลสุด', { k: 'jets', fl: 'water' }]
 ];
 /* other words each one is looked for by, in the same order; never shown */
-const FL_SEEK = ['vortex karman cylinder เรย์โนลด์ ทรงกลม เสา', 'wing lift แรงยก แพนอากาศ มุมปะทะ เบอร์นูลลี', 'building wind สถาปัตยกรรม ตึก บ้าน', 'car drag แรงต้าน รถยนต์', 'venturi เบอร์นูลลี ท่อ ความต่อเนื่อง bernoulli', 'poiseuille ปัวซอย หนืด ลามินาร์ ราบเรียบ laminar pipe', 'step ขั้นบันได', 'draw วาด รูปทรง อุโมงค์ลม wind tunnel', 'pressure depth มานอมิเตอร์ ของเหลว', 'buoyancy อาร์คิมิดีส archimedes พยุง ลอย จม', 'bernoulli continuity เบอร์นูลลี อัตราการไหล', 'torricelli ทอร์ริเชลลี ถังน้ำ'];
+const FL_SEEK = ['vortex karman cylinder เรย์โนลด์ ทรงกลม เสา', 'wing lift แรงยก แพนอากาศ มุมปะทะ เบอร์นูลลี', 'building wind สถาปัตยกรรม ตึก บ้าน', 'car drag แรงต้าน รถยนต์', 'venturi เบอร์นูลลี ท่อ ความต่อเนื่อง bernoulli', 'poiseuille ปัวซอย หนืด ลามินาร์ ราบเรียบ laminar pipe', 'step ขั้นบันได', 'draw วาด รูปทรง อุโมงค์ลม wind tunnel', 'pressure depth มานอมิเตอร์ ของเหลว', 'buoyancy อาร์คิมิดีส archimedes พยุง ลอย จม', 'bernoulli continuity เบอร์นูลลี อัตราการไหล', 'torricelli ทอร์ริเชลลี ถังน้ำ',
+  /* and of FL_TPL3 */ 'sphere ทรงกลม ลูกบอล แรงต้าน drag', 'box cube ลูกบาศก์', 'cylinder pile ทรงกระบอก ตอม่อ สะพาน', 'wing lift แรงยก แพนอากาศ มุมปะทะ เครื่องบิน tip vortex', 'building wind สถาปัตยกรรม ตึก บ้าน', 'buildings city เมือง ผังเมือง สถาปัตยกรรม ตึก บ้าน'];
+/* the ones in three dimensions (app/fluid3.js, switch "fluid3"): o the things in shares of the length of the box (x downstream, y up,
+   z sideways, a along, b up, c sideways), w its length (m), rk where the particles start, cut the plane that is coloured */
+const FL_TPL3 = [
+  ['ลมผ่านลูกบอล', 'หมุนดูกระแสที่อ้อมผิวและวนย้อนด้านหลัง', { d: 3, k: 'ball', o: [{ k: 'ball', x: 0.3, y: 0.25, z: 0.25, a: 0.16 }], fl: 'air', U: 5, w: 1.5, rk: 'h', rp: 0.5, frc: 1 }],
+  ['น้ำผ่านกล่องสี่เหลี่ยม', 'แผ่นตัดบอกความเร็วรอบกล่องและด้านหลัง', { d: 3, k: 'box', o: [{ k: 'box', x: 0.3, y: 0.25, z: 0.25, a: 0.14, b: 0.14, c: 0.14 }], fl: 'water', U: 0.2, w: 0.7, rk: 'h', rp: 0.5, cut: 'len', at: 0.5, frc: 1 }],
+  ['น้ำผ่านเสากลม', 'เสาตอม่อในลำน้ำ กระแสแยกสองข้างแล้ววน', { d: 3, k: 'post', o: [{ k: 'post', x: 0.28, y: 0.17, z: 0.25, a: 0.09, b: 0.34 }], floor: 1, fl: 'water', U: 0.5, w: 8, rk: 'h', rp: 0.34 }],
+  ['ลมผ่านปีกสามมิติ', 'กระแสม้วนอ้อมปลายปีก ปรับมุมปะทะได้', { d: 3, k: 'wing', o: [{ k: 'wing', x: 0.32, y: 0.25, z: 0.25, a: 0.2, c: 0.28, r: 10 }], fl: 'air', U: 15, w: 5, rk: 'h', rp: 0.48, frc: 1 }],
+  ['ลมปะทะอาคารหลังเดียว', 'ลมอ้อมข้าง ข้ามหลังคา และวนด้านหลัง', { d: 3, k: 'tower', o: [{ k: 'box', x: 0.3, y: 0.13, z: 0.25, a: 0.1, b: 0.26, c: 0.13 }], floor: 1, fl: 'air', U: 6, w: 115, rk: 'all', sp: 1 }],
+  ['ลมผ่านหมู่อาคาร', 'ดูลมที่ลอดช่องระหว่างอาคารและที่อับลม', { d: 3, k: 'town', o: [{ k: 'box', x: 0.24, y: 0.1, z: 0.13, a: 0.09, b: 0.2, c: 0.1 }, { k: 'house', x: 0.26, y: 0.045, z: 0.33, a: 0.11, b: 0.09, c: 0.12 }, { k: 'box', x: 0.47, y: 0.13, z: 0.3, a: 0.1, b: 0.26, c: 0.1 }, { k: 'house', x: 0.46, y: 0.045, z: 0.11, a: 0.11, b: 0.09, c: 0.1 }], floor: 1, fl: 'air', U: 5, w: 150, rk: 'h', rp: 0.1, cut: 'lev', at: 0.09 }]
+];
 const FL_WORD = 'ของไหล น้ำ ลม อากาศ การไหล fluid flow';
 const flInsert = (f) => { if (typeof planSimOk === 'function' && !planSimOk(null)) return; need('fluid').then(() => FLU.insert(JSON.parse(JSON.stringify(f)))).catch((e) => { if (!e || !e.off) toast('โหลดส่วนนี้ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 3000); }); };
 /* small pictures drawn by hand here, so the sheet opens as fast as before */
 function flIcon(f) {
   const st = (d, w, c) => '<path d="' + d + '" fill="none" stroke="' + (c || '#4E8FD0') + '" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round"/>', so = (d) => '<path d="' + d + '" fill="#5B6675"/>';
   let b = '';
-  if (f.k === 'flow') {
+  if (f.d === 3) {
+    /* a slanted box with the thing in it */
+    b = st('M58 118V36L222 24v90zM58 118l-34 20h176l22-24M24 138V52l34-16M24 52h176v86M200 52l22-28', 1.4, '#A9B6C6'); const so2 = (d, c) => '<path d="' + d + '" fill="' + c + '"/>';
+    const lines = { ball: ['M8 70C60 68 76 50 104 50s60 18 150 22', 'M8 90c40 0 54 0 66 0 M136 78c14-8 30 0 22 8s-22 4-16-4', 'M8 110C60 110 76 130 104 130s70-16 150-20'], box: ['M8 66C60 64 66 48 104 48s60 16 150 18', 'M136 84c16-10 34 0 24 10s-26 4-18-6', 'M8 112C60 112 66 130 104 130s70-12 150-18'], post: ['M8 78C50 76 70 62 96 62s60 12 156 14', 'M116 88c14-8 30 0 22 8s-22 4-16-4 M168 100c14 8 30 0 22-8s-22-4-16 4', 'M8 116C50 116 70 128 96 128s70-12 156-14'], wing: ['M8 66C60 64 80 54 120 56s70 26 134 30', 'M168 60c18-10 34 8 20 16s-28-4-14-12 40-6 50 6', 'M8 104C60 104 90 118 130 118s80-10 124-10'], tower: ['M8 58C60 56 76 34 108 34s70 14 146 18', 'M8 96C50 94 60 106 84 110', 'M134 92c18-12 38 0 26 12s-30 4-20-8'], town: ['M8 60C60 58 74 44 100 46s80-8 154 0', 'M8 122C70 122 100 116 130 118s60 14 124 6'] }[f.k];
+    const thing = { ball: '<circle cx="104" cy="90" r="27" fill="#8FA3BD"/><circle cx="96" cy="80" r="10" fill="#B9C7D9"/>', box: so2('M80 70h42v44H80z', '#8FA3BD') + so2('M80 70l12-11h42l-12 11z', '#B9C7D9') + so2('M122 70l12-11v44l-12 11z', '#6F839E'), post: so2('M86 46h24v82H86z', '#8FA3BD') + '<ellipse cx="98" cy="46" rx="12" ry="5" fill="#B9C7D9"/><ellipse cx="98" cy="128" rx="12" ry="5" fill="#8FA3BD"/>', wing: so2('M70 100C74 88 92 90 134 108l36-26C140 66 116 64 106 72z', '#8FA3BD') + so2('M70 100c4-12 22-10 64 8-26 2-60 2-64-8z', '#6F839E'), tower: so2('M86 48h32v80H86z', '#8FA3BD') + so2('M86 48l12-10h32l-12 10z', '#B9C7D9') + so2('M118 48l12-10v80l-12 10z', '#6F839E'), town: so2('M62 66h24v62H62z', '#8FA3BD') + so2('M62 66l9-8h24l-9 8z', '#B9C7D9') + so2('M86 66l9-8v62l-9 8z', '#6F839E') + so2('M138 54h26v72h-26z', '#8FA3BD') + so2('M138 54l9-8h26l-9 8z', '#B9C7D9') + so2('M164 54l9-8v72l-9 8z', '#6F839E') + so2('M104 108l12-12 12 12v18h-24z', '#8FA3BD') }[f.k]; b += thing + lines.map((d) => st(d, 2.2)).join('');
+  } else if (f.k === 'flow') {
     const k = f.sc || (f.o[0] || [''])[0], bend = k === 'ven' ? 1 : 0;
     if (k === 'ven') b = so('M0 0h280v26c-60 0-80 26-140 26S60 26 0 26z M0 150h280v-26c-60 0-80-26-140-26s-80 26-140 26z');
     else if (k === 'pipe') b = so('M0 0h280v34H0z M0 116h280v34H0z');
@@ -2020,17 +2041,31 @@ function flIcon(f) {
 }
 /* the group in the sheet, under the physics models; q: what is searched for */
 function flPick(box, q) {
-  if (!flOn()) return 0; const L = FL_TPL.filter(([n, h], i) => !q || (n + ' ' + h + ' ' + FL_SEEK[i] + ' ' + FL_WORD).toLowerCase().includes(q)); if (!L.length) return 0;
+  if (!flOn()) return 0; const L = FL_TPL.filter(([n, h], i) => !q || (n + ' ' + h + ' ' + FL_SEEK[i] + ' ' + FL_WORD).toLowerCase().includes(q)); if (!L.length) return flPick3(box, q);
   const h = document.createElement('h3'); h.textContent = 'ของไหล'; box.appendChild(h); const g = document.createElement('div'); g.className = 'simgrid flgrid'; box.appendChild(g);
   for (const [n, d, f] of L) { const b = document.createElement('button'); b.type = 'button'; b.className = 'simpick'; b.innerHTML = flIcon(f) + '<b></b><span></span>'; b.querySelector('b').textContent = n; b.querySelector('span').textContent = d; b.onclick = () => { $('#simSheet').hidden = true; flInsert(Object.assign({ t: n }, f)); }; g.appendChild(b); }
+  return L.length + flPick3(box, q);
+}
+/* the second group: boxes that are turned round */
+const fl3Has = () => flOn() && flagOn('fluid3');
+function flPick3(box, q) {
+  if (!fl3Has()) return 0; const L = FL_TPL3.filter(([n, h], i) => !q || (n + ' ' + h + ' ' + FL_SEEK[FL_TPL.length + i] + ' ' + FL_WORD + ' สามมิติ 3 มิติ 3d').toLowerCase().includes(q)); if (!L.length) return 0;
+  const h = document.createElement('h3'); h.textContent = 'ของไหลสามมิติ'; box.appendChild(h); const g = document.createElement('div'); g.className = 'simgrid fl3grid'; box.appendChild(g);
+  for (const [n, d, f] of L) { const b = document.createElement('button'); b.type = 'button'; b.className = 'simpick'; b.innerHTML = flIcon(f) + '<b></b><span></span>'; b.querySelector('b').textContent = n; b.querySelector('span').textContent = d; b.onclick = () => { $('#simSheet').hidden = true; flInsert(Object.assign({ t: n }, f)); }; g.appendChild(b); }
   return L.length;
+}
+/* "ลมผ่านตึกสามมิติ": the same in three dimensions, when that is what is asked for; null: the readers below */
+function flAsText3(t) {
+  if (!fl3Has() || !/สามมิติ|3 ?มิติ|\b3 ?d\b/.test(t) || !/ไหล|ลม|กระแส|flow|wind|stream/.test(t.replace(/กลม/g, ''))) return null;
+  const i = /หมู่อาคาร|หลายอาคาร|หลายตึก|เมือง|หมู่บ้าน|city|buildings/.test(t) ? 5 : /ตึก|อาคาร|บ้าน|building|house/.test(t) ? 4 : /ปีก|wing|airfoil|แพนอากาศ/.test(t) ? 3 : /เสา|กระบอก|cylinder|ตอม่อ/.test(t) ? 2 : /กล่อง|ลูกบาศก์|box|cube/.test(t) ? 1 : /ทรงกลม|ลูกบอล|ball|sphere/.test(t) ? 0 : -1;
+  return i < 0 ? null : Object.assign({ t: FL_TPL3[i][0] }, JSON.parse(JSON.stringify(FL_TPL3[i][2])));
 }
 /* a typed wish of a clear kind, with its numbers; null: nothing of fluids in it, the other readers go on */
 function flAsText(t) {
   if (!flOn()) return null; t = stClean(t).toLowerCase(); if (/ไฟฟ้า|แม่เหล็ก|สายไฟ|ลวด|วงจร|electric|magnet|เคลื่อนที่แบบวงกลม|โพรเจกไทล์|projectile/.test(t)) return null;
   const pick = (n) => Object.assign({ t: n }, JSON.parse(JSON.stringify(FL_TPL.find((x) => x[0] === n)[2]))), num = (u) => { const m = t.match(new RegExp(ST_N + '\\s*(?:' + u + ')(?![a-z/])')); return m ? +m[1] : null; };
-  const flow = /ไหล|ลม|อากาศพลศาสตร์|กระแส|flow|wind|stream|vortex/.test(t.replace(/กลม/g, '')); let f = null;
-  if (/รู.*ถัง|ถัง.*รู|torricelli|ทอร์ริเชลลี/.test(t)) f = pick('น้ำพุ่งจากรูถัง');
+  const flow = /ไหล|ลม|อากาศพลศาสตร์|กระแส|flow|wind|stream|vortex/.test(t.replace(/กลม/g, '')); let f = flAsText3(t);
+  if (f) { /* found above */ } else if (/รู.*ถัง|ถัง.*รู|torricelli|ทอร์ริเชลลี/.test(t)) f = pick('น้ำพุ่งจากรูถัง');
   else if (/ลอยตัว|แรงพยุง|อาร์คิมิดีส|buoy|archimed/.test(t) || (/ความหนาแน่น/.test(t) && /จม|ลอย/.test(t))) f = pick('แรงลอยตัว');
   else if (/ความดัน/.test(t) && /ลึก|ใต้น้ำ|depth/.test(t)) f = pick('ความดันกับความลึก');
   else if (/(แ?เ?บอร์นูลลี|แบร์นูลลี|bernoulli|ความต่อเนื่อง|continuity)/.test(t) && !/คอด|เวนทูรี|venturi|ปีก/.test(t)) f = pick('สมการความต่อเนื่องและแบร์นูลลี');
@@ -2043,10 +2078,11 @@ function flAsText(t) {
   else if (/กระแสวน|vortex/.test(t)) f = pick('กระแสวนหลังทรงกระบอก');
   else if (/อุโมงค์ลม|wind tunnel|ของไหล|fluid/.test(t)) f = pick('วาดสิ่งกีดขวางเอง');
   if (!f) return null;
-  if (/อากาศ|ลม|\bair\b|wind/.test(t.replace(/กลม/g, '')) && f.k === 'flow') f.fl = 'air'; else if (/น้ำมัน|\boil/.test(t)) f.fl = 'oil'; else if (/น้ำผึ้ง|honey/.test(t)) f.fl = 'honey'; else if (/กลีเซอ|glycer/.test(t)) f.fl = 'glyc'; else if (/น้ำทะเล|sea ?water/.test(t)) f.fl = 'sea'; else if (/น้ำ|water/.test(t)) f.fl = 'water';
+  if (/อากาศ|ลม|\bair\b|wind/.test(t.replace(/กลม/g, '')) && (f.k === 'flow' || f.d === 3)) f.fl = 'air'; else if (/น้ำมัน|\boil/.test(t)) f.fl = 'oil'; else if (/น้ำผึ้ง|honey/.test(t)) f.fl = 'honey'; else if (/กลีเซอ|glycer/.test(t)) f.fl = 'glyc'; else if (/น้ำทะเล|sea ?water/.test(t)) f.fl = 'sea'; else if (/น้ำ|water/.test(t)) f.fl = 'water';
   const kmh = num('km/h|กม\\.?/ชม\\.?|กิโลเมตรต่อชั่วโมง'), cms = num('cm/s|ซม\\.?/วินาที|เซนติเมตรต่อวินาที'), ms = num('m/s|เมตรต่อวินาที|เมตร/วินาที'), v = kmh != null ? kmh / 3.6 : cms != null ? cms / 100 : ms;
-  if (v > 0) { if (f.k === 'flow') { f.U = Math.min(100, Math.max(1e-4, v)); } else if (f.k === 'bern') f.v = v; }
+  if (v > 0) { if (f.k === 'flow' || f.d === 3) { f.U = Math.min(100, Math.max(1e-4, v)); } else if (f.k === 'bern') f.v = v; }
   const a = stAngle(t); if (a != null && f.o && f.o[0] && f.o[0][0] === 'wing') f.o[0][4] = Math.max(-20, Math.min(30, a));
+  if (f.d === 3) { const w = f.o[0]; if (a != null && w.k === 'wing') w.r = Math.max(-20, Math.min(30, a)); return f; }
   const d = num('kg/m3|kg/m³|kg/m\\^3|กิโลกรัมต่อลูกบาศก์เมตร'); if (d && f.k === 'buoy') f.rb = d; const cc = num('g/cm3|g/cm³|g/cm\\^3|กรัมต่อลูกบาศก์เซนติเมตร'); if (cc && f.k === 'buoy') f.rb = cc * 1000;
   const L = stMeters(t); if (L && f.k === 'depth') f.h = Math.min(10, L); if (L && f.k === 'jets') f.H = Math.min(5, L);
   const D = num('cm|ซม\\.?|เซนติเมตร'); if (D && f.k === 'flow' && f.o && f.o[0]) f.w = D / 100 / f.o[0][3];

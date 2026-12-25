@@ -236,7 +236,7 @@ async function apShot(f) {
 const AP_FATAL = /^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|bad_key|bad_model|ai_off|session_expired|images_unavailable|cancelled|refused)$/;
 async function apReadBatch(fs, nums, signal) {
   const images = [];
-  for (const f of fs) { const b = await apShot(f); images.push(b); }
+  for (const f of fs) { const b = await (f.shot ? f.shot() : apShot(f)); images.push(b); } /* f.shot, f.key: a page the companion looks at with its pictures (palsee.js) */
   const keep = fs.filter((f, i) => images[i]), imgs = images.filter(Boolean);
   if (!imgs.length) return 0;
   const prompt = 'You read pages of a notebook for a teacher. The ' + imgs.length + ' attached image' + (imgs.length > 1 ? 's are' : ' is') + ' ' + (imgs.length > 1 ? 'pages ' + keep.map((f) => nums.get(f.pid)).join(', ') + ', one image per page in that order' : 'page ' + nums.get(keep[0].pid)) + '.\n'
@@ -256,7 +256,7 @@ async function apReadBatch(fs, nums, signal) {
     const p = ps.find((x) => +x.arg === i + 1) || (ps.length === keep.length ? ps[i] : null);
     if (!p) continue;
     const t = /^\(?empty\)?$/i.test(String(p.text || '').trim()) ? '' : String(p.text || '').trim().slice(0, AP_PAGE);
-    await apPut('p' + keep[i].pid, { h: keep[i].h, t, at: now() }); got++;
+    await apPut(keep[i].key || 'p' + keep[i].pid, { h: keep[i].h, t, at: now() }); got++;
   }
   return got;
 }
@@ -281,7 +281,7 @@ async function apSum(parts, signal) {
 async function apSource(pids, B, O) {
   /* O: how the one who asks goes on after a page could not be read (the slides give their own, deckpages.js) */
   O = O || { again: () => generate(false), go: () => generate(false), goText: 'สร้างโจทย์จากหน้าที่อ่านได้', none: 'หน้าที่เลือกยังไม่มีเนื้อหาให้สร้างโจทย์', seen: () => { const d = $('#ai'); if (d && !d.hidden) apRender(); } };
-  const signal = B.ctl.signal, pages = apPages(), nums = new Map(pages.map((p, i) => [p, i + 1]));
+  const signal = B.ctl.signal, pages = O.pages || apPages(), had = (f) => m.get(f.key || 'p' + f.pid), per = O.batch || AP_BATCH, nums = new Map(pages.map((p, i) => [p, i + 1]));
   const stat = AP.stat = { pages: pids.length, read: 0, calls: 0, sums: 0, t0: performance.now() };
   AP.lk = null;
   const m = await apMem(), useImg = apImgOk(), skip = AP.skipOnce; AP.skipOnce = false;
@@ -290,12 +290,12 @@ async function apSource(pids, B, O) {
   for (const pid of pids) {
     if (performance.now() - t0 > AP.budget) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
     if (signal.aborted) break;
-    fs.push(await apInfo(pid));
+    fs.push(O.info ? await O.info(pid) : await apInfo(pid));
   }
-  const todo = useImg && !skip ? fs.filter((f) => f.h && (!m.get('p' + f.pid) || m.get('p' + f.pid).h !== f.h)) : [];
+  const todo = useImg && !skip ? fs.filter((f) => f.h && (!had(f) || had(f).h !== f.h)) : [];
   const failed = []; let done = 0, fatal = null;
-  for (let k = 0; k < todo.length && !signal.aborted && !fatal; k += AP_BATCH) {
-    const part = todo.slice(k, k + AP_BATCH);
+  for (let k = 0; k < todo.length && !signal.aborted && !fatal; k += per) {
+    const part = todo.slice(k, k + per);
     B.status(tr('AI กำลังอ่านหน้า ' + Math.min(todo.length, k + part.length) + ' จาก ' + todo.length, 'The AI is reading page ' + Math.min(todo.length, k + part.length) + ' of ' + todo.length));
     try { done += await apReadBatch(part, nums, signal); stat.calls++; }
     catch (e) { if (e && AP_FATAL.test(e.code || '')) { fatal = e; break; } failed.push.apply(failed, part); }
@@ -306,7 +306,7 @@ async function apSource(pids, B, O) {
   if (signal.aborted || (fatal && fatal.code === 'cancelled')) { apEnd(B, tr('หยุดแล้ว AI อ่านไว้ ' + done + ' หน้า เก็บไว้ใช้ครั้งหน้า ไม่ต้องอ่านซ้ำ', 'Stopped. The AI read ' + done + ' pages; they are kept and will not be read again'), done); return null; }
   if (fatal) { B.d.innerHTML = '<span class="k">อ่านหน้า</span><div class="note err">' + esc(aiErr(fatal)) + '</div>'; return null; }
   /* pages the AI could not read: try those again, or go on with the pages read */
-  const unread = fs.filter((f) => f.h && useImg && !(m.get('p' + f.pid) && m.get('p' + f.pid).h === f.h));
+  const unread = fs.filter((f) => f.h && useImg && !(had(f) && had(f).h === f.h));
   if (failed.length && !skip) {
     B.d.innerHTML = '<span class="k">อ่านหน้า</span><div class="note err"></div><div class="row"><button class="btn solid" type="button" data-a="again">ลองอ่านเฉพาะหน้าที่ยังไม่ได้</button><button class="btn" type="button" data-a="go"></button></div>';
     B.d.querySelector('[data-a="go"]').textContent = O.goText;
@@ -318,12 +318,12 @@ async function apSource(pids, B, O) {
   /* what each page says, in the order of the notebook */
   let parts = [];
   for (const f of fs) {
-    const r = m.get('p' + f.pid), rd = f.h && r && r.h === f.h ? r.t : '';
+    const r = had(f), rd = f.h && r && r.h === f.h ? r.t : '';
     const tx = String(f.typed || '').slice(0, 2500).trim();
     if (!tx && !rd) continue;
     parts.push('[page ' + nums.get(f.pid) + ']\n' + [tx, rd].filter(Boolean).join('\n'));
   }
-  if (!parts.length) { B.d.remove(); toast(O.none); return null; }
+  if (!parts.length) { B.d.remove(); if (O.none) toast(O.none); return null; }
   /* too long for one call: summed up a stretch at a time, again until it fits (each summary is kept) */
   try {
     for (let level = 0; parts.join('\n\n').length > AP_TEXT && level < 6; level++) {
