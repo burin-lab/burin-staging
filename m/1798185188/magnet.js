@@ -5,6 +5,8 @@
    same picture on a canvas, moving, and answers the finger, the mouse and the pen on the things themselves.
    Everything is worked out on the device from the physics, in SI units:
      bar    one or two bar magnets: exact field of uniformly charged pole faces, B = μ0(H + M)
+     shoe   a horseshoe magnet: magnetised along itself, so its only poles are its two end faces, and outside it the field is exactly
+            that of the two faces
      sol    a loop or a solenoid: sum of circular loops (elliptic integrals), an iron core as a magnetised rod
      wire   F = IL x B on a wire hanging between two poles
      motor  a coil in a field with a commutator: torque, back emf, turning in time
@@ -186,6 +188,10 @@ function mnHead(c, x, y, a, s, col) { const p = (d, r) => [x + r * Math.cos(a + 
 function mnDot(c, x, y, r, dir, C) { mnO(c, x, y, r, C.card, C.I, 2.2); if (dir > 0) mnO(c, x, y, r * 0.34, C.I); else if (dir < 0) { const k = r * 0.52; mnL(c, [[x - k, y - k], [x + k, y + k]], C.I, 2.2); mnL(c, [[x - k, y + k], [x + k, y - k]], C.I, 2.2); } }
 /* the point and direction a part t (0 to 1) of the way along a line */
 function mnAt(p, t) { let L = 0; const n = p.length; for (let i = 1; i < n; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); let s = L * t; for (let i = 1; i < n; i++) { const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1], d = Math.hypot(dx, dy); if (s <= d || i === n - 1) { const k = d ? mnClamp(s / d, 0, 1) : 0; return [p[i - 1][0] + dx * k, p[i - 1][1] + dy * k, Math.atan2(dy, dx), L]; } s -= d; } return [p[0][0], p[0][1], 0, 0]; }
+/* on the paper without a card: the lines of the field end softly before the edge of their canvas */
+function mnFade(c, w, h) { if (!c.createLinearGradient || c instanceof MgSvg) return; const d = 46; c.save(); c.globalCompositeOperation = 'destination-out'; for (const [x, y, X, Y, a, b, e, f] of [[0, 0, d, 0, 0, 0, d, h], [w, 0, w - d, 0, w - d, 0, d, h], [0, 0, 0, d, 0, 0, w, d], [0, h, 0, h - d, 0, h - d, w, d]]) { const g = c.createLinearGradient(x, y, X, Y); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(a, b, e, f); } c.restore(); }
+/* a thick line with flat ends */
+function mnShoeL(c, p, col, w) { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'butt'; c.lineJoin = 'round'; c.stroke(); }
 /* a bar magnet drawn at x, y (its middle), turned a radians on the screen */
 function mnMagnet(c, x, y, a, l, w, C) {
   c.save(); c.translate(x, y); c.rotate(a);
@@ -278,6 +284,7 @@ const MGK = {
         let out = []; const put = () => { if (out.length > 1) { mnL(c, out, C.line, 1.9, { soft: 1 }); const q = mnAt(out, 0.5), see = (z) => z[0] > 12 && z[0] < w - 12 && z[1] > 12 && z[1] < h - 12; if (q[3] > 40) { if (q[3] < 700 && see(q)) mnHead(c, q[0], q[1], q[2], 8, C.line); if (q[3] > 330) for (const t of [110 / q[3], 1 - 110 / q[3]]) { const z = mnAt(out, t); if (see(z)) mnHead(c, z[0], z[1], z[2], 8, C.line); } } } out = []; };
         let was = null; for (const q of l.p) { const i = inM(q[0], q[1]), z = [X(q[0]), Y(q[1])]; if (i) { if (was === false) { out.push(z); put(); } if (was !== true) ins.push([]); ins[ins.length - 1].push(z); } else { if (was === true) { const e = ins[ins.length - 1]; out.push(e[e.length - 1]); e.push(z); } out.push(z); } was = i; } put();
       }
+      if (r.bare) mnFade(c, w, h);
       M.forEach((m) => mnMagnet(c, X(m.x), Y(m.y), -m.a * Math.PI / 180, 132, 37.4, C)); for (const q of ins) mnL(c, q, '#FFFFFF', 1.2, { a: 0.35 });
       if (p.two) {
         const f = mnForce(M[1], [M[0]]), F = Math.hypot(f[0], f[1]), dx = M[1].x - M[0].x, dy = M[1].y - M[0].y, d = Math.hypot(dx, dy) || 1, rad = (f[0] * dx + f[1] * dy) / d; r.F = f;
@@ -298,6 +305,33 @@ const MGK = {
       if (q.k === 't') { let a = -(Math.atan2(y - this.Y(was.y), x - this.X(was.x)) - q.o) * 180 / Math.PI; a = ((a + 540) % 360) - 180; const n = Math.round(a / 90) * 90; if (Math.abs(a - n) < 4) a = n; p['a' + i] = a; if (hit()) p['a' + i] = was.a; return; }
       const nx = ux(x + q.dx), ny = uy(y + q.dy); p['x' + i] = nx; p['y' + i] = ny; if (hit()) { p['y' + i] = was.y; if (hit()) { p['x' + i] = was.x; p['y' + i] = ny; if (hit()) p['y' + i] = was.y; } }
     }
+  },
+  /* ---- a horseshoe magnet ---- g from the middle of one leg to the middle of the other, l how long the straight legs are, w how thick
+     (cm); a1 the way it opens */
+  shoe: {
+    h: 430, u: 22, p: { x1: [-3, -14, 14], y1: [0, -9, 9], a1: [0, -360, 360], g: [4, 2.6, 9], l: [4, 1.5, 9], cx: [5.5, -14, 14], cy: [4, -9, 9], flip: [0, 0, 1], br: [0.4, 0.1, 1.3, 0.05, 'ความแรงของแม่เหล็ก', 'T'] }, W: 1.6,
+    tog: { flip: 'กลับขั้ว' }, main: ['flip'], more: ['br'], X: (x) => 320 + 22 * x, Y: (y) => 215 - 22 * y,
+    /* to the page of the magnet: along the legs, across them. The middle of the whole magnet is x1, y1 */
+    mid: (p) => (p.l - p.g / 2 - 0.8) / 2, to(p, u, v) { const a = p.a1 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), m = this.mid(p); return [p.x1 + (u - m) * c - v * s, p.y1 + (u - m) * s + v * c]; }, back(p, x, y) { const a = p.a1 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), X = x - p.x1, Y = y - p.y1; return [X * c + Y * s + this.mid(p), -X * s + Y * c]; },
+    in(p, u, v) { const w = this.W / 2; if (u > p.l) return false; if (u >= 0) return Math.abs(Math.abs(v) - p.g / 2) < w; return Math.abs(Math.hypot(u, v) - p.g / 2) < w; },
+    /* B outside (T); the upper leg (v above 0) ends in N unless flipped */
+    B(p, x, y, z) { const [u, v] = this.back(p, x, y), k = (p.flip ? -1 : 1) * p.br, n = mnFace(u - p.l, v - p.g / 2, z || 0, this.W / 2, 0.5), q = mnFace(u - p.l, v + p.g / 2, z || 0, this.W / 2, 0.5), a = p.a1 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), U = (n[0] - q[0]) * k, V = (n[1] - q[1]) * k; return [U * c - V * s, U * s + V * c, (n[2] - q[2]) * k]; },
+    /* from the N face, and from the inner side of the N leg to the S leg */
+    lines(r) {
+      const p = r.p, k = [p.x1, p.y1, p.a1, p.g, p.l, p.flip, r.held ? 1 : 0].join(); if (r.lk === k) return r.L; r.lk = k; r.L = []; const sg = p.flip ? -1 : 1, S0 = []; for (let i = 0; i < 8; i++) S0.push([p.l + 0.02, sg * p.g / 2 + ((i + 0.5) / 8 - 0.5) * this.W * 0.94]); for (let i = 0; i < 2; i++) S0.push([p.l - 0.35 - i * 0.8, sg * (p.g / 2 - this.W / 2 - 0.02)]);
+      /* at the face of S it goes straight in: the field turns round just behind it */ const at = (q) => q[0] > p.l - 0.05 && q[0] < p.l + (r.held ? 0.5 : 0.32) && Math.abs(q[1] + sg * p.g / 2) < this.W / 2; for (const [u, v] of S0) { if (u < 0.2) continue; const a = this.to(p, u, v), L = mnTrace((x, y) => this.B(p, x, y), a[0], a[1], r.held ? 0.5 : 0.3, (X, Y, x, y, i) => { if (Math.abs(X) > 26 || Math.abs(Y) > 26) return true; const q = this.back(p, X, Y); return i > 1 && (this.in(p, q[0], q[1]) || at(q)); }, 420), q = this.back(p, ...L[L.length - 1]); if (at(q)) L.push(this.to(p, p.l, q[1])); r.L.push(L); } return r.L;
+    },
+    step(r, dt) { const p = r.p, b = this.B(p, p.cx, p.cy); return mnNeedle(r, Math.atan2(-b[1], b[0]), dt); },
+    draw(c, w, h, r, C) {
+      const p = r.p, pt = (u, v) => { const q = this.to(p, u, v); return [this.X(q[0]), this.Y(q[1])]; }, R = p.g / 2, sg = p.flip ? -1 : 1, way = (half) => { const o = [pt(p.l, half * R), pt(0, half * R)]; for (let i = 1; i <= 12; i++) { const t = Math.PI / 2 * i / 12; o.push(pt(-R * Math.sin(t), half * R * Math.cos(t))); } return o; }, lw = this.W * 22;
+      for (const l of this.lines(r)) { const o = l.map((q) => [this.X(q[0]), this.Y(q[1])]); mnL(c, o, C.line, 1.9, { soft: 1 }); const z = mnAt(o, 0.5); if (z[3] > 30 && z[3] < 900 && z[0] > 12 && z[0] < w - 12 && z[1] > 12 && z[1] < h - 12) mnHead(c, z[0], z[1], z[2], 8, C.line); }
+      if (r.bare) mnFade(c, w, h);
+      const edge = C.dk ? 'rgba(255,255,255,0.5)' : 'rgba(20,28,40,0.55)', all = way(1).concat(way(-1).reverse()); mnShoeL(c, all, edge, lw + 2.8); mnShoeL(c, all, C.S, lw); mnShoeL(c, way(sg), C.N, lw);
+      const n = pt(p.l - 0.9, sg * R), s = pt(p.l - 0.9, -sg * R); mnT(c, 'N', n[0], n[1], 26, '#FFFFFF', { b: 1, al: 'center' }); mnT(c, 'S', s[0], s[1], 26, '#FFFFFF', { b: 1, al: 'center' });
+      const b = this.B(p, p.cx, p.cy), g0 = this.to(p, p.l + 0.6, 0), bg = this.B(p, g0[0], g0[1]); mnCompass(c, this.X(p.cx), this.Y(p.cy), 25, r.th == null ? Math.atan2(-b[1], b[0]) : r.th, C); mnVal(c, [['สนามหน้าปากแม่เหล็ก', mnN(Math.hypot(bg[0], bg[1]), 'T'), C.line]], 18, 24, C); mnVal(c, [['สนามที่เข็มทิศ', mnN(Math.hypot(b[0], b[1]), 'T'), C.line]], w - 18, 24, C, 'right');
+    },
+    hot(r, x, y) { const p = r.p, X = (x - 320) / 22, Y = (215 - y) / 22; if (mnFar(x, y, this.X(p.cx), this.Y(p.cy)) < 36) return { k: 'c', dx: p.cx - X, dy: p.cy - Y }; const q = this.back(p, X, Y); if (q[0] < -p.g / 2 - 1.2 || q[0] > p.l + 0.5 || Math.abs(q[1]) > p.g / 2 + 1.2) return null; return q[0] > p.l * 0.55 && p.l > 2 ? { k: 't', o: Math.atan2(Y - p.y1, X - p.x1) * 180 / Math.PI - p.a1 } : { k: 'm', dx: p.x1 - X, dy: p.y1 - Y }; },
+    drag(r, q, x, y) { const p = r.p, X = (x - 320) / 22, Y = (215 - y) / 22; if (q.k === 't') { let a = Math.atan2(Y - p.y1, X - p.x1) * 180 / Math.PI - q.o; a = ((a + 900) % 360) - 180; const n = Math.round(a / 90) * 90; p.a1 = Math.abs(a - n) < 4 ? n : a; return; } const nx = mnClamp(X + q.dx, -13.6, 13.6), ny = mnClamp(Y + q.dy, -8.8, 8.8); if (q.k === 'c') { p.cx = nx; p.cy = ny; } else { p.x1 = nx; p.y1 = ny; } }
   },
   /* ---- a loop and a solenoid ---- */
   sol: {
@@ -320,6 +354,7 @@ const MGK = {
           heads.push([X(0) + hx, Y(sy * half[0][1])]); if (l.shut) { const q = half[half.length - 1]; if (q[1] * u < 182) mnHead(c, X(0), Y(sy * q[1]), dir > 0 ? Math.PI : 0, 8, C.line); } else { const q = half[Math.round(half.length * 0.45)], q2 = half[Math.round(half.length * 0.45) + 1]; const z = Math.atan2(-(q2[1] - q[1]) * sy, q2[0] - q[0]); mnHead(c, X(q[0]), Y(sy * q[1]), dir > 0 ? z : z + Math.PI, 8, C.line); mnHead(c, X(-q[0]), Y(sy * q[1]), dir > 0 ? -z : Math.PI - z, 8, C.line); }
         }
       }
+      if (r.bare) mnFade(c, w, h);
       for (const t of T) { mnL(c, arc(t, 1), C.wire, lw, { a: 0.95 }); if (p.I) mnFlow(c, arc(t, 1), r.s || 6, 30, C, lw * 0.62); }
       for (const q of heads) mnHead(c, q[0], q[1], dir > 0 ? 0 : Math.PI, 8, C.line);
       for (const t of T) { mnDot(c, X(t), 196 - ry, Math.max(6.5, lw + 2.5), Math.sign(p.I), C); mnDot(c, X(t), 196 + ry, Math.max(6.5, lw + 2.5), -Math.sign(p.I), C); }
@@ -571,9 +606,9 @@ function mnClean(m) {
 const mnPaper = () => { const pg = S.page && S.page.paper, dk = pg === 'board' || darkBg(curBg()); return mnCol(!!dk, pg === 'board' ? '#24352E' : pg === 'art' ? '#FBF8F1' : (PAPER_BG.find((x) => x[0] === curBg()) || PAPER_BG[0])[1]); };
 function mnPaint(c, r, C, card) { const K = MGK[r.k]; if (card) { c.globalAlpha = 0.93; mnR(c, 0, 0, MG_W, K.h, 14, C.card); c.globalAlpha = 1; } K.draw(c, MG_W, K.h, r, C); }
 /* the still picture kept with the item: what older versions, other screens, thumbnails and files show */
-function mnStill(m, C, r0) {
+function mnStill(m, C, r0, card) {
   const r = Object.assign({ k: m.k, p: Object.assign({}, m.p), run: false }, r0 ? { th: r0.th, x: r0.x, a: r0.a, t: r0.t } : {}), K = MGK[m.k];
-  if (!r0 || !r0.still) mnPose(r, m); const c = new MgSvg(); mnPaint(c, r, C, true); return cleanSvg(c.svg(MG_W, K.h));
+  if (!r0 || !r0.still) mnPose(r, m); const c = new MgSvg(); mnPaint(c, r, C, card !== false); return cleanSvg(c.svg(MG_W, K.h));
 }
 /* a telling moment of a kind that moves, for a picture that does not */
 function mnPose(r) {
@@ -581,13 +616,14 @@ function mnPose(r) {
   else if (r.k === 'gen') { K.init(r); r.th = 0; r.run = true; const n = 130; for (let i = 0; i < n; i++) K.step(r, 1.2 / p.n / n); r.run = false; } else if (r.k === 'motor') { K.init(r); r.run = true; for (let i = 0; i < 60; i++) K.step(r, 0.05); r.th = 1.05; K.step(r, 1e-6); r.th = 1.05; r.run = false; } else if (K.init) K.init(r);
 }
 const mnMine = (it) => !S.present && !S.show && !(typeof pageLock === 'function' && pageLock()) && !(it.by === 'teacher' && isStudentSide()) && !(typeof zoPin === 'function' && zoPin(it));
-function mnItem(m, C, r) { const K = MGK[m.k], t = MG_LIST_NAME(m), L = []; for (const i of K.main.concat(K.more)) if (K.p[i][4]) L.push(K.p[i][4] + ' ' + fmtNum(m.p[i]) + ' ' + K.p[i][5]); return { mag: m, svg: mnStill(m, C, r), ar: Math.round(K.h / MG_W * 1000) / 1000, tfit: 1, alt: t + ': ' + L.join(', ') }; }
+const mnRe = (it) => { it.svg = mnStill(mnClean(it.mag), mnPaper(), null, it.fr !== 0); };
+function mnItem(m, C, r, card) { const K = MGK[m.k], t = MG_LIST_NAME(m), L = []; for (const i of K.main.concat(K.more)) if (K.p[i][4]) L.push(K.p[i][4] + ' ' + fmtNum(m.p[i]) + ' ' + K.p[i][5]); return { mag: m, svg: mnStill(m, C, r, card), ar: Math.round(K.h / MG_W * 1000) / 1000, tfit: 1, alt: t + ': ' + L.join(', ') }; }
 function MG_LIST_NAME(m) { const L = MAG_LIST.filter((x) => (x[4] ? x[4].k : x[0]) === m.k), one = m.k === 'sol' && Math.round(m.p.N) === 1; return ((L.length > 1 ? L.find((x) => !!x[4] === one) : L[0]) || ['', 'แม่เหล็ก'])[1]; }
 /* a change is kept as one step of undo; the element on the page stays (its slider keeps the focus) */
 function mnKeep(r, quiet) {
   const it = findItem(r.id); if (!it || !mnMine(it)) return; const m = mnClean({ k: r.k, p: r.p, run: r.run ? 1 : MGK[r.k].runs ? 0 : undefined });
   if (quiet) { it.mag = m; r.saved = JSON.stringify(m.p); mnSig(it); savePage(); return; }
-  if (JSON.stringify(m.p) === r.saved) return; const before = clone(S.page.items || []), items = clone(before), x = items.find((t) => t.id === r.id); Object.assign(x, mnItem(m, mnPaper())); r.saved = JSON.stringify(m.p); mnSig(x); setItems(items, before);
+  if (JSON.stringify(m.p) === r.saved) return; const before = clone(S.page.items || []), items = clone(before), x = items.find((t) => t.id === r.id); Object.assign(x, mnItem(m, mnPaper(), null, x.fr !== 0)); r.saved = JSON.stringify(m.p); mnSig(x); setItems(items, before);
 }
 function mnSig(it) { const d = itemsEl.querySelector('.item[data-id="' + it.id + '"]'); if (d) d._sig = JSON.stringify(Object.assign({}, it, { x: 0, y: 0, w: 0 })); }
 function mnDraw(r) {
@@ -633,7 +669,7 @@ function mnBuild(d, it) {
   else if (r.saved !== js) { /* undone, or changed on the presenter's device: it moves there, it does not jump */
     const from = Object.assign({}, r.p), to = {}; let again = false; for (const i in m.p) { if (from[i] === m.p[i]) continue; if ((K.fresh || []).includes(i)) again = true; if (i === 'x') { r.go = m.p.x; r.p.x = m.p.x; } else if (K.tog[i] || !K.p[i][2] || (K.fresh || []).includes(i)) r.p[i] = m.p[i]; else to[i] = m.p[i]; } if (Object.keys(to).length) r.ease = { t: 0, from, to }; if (again) mnAgain(r); r.saved = js; if (K.runs && m.run != null && !MG_LOW()) r.run = !!m.run;
   }
-  r.el = d; r.bw = it.w || 600; r.card = it.fr !== 0; r.mk = null; r.held = null; const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', it.alt || MG_LIST_NAME(m)); d.appendChild(cv); r.cv = cv;
+  r.el = d; r.bw = it.w || 600; r.card = it.fr !== 0; r.bare = !r.card; r.mk = null; r.held = null; const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', it.alt || MG_LIST_NAME(m)); d.appendChild(cv); r.cv = cv;
   if (!S.present && !S.show) mnStrip(d, it, r, K); mnBind(d, cv, it, r, K); if (it.still) r.run = false; mnDraw(r); if (r.first && r.run && r.pb) mnPlay(r, true); r.first = 0; if (!it.still) mnGo(r);
 }
 function mnAgain(r) { const K = MGK[r.k]; if (!K.init) return; const x = r.x, th = r.th, s = r.s; K.init(r); if (x != null) { r.x = x; if (K.phi) r.f = K.phi(r.p, x); } if (th != null) r.th = th; r.s = s; }
@@ -668,6 +704,16 @@ function mnAll(on) { let n = false; for (const [id, r] of MGR) { const it = find
 function mnAdd(key, p) {
   const L = MAG_LIST.find((x) => x[0] === key); if (!L || !S.page || !planSimOk({})) return null; const m = mnClean(L[4] ? { k: L[4].k, p: Object.assign({}, L[4].p, p) } : { k: key, p }), w = W < 700 ? W - 40 : Math.min(window.innerWidth, window.innerHeight * 2) < 700 ? Math.min(W - 80, 900) : 640, K = MGK[m.k], [x, y] = viewSpot(w, w * K.h / MG_W + 60);
   addItem(Object.assign({ type: 'svg', x, y, w }, mnItem(m, mnPaper()))); return m;
+}
+/* a drawn magnet or coil becomes the working one at its place and in its size (lasso.js). o: k the kind, p its numbers, at [x, y] the middle
+   on the page, u how many units of the page are one unit of the picture */
+function mnFrom(o) {
+  const K = MGK[o.k]; if (!K || !S.page) return null; const w = Math.round(mnClamp(MG_W * o.u, 300, W)), k = w / MG_W, h = K.h * k, y0 = o.k === 'sol' ? 196 : 215, x = Math.round(mnClamp(o.at[0] - w / 2, 0, W - w)), y = Math.round(mnClamp(o.at[1] - y0 * k, 0, Math.max(0, H - h))), p = Object.assign({}, o.p);
+  if (o.k !== 'sol') { /* near an edge the box stays on the page and the magnet moves in it. The compass goes to where there is room */
+    const dx = (o.at[0] - x) / k, dy = (o.at[1] - y) / k, mx = (dx - 320) / 22, my = (215 - dy) / 22, sc = 1 / 22 / k; p.x1 = mnClamp(mx + (o.d1 ? o.d1[0] * sc : 0), -13, 13); p.y1 = mnClamp(my - (o.d1 ? o.d1[1] * sc : 0), -8.6, 8.6); if (p.two) { p.x2 = mnClamp(mx + o.d2[0] * sc, -13, 13); p.y2 = mnClamp(my - o.d2[1] * sc, -8.6, 8.6); }
+    p.cx = mnClamp(mx + (mx > 4 ? -7 : 7), -12.4, 12.4); p.cy = mnClamp(my + (my > 2 ? -6 : 6), -7.8, 7.8);
+  }
+  const m = mnClean({ k: o.k, p }); return Object.assign({ type: 'svg', x, y, w, fr: 0 }, mnItem(m, mnPaper(), null, false));
 }
 /* its part of the sheet of models; found by its name, its line and other words. The number shown */
 function mnPick(host, q) {

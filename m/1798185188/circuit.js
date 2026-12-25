@@ -651,6 +651,8 @@ function ckSave(id, C, drop) {
 /* a new box with this circuit; at: [x, y, w] on the page, else in sight */
 function ckNew(C, at) { if (!S.page || !planSimOk({ circ: 1 })) return null; const o = ckBoxOf(null, null, C), b = o.circ.b, w = Math.round(at && at[2] ? at[2] : Math.min(W - 60, b[2] * (window.innerWidth < 600 ? 2.4 : 1.45))), h = w * b[3] / b[2], [x, y] = at ? at : viewSpot(w, h), id = 'i' + uid(); addItem(Object.assign({ id, type: 'svg', x: Math.round(x), y: Math.round(y), w }, o)); return id; }
 
+/* read from a drawing (lasso.js): the item at its place on the page, s times the usual size */
+function ckDrawn(o, s) { const C = ckClean(o); if (!C.p.length) return null; const q = ckBoxOf(null, null, C), b = q.circ.b; return Object.assign({ type: 'svg', x: Math.round(b[0] * s), y: Math.round(b[1] * s), w: Math.round(b[2] * s) }, q); }
 /* ---------- touching a circuit: a switch opens and closes, a gone fuse is replaced, any other part shows its strip ---------- */
 function ckPlane(rt, x, y) { const r = rt.host.getBoundingClientRect(), k = rt.V.b[2] / (r.width || 1); return [rt.V.b[0] + (x - r.left) * k, rt.V.b[1] + (y - r.top) * k, k]; }
 function ckHit(C, x, y, tol) { let best = null, bd = 1e9; for (const p of C.p) { let d; if (p.k === 'gnd') d = Math.hypot(x - p.a[0], y - p.a[1] - 14) - 14; else if (p.k === 'wire') d = ipSegD([x, y], p.a, p.b) + 8; else { const G = ckGeo(p), h = ckHalf(p), t = Math.max(-h, Math.min(h, (x - G.m[0]) * G.u[0] + (y - G.m[1]) * G.u[1])), q = G.P(t); d = Math.hypot(x - q[0], y - q[1]) - 14; } if (d < bd) { bd = d; best = p; } } return bd <= tol ? best : null; }
