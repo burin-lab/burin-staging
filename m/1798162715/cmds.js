@@ -16,7 +16,9 @@ const CMD_WORDS = {
   bConvert: 'ลายมือ ตัวอักษร ocr handwriting',
   bAI: 'ai โจทย์ แบบฝึกหัด quiz',
   bTray: 'โจทย์ quiz',
+  bMind: 'สรุป ย่อความ ผังความคิด มายแมพ แผนผัง ผังงาน โฟลว์ชาร์ต ขั้นตอน summary mind map mindmap flowchart flow chart diagram outline',
   bRecall: 'ทบทวน ท่องจำ บัตรคำ การ์ดคำ จำ นึก ปิดคำ flashcard flash card recall remember review memory cover',
+  bMove: 'ภาพเคลื่อนไหว แอนิเมชัน อนิเมชัน เคลื่อนไหว ขยับ กระบวนการ วัฏจักร ลำดับ เส้นเวลา ไทม์ไลน์ animation moving process cycle timeline',
   bFull: 'เต็มจอ fullscreen',
   bLoupe: 'แว่นขยาย ขยายเฉพาะจุด ซูม ขยาย ตัวเล็ก มองไม่เห็น magnifier zoom loupe detail',
   geoRul: 'ไม้บรรทัด ตีเส้น เส้นตรง วัดความยาว เรขาคณิต ruler straight line length',
@@ -31,6 +33,7 @@ const CMD_WORDS = {
   bJoin: 'รหัสห้อง join',
   bMyWorkTop: 'การบ้าน homework',
   iTpl: 'แม่แบบ แบบฟอร์ม คอร์เนลล์ แผนการสอน ใบงาน รายงาน ประชุม template cornell planner',
+  flBox: 'ของไหล น้ำ ลม อากาศ กระแส ไหล วน ท่อ ปีก ความดัน แรงลอยตัว ลอย จม เบอร์นูลลี แบร์นูลลี เรย์โนลด์ อุโมงค์ลม fluid flow water wind air wing vortex pressure buoyancy bernoulli reynolds cfd',
   iSim: 'สามมิติ 3d แบบจำลอง simulation',
   iGraph: 'กราฟ graph สมการ',
   iPdf: 'pdf สไลด์',
@@ -108,10 +111,18 @@ function cmdList() {
   }
   /* step 5: reporting a problem and the sample notebook run straight away from the search */
   /* task 2.31: the layers of the page, when it has boxes */
+  if (flagOn('moving') && !S.show && !S.present && S.pid) add('bMove', 'ภาพเคลื่อนไหวจากหน้านี้', 'ทำเรื่องที่เขียนในหน้านี้ให้เคลื่อนไหวพร้อมคำบรรยาย', 'หน้านี้', () => need('moving').then(() => mgFromPage()).catch(() => {}));
   { const b = $('#bLayers'); if (b && typeof zoOn === 'function' && zoOn() && !S.show && !S.present && S.page && (S.page.items || []).some(zoMine)) add('bLayers', b.textContent, 'ดูและจัดลำดับทุกกล่องของหน้านี้ ซ่อน และล็อก', 'หน้านี้', () => zoOpenPanel()); }
   if (rdCan() && S.pid) add('bReadPage', $('#bReadPage').textContent, 'อ่านข้อความและโจทย์ในหน้าให้ฟังทีละช่วง', 'หน้านี้', () => $('#bReadPage').click());
   if (flagOn('loupe') && !S.show && !S.present && S.pid) add('bLoupe', 'แว่นขยาย', 'ดูเฉพาะจุดโดยยังเห็นทั้งหน้า', 'หน้านี้', () => $('#bLoupe').click());
   if (geoToolOn() && S.pid) for (const [k, n, d] of [['rul', 'ไม้บรรทัด', 'วางบนหน้าแล้วขีดเส้นตามขอบ เห็นความยาว'], ['pro', 'ไม้โปรแทรกเตอร์', 'วางบนมุมแล้วอ่านองศา หรือวาดมุมที่ต้องการ'], ['com', 'วงเวียน', 'ตั้งรัศมีแล้ววาดวงกลมหรือส่วนโค้ง']]) add('geo' + k[0].toUpperCase() + k.slice(1), n, d, 'หน้านี้', () => geoTool(k));
+  if (flagOn('fluid') && !S.show && !S.present && S.pid) add('flBox', 'ของไหล', 'น้ำและลมไหลผ่านสิ่งที่วาดหรือวาง ความดัน และแรงลอยตัว', 'แบบจำลอง', withMod('scene', () => { closeSheets(); renderScenePicker($('#scnPick'), 'phys', 'ของไหล'); $('#simSheet').hidden = false; }), 'flBox');
+  /* task 9.1: solids and coordinates in space, straight onto the page */
+  if (flagOn('solid') && S.pid && !S.show && !S.present) for (const [k, n, d, wd] of SOL_LIST) { add('sol-' + k, n, d, 'รูปทรงสามมิติ', withMod('solid', () => slAdd(k))); out[out.length - 1].words = wd + ' 3d'; }
+  /* task 9.15: a board with its parts and program, straight onto the page */
+  if (flagOn('maker') && S.pid && !S.show && !S.present) for (const [k, n, d, wd] of MAKER_LIST) { add('bv-' + k, n, d, 'แบบจำลอง', withMod('maker', () => bvNew(k))); out[out.length - 1].words = wd; }
+  /* task 8.23: magnets, coils, motors, transformers, straight onto the page */
+  if (flagOn('magnet') && S.pid && !S.show && !S.present) for (const [k, n, d, wd] of MAG_LIST) { add('mag-' + k, n, d, 'แบบจำลอง', withMod('magnet', () => mnAdd(k))); out[out.length - 1].words = wd; }
   if (PALH.on && PALH.call) add('palCall', 'เรียกเพื่อน', 'เพื่อนมาหาทันที', 'เพื่อน', () => PALH.call());
   if (planEntry()) add('bMenuPlan', 'ดูแผนและราคา', '', 'เมนู', planGo);
   for (const id of ['bKeys', 'bTour', 'bHelpPage', 'bReport', 'bSample']) { const b = $('#' + id); if (b && !b.hidden && !$('#helpSet').hidden) add(id, b.textContent, b.title || '', 'เมนู', () => b.click()); }

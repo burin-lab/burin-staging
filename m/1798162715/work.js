@@ -1131,7 +1131,7 @@ const HWT_SEND = [['text', 'พิมพ์ข้อความ'], ['pages', '�
 const HWT_ACCEPT = 'image/*,application/pdf,.doc,.docx,.ppt,.pptx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const HWT_TEXT_MAX = 60000;
 function hwTaskOn() { return flagOn('hwtask'); }
-function hwtPh(t) { return String(t).split(/ (?!ๆ)/).map((w) => '<span class="nowrap">' + esc(w) + '</span>').join(' '); }
+function hwtPh(t) { if (UI_LANG !== 'th') return esc(t); return String(t).split(/ (?!ๆ)/).map((w) => '<span class="nowrap">' + esc(w) + '</span>').join(' '); }
 function hwtStyle() {
   if ($('#hwtStyle')) return;
   const s = document.createElement('style'); s.id = 'hwtStyle';

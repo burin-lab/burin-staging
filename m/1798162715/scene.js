@@ -821,6 +821,7 @@ function buildScene(d, it, forExport) {
    the frame is the user's choice) */
 function scNoFrame(sp) { return pwOn() && (typeof frameOn !== 'function' || frameOn()) && sp && sp.domain === 'phys' && sp.dim !== 3 && !sp.bare; }
 function insertScene(spec, at) {
+  if (spec && spec.fluid) { flInsert(spec.fluid); return; } /* a box of moving fluid (fluidpick.js) */
   if (!S.page || (typeof planSimOk === 'function' && !planSimOk(spec))) return; const w = 520; const [x, y] = at || viewSpot(w, 520);
   const sp = scClean(spec); addItem(Object.assign({ type: 'scene', spec: sp, x, y, w }, scNoFrame(sp) ? { fr: 0 } : {}));
   toast('วางแบบจำลองแล้ว กดเล่น เปิดปิดแผนภาพแรงและกราฟได้ เลื่อนแถบเพื่อเปลี่ยนค่า', 3000);
@@ -854,7 +855,7 @@ const SCENE_TPL = {
     ['การแพร่ของแก๊ส', 'แก๊สสองชนิดเริ่มแยกกัน แล้วผสมกันเองตามการเคลื่อนที่แบบสุ่ม', { domain: 'chem', title: 'การแพร่', box: { w: 100, h: 60 }, T: 300, species: [{ id: 'A', label: 'แก๊สเบา', n: 50, r: 1.2, m: 1, side: 'left', color: '#2F4BB8' }, { id: 'B', label: 'แก๊สหนัก', n: 50, r: 1.6, m: 4, side: 'right', color: '#C2571A' }], membrane: { x: 0.5, pass: ['A', 'B'] }, params: [{ key: 'T', label: 'อุณหภูมิ (K)', min: 100, max: 1200, step: 10 }] }]
   ],
   bio: [
-    ['ออสโมซิส', 'น้ำผ่านเยื่อเลือกผ่านได้ น้ำตาลผ่านไม่ได้', { domain: 'bio', title: 'ออสโมซิสผ่านเยื่อเลือกผ่าน', box: { w: 100, h: 60 }, T: 300, species: [{ id: 'W', label: 'โมเลกุลน้ำ', n: 90, r: 0.9, m: 1, color: '#4C8DF6' }, { id: 'S', label: 'น้ำตาล', n: 25, r: 2.2, m: 6, side: 'right', color: '#E39B2D' }], membrane: { x: 0.5, pass: ['W'], move: true }, params: [{ key: 'S.n', label: 'จำนวนน้ำตาล', min: 0, max: 60, step: 1 }], thermostat: true, note: 'เยื่อขยับได้ ด้านที่มีน้ำตาลขยายตัวเพราะน้ำเข้ามา เพิ่มน้ำตาลแล้วดูว่าขยายมากขึ้นไหม' }],
+    ['ออสโมซิส', 'น้ำผ่านเยื่อเลือกผ่านได้ น้ำตาลผ่านไม่ได้', { domain: 'bio', title: 'ออสโมซิสผ่านเยื่อเลือกผ่าน', box: { w: 100, h: 60 }, T: 300, species: [{ id: 'W', label: 'โมเลกุลน้ำ', n: 90, r: 0.9, m: 1, color: '#4C8DF6' }, { id: 'S', label: 'น้ำตาล', n: 25, r: 2.2, m: 6, side: 'right', color: '#E39B2D' }], membrane: { x: 0.5, pass: ['W'], move: true }, params: [{ key: 'S.n', label: 'จำนวนน้ำตาล', min: 0, max: 60, step: 1 }], thermostat: true, note: 'เยื่อเคลื่อนที่ได้ ด้านที่มีน้ำตาลขยายตัวเพราะน้ำเข้ามา เพิ่มน้ำตาลแล้วดูว่าขยายมากขึ้นไหม' }],
     ['ผู้ล่าและเหยื่อ', 'กระต่ายกินหญ้า สุนัขจิ้งจอกกินกระต่าย ประชากรขึ้นลงเป็นจังหวะ', { domain: 'bio', title: 'ผู้ล่ากับเหยื่อ', box: { w: 120, h: 70 }, species: [{ id: 'G', label: 'หญ้า', n: 100, r: 1, fixed: true, color: '#7BC86C', regrow: 12, cap: 140 }, { id: 'R', label: 'กระต่าย', n: 30, r: 1.6, agent: true, speed: 8, eats: ['G'], gain: 3, burn: 0.4, birth: 5, color: '#B8B0A2' }, { id: 'F', label: 'สุนัขจิ้งจอก', n: 3, r: 2, agent: true, speed: 7.5, eats: ['R'], gain: 4, burn: 1, birth: 18, color: '#D9692B' }], params: [{ key: 'G.regrow', label: 'หญ้างอกต่อวินาที', min: 0, max: 30, step: 1 }, { key: 'F.n', label: 'จิ้งจอกเริ่มต้น', min: 0, max: 15, step: 1 }], note: 'กราฟประชากรเหยื่อขึ้นก่อน ผู้ล่าขึ้นตามมา แล้วสลับกันลง' }],
     ['เอนไซม์กับสารตั้งต้น', 'เอนไซม์จับสารตั้งต้น แล้วปล่อยผลิตภัณฑ์ เอนไซม์กลับมาใช้ซ้ำ', { domain: 'bio', title: 'การทำงานของเอนไซม์', box: { w: 100, h: 60 }, T: 310, species: [{ id: 'E', label: 'เอนไซม์', n: 8, r: 2.6, m: 8, color: '#7B4FC9' }, { id: 'S', label: 'สารตั้งต้น', n: 60, r: 1.1, color: '#E39B2D' }, { id: 'ES', label: 'เอนไซม์จับสาร', n: 0, r: 2.8, m: 9, color: '#B07ADB' }, { id: 'P', label: 'ผลิตภัณฑ์', n: 0, r: 1.1, color: '#2E8B57' }], reactions: [{ from: ['E', 'S'], to: ['ES'], Ea: 0.3 }, { from: ['ES'], to: ['E', 'P'], k: 0.8 }], params: [{ key: 'E.n', label: 'จำนวนเอนไซม์', min: 1, max: 30, step: 1 }, { key: 'T', label: 'อุณหภูมิ (K)', min: 270, max: 330, step: 1 }], thermostat: true }],
     ['การเติบโตของประชากร', 'อาหารจำกัด ประชากรโตเร็วแล้วชะลอ ได้กราฟรูปตัว S', { domain: 'bio', title: 'การเติบโตของประชากรเมื่ออาหารจำกัด', box: { w: 110, h: 65 }, species: [{ id: 'F', label: 'อาหาร', n: 80, r: 0.9, fixed: true, color: '#7BC86C', regrow: 10, cap: 120 }, { id: 'Y', label: 'ยีสต์', n: 3, r: 1.4, agent: true, speed: 6, eats: ['F'], gain: 2.5, burn: 0.35, birth: 5, color: '#C9A15B' }], params: [{ key: 'F.regrow', label: 'อาหารเพิ่มต่อวินาที', min: 0, max: 30, step: 1 }] }]
@@ -945,11 +946,11 @@ async function sceneFromSelection() {
   if (!S.sel || !S.sel.strokes.length) { toast('วงรอบภาพที่วาดก่อน'); return; }
   if (!needAI('draw')) return;
   const refs = S.sel.strokes.slice(); const img = await inkBlob(refs); if (!img) return;
-  const B = floatWait('กำลังทำให้ภาพขยับได้', ['อ่านภาพที่วาด', 'สร้างแบบจำลองตามหลักวิชา', 'วางลงหน้า']);
+  const B = floatWait('กำลังทำให้ภาพเคลื่อนที่ได้', ['อ่านภาพที่วาด', 'สร้างแบบจำลองตามหลักวิชา', 'วางลงหน้า']);
   try {
     B.step(1); const spec = await sceneFromAI('', img.blob); B.step(2);
     const box = img.box; insertScene(spec, [clamp(box[2] + 20, 0, W - 640) , box[1]]); B.close();
-  } catch (e) { B.close(); toast('ทำให้ขยับไม่สำเร็จ ลองวาดให้ชัดขึ้นหรือพิมพ์อธิบายเพิ่ม', 3500); }
+  } catch (e) { B.close(); toast('ทำให้เคลื่อนที่ไม่สำเร็จ ลองวาดให้ชัดขึ้นหรือพิมพ์อธิบายเพิ่ม', 3500); }
 }
 /* ---------- lasso a drawing or a picture, then choose how it moves: the picture itself becomes the body ---------- */
 const SPRITES = new Map();
@@ -1188,7 +1189,7 @@ function motionWords(t) {
   const o = {}; for (const [re, k] of MV_WORDS) if (re.test(t)) { o.k = k; break; }
   /* falling, dropping, bouncing, rolling down a slope, being thrown or knocked: real physics on the page */
   if (/ตก|ร่วง|หล่น|กระเด้ง|กระดอน|กลิ้งลง|ไหลลง|ไถล|เอียง|ลาด|ขว้าง|โยน|ปา|ปล่อย|ชนแล้ว|กระเด็น|แรงโน้มถ่วง/.test(t)) { o.k = 'phys'; o.phys = {}; if (/กลิ้ง|ลูกบอล|วงกลม|ล้อ/.test(t)) o.phys.round = 1; if (/ขว้าง|โยน|ปา/.test(t)) { o.phys.vx = /ซ้าย/.test(t) ? -500 : 500; o.phys.vy = -600; } if (/กระเด้ง|ลูกบอล|ยาง/.test(t)) o.phys.e = 0.72; }
-  if (/นิ่ง|อยู่กับที่|ไม่ขยับ/.test(t)) o.k = 'none';
+  if (/นิ่ง|อยู่กับที่|ไม่ขยับ|ไม่เคลื่อน/.test(t)) o.k = 'none';
   /* faces and voices: shouting, talking, laughing, smiling, sad, crying, surprised, angry */
   for (const [re, e] of [[/ตะโกน|ร้องเรียก|แผดเสียง|ตวาด|เชียร์/, 'shout'], [/หัวเราะ|ขำ/, 'laugh'], [/ร้องไห้|น้ำตา/, 'cry'], [/ตกใจ|อึ้ง|ประหลาดใจ/, 'surprise'], [/โกรธ|โมโห|หงุดหงิด/, 'angry'], [/เศร้า|เสียใจ|ผิดหวัง/, 'sad'], [/ยิ้ม|ดีใจ|มีความสุข/, 'happy'], [/พูด|คุย|บอก|อธิบาย|เล่า|ทักทาย|สวัสดี|ถาม|ตอบ|สอน|บ่น|กระซิบ|อ่านออกเสียง|ประกาศ|เรียกชื่อ|ร้องเพลง|ฮัมเพลง/, 'talk']]) if (re.test(t)) { o.expr = e; break; }
   if (o.expr && !o.k) o.k = 'breathe';
@@ -1325,7 +1326,7 @@ async function motionDo(text, sp, pieces, W8) {
   }
   if (sp.stop && sp.stop()) return;
   if (made && MV_LAST.plan) { toast(MV_LAST.plan, 5500); return; }
-  toast(made ? 'ให้ภาพเคลื่อนไหวแล้ว ' + made + ' ชิ้น แตะปุ่มเล็กข้างภาพเพื่อปรับทีละชิ้น' : 'ไม่มีชิ้นไหนต้องขยับตามที่บอก', 3000);
+  toast(made ? 'ให้ภาพเคลื่อนไหวแล้ว ' + made + ' ชิ้น แตะปุ่มเล็กข้างภาพเพื่อปรับทีละชิ้น' : 'ไม่มีชิ้นไหนต้องเคลื่อนที่ตามที่บอก', 3000);
 }
 /* task 2.17 (switch mvwait): the wait while the motion sheet makes a picture move. Work that asks AI shows the waiting card
    at once, beside the picture; other work only when it takes longer than 0.4 s (as withMod). Stop ends it: what is still
@@ -1362,7 +1363,7 @@ async function openMotionPick() {
   const done = () => { sh.hidden = true; URL.revokeObjectURL(url); if (typeof selQuiet === 'function') selQuiet(); };
   const go = async (make, person) => { done(); const w = make === 'ai' ? mvWait(sp, true, 'AI กำลังดูภาพ', ['อ่านภาพ', 'สร้างสถานการณ์ตามหลักวิชา', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังสร้างกล่องแบบจำลอง', ['เตรียมภาพ', 'วางลงหน้า']); try { await placeMotion(sp, make, person, w); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนที่ไม่สำเร็จ ' + (e && e.code ? assetErr(e) : ''), 3500); } };
   let edge = 'bounce'; try { edge = store_ls.get('tp-edge') || 'bounce'; } catch (e) { /* default */ }
-  const goHere = async (kind, act) => { done(); const w = mvWait(sp, false, 'กำลังทำให้ภาพขยับได้', ['อ่านภาพที่วาด', 'วางลงหน้า']); try { await placeInPlace(sp, kind, act, edge); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนที่ไม่สำเร็จ', 3000); } };
+  const goHere = async (kind, act) => { done(); const w = mvWait(sp, false, 'กำลังทำให้ภาพเคลื่อนที่ได้', ['อ่านภาพที่วาด', 'วางลงหน้า']); try { await placeInPlace(sp, kind, act, edge); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนที่ไม่สำเร็จ', 3000); } };
   const goLife = async (k) => {
     done(); const ai = k === 'auto' && AI.ready('read');
     const w = ai ? mvWait(sp, true, 'AI กำลังดูภาพ', ['ดูว่าเป็นภาพอะไร', 'ทำให้ภาพมีชีวิต', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังทำให้ภาพมีชีวิต', ['เตรียมภาพ', 'วางลงหน้า']);
@@ -1373,11 +1374,11 @@ async function openMotionPick() {
   const fig = document.createElement('div'); fig.className = 'mvfig'; const img = document.createElement('img'); img.alt = 'ภาพที่เลือก'; img.src = url; fig.appendChild(img);
   if (pieces.length > 1) for (const p of pieces) { const bdg = document.createElement('span'); bdg.className = 'mvnum'; bdg.textContent = p.n; bdg.style.left = (((p.box[0] + p.box[2]) / 2 - sp.box[0]) / Math.max(1, sp.box[2] - sp.box[0]) * 100).toFixed(1) + '%'; bdg.style.top = ((p.box[1] - sp.box[1]) / Math.max(1, sp.box[3] - sp.box[1]) * 100).toFixed(1) + '%'; fig.appendChild(bdg); }
   const say = document.createElement('div'); say.className = 'mvsay';
-  say.innerHTML = '<label for="mvText"><b>บอกเองว่าอยากให้ขยับแบบไหน</b>' + (pieces.length > 1 ? '<small>ในภาพมี ' + pieces.length + ' ชิ้น ดูหมายเลขในภาพ</small>' : '') + '</label><textarea id="mvText" rows="3"></textarea><div class="mvrow"><button type="button" class="btn solid">ทำตามนี้</button><small></small></div>';
+  say.innerHTML = '<label for="mvText"><b>บอกเองว่าอยากให้เคลื่อนที่แบบไหน</b>' + (pieces.length > 1 ? '<small>ในภาพมี ' + pieces.length + ' ชิ้น ดูหมายเลขในภาพ</small>' : '') + '</label><textarea id="mvText" rows="3"></textarea><div class="mvrow"><button type="button" class="btn solid">ทำตามนี้</button><small></small></div>';
   const ta = say.querySelector('textarea'); ta.placeholder = pieces.length > 1 ? 'เช่น ชิ้นที่ 1 รถวิ่งไปทางขวาเร็ว ๆ ชิ้นที่ 2 ต้นไม้ไหวตามลม' : 'เช่น วิ่งไปทางซ้ายช้า ๆ แล้วหันกลับที่ขอบ หรือ กระโดดข้ามสิ่งที่ขวาง';
   say.querySelector('.mvrow small').textContent = AI.ready('read') ? 'AI จะอ่านคำบอกและดูภาพให้' : 'ใช้คำง่าย ๆ เช่น เดิน วิ่ง บิน ว่าย กระโดด หมุน ไหว ลอย ซ้าย ขวา เร็ว ช้า ชน';
   ta.value = ''; /* a fresh request every time: the words written for the last picture never carry over */
-  say.querySelector('.btn').onclick = async () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } try { store_ls.set('tp-mv-say', t); } catch (e) { /* fine */ } done(); const w = AI.ready('read') ? mvWait(sp, true, 'AI กำลังอ่านคำบอก', ['อ่านคำบอกและดูภาพ', 'ทำให้แต่ละชิ้นขยับ', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังทำให้ภาพขยับตามที่บอก', ['อ่านคำบอก', 'วางลงหน้า']); try { await motionDo(t, sp, pieces, w); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนไหวไม่สำเร็จ', 3000); } };
+  say.querySelector('.btn').onclick = async () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } try { store_ls.set('tp-mv-say', t); } catch (e) { /* fine */ } done(); const w = AI.ready('read') ? mvWait(sp, true, 'AI กำลังอ่านคำบอก', ['อ่านคำบอกและดูภาพ', 'ทำให้แต่ละชิ้นเคลื่อนที่', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังทำให้ภาพเคลื่อนที่ตามที่บอก', ['อ่านคำบอก', 'วางลงหน้า']); try { await motionDo(t, sp, pieces, w); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนไหวไม่สำเร็จ', 3000); } };
   top.append(fig, say); body.appendChild(top);
   /* or pick from ready-made choices, one group at a time */
   const tabs = document.createElement('div'); tabs.className = 'seg mvtabs'; tabs.setAttribute('role', 'tablist');
@@ -1385,6 +1386,8 @@ async function openMotionPick() {
   const T = [['life', 'ภาพมีชีวิต'], ['phys', 'ตามหลักฟิสิกส์'], ['sim', 'กล่องแบบจำลอง']];
   for (const [k, n] of T) { const b = document.createElement('button'); b.type = 'button'; b.dataset.t = k; b.textContent = n; b.setAttribute('role', 'tab'); tabs.appendChild(b); panes[k] = document.createElement('div'); panes[k].className = 'mvpane'; }
   body.append(tabs, ...Object.values(panes));
+  /* task 8.14: words among what is selected can be made into a picture of what they say; the choices here stay */
+  if (flagOn('moving')) need('moving').then(() => { if (!sh.hidden && top.isConnected) mgOffer(top, done); }).catch(() => {});
   const show = (k) => { for (const b of tabs.children) b.setAttribute('aria-selected', b.dataset.t === k ? 'true' : 'false'); for (const [kk, el] of Object.entries(panes)) el.hidden = kk !== k; try { store_ls.set('tp-mv-tab', k); } catch (e) { /* fine */ } };
   for (const b of tabs.children) b.onclick = () => show(b.dataset.t);
   const card = (name, hint, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mvopt'; b.innerHTML = '<b></b><span></span>'; b.querySelector('b').textContent = name; b.querySelector('span').textContent = hint; b.onclick = fn; return b; };
@@ -1400,7 +1403,7 @@ async function openMotionPick() {
   panes.phys.appendChild(exEl('p', 'mvnote', 'ภาพเคลื่อนที่ตามกฎของนิวตันตรงที่วาด เส้นอื่นรอบ ๆ เช่น พื้น พื้นเอียง ผนัง เป็นพื้นผิวให้ชนและไถล'));
   panes.phys.appendChild(g1);
   if (sp.refs.length) {
-    panes.phys.appendChild(exEl('p', 'mvnote', 'ถ้าภาพเป็นคน ให้แขนขาขยับตามจริง'));
+    panes.phys.appendChild(exEl('p', 'mvnote', 'ถ้าภาพเป็นคน ให้แขนขาเคลื่อนไหวตามจริง'));
     const pc = document.createElement('div'); pc.className = 'chips';
     for (const [act, name] of PERSON_MOVES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name; b.onclick = () => goHere(null, act); pc.appendChild(b); }
     panes.phys.appendChild(pc);
@@ -1777,7 +1780,7 @@ async function placeInPlace(sp, kind, act, edge) {
   clearSel();
   if (!animOn()) animSet(true, true);
   setTimeout(() => { const R = SCN.get(item.id); const live = findItem(item.id); if (R && live) { R.playing = true; if (!scnRaf) scnRaf = requestAnimationFrame(scTick); const pb = itemsEl.querySelector('.item[data-id="' + item.id + '"] [data-s="play"]'); if (pb) pb.textContent = 'หยุด'; } }, 350);
-  toast(person ? 'ภาพคนที่วาดขยับแขนขาตามการเคลื่อนไหวจริงแล้ว' : 'ภาพเคลื่อนที่บนกระดาษแล้ว เส้นที่วาดไว้รอบ ๆ เป็นพื้นผิวที่ชนได้', 2800);
+  toast(person ? 'ภาพคนที่วาดเคลื่อนไหวแขนขาตามจริงแล้ว' : 'ภาพเคลื่อนที่บนกระดาษแล้ว เส้นที่วาดไว้รอบ ๆ เป็นพื้นผิวที่ชนได้', 2800);
 }
 function renderScenePicker(box, dom, q) {
   box.innerHTML = ''; q = String(q || '').trim().toLowerCase();
@@ -1789,14 +1792,19 @@ function renderScenePicker(box, dom, q) {
   const tabs = document.createElement('div'); tabs.className = 'chips'; box.appendChild(tabs);
   /* the notebook's own subject first */
   const order = SCENE_SUBJ.slice().sort((a, b) => (a[0] === own ? -1 : b[0] === own ? 1 : 0));
-  for (const [k, n] of order) { const cnt = (SCENE_TPL[k] || []).length + (k === 'phys' ? Object.keys(SIMS).length : 0); const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n + ' ' + cnt; b.setAttribute('aria-pressed', !q && k === dom ? 'true' : 'false'); b.onclick = () => renderScenePicker(box, k); tabs.appendChild(b); }
+  for (const [k, n] of order) { const cnt = (SCENE_TPL[k] || []).length + (k === 'phys' ? Object.keys(SIMS).length + (MODOK.circuit && flagOn('circuit') ? CK_COUNT : 0) + (flagOn('magnet') ? MAG_LIST.length : 0) + (flagOn('maker') ? MAKER_LIST.length : 0) : k === 'math' && flagOn('solid') ? SOL_LIST.length : 0); const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n + ' ' + cnt; b.dataset.d = k; b.setAttribute('aria-pressed', !q && k === dom ? 'true' : 'false'); b.onclick = () => renderScenePicker(box, k); tabs.appendChild(b); }
   const ai = document.createElement('div'); ai.className = 'scnai';
-  ai.innerHTML = '<label class="field"><span>ไม่มีแบบที่ต้องการ อธิบายสิ่งที่อยากให้ขยับ แล้วให้ AI สร้าง</span><textarea rows="2" placeholder="เช่น กล่อง 2 kg ถูกดึงด้วยแรง 10 N ทำมุม 30 องศา บนพื้นที่มีแรงเสียดทาน 0.2"></textarea></label><button class="btn solid" type="button">สร้างแบบจำลอง</button><div class="note small">หรือวาดภาพบนหน้า วงรอบด้วยบ่วงเลือก แล้วกด "ขยับได้"</div>';
+  ai.innerHTML = '<label class="field"><span>ไม่มีแบบที่ต้องการ อธิบายสิ่งที่อยากให้เคลื่อนที่ แล้วให้ AI สร้าง</span><textarea rows="2" placeholder="เช่น กล่อง 2 kg ถูกดึงด้วยแรง 10 N ทำมุม 30 องศา บนพื้นที่มีแรงเสียดทาน 0.2"></textarea></label><button class="btn solid" type="button">สร้างแบบจำลอง</button><div class="note small">หรือวาดภาพบนหน้า วงรอบด้วยบ่วงเลือก แล้วกด "เคลื่อนที่ได้"</div>';
   ai.querySelector('button').onclick = async () => {
-    const t = ai.querySelector('textarea').value.trim(); if (!t) return;
+    const t = ai.querySelector('textarea').value.trim(), mv = flagOn('moving') ? await need('moving').then(() => 1).catch(() => 0) : 0; if (!t) { if (mv) { $('#simSheet').hidden = true; mgFromPage(); } return; }
     /* task 8.19: a problem of a clear kind (free fall, projectile, incline, spring, pendulum) is built here with its numbers, no AI */
     let loc = null; try { loc = typeof stScene === 'function' ? stScene(t) : null; } catch (e) { loc = null; }
+    if (flagOn('solid')) { let g = null; try { await need('solid'); g = slText(t); } catch (e) { g = null; } if (g) { $('#simSheet').hidden = true; slPut(slMake(g)); return; } } /* task 9.1 */
+    if (!loc && typeof flAsText === 'function') { const fl = flAsText(t); if (fl) { $('#simSheet').hidden = true; flInsert(fl); return; } }
+    if (!loc && flagOn('magnet') && /แม่เหล็ก|หม้อแปลง|มอเตอร์|โซ[เล]|เหนี่ยวนำ|เครื่องกำเนิด|ไดนาโม|ราง|ขดลวด|magnet|transformer|motor|solenoid|coil|generator|dynamo|alternator|rail|wire|gap|reluctance|filings/i.test(t)) { let g = null; try { await need('magnet'); g = mnText(t); } catch (e) { g = null; } if (g) { $('#simSheet').hidden = true; if (mnAdd(g.key, g.p)) toast('สร้างแบบจำลองจากตัวเลขในโจทย์แล้ว ' + g.note, 4000); return; } } /* task 8.23 */
     if (loc) { $('#simSheet').hidden = true; insertScene(loc); toast('สร้างแบบจำลองจากตัวเลขในโจทย์แล้ว ' + (loc.note || ''), 4000); return; }
+    /* task 8.14: a process the app draws itself, from its name or its passage */
+    if (mv && await mgSay(t)) { $('#simSheet').hidden = true; return; }
     if (!needAI('gen')) return; if (typeof convNote === 'function') convNote('asked', t);
     const bt = ai.querySelector('button'); bt.disabled = true;
     const wt = document.createElement('div'); bt.after(wt); waitCard(wt, 'AI กำลังสร้างแบบจำลอง', ['อ่านคำอธิบาย', 'สร้างตามหลักวิชา'], { cancel: false });
@@ -1820,6 +1828,18 @@ function renderScenePicker(box, dom, q) {
       requestAnimationFrame(() => { cv.style.width = '100%'; cv.style.height = '150px'; scRender(it, r); });
     }
     box.appendChild(grid);
+    /* electric circuits that run (task 8.23, part circuit) */
+    if (d === 'phys' && flagOn('circuit')) {
+      if (MODOK.circuit) { const cg = document.createElement('div'); cg.className = 'simgrid'; const n = ckPick(cg, q); if (n) { const h = document.createElement('h3'); h.textContent = 'วงจรไฟฟ้า'; box.appendChild(h); box.appendChild(cg); shown += n; } }
+      else need('circuit').then(() => { if (tabs.isConnected) { const sh = box.closest('.panel'), y = sh ? sh.scrollTop : 0, f = document.activeElement === si; renderScenePicker(box, dom, si.value); if (sh) sh.scrollTop = y; if (f) { const n = box.querySelector('.scnsearch input'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } } }, () => {});
+    }
+    if (d === 'phys' && typeof flPick === 'function') shown += flPick(box, q);
+    /* solids and coordinates in space (task 9.1, m/solid.js) */
+    if (d === 'math' && flagOn('solid')) { const sh = document.createElement('div'); box.appendChild(sh); if (slSheet) shown += slSheet(sh, q); else { if (SOL_LIST.some((x) => !q || (x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q))) shown++; need('solid').then(() => sh.isConnected && slSheet(sh, q)).catch(() => {}); } }
+    /* magnetism (task 8.23, m/magnet.js): its own pictures, put in when the part is there */
+    if (d === 'phys' && flagOn('magnet')) { const mh = document.createElement('div'); box.appendChild(mh); if (mnPick) shown += mnPick(mh, q); else { const n = MAG_LIST.some((x) => !q || (x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q)); if (n) shown++; need('magnet').then(() => mh.isConnected && mnPick(mh, q)).catch(() => {}); } }
+    /* a board that is programmed (task 9.15, m/maker.js) */
+    if (d === 'phys' && flagOn('maker')) { const bh = document.createElement('div'); box.appendChild(bh); if (bvPick) shown += bvPick(bh, q); else { if (MAKER_LIST.some((x) => !q || ('บอร์ด โค้ด arduino micro:bit ' + x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q))) shown++; need('maker').then(() => bh.isConnected && !bh.firstChild && bvPick(bh, q)).catch(() => {}); } }
     /* the hand-built physics laboratory models belong to physics only */
     if (d === 'phys' && typeof renderSimPicker === 'function') {
       const sg = document.createElement('div'); sg.className = 'simgrid'; renderSimPicker(sg, q);
@@ -1828,6 +1848,7 @@ function renderScenePicker(box, dom, q) {
   }
   if (q && !shown) box.appendChild(Object.assign(document.createElement('div'), { className: 'note', textContent: 'ไม่พบแบบจำลองที่ตรงกับคำค้น ลองคำอื่น หรือให้ AI สร้างจากคำอธิบายด้านล่าง' }));
   box.appendChild(ai);
+  if (flagOn('moving')) need('moving').then(() => { if (ai.isConnected) mgList(box, doms, q, !shown); }).catch(() => {});
 }
 
 /* ---------- a typed problem with a clear form becomes a moving model with no AI (task 8.19 group 6). Built into the part
@@ -1949,6 +1970,123 @@ function stScene(text) {
   else if (/โพรเจกไทล์|projectile|ขว้าง|ยิง|เตะ|ทำมุม/i.test(t) && (stAngle(t) != null || /แนวระดับ|แนวนอน|horizontal/i.test(t))) sp = stProjectile(t, g);
   else if (/ตกอิสระ|ปล่อย|ตกจาก|free\s*fall|โยน|ขว้างลง|drop|throw/i.test(t)) sp = stFall(t, g);
   return sp ? scClean(sp) : null;
+}
+
+/* ---------- moving fluids (task 9.11): the ready-made boxes, their place in the sheet of models, and what the describe box of
+   that sheet understands by itself. Small, part of "scene" (the sheet is there); the boxes themselves are app/fluid.js (part
+   "fluid", loaded with the first box). Switch "fluid" ---------- */
+const flOn = () => flagOn('fluid');
+/* name, a line under it, other words, the box: k the kind, o the shapes in the stream [kind, x, y, size, angle] in shares of the
+   width (y down), fl the fluid, U the speed at the inlet (m/s), w the width of the box (m) */
+const FL_TPL = [
+  ['กระแสวนหลังทรงกระบอก', 'กระแสวนหลุดสลับข้างเป็นจังหวะ เห็นแรงยกแกว่ง', { k: 'flow', o: [['cyl', 0.24, 0.25, 0.07, 0]], fl: 'water', U: 0.005, w: 0.4, c: '', dye: 1, g: 'lift' }],
+  ['ลมผ่านปีกเครื่องบิน', 'ปรับมุมปะทะแล้วดูแรงยกกับความดัน', { k: 'flow', o: [['wing', 0.36, 0.25, 0.28, 8]], fl: 'air', U: 6, w: 0.8, c: 'p', str: 1, g: 'lift' }],
+  ['ลมปะทะอาคาร', 'ลมอ้อมตึก กระแสวนด้านหลัง แรงลมบนผนัง', { k: 'flow', o: [['bld', 0.3, 0.5, 0.15, 0]], wall: 'ground', fl: 'air', U: 6, w: 100, c: 'v', par: 1 }],
+  ['อากาศไหลผ่านรถ', 'แรงต้านอากาศกับความเร็วรถ', { k: 'flow', o: [['car', 0.36, 0.5, 0.34, 0]], wall: 'ground', fl: 'air', U: 25, w: 13, c: 'v', dye: 1 }],
+  ['ท่อคอด (เวนทูรี)', 'ช่องแคบน้ำไหลเร็วขึ้น ความดันลดลง', { k: 'flow', sc: 'ven', wall: 'pipe', fl: 'water', U: 0.1, w: 0.4, c: 'p', par: 1, cut: 0.5 }],
+  ['การไหลในท่อตรง', 'ความเร็วเป็นรูปพาราโบลา ความดันลดตามทาง', { k: 'flow', sc: 'pipe', wall: 'pipe', fl: 'oil', U: 0.03, w: 0.1, c: 'v', par: 1, cut: 0.6 }],
+  ['ท่อขยายทันที', 'กระแสแยกจากผนังแล้ววนย้อนหลังขั้น', { k: 'flow', sc: 'step', wall: 'pipe', fl: 'water', U: 0.02, w: 0.4, c: '', dye: 1, par: 1 }],
+  ['วาดสิ่งกีดขวางเอง', 'ใช้ปากกาวาดในกล่องแล้วกระแสไหลอ้อมทันที', { k: 'flow', o: [], fl: 'water', U: 0.01, w: 0.4, c: 'v', par: 1 }],
+  ['ความดันกับความลึก', 'ลากหัววัดลงลึก ความดันเพิ่มตาม ρgh', { k: 'depth', fl: 'water' }],
+  ['แรงลอยตัว', 'จม ลอย หรือลอยปริ่ม ดูที่ความหนาแน่น', { k: 'buoy', fl: 'water' }],
+  ['สมการความต่อเนื่องและแบร์นูลลี', 'หลอดวัดบอกความดันในท่อกว้างและท่อแคบ', { k: 'bern', fl: 'water' }],
+  ['น้ำพุ่งจากรูถัง', 'รูลึกกว่าน้ำพุ่งเร็วกว่า รูกลางตกไกลสุด', { k: 'jets', fl: 'water' }]
+];
+/* other words each one is looked for by, in the same order; never shown */
+const FL_SEEK = ['vortex karman cylinder เรย์โนลด์ ทรงกลม เสา', 'wing lift แรงยก แพนอากาศ มุมปะทะ เบอร์นูลลี', 'building wind สถาปัตยกรรม ตึก บ้าน', 'car drag แรงต้าน รถยนต์', 'venturi เบอร์นูลลี ท่อ ความต่อเนื่อง bernoulli', 'poiseuille ปัวซอย หนืด ลามินาร์ ราบเรียบ laminar pipe', 'step ขั้นบันได', 'draw วาด รูปทรง อุโมงค์ลม wind tunnel', 'pressure depth มานอมิเตอร์ ของเหลว', 'buoyancy อาร์คิมิดีส archimedes พยุง ลอย จม', 'bernoulli continuity เบอร์นูลลี อัตราการไหล', 'torricelli ทอร์ริเชลลี ถังน้ำ',
+  /* and of FL_TPL3 */ 'sphere ทรงกลม ลูกบอล แรงต้าน drag', 'box cube ลูกบาศก์', 'cylinder pile ทรงกระบอก ตอม่อ สะพาน', 'wing lift แรงยก แพนอากาศ มุมปะทะ เครื่องบิน tip vortex', 'building wind สถาปัตยกรรม ตึก บ้าน', 'buildings city เมือง ผังเมือง สถาปัตยกรรม ตึก บ้าน'];
+/* the ones in three dimensions (app/fluid3.js, switch "fluid3"): o the things in shares of the length of the box (x downstream, y up,
+   z sideways, a along, b up, c sideways), w its length (m), rk where the particles start, cut the plane that is coloured */
+const FL_TPL3 = [
+  ['ลมผ่านลูกบอล', 'หมุนดูกระแสที่อ้อมผิวและวนย้อนด้านหลัง', { d: 3, k: 'ball', o: [{ k: 'ball', x: 0.3, y: 0.25, z: 0.25, a: 0.16 }], fl: 'air', U: 5, w: 1.5, rk: 'h', rp: 0.5, frc: 1 }],
+  ['น้ำผ่านกล่องสี่เหลี่ยม', 'แผ่นตัดบอกความเร็วรอบกล่องและด้านหลัง', { d: 3, k: 'box', o: [{ k: 'box', x: 0.3, y: 0.25, z: 0.25, a: 0.14, b: 0.14, c: 0.14 }], fl: 'water', U: 0.2, w: 0.7, rk: 'h', rp: 0.5, cut: 'len', at: 0.5, frc: 1 }],
+  ['น้ำผ่านเสากลม', 'เสาตอม่อในลำน้ำ กระแสแยกสองข้างแล้ววน', { d: 3, k: 'post', o: [{ k: 'post', x: 0.28, y: 0.17, z: 0.25, a: 0.09, b: 0.34 }], floor: 1, fl: 'water', U: 0.5, w: 8, rk: 'h', rp: 0.34 }],
+  ['ลมผ่านปีกสามมิติ', 'กระแสม้วนอ้อมปลายปีก ปรับมุมปะทะได้', { d: 3, k: 'wing', o: [{ k: 'wing', x: 0.32, y: 0.25, z: 0.25, a: 0.2, c: 0.28, r: 10 }], fl: 'air', U: 15, w: 5, rk: 'h', rp: 0.48, frc: 1 }],
+  ['ลมปะทะอาคารหลังเดียว', 'ลมอ้อมข้าง ข้ามหลังคา และวนด้านหลัง', { d: 3, k: 'tower', o: [{ k: 'box', x: 0.3, y: 0.13, z: 0.25, a: 0.1, b: 0.26, c: 0.13 }], floor: 1, fl: 'air', U: 6, w: 115, rk: 'all', sp: 1 }],
+  ['ลมผ่านหมู่อาคาร', 'ดูลมที่ลอดช่องระหว่างอาคารและที่อับลม', { d: 3, k: 'town', o: [{ k: 'box', x: 0.24, y: 0.1, z: 0.13, a: 0.09, b: 0.2, c: 0.1 }, { k: 'house', x: 0.26, y: 0.045, z: 0.33, a: 0.11, b: 0.09, c: 0.12 }, { k: 'box', x: 0.47, y: 0.13, z: 0.3, a: 0.1, b: 0.26, c: 0.1 }, { k: 'house', x: 0.46, y: 0.045, z: 0.11, a: 0.11, b: 0.09, c: 0.1 }], floor: 1, fl: 'air', U: 5, w: 150, rk: 'h', rp: 0.1, cut: 'lev', at: 0.09 }]
+];
+const FL_WORD = 'ของไหล น้ำ ลม อากาศ การไหล fluid flow';
+const flInsert = (f) => { if (typeof planSimOk === 'function' && !planSimOk(null)) return; need('fluid').then(() => FLU.insert(JSON.parse(JSON.stringify(f)))).catch((e) => { if (!e || !e.off) toast('โหลดส่วนนี้ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 3000); }); };
+/* small pictures drawn by hand here, so the sheet opens as fast as before */
+function flIcon(f) {
+  const st = (d, w, c) => '<path d="' + d + '" fill="none" stroke="' + (c || '#4E8FD0') + '" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round"/>', so = (d) => '<path d="' + d + '" fill="#5B6675"/>';
+  let b = '';
+  if (f.d === 3) {
+    /* a slanted box with the thing in it */
+    b = st('M58 118V36L222 24v90zM58 118l-34 20h176l22-24M24 138V52l34-16M24 52h176v86M200 52l22-28', 1.4, '#A9B6C6'); const so2 = (d, c) => '<path d="' + d + '" fill="' + c + '"/>';
+    const lines = { ball: ['M8 70C60 68 76 50 104 50s60 18 150 22', 'M8 90c40 0 54 0 66 0 M136 78c14-8 30 0 22 8s-22 4-16-4', 'M8 110C60 110 76 130 104 130s70-16 150-20'], box: ['M8 66C60 64 66 48 104 48s60 16 150 18', 'M136 84c16-10 34 0 24 10s-26 4-18-6', 'M8 112C60 112 66 130 104 130s70-12 150-18'], post: ['M8 78C50 76 70 62 96 62s60 12 156 14', 'M116 88c14-8 30 0 22 8s-22 4-16-4 M168 100c14 8 30 0 22-8s-22-4-16 4', 'M8 116C50 116 70 128 96 128s70-12 156-14'], wing: ['M8 66C60 64 80 54 120 56s70 26 134 30', 'M168 60c18-10 34 8 20 16s-28-4-14-12 40-6 50 6', 'M8 104C60 104 90 118 130 118s80-10 124-10'], tower: ['M8 58C60 56 76 34 108 34s70 14 146 18', 'M8 96C50 94 60 106 84 110', 'M134 92c18-12 38 0 26 12s-30 4-20-8'], town: ['M8 60C60 58 74 44 100 46s80-8 154 0', 'M8 122C70 122 100 116 130 118s60 14 124 6'] }[f.k];
+    const thing = { ball: '<circle cx="104" cy="90" r="27" fill="#8FA3BD"/><circle cx="96" cy="80" r="10" fill="#B9C7D9"/>', box: so2('M80 70h42v44H80z', '#8FA3BD') + so2('M80 70l12-11h42l-12 11z', '#B9C7D9') + so2('M122 70l12-11v44l-12 11z', '#6F839E'), post: so2('M86 46h24v82H86z', '#8FA3BD') + '<ellipse cx="98" cy="46" rx="12" ry="5" fill="#B9C7D9"/><ellipse cx="98" cy="128" rx="12" ry="5" fill="#8FA3BD"/>', wing: so2('M70 100C74 88 92 90 134 108l36-26C140 66 116 64 106 72z', '#8FA3BD') + so2('M70 100c4-12 22-10 64 8-26 2-60 2-64-8z', '#6F839E'), tower: so2('M86 48h32v80H86z', '#8FA3BD') + so2('M86 48l12-10h32l-12 10z', '#B9C7D9') + so2('M118 48l12-10v80l-12 10z', '#6F839E'), town: so2('M62 66h24v62H62z', '#8FA3BD') + so2('M62 66l9-8h24l-9 8z', '#B9C7D9') + so2('M86 66l9-8v62l-9 8z', '#6F839E') + so2('M138 54h26v72h-26z', '#8FA3BD') + so2('M138 54l9-8h26l-9 8z', '#B9C7D9') + so2('M164 54l9-8v72l-9 8z', '#6F839E') + so2('M104 108l12-12 12 12v18h-24z', '#8FA3BD') }[f.k]; b += thing + lines.map((d) => st(d, 2.2)).join('');
+  } else if (f.k === 'flow') {
+    const k = f.sc || (f.o[0] || [''])[0], bend = k === 'ven' ? 1 : 0;
+    if (k === 'ven') b = so('M0 0h280v26c-60 0-80 26-140 26S60 26 0 26z M0 150h280v-26c-60 0-80-26-140-26s-80 26-140 26z');
+    else if (k === 'pipe') b = so('M0 0h280v34H0z M0 116h280v34H0z');
+    else if (k === 'step') b = so('M0 0h280v12H0z M0 138h280v12H0z M0 78h80v60H0z');
+    else if (k === 'bld') b = so('M96 60h34v84H96z M0 144h280v6H0z'); else if (k === 'car') b = so('M60 128c0-14 10-20 34-22 14-16 26-20 46-20 24 0 34 8 44 20 18 2 26 8 26 22z M0 138h280v12H0z') + '<circle cx="96" cy="128" r="10" fill="#39424F"/><circle cx="176" cy="128" r="10" fill="#39424F"/>';
+    else if (k === 'wing') b = so('M70 64C90 52 130 58 200 98 150 96 90 92 74 80 66 74 66 68 70 64z');
+    else if (k === 'cyl') b = '<circle cx="80" cy="75" r="17" fill="#5B6675"/>';
+    else b = st('M96 44c30-14 52 6 44 30s-40 38-56 18 -12-38 12-48z', 4, '#2F4BB8');
+    if (bend) for (const y of [40, 58, 75, 92, 110]) { const m = 75 + (y - 75) * 0.5; b += st('M6 ' + y + 'C70 ' + y + ' 90 ' + m + ' 140 ' + m + 'S210 ' + y + ' 274 ' + y); }
+    else if (k === 'pipe') { for (const y of [46, 60, 75, 90, 104]) { const q = 1 - ((y - 75) / 41) ** 2, x = 60 + 130 * q; b += st('M60 ' + y + 'H' + x + ' m-7 -5l7 5-7 5'); } b += st('M60 34C190 40 190 110 60 116', 2, '#C2571A'); }
+    else if (k === 'step') for (const p of ['M4 30H276', 'M4 48C120 48 170 56 276 60', 'M4 66C110 66 160 92 276 96', 'M94 108c0-14 40-14 40 0s-40 14-40 0z']) b += st(p);
+    else if (k === 'cyl') for (const p of ['M4 24H276', 'M4 126H276', 'M4 52C50 52 60 44 84 44c40 0 40 28 76 22s40-24 70-14 30 16 46 10', 'M4 98c46 0 56 8 80 8 36 0 36-24 66-20s36 28 66 22 30-20 60-12', 'M118 66c14-8 28 6 16 14', 'M166 92c14 8 28-6 16-14', 'M216 62c14-8 28 6 16 14']) b += st(p);
+    else if (k === 'bld') for (const p of ['M4 24C80 24 90 18 276 22', 'M4 52C70 52 84 36 120 36s90 8 156 8', 'M4 84c50 0 70-14 84-34', 'M146 104c0-22 50-22 50 0s-50 22-50 0z']) b += st(p);
+    else if (k === 'car') for (const p of ['M4 40H276', 'M4 66C90 66 100 62 140 62s70 6 136 6', 'M4 92c40 0 50-2 70-6 M206 92c20 8 40 2 70 4']) b += st(p);
+    else if (k === 'wing') for (const p of ['M4 34C70 34 90 26 120 30s90 22 156 24', 'M4 54C50 54 60 44 92 44s90 24 184 38', 'M4 100C60 98 100 112 160 116s80 0 116 0', 'M4 124H276']) b += st(p);
+    else for (const p of ['M4 24H276', 'M4 54C50 54 70 30 116 28s90 30 160 28', 'M4 110c50 0 70 14 100 14s90-22 172-16']) b += st(p);
+  } else if (f.k === 'depth') b = '<path d="M70 30h140v110H70z" fill="#CFE4F7"/>' + st('M70 14v126h140V14', 3, '#5B6675') + st('M100 58h26 m-6-4l6 4-6 4 M180 58h-26 m6-4l-6 4 6 4 M84 112h42 m-6-4l6 4-6 4 M196 112h-42 m6-4l-6 4 6 4', 2.4, '#C2571A') + '<circle cx="140" cy="58" r="9" fill="#5B6675"/><circle cx="140" cy="112" r="9" fill="#5B6675"/>';
+  else if (f.k === 'buoy') b = '<path d="M50 62h180v80H50z" fill="#CFE4F7"/>' + st('M50 20v122h180V20', 3, '#5B6675') + '<path d="M112 44h52v52h-52z" fill="#D9A55B"/>' + st('M138 70V14 m-5 8l5-8 5 8', 3, '#2F4BB8') + st('M138 70v56 m-5-8l5 8 5-8', 3, '#C2571A');
+  else if (f.k === 'bern') b = '<path d="M0 76h96c20 0 20 16 40 16h144v24H136c-20 0-20 16-40 16H0z" fill="#CFE4F7"/><path d="M52 22h12v54H52z M196 62h12v30h-12z" fill="#7DB4E6"/>' + st('M0 76h50V10 M66 10v66h30c20 0 20 16 40 16h58V10 M210 10v82h70 M0 132h96c20 0 20-16 40-16h144', 2.5, '#5B6675') + st('M18 104h36 m-6-4l6 4-6 4 M170 104h70 m-6-4l6 4-6 4');
+  else b = '<path d="M20 26h80v114H20z" fill="#CFE4F7"/>' + st('M20 12v128h80V12', 3, '#5B6675') + st('M100 56c50 4 60 40 66 84 M100 84c70 4 90 26 98 56 M100 114c50 2 66 12 80 26', 3);
+  return '<svg viewBox="0 0 280 150" aria-hidden="true" style="width:100%;height:auto;display:block;border-radius:8px;background:#FFFFFF;border:1px solid var(--line)">' + b + '</svg>';
+}
+/* the group in the sheet, under the physics models; q: what is searched for */
+function flPick(box, q) {
+  if (!flOn()) return 0; const L = FL_TPL.filter(([n, h], i) => !q || (n + ' ' + h + ' ' + FL_SEEK[i] + ' ' + FL_WORD).toLowerCase().includes(q)); if (!L.length) return flPick3(box, q);
+  const h = document.createElement('h3'); h.textContent = 'ของไหล'; box.appendChild(h); const g = document.createElement('div'); g.className = 'simgrid flgrid'; box.appendChild(g);
+  for (const [n, d, f] of L) { const b = document.createElement('button'); b.type = 'button'; b.className = 'simpick'; b.innerHTML = flIcon(f) + '<b></b><span></span>'; b.querySelector('b').textContent = n; b.querySelector('span').textContent = d; b.onclick = () => { $('#simSheet').hidden = true; flInsert(Object.assign({ t: n }, f)); }; g.appendChild(b); }
+  return L.length + flPick3(box, q);
+}
+/* the second group: boxes that are turned round */
+const fl3Has = () => flOn() && flagOn('fluid3');
+function flPick3(box, q) {
+  if (!fl3Has()) return 0; const L = FL_TPL3.filter(([n, h], i) => !q || (n + ' ' + h + ' ' + FL_SEEK[FL_TPL.length + i] + ' ' + FL_WORD + ' สามมิติ 3 มิติ 3d').toLowerCase().includes(q)); if (!L.length) return 0;
+  const h = document.createElement('h3'); h.textContent = 'ของไหลสามมิติ'; box.appendChild(h); const g = document.createElement('div'); g.className = 'simgrid fl3grid'; box.appendChild(g);
+  for (const [n, d, f] of L) { const b = document.createElement('button'); b.type = 'button'; b.className = 'simpick'; b.innerHTML = flIcon(f) + '<b></b><span></span>'; b.querySelector('b').textContent = n; b.querySelector('span').textContent = d; b.onclick = () => { $('#simSheet').hidden = true; flInsert(Object.assign({ t: n }, f)); }; g.appendChild(b); }
+  return L.length;
+}
+/* "ลมผ่านตึกสามมิติ": the same in three dimensions, when that is what is asked for; null: the readers below */
+function flAsText3(t) {
+  if (!fl3Has() || !/สามมิติ|3 ?มิติ|\b3 ?d\b/.test(t) || !/ไหล|ลม|กระแส|flow|wind|stream/.test(t.replace(/กลม/g, ''))) return null;
+  const i = /หมู่อาคาร|หลายอาคาร|หลายตึก|เมือง|หมู่บ้าน|city|buildings/.test(t) ? 5 : /ตึก|อาคาร|บ้าน|building|house/.test(t) ? 4 : /ปีก|wing|airfoil|แพนอากาศ/.test(t) ? 3 : /เสา|กระบอก|cylinder|ตอม่อ/.test(t) ? 2 : /กล่อง|ลูกบาศก์|box|cube/.test(t) ? 1 : /ทรงกลม|ลูกบอล|ball|sphere/.test(t) ? 0 : -1;
+  return i < 0 ? null : Object.assign({ t: FL_TPL3[i][0] }, JSON.parse(JSON.stringify(FL_TPL3[i][2])));
+}
+/* a typed wish of a clear kind, with its numbers; null: nothing of fluids in it, the other readers go on */
+function flAsText(t) {
+  if (!flOn()) return null; t = stClean(t).toLowerCase(); if (/ไฟฟ้า|แม่เหล็ก|สายไฟ|ลวด|วงจร|electric|magnet|เคลื่อนที่แบบวงกลม|โพรเจกไทล์|projectile/.test(t)) return null;
+  const pick = (n) => Object.assign({ t: n }, JSON.parse(JSON.stringify(FL_TPL.find((x) => x[0] === n)[2]))), num = (u) => { const m = t.match(new RegExp(ST_N + '\\s*(?:' + u + ')(?![a-z/])')); return m ? +m[1] : null; };
+  const flow = /ไหล|ลม|อากาศพลศาสตร์|กระแส|flow|wind|stream|vortex/.test(t.replace(/กลม/g, '')); let f = flAsText3(t);
+  if (f) { /* found above */ } else if (/รู.*ถัง|ถัง.*รู|torricelli|ทอร์ริเชลลี/.test(t)) f = pick('น้ำพุ่งจากรูถัง');
+  else if (/ลอยตัว|แรงพยุง|อาร์คิมิดีส|buoy|archimed/.test(t) || (/ความหนาแน่น/.test(t) && /จม|ลอย/.test(t))) f = pick('แรงลอยตัว');
+  else if (/ความดัน/.test(t) && /ลึก|ใต้น้ำ|depth/.test(t)) f = pick('ความดันกับความลึก');
+  else if (/(แ?เ?บอร์นูลลี|แบร์นูลลี|bernoulli|ความต่อเนื่อง|continuity)/.test(t) && !/คอด|เวนทูรี|venturi|ปีก/.test(t)) f = pick('สมการความต่อเนื่องและแบร์นูลลี');
+  else if (/คอด|เวนทูรี|venturi/.test(t)) f = pick('ท่อคอด (เวนทูรี)');
+  else if (/ปัวซอย|poiseuille/.test(t) || (flow && /ท่อ|pipe/.test(t))) f = pick('การไหลในท่อตรง');
+  else if (flow && /ปีก|wing|airfoil|แพนอากาศ/.test(t)) f = pick('ลมผ่านปีกเครื่องบิน');
+  else if (flow && /ตึก|อาคาร|บ้าน|building|house/.test(t)) f = pick('ลมปะทะอาคาร');
+  else if (flow && /รถ|car\b/.test(t)) f = pick('อากาศไหลผ่านรถ');
+  else if (flow && /กระบอก|วงกลม|เสา|ทรงกลม|ลูกบอล|cylinder|sphere|circle/.test(t)) f = pick('กระแสวนหลังทรงกระบอก');
+  else if (/กระแสวน|vortex/.test(t)) f = pick('กระแสวนหลังทรงกระบอก');
+  else if (/อุโมงค์ลม|wind tunnel|ของไหล|fluid/.test(t)) f = pick('วาดสิ่งกีดขวางเอง');
+  if (!f) return null;
+  if (/อากาศ|ลม|\bair\b|wind/.test(t.replace(/กลม/g, '')) && (f.k === 'flow' || f.d === 3)) f.fl = 'air'; else if (/น้ำมัน|\boil/.test(t)) f.fl = 'oil'; else if (/น้ำผึ้ง|honey/.test(t)) f.fl = 'honey'; else if (/กลีเซอ|glycer/.test(t)) f.fl = 'glyc'; else if (/น้ำทะเล|sea ?water/.test(t)) f.fl = 'sea'; else if (/น้ำ|water/.test(t)) f.fl = 'water';
+  const kmh = num('km/h|กม\\.?/ชม\\.?|กิโลเมตรต่อชั่วโมง'), cms = num('cm/s|ซม\\.?/วินาที|เซนติเมตรต่อวินาที'), ms = num('m/s|เมตรต่อวินาที|เมตร/วินาที'), v = kmh != null ? kmh / 3.6 : cms != null ? cms / 100 : ms;
+  if (v > 0) { if (f.k === 'flow' || f.d === 3) { f.U = Math.min(100, Math.max(1e-4, v)); } else if (f.k === 'bern') f.v = v; }
+  const a = stAngle(t); if (a != null && f.o && f.o[0] && f.o[0][0] === 'wing') f.o[0][4] = Math.max(-20, Math.min(30, a));
+  if (f.d === 3) { const w = f.o[0]; if (a != null && w.k === 'wing') w.r = Math.max(-20, Math.min(30, a)); return f; }
+  const d = num('kg/m3|kg/m³|kg/m\\^3|กิโลกรัมต่อลูกบาศก์เมตร'); if (d && f.k === 'buoy') f.rb = d; const cc = num('g/cm3|g/cm³|g/cm\\^3|กรัมต่อลูกบาศก์เซนติเมตร'); if (cc && f.k === 'buoy') f.rb = cc * 1000;
+  const L = stMeters(t); if (L && f.k === 'depth') f.h = Math.min(10, L); if (L && f.k === 'jets') f.H = Math.min(5, L);
+  const D = num('cm|ซม\\.?|เซนติเมตร'); if (D && f.k === 'flow' && f.o && f.o[0]) f.w = D / 100 / f.o[0][3];
+  return f;
 }
 
 
@@ -2366,7 +2504,7 @@ function orb3Mark(kind, a, b) {
 const LIFE_KINDS = [
   ['sway', 'ไหวตามลม', 'ต้นไม้ ดอกไม้ หญ้า โคนนิ่ง ยอดไหว', 0],
   ['flutter', 'พลิ้ว', 'ธง ผ้า ผม ริบบิ้น พลิ้วเป็นคลื่นจากด้านซ้าย', 0],
-  ['breathe', 'หายใจ', 'ตัวละครยืนนิ่ง อกขยับขึ้นลงเบา ๆ', 0],
+  ['breathe', 'หายใจ', 'ตัวละครยืนนิ่ง อกเคลื่อนขึ้นลงเบา ๆ', 0],
   ['beat', 'เต้นตุบ ๆ', 'หัวใจ ดาว ไฟกะพริบ', 0],
   ['bob', 'ลอยขึ้นลง', 'ลูกโป่ง เรือ ผี เมฆ', 1],
   ['spin', 'หมุน', 'กังหัน ล้อ ดาว นาฬิกา', 0],
