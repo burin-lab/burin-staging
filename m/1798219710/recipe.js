@@ -923,12 +923,13 @@ function rcGL() {
      from the canvas in a later task than drew it, hence preserveDrawingBuffer */
   let gl = null, g2 = false; try { if (!window.__rcNoGL && RC.lost < 2) { gl = !window.__rcGL1 && !RC.no2 && cv.getContext('webgl2', o); g2 = !!gl; gl = gl || cv.getContext('webgl', o); } } catch (e) { gl = null; }
   if (!gl) { RC.noGL = true; rcWhy(RC.lost > 1 ? 'การ์ดจอหลุดสองครั้ง' : 'เบราว์เซอร์ไม่ให้ WebGL'); RM.u32 = true; return null; }
+  if (gl.isContextLost()) { RC.lost++; rcWhy('การ์ดจอหลุดครั้งที่ ' + RC.lost + ' ตอนเริ่ม'); RM.u32 = true; return null; } /* taken back at once: drawn without it this time, asked for again next time */
   /* the context is lost: the pictures stay and a new one draws them again; lost twice, the meshes are drawn in JavaScript */
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (RC.cv !== cv) return; clearTimeout(RC.jt); rcWhy('การ์ดจอหลุดครั้งที่ ' + (RC.lost + 1) + (RC.job ? ' ตอนวาด' + RC.job.what + ' ' + RC.job.px + ' จุด' : ' ตอนว่าง')); RC.gl = RC.P = RC.cur = RC.job = RC.fa = null; RC.lost++; rcAll(); });
   /* a fence with nothing before it: one that answers tells that fences work here, so a picture that gets no answer
      later is a chip that is too slow, and nothing has to wait for it to find that out */
   RC.f0 = g2 ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null; if (g2) gl.flush();
-  RC.g2 = g2; RC.gen++; RC.nf = RC.sig = 0; RC.hot = []; RC.par = gl.getExtension('KHR_parallel_shader_compile'); RC.hi = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0;
+  RC.g2 = g2; RC.gen++; RC.nf = RC.sig = 0; RC.hot = []; RC.par = gl.getExtension('KHR_parallel_shader_compile'); RC.hi = glHigh(gl);
   RM.u32 = g2 || !!gl.getExtension('OES_element_index_uint');
   try { const d = gl.getExtension('WEBGL_debug_renderer_info'); RC.gpu = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) { RC.gpu = ''; }
   /* the programs start to compile now; with KHR_parallel_shader_compile nothing waits (rcReady asks each frame) */
