@@ -337,6 +337,9 @@ function vcEar(name) {
     return t.length ? Math.min.apply(null, t) : -1;
   };
   E.isOpen = function () { return open; };
+  // for a talk that flows (palflow.js): the words so far; and a complete command done now, whatever might still follow
+  E.peek = function () { return open ? { words: E.words, first: first, at: at, acted: !!acted } : null; };
+  E.obey = function (now) { var r = open && !acted ? read() : null; return r && r.k === 'cmd' ? [act(r, now - at, true)] : []; };
   // Surely not meant for the companion: the name can only stand in front, and what stands there has settled. Not while a
   // command may follow the name said alone. The recognizer need not hear the rest (drop)
   E.idle = function (now) {

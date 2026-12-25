@@ -525,6 +525,7 @@ async function rdQ(q) {
   if (!skMay()) return; ++SK.run; const p = q.parentNode, U = []; const add = (el, pre) => { const d = skDom(el); if (d.t.trim()) U.push({ k: 'dom', el, t: d.t, map: d.map, pre }); };
   add(q); const op = p.querySelector('.exopts');
   if (op) for (const b of op.querySelectorAll('.exopt')) { const l = b.querySelector('b'), s = b.querySelector('span'); if (s) { const d = skDom(b); U.push({ k: 'dom', el: b, t: d.t.replace(/^([ก-ฮ])\s*/, '$1 '), map: skShift(d, l) }); } }
+  else if (p.querySelector('.siyn')) for (const x of p.querySelectorAll('.siyn .siyt')) add(x); /* statements answered yes or no (situ.js) */
   else { const n = q.nextElementSibling && Array.from(p.querySelectorAll('.note')).find((x) => /^\s*ก\./.test(x.textContent)); if (n) add(n); }
   if (U.length) await skStart(U, 'q', p, null, q);
 }
