@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-P8wekzek4d7uR7YZdhQH39xQfHzLELPlMIqltVI9dFg=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-obbRKXgCCNw61dptQbnUJqpgI8Xs3ZHtTh6FF63tBII=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -2457,6 +2457,14 @@ body.present .item .tsize, body.role-student .item .tsize { display: none; }
 .cleandot { left: 4px; top: 4px; color: var(--muted); }
 .item.sim.clean:hover .cleandot, .cleandot[aria-expanded="true"] { opacity: 1; }
 .cleanpill { left: 4px; top: 38px; z-index: 4; }
+/* where the page is small on the screen (a phone): the round button and its row of buttons as large as a finger (scPill in scene.js puts it inside the page) */
+#items.phz .scnhandle { width: calc(34px * var(--hk, 1)); height: calc(34px * var(--hk, 1)); padding: calc(6px * var(--hk, 1)); opacity: 0.8; transform: translate(-75%, -75%); /* off the corner: a small picture stays free to be turned by a finger */ }
+#items.phz .scnhandle::after { content: ''; position: absolute; inset: calc(-5px * var(--hk, 1)); border-radius: 50%; }
+#items.phz .scnpill { transform: scale(var(--hk, 1)); transform-origin: 0 0; box-sizing: border-box; max-width: 340px; z-index: 5; }
+#items.phz .scnpill .sbtns { gap: 6px; }
+#items.phz .scnpill .sbtns button, #items.phz .scnpill .scntog .chip, #items.phz .scnpill select, #items.phz .cleanpill .sbtns .orbcols button { min-width: 44px; min-height: 44px; }
+#items.phz .scnpill .orbcols { flex-wrap: wrap; margin-left: 0; }
+#items.phz .scnpill .gsl input[type="range"] { height: 44px; }
 .orbcols { display: inline-flex; gap: 4px; align-items: center; margin-left: 4px; }
 .cleanpill .sbtns .orbcols button { width: 30px; height: 30px; padding: 3px; border-radius: 50%; }
 .cleanpill .sbtns .orbcols button[aria-pressed="true"] { border: 2px solid #141A22; }
@@ -5729,7 +5737,7 @@ function nbsGo(f) {
 /* at rest at the page's own size, the ink canvas and the zoom canvas are shown pixel for pixel (no smoothing): a line edge
    stays one screen pixel sharp wherever the page sits; while the zoom changes they are smoothed as usual */
 function pxSync() { try { pageEl.classList.toggle('px1', !!S.inkExact && Math.abs((S.zoom || 1) - 1) < 1e-4); pageEl.classList.toggle('pxs', !!S.sharpExact && S.sharpZoom === S.zoom); } catch (e) { /* not ready */ } }
-function applyT() { if (plainSoon.on) plainSoon(); if (PAN && PAN.raf) { cancelAnimationFrame(PAN.raf); PAN.raf = 0; } if (typeof PALM !== 'undefined' && PALM.v) palmView(); if (FLOW.on && !(PAN && PAN.in)) flowCheckLater(); zaddSync(); const zn = document.getElementById('zNum'); if (zn) { const pc = Math.round(S.zoom * 100); if (!panSmoothOn() || zn.__pc !== pc) { zn.__pc = pc; zn.classList.toggle('off', Math.abs(pc - 100) > 1); zn.title = pc === 100 ? 'พอดีหน้า' : 'ตอนนี้ ' + pc + '% แตะเพื่อกลับมาพอดีหน้า'; zn.setAttribute('aria-label', zn.title); } } /* written only when the zoom changed (switch pansmooth): every frame of a scroll wrote the same name again */ { const hk = (1 / ((S.base || 1) * (S.zoom || 1))).toFixed(3); if (hk !== S.hk) { S.hk = hk; itemsEl.style.setProperty('--hk', hk); } } /* set only when the zoom changed: setting it restyled every box on the page each frame */ wrapEl.style.willChange = 'transform'; S.lastT = performance.now(); if (typeof JK !== 'undefined' && !JK.raf && panMoving()) jkStart(); /* var: applyT runs before that line */ pxSync(); if (!(typeof GLIDE !== 'undefined' && GLIDE.ca && caSync())) { const dpr = window.devicePixelRatio || 1, rx = Math.round((S.tx + (PAN ? PAN.ox : 0)) * dpr) / dpr, ry = Math.round((S.ty + (PAN ? PAN.oy : 0) + rubber(S.pull || 0) + (BNC ? BNC.y : 0)) * dpr) / dpr; wrapEl.style.transform = 'translate(' + rx + 'px,' + ry + 'px) scale(' + S.zoom + ')'; } if ((S.watchers || liveDisplays()) && !S.present && !(PF && PF.mv)) emitView(); /* throttled inside, with a last update when the movement stops: the audience screen follows while the teacher is still scrolling, not only after */ sharpLater(); if (NBS.on) nbsSync(); if (PALH && PALH.view) PALH.view(); }
+function applyT() { if (plainSoon.on) plainSoon(); if (PAN && PAN.raf) { cancelAnimationFrame(PAN.raf); PAN.raf = 0; } if (typeof PALM !== 'undefined' && PALM.v) palmView(); if (FLOW.on && !(PAN && PAN.in)) flowCheckLater(); zaddSync(); const zn = document.getElementById('zNum'); if (zn) { const pc = Math.round(S.zoom * 100); if (!panSmoothOn() || zn.__pc !== pc) { zn.__pc = pc; zn.classList.toggle('off', Math.abs(pc - 100) > 1); zn.title = pc === 100 ? 'พอดีหน้า' : 'ตอนนี้ ' + pc + '% แตะเพื่อกลับมาพอดีหน้า'; zn.setAttribute('aria-label', zn.title); } } /* written only when the zoom changed (switch pansmooth): every frame of a scroll wrote the same name again */ { const hk = (1 / ((S.base || 1) * (S.zoom || 1))).toFixed(3); if (hk !== S.hk) { S.hk = hk; itemsEl.style.setProperty('--hk', hk); itemsEl.classList.toggle('phz', phSmall()); } } /* set only when the zoom changed: setting it restyled every box on the page each frame */ wrapEl.style.willChange = 'transform'; S.lastT = performance.now(); if (typeof JK !== 'undefined' && !JK.raf && panMoving()) jkStart(); /* var: applyT runs before that line */ pxSync(); if (!(typeof GLIDE !== 'undefined' && GLIDE.ca && caSync())) { const dpr = window.devicePixelRatio || 1, rx = Math.round((S.tx + (PAN ? PAN.ox : 0)) * dpr) / dpr, ry = Math.round((S.ty + (PAN ? PAN.oy : 0) + rubber(S.pull || 0) + (BNC ? BNC.y : 0)) * dpr) / dpr; wrapEl.style.transform = 'translate(' + rx + 'px,' + ry + 'px) scale(' + S.zoom + ')'; } if ((S.watchers || liveDisplays()) && !S.present && !(PF && PF.mv)) emitView(); /* throttled inside, with a last update when the movement stops: the audience screen follows while the teacher is still scrolling, not only after */ sharpLater(); if (NBS.on) nbsSync(); if (PALH && PALH.view) PALH.view(); }
 /* ---------- the page under a finger, lean (owner 23 Dec 2026: "sliding is still not smooth", switch panlean) ----------
    While the finger is down the page is moved by the app. Measured on a slowed processor, what was left in the way:
    (1) every move event wrote the page's place and then asked for the size of the page area, so the browser had to work
@@ -5886,6 +5894,16 @@ function kbBack() {
   if (P.size) { KB.t = setTimeout(kbBack, 120); return; } /* a line is being written: the page does not slide under the pen */
   kbMove(-KB.dy); KB.pid = null; const y = S.ty; clampT(); if (S.ty !== y) applyT();
 }
+/* what lies at the foot of the screen (the controls of the body on a phone) covers no picture: the page moves up by what is covered, as for a keyboard, and
+   comes back when it goes; after the pen, once the writing rests; not at all when the page was moved by hand meanwhile */
+function dockSee(pic, dock) {
+  if (S.present || S.show || KB.up || P.size && KB.dy) return; if (KB.pid && KB.pid !== S.pid) KB.dy = 0; const q = pic.getBoundingClientRect(), v = vp.getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), top = (dk.width > v.width * 0.5 && dk.top - v.top < 60 ? dk.bottom : v.top) + 4, m = Math.min(q.bottom - dock.getBoundingClientRect().top + 8, q.top - top);
+  if (m > 3) { kbMove(m); KB.dock = S.ty; }
+}
+function dockGone(pen) {
+  if (KB.dock == null) return; const y = KB.dock; KB.dock = null;
+  const back = () => { if (!KB.dy || KB.dock != null || KB.up) return; if (P.size || (pen && now() - (S.lastPen || 0) < 1500)) { setTimeout(back, 200); return; } if (Math.abs(S.ty - y) > 1) { KB.dy = 0; clampT(); applyT(); } else kbBack(); }; back();
+}
 function kbSync(all) {
   try {
     const f = kbField(), de = document.documentElement;
@@ -5894,7 +5912,7 @@ function kbSync(all) {
     if (!KB.up && !up) KB.vh = vp.clientHeight;
     KB.up = up;
     const kb = big ? Math.round(m.over) : 0; if (kb !== KB.kb) { KB.kb = kb; de.style.setProperty('--kb', kb + 'px'); de.classList.toggle('kbup', kb > 0); }
-    if (!up) { kbBack(); return; }
+    if (!up) { if (KB.dock == null) kbBack(); return; }
     if (itemsEl.contains(f)) {
       if (KB.dy && KB.pid !== S.pid) KB.dy = 0;
       const v = vp.getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), c = kbCaret(f);
@@ -7115,6 +7133,7 @@ function buildItemEl(it, forExport) {
   else if (it.type === 'lab') { buildLab(d, it, forExport); }
   else { d.innerHTML = mdToHtml(it.md || ''); d._mn = d.childNodes.length; if (it.hand && HAND_IDS.includes(it.hand)) { d.classList.add('hand', 'hand-' + it.hand); if (okHex(it.ink)) d.style.color = it.ink; } if (okHex(it.clr)) d.style.color = it.clr; /* a colour given to the words (task 3.9) */ }
   if (!forExport && it.fr === 0) plainBox(d, it);
+  if (!forExport && phKind(d, it)) phBox(d, it);
   if (!forExport && !it.lock && !zoPin(it) && it.by !== 'teacher' && (['graph', 'sim', 'scene', 'lab', 'video', 'svg'].includes(it.type) || it.diary)) { const z = document.createElement('button'); z.type = 'button'; z.className = it.diary ? 'tsize br' : 'tsize'; z.setAttribute('aria-label', 'ลากเพื่อย่อหรือขยายกล่อง'); z.title = 'ลากเพื่อย่อหรือขยาย'; z.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4h8v8 M16 4L4 16 M4 8v8h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; d.appendChild(z); }
   if (!forExport && !it.lock && !zoPin(it) && it.by !== 'teacher' && (!it.type || it.type === 'text' || it.type === 'img' || it.type === 'svg' || ['graph', 'sim', 'scene', 'lab', 'video'].includes(it.type))) { const g = document.createElement('button'); g.type = 'button'; g.className = 'tgrab'; g.setAttribute('aria-label', 'จับเพื่อเลือก ย้าย หรือลบ'); g.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v15 M2.5 10h15 M10 2.5l-2.2 2.2 M10 2.5l2.2 2.2 M10 17.5l-2.2-2.2 M10 17.5l2.2-2.2 M2.5 10l2.2-2.2 M2.5 10l2.2 2.2 M17.5 10l-2.2-2.2 M17.5 10l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'; d.appendChild(g); }
   if (!forExport && it.qref && (!isStudentSide() || it.by !== 'teacher')) {
@@ -10344,8 +10363,13 @@ function plainStill(it) { try { if (it.mag && mnRe) mnRe(it); else if (it.mov &&
 function plainCss() {
   if ($('#plbCss')) return; const s = document.createElement('style'); s.id = 'plbCss';
   s.textContent = '.item.plb{background:transparent!important;border-color:transparent!important;box-shadow:none!important}.item.plb canvas{background:transparent!important;border-color:transparent!important}#page.darkpaper .item.plb:not(.plown)>canvas,#page.darkpaper .item.plb.lab{filter:invert(1) hue-rotate(180deg)}'
-    + '.item.plb>.gh{opacity:0;visibility:hidden;transition:opacity .25s}.item.plb.lab>.gh{opacity:1;visibility:visible}.item.plb>.plpan{position:absolute;left:0;right:0;top:100%;box-sizing:border-box;padding:6px 12px 12px;border-radius:16px;background:rgba(255,255,255,0.95);color:#14181F;box-shadow:0 8px 30px rgba(20,33,61,0.14);opacity:0;visibility:hidden;transition:opacity .25s;z-index:3;overscroll-behavior:contain;touch-action:pan-y}.item.plb>.plpan.up{top:auto;bottom:0}'
-    + '.item.plb>.plpan .mgbar{--mk:1!important}.item.plb>.plpan .mgs.mgs{background:transparent;color:#14181F;margin:0;padding:0}.item.plb>.plpan .mgs.mgs .mgp{color:#2F4BB8}.item.plb.plon{z-index:4}.item.plb.plon>.gh,.item.plb.plon>.plpan{opacity:1;visibility:visible}.item.plb.plon>.gh button{background:rgba(255,255,255,0.94)}#page.darkpaper .item.plb.plon>.gh{color:#EEF1F5}.item.plb.plon>.gh button{color:#14181F}body.present .item.plb>.gh,body.present .item.plb>.plpan,body.showscr .item.plb>.gh,body.showscr .item.plb>.plpan{display:none}@media (prefers-reduced-motion:reduce){.item.plb>.gh,.item.plb>.plpan{transition:none}}';
+    + '.item.plb>.gh{opacity:0;visibility:hidden;transition:opacity .25s}.item.plb.lab>.gh{opacity:1;visibility:visible}.item>.plpan{position:absolute;left:0;right:0;top:100%;box-sizing:border-box;padding:6px 12px 12px;border-radius:16px;background:rgba(255,255,255,0.95);color:#14181F;box-shadow:0 8px 30px rgba(20,33,61,0.14);opacity:0;visibility:hidden;transition:opacity .25s;z-index:3;overscroll-behavior:contain;touch-action:pan-y}.item>.plpan.up{top:auto;bottom:0}'
+    + '.item.plb>.plpan .mgbar{--mk:1!important}.item.plb>.plpan .mgs.mgs{background:transparent;color:#14181F;margin:0;padding:0}.item.plb>.plpan .mgs.mgs .mgp{color:#2F4BB8}.item.plb.plon,.item.phb.plon{z-index:4}.item.plb.plon>.gh,.item.plon>.plpan{opacity:1;visibility:visible}.item.plb.plon>.gh button{background:rgba(255,255,255,0.94)}#page.darkpaper .item.plb.plon>.gh{color:#EEF1F5}.item.plb.plon>.gh button{color:#14181F}body.present .item.plb>.gh,body.present .item>.plpan,body.showscr .item.plb>.gh,body.showscr .item>.plpan{display:none}@media (prefers-reduced-motion:reduce){.item.plb>.gh,.item>.plpan{transition:none}}'
+    /* on a phone (phz): one panel with all that is pressed, each at least 44 points, what is used most on top */
+    + '.item>.plpan.plk.plk{display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;font-family:var(--ui)}.plpan.plk.plk.plk>*{flex:0 0 auto;margin:0}.plpan.plk.plk>.gsl{order:1}.plpan.plk.plk>.sro{order:2}.plpan.plk.plk>.scntog{order:3}.plpan.plk.plk>.shint{order:4}.plpan.plk .plhd,.plpan.plk .plhd .sbtns{display:flex;flex-wrap:wrap;gap:6px}.plpan.plk .plhd:empty{display:none}'
+    + '.plpan.plk.plk.plk.plk button,.plpan.plk.plk.plk.plk select{min-height:44px;min-width:44px;padding:0 13px;font-size:14px;opacity:1}.plpan.plk.plk.plk.plk .plhd button{border-radius:12px;border:1px solid #D6DCE4;background:#FFFFFF;color:#14181F;font-family:inherit;font-weight:600}.plpan.plk.plk.plk.plk .plhd button[aria-pressed="true"]{background:#2F4BB8;border-color:#2F4BB8;color:#FFFFFF}'
+    + '.plpan.plk.plk.plk.plk .gsl{font-size:15px;grid-template-columns:minmax(24px,max-content) minmax(110px,1fr) minmax(48px,max-content);gap:2px 10px}.plpan.plk.plk.plk.plk .gsl span{max-width:112px;line-height:1.25}.plpan.plk.plk.plk.plk .gsl input[type="range"]{height:44px;min-width:0}'
+    + '.phgap{opacity:0.4}#items.phz .item.phb>.gh button,#items.phz .item.phb>.gsl input,#items.phz .item.phb>.scntog>*,.phgap,.phgap *{pointer-events:none!important}';
   document.head.appendChild(s);
 }
 /* called when the box is built: everything but its head and its picture goes into the floating panel */
@@ -10355,32 +10379,55 @@ function plainBox(d, it) {
   const pan = document.createElement('div'); pan.className = 'plpan no-ink'; for (const e of [...d.children]) if (!pic.includes(e)) pan.appendChild(e); d.appendChild(pan);
   for (const n of ['pointerdown', 'pointerup']) pan.addEventListener(n, (e) => e.stopPropagation());
   if (!PLB.has(it.id)) PLB.set(it.id, { id: it.id, on: false }); const r = PLB.get(it.id); r.d = d; r.pan = pan; for (const k of ['plon', 'flon']) d.classList.toggle(k, r.on); if (r.on) requestAnimationFrame(() => plainPlace(r));
+  plainTap(d, r);
+}
+/* a tap on the picture brings the panel, another takes it away */
+function plainTap(d, r) {
   if (S.present || S.show) return; let q = null;
-  d.addEventListener('pointerdown', (e) => { q = e.pointerType === 'pen' || e.button > 0 || pan.contains(e.target) || e.target.closest('button,input,select') || S.tool === 'lasso' || S.tool === 'laser' ? null : [e.pointerId, e.clientX, e.clientY, e.timeStamp]; if (!q) return;
+  d.addEventListener('pointerdown', (e) => { q = e.pointerType === 'pen' || e.button > 0 || (r.ph && !phSmall()) || (r.pan && r.pan.contains(e.target)) || e.target.closest('button,input,select') || S.tool === 'lasso' || S.tool === 'laser' ? null : [e.pointerId, e.clientX, e.clientY, e.timeStamp]; if (!q) return;
     const up = (v) => { if (!q || v.pointerId !== q[0]) return; window.removeEventListener('pointerup', up, true); const o = q; q = null; if (v.timeStamp - o[3] > 350 || Math.hypot(v.clientX - o[1], v.clientY - o[2]) > 10 || !findItem(r.id)) return; plainShow(r.id, !r.on);
       /* a finger that writes: the tap was for the buttons, not a dot on the picture */
       setTimeout(() => { const u = S.undo[S.undo.length - 1], k = u && u.t === 'add' && u.stroke; if (k && k.on === r.id && k.p.length <= 9 && S.mine.length && S.mine[S.mine.length - 1].id === k.id) { undo(); S.redo.pop(); updUndo(); } }, 0); }; window.addEventListener('pointerup', up, true); }, true);
+}
+/* a graph and a model in its frame keep their buttons in the box. Where the page is shown small (a phone) these are too small for a finger: a tap on the
+   box brings them in the same panel as a model without a frame has, at the size of the screen; a faint copy keeps their place meanwhile */
+const phSmall = () => (S.base || 1) * (S.zoom || 1) < 0.62;
+const phKind = (d, it) => plainOn() && !plainIt(it) && !d.classList.contains('bare') && !d.classList.contains('clean') && !d.classList.contains('modwait') && (it.type === 'graph' || it.type === 'sim' || (it.type === 'scene' && !!it.spec && !it.spec.bare));
+function phBox(d, it) { if (S.present || S.show) return; plainCss(); d.classList.add('phb'); if (!PLB.has(it.id)) PLB.set(it.id, { id: it.id, on: false }); const r = PLB.get(it.id); r.d = d; r.pan = null; r.put = null; r.ph = true; plainTap(d, r); if (r.on) requestAnimationFrame(() => { if (r.on && r.d === d && d.isConnected) plainShow(r.id, true); }); }
+const phHead = (d) => { const g = d.querySelector(':scope>.gh'); return g ? [...g.children].filter((e) => e.matches('button,.sbtns')) : []; };
+function phIn(r) {
+  if (r.pan || !r.d) return; const d = r.d, pan = document.createElement('div'), hd = document.createElement('div'); pan.className = 'plpan plk no-ink'; hd.className = 'plhd'; pan.appendChild(hd); r.put = [];
+  const go = (e, to) => { const c = e.cloneNode(true); c.classList.add('phgap'); c.setAttribute('aria-hidden', 'true'); c.inert = true; e.replaceWith(c); to.appendChild(e); r.put.push([c, e]); };
+  const L = [...d.children].filter((e) => e.matches('.gsl,.scntog,.sro,.shint')); for (const e of phHead(d)) go(e, hd); for (const e of L) go(e, pan);
+  for (const n of ['pointerdown', 'pointerup']) pan.addEventListener(n, (e) => e.stopPropagation()); d.insertBefore(pan, d.firstChild); r.pan = pan; void pan.offsetWidth;
+}
+function phOut(r) { if (!r.pan || !r.put) return; for (const [c, e] of r.put) c.replaceWith(e); r.pan.remove(); r.pan = r.put = null; }
+/* the buttons at the head of a model without a frame go into its panel on a phone, and back */
+function phPlain(r, on) {
+  if (r.ph || !r.pan || !r.d) return; let hd = r.pan.querySelector(':scope>.plhd'); r.pan.classList.toggle('plk', on);
+  if (on && !hd) { const L = phHead(r.d); if (!L.length) return; hd = document.createElement('div'); hd.className = 'plhd'; r.pan.insertBefore(hd, r.pan.firstChild); L.forEach((e) => hd.appendChild(e)); }
+  else if (!on && hd) { const g = r.d.querySelector(':scope>.gh'); if (g) [...hd.children].forEach((e) => g.appendChild(e)); hd.remove(); }
 }
 /* the buttons of a storyboard, a program and a mind map as large as a finger on a phone (barFit), as wide as the page at most.
    Where the page is small on the screen (a phone) the panel is as large as anywhere else, inside the page; magnets and the stream size their own */
 function barFit(b, it) { b.style.width = 'max-content'; const w = b.offsetWidth; if (!w || !b.isConnected) return; const k = Math.min(44 / 32 / (S.base || 1), Math.max(1, (W - 24) / w)), x = Math.max(0, 12 - (it.x + it.w - 8 - w * k)); if (k <= 1.1 && !x) return; b.style.transform = 'translateX(' + Math.round(x) + 'px) scale(' + k.toFixed(2) + ')'; b.style.transformOrigin = b.classList.contains('low') || it.y > 32 * k ? '100% 100%' : '100% 0'; }
 /* the view moved under a panel that is open: where it fits is looked for again when the page rests */
 let plainT = 0; function plainSoon() { clearTimeout(plainT); plainT = setTimeout(() => { if (P.size || document.querySelector('.plpan input:active,.flpan input:active')) { plainSoon(); return; } plainSoon.on = false; document.dispatchEvent(new Event('burin-view')); for (const r of PLB.values()) if (r.on && r.d && r.d.isConnected) plainPlace(r); for (const d of document.querySelectorAll('.item.flbox.froff.flon')) plainSpot(d, d.querySelector('.flpan'), 1); }, 160); }
-function plainPlace(r) { const it = findItem(r.id); if (it && r.d && r.pan && !it.mag && !it.fluid) { const z = Math.max(0.1, (S.base || 1) * (S.zoom || 1)), k = z < 0.826 ? clamp(1 / z, 1, 3.2) : 1, s = r.pan.style; if (k > 1.15) { const w = Math.min((W - 16) / k, Math.max((it.w || 300) / k, 330)); s.width = Math.round(w) + 'px'; s.left = Math.round(clamp(it.x + (it.w || 300) / 2 - w * k / 2, 8, Math.max(8, W - 8 - w * k)) - it.x) + 'px'; s.right = 'auto'; s.transform = 'scale(' + k.toFixed(3) + ')'; } else s.width = s.left = s.right = s.transform = ''; r.pk = k > 1.15 ? k : 1; } else r.pk = 1;
+function plainPlace(r) { const it = findItem(r.id); if (r.ph && !phSmall()) { plainShow(r.id, false); return; } if (it && !it.mag && !it.fluid && (it.type === 'scene' || it.type === 'sim')) phPlain(r, phSmall()); if (it && r.d && r.pan && !it.mag && !it.fluid) { const z = Math.max(0.1, (S.base || 1) * (S.zoom || 1)), k = z < 0.826 ? clamp(1 / z, 1, 3.2) : 1, s = r.pan.style; if (k > 1.15) { const w = Math.min((W - 16) / k, Math.max((it.w || 300) / k, 330)); s.width = Math.round(w) + 'px'; s.left = Math.round(clamp(it.x + (it.w || 300) / 2 - w * k / 2, 8, Math.max(8, W - 8 - w * k)) - it.x) + 'px'; s.right = 'auto'; s.transform = 'scale(' + k.toFixed(3) + ')'; } else s.width = s.left = s.right = s.transform = ''; r.pk = k > 1.15 ? k : 1; } else r.pk = 1;
   if (it && r.d && r.pan) plainSpot(r.d, r.pan, r.pk); }
 /* under the picture where there is room for all of the panel, on the page and on the screen; else above it; else on the larger side, rolling
    inside; only where the picture fills the screen over its foot. The bars of the app and the strip one talks to the companion in are not room */
 function plainSpot(d, pan, k) {
   if (!pan) return; plainSoon.on = true;
   const wd = window.pyWordsAt && window.pyWordsAt(), least = wd ? 110 : 150; pan.classList.remove('pyfold');
-  const s = pan.style; s.maxHeight = s.overflowY = s.bottom = s.top = ''; pan.classList.remove('up'); s.transformOrigin = k === 1 ? '' : '0 0'; const q = d.getBoundingClientRect(), z = q.width / (d.offsetWidth || 1) || 1, h = pan.offsetHeight * k * z, a = pan.getBoundingClientRect(), v = $('#viewport').getBoundingClientRect(), pg = $('#page').getBoundingClientRect(), mid = (q.top + q.bottom) / 2; let t = Math.max(v.top, pg.top), b = Math.min(v.bottom, window.innerHeight, pg.bottom + 8 * z);
+  const s = pan.style; s.maxHeight = s.overflowY = s.bottom = s.top = ''; pan.classList.remove('up'); s.transformOrigin = k === 1 ? '' : '0 0'; let q = d.getBoundingClientRect(); const z = q.width / (d.offsetWidth || 1) || 1, gap = pan.classList.contains('plk') && d.querySelector(':scope>.phgap'); if (gap) { q = { top: q.top, bottom: gap.getBoundingClientRect().top, width: q.width }; s.top = Math.round((q.bottom - q.top) / z) + 'px'; } /* over the faint copy of the buttons, just under the picture */ const h = pan.offsetHeight * k * z, a = pan.getBoundingClientRect(), v = $('#viewport').getBoundingClientRect(), pg = $('#page').getBoundingClientRect(), mid = (q.top + q.bottom) / 2; let t = Math.max(v.top, pg.top), b = Math.min(v.bottom, window.innerHeight, pg.bottom + 8 * z);
   for (const e of document.querySelectorAll('#dock,.pagenav,#selbar,#palTalk,#laBar')) { if (!e.offsetHeight || getComputedStyle(e).visibility === 'hidden') continue; const o = e.getBoundingClientRect(); if (o.right < a.left || o.left > a.right || o.height > v.height * 0.6) continue; if ((o.top + o.bottom) / 2 > (e.id === 'palTalk' ? mid : (v.top + v.bottom) / 2)) b = Math.min(b, o.top); else t = Math.max(t, o.bottom); }
   if (wd && wd[2] > a.left && wd[0] < a.right) { if ((wd[1] + wd[3]) / 2 > mid) b = Math.min(b, wd[1]); else t = Math.max(t, wd[3]); }
   const lo = b - q.bottom - 4, hi = q.top - t - 4, hold = (m) => { s.maxHeight = Math.floor(m / (k * z)) + 'px'; s.overflowY = 'auto'; }; if (h <= lo) return; if (wd && h > hi && Math.max(lo, hi) < least) { pan.classList.add('pyfold'); return; } /* the words of the companion are up and leave no room: back when they are gone */ const up = h <= hi || (hi > lo && hi >= least);
-  if (up) { pan.classList.add('up'); s.bottom = '100%'; if (k !== 1) s.transformOrigin = '0 100%'; if (h > hi) hold(hi); } else if (lo >= least) hold(lo); else { pan.classList.add('up'); s.bottom = Math.round((q.bottom - Math.max(b - 4, t + 120)) / z) + 'px'; if (k !== 1) s.transformOrigin = '0 100%'; if (h > (b - t) * 0.45) hold(Math.max(120, (b - t) * 0.45)); }
+  if (up) { pan.classList.add('up'); s.top = 'auto'; s.bottom = '100%'; if (k !== 1) s.transformOrigin = '0 100%'; if (h > hi) hold(hi); } else if (lo >= least) hold(lo); else { pan.classList.add('up'); s.top = 'auto'; s.bottom = Math.round(((gap ? d.getBoundingClientRect().bottom : q.bottom) - Math.max(b - 4, t + 120)) / z) + 'px'; if (k !== 1) s.transformOrigin = '0 100%'; if (h > (b - t) * 0.45) hold(Math.max(120, (b - t) * 0.45)); }
 }
 function plainShow(id, on) {
-  let r = PLB.get(id); if (!r) PLB.set(id, r = { id }); clearTimeout(r.t); r.on = !!on; if (r.d) { r.d.classList.toggle('plon', r.on); r.d.classList.toggle('flon', r.on); if (r.on) { document.dispatchEvent(new Event('burin-model')); plainPlace(r); } } if (!r.on) return; r.touch = performance.now();
+  let r = PLB.get(id); if (!r) PLB.set(id, r = { id }); clearTimeout(r.t); r.on = !!on && !(r.ph && !phSmall()); if (r.ph) { if (r.on) phIn(r); else if (r.pan) setTimeout(() => { if (!r.on) phOut(r); }, 260); } if (r.d) { r.d.classList.toggle('plon', r.on); r.d.classList.toggle('flon', r.on); if (r.on) { document.dispatchEvent(new Event('burin-model')); plainPlace(r); } } if (!r.on) return; r.touch = performance.now();
   const wait = () => { r.t = setTimeout(() => { if (performance.now() - r.touch < 5500 || (r.pan && r.pan.contains(document.activeElement) && document.activeElement.matches('select,input[type=text],textarea'))) return wait(); if (findItem(id)) plainShow(id, false); else PLB.delete(id); }, 1500); }; wait();
 }
 window.addEventListener('pointerdown', (e) => { for (const r of PLB.values()) if (r.on) { if (r.d && r.d.contains(e.target) && e.pointerType !== 'pen') r.touch = performance.now(); else plainShow(r.id, false); } }, true);
@@ -28472,7 +28519,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798249819';
+const BUILD = '1798260655';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28498,7 +28545,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261226-76f28199';
+const VERSION = '20261226-c956cc36';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 112;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }

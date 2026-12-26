@@ -492,22 +492,22 @@ const mgTitle = (m) => m.t || MG_T[m.k].ti();
 function mgSteps(m) { return MG_T[m.k].steps(m).map(([n, c], i) => { const cap = (m.c && m.c[i]) || c; return { n, c: cap, d: mgClamp(3.4 + cap.length * 0.05, 5, 10.5) }; }); }
 
 /* ---------- one frame: the same for the canvas and the still ---------- */
-function mgDraw(g, m, i, u, k) {
+function mgDraw(g, m, i, u, k, bare) {
   const T = MG_T[m.k], St = mgSteps(m), n = St.length, s = { i, u, k, d: St[i].d };
-  g.p(['R', 1, 1, MGW - 2, MGH - 2, 18], { f: MC.paper, s: MC.line, w: 2 });
+  if (!bare) g.p(['R', 1, 1, MGW - 2, MGH - 2, 18], { f: MC.paper, s: MC.line, w: 2 });
   /* the numbers, then the picture under the words */
   T.draw(g, m, s);
   const F = mgFit(mgTitle(m), 500, 1, 23, 15, 1); g.t(F.L[0], 22, 34, F.z, { b: 1 });
   let x = 22; for (const [a, b] of T.read(m, s)) { const wa = mgWide(a, 15.5), wb = mgWide(String(b), 17, 1); if (x + wa + wb > 704) break; g.t(a, x, 62, 15.5, { c: MC.mut }); g.t(String(b), x + wa + 7, 62, 17, { b: 1, c: '#1F5688' }); x += wa + wb + 28; }
   const w = Math.min(22, 170 / n); for (let j = 0; j < n; j++) { const a = MGW - 20 - (n - j) * w; g.p(['R', a, 24, w - 5, 7, 3.5], { f: '#DCE2EA' }); if (j < i || (j === i && u > 0.02)) g.p(['R', a, 24, (w - 5) * (j < i ? 1 : Math.max(0.35, u)), 7, 3.5], { f: MC.orange }); }
   /* the caption, in time with the picture */
-  g.p(['R', 12, 408, MGW - 24, 80, 14], { f: '#F3EFE6' }); g.dot(42, 448, 17, MC.orange); g.t(String(i + 1), 42, 455, 20, { a: 'middle', b: 1, c: '#FFFFFF', h: 0 });
+  if (!bare) g.p(['R', 12, 408, MGW - 24, 80, 14], { f: '#F3EFE6' }); g.dot(42, 448, 17, MC.orange); g.t(String(i + 1), 42, 455, 20, { a: 'middle', b: 1, c: '#FFFFFF', h: 0 });
   const C = mgFit(St[i].c, 622, 2, 22, 14), lh = C.z * 1.45, y0 = 448 + C.z * 0.34 - (C.L.length - 1) * lh / 2; C.L.forEach((t, j) => g.t(t, 72, y0 + j * lh, C.z, { h: 0 }));
 }
 /* the clock at a moment of the timeline, so a still is always the same picture */
 const mgClock = (m, i, u) => { const St = mgSteps(m); let t = 0; for (let j = 0; j < i; j++) t += St[j].d; return t + u * St[i].d; };
-function mgSvg(m) {
-  const T = MG_T[m.k], at = m.hold != null ? [m.hold, m.hu == null ? 1 : m.hu] : T.still, out = []; mgDraw(mgPen(null, out), m, at[0], at[1], mgClock(m, at[0], at[1]));
+function mgSvg(m, bare) {
+  const T = MG_T[m.k], at = m.hold != null ? [m.hold, m.hu == null ? 1 : m.hu] : T.still, out = []; mgDraw(mgPen(null, out), m, at[0], at[1], mgClock(m, at[0], at[1]), bare);
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + MGW + ' ' + MGH + '" role="img">' + out.join('') + '</svg>';
 }
 
@@ -529,7 +529,7 @@ function mgPaint(it, r) {
   const cv = r.cv; if (!cv) return; const w = cv.clientWidth || it.w || 560; if (!w) return;
   /* as sharp as the screen, at most 1.5 million points */
   const k = Math.min(w / MGW * (window.devicePixelRatio || 1) * Math.max(0.3, (S.base || 1) * (S.zoom || 1)), 2.05), W2 = Math.round(MGW * k), H2 = Math.round(MGH * k); if (cv.width !== W2 || cv.height !== H2) { cv.width = W2; cv.height = H2; }
-  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, H2); c.setTransform(W2 / MGW, 0, 0, H2 / MGH, 0, 0); c.lineCap = c.lineJoin = 'round'; mgDraw(mgPen(c), it.mov, r.i, r.u, r.k);
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, H2); c.setTransform(W2 / MGW, 0, 0, H2 / MGH, 0, 0); c.lineCap = c.lineJoin = 'round'; mgDraw(mgPen(c), it.mov, r.i, r.u, r.k, plainBare(it));
 }
 function mgTick(ts) {
   MG.raf = 0; const dt = MG.last ? Math.min(0.1, (ts - MG.last) / 1000) : 0.016; if (MG.last && dt < 0.0135) { MG.raf = requestAnimationFrame(mgTick); return; } MG.last = ts; let any = false;
@@ -541,9 +541,10 @@ function mgBtn(r) { const b = r.pb; if (!b) return; const t = r.playing ? tr('�
 /* the button of the page that plays or stops everything */
 const mgIs = (id) => { const r = MG.rt.get(id); return !!(r && r.playing); };
 function mgSet(id, on) { const r = MG.rt.get(id), it = findItem(id); if (!r || !it) return; if (on && mgStill()) return; r.playing = on; r.stop = null; if (on) mgKick(); mgBtn(r); }
+const mgRe = (it) => { it.svg = mgSvg(it.mov, plainBare(it)); };
 /* what the presenter does goes with the page, quietly: the same element stays, nothing is drawn anew here */
 function mgKeep(it, f) {
-  if (!mgMay(it)) return; f(it.mov); it.svg = mgSvg(it.mov); const r = MG.rt.get(it.id); if (r) r.key = it.mov.hold == null ? '' : it.mov.hold + ':' + it.mov.hu;
+  if (!mgMay(it)) return; f(it.mov); mgRe(it); const r = MG.rt.get(it.id); if (r) r.key = it.mov.hold == null ? '' : it.mov.hold + ':' + it.mov.hu;
   const el = itemElOf(it.id); if (el) { el._sig = JSON.stringify(Object.assign({}, it, { x: 0, y: 0, w: 0 })); const o = el.querySelector('svg.mgstill'); if (o) mgStillIn(o.parentNode, it); } savePage();
 }
 function mgStillIn(d, it) { const o = d.querySelector('svg.mgstill'), t = document.createElement('div'); t.innerHTML = cleanSvg(it.svg) || ''; const s = t.querySelector('svg'); if (!s) return; s.setAttribute('class', 'mgstill'); if (o) o.replaceWith(s); else d.insertBefore(s, d.firstChild); }
@@ -559,7 +560,7 @@ function mgPlay(it) {
 /* ---------- the box ---------- */
 function mgStyle() {
   if ($('#mgStyle')) return; const s = document.createElement('style'); s.id = 'mgStyle';
-  s.textContent = '.item.mgbox .mgpic{position:relative}.item.mgbox .mgpic svg{border-radius:18px}.item.mgbox .mgpic canvas{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:18px;pointer-events:none}.item.mgbox .mgpic.on svg{visibility:hidden}'
+  s.textContent = '.item.mgbox .mgpic,.item.mgbox .mgbar{pointer-events:auto}/* else no finger reaches the buttons nor the picture; the pen still writes on it, a finger still moves the page */.item.mgbox .mgpic{position:relative}.item.mgbox .mgpic svg{border-radius:18px}.item.mgbox .mgpic canvas{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:18px;pointer-events:none}.item.mgbox .mgpic.on svg{visibility:hidden}'
     + '.item.mgbox .mgbar{display:flex;flex-wrap:wrap;align-items:center;gap:calc(6px*var(--mk,1)) calc(8px*var(--mk,1));margin-top:calc(6px*var(--mk,1));padding:calc(5px*var(--mk,1)) calc(8px*var(--mk,1));border-radius:calc(14px*var(--mk,1));background:#FFFEFA;border:1.5px solid #D8DDE4;color:#2B3440;font:600 calc(15px*var(--mk,1))/1.3 var(--ui)}'
     + '.item.mgbox .mgbar button{min-width:calc(44px*var(--mk,1));min-height:calc(44px*var(--mk,1));padding:0 calc(12px*var(--mk,1));border-radius:calc(12px*var(--mk,1));border:1px solid #D6DCE4;background:#FFFFFF;color:#2B3440;font:inherit;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center}'
     + '.item.mgbox .mgbar .mgmain{background:#EAF1F9;border-color:#A9C3DF;color:#1F5688;min-width:calc(76px*var(--mk,1))}.item.mgbox .mgbar button svg{width:calc(20px*var(--mk,1));height:calc(20px*var(--mk,1));display:block}.item.mgbox .mgbar button:focus-visible{outline:3px solid #2F6FB0;outline-offset:1px}'
@@ -599,7 +600,7 @@ function mgEdit(id) {
   const it = findItem(id); if (!it || !it.mov || !mgMay(it)) return; mgStyle(); let sh = $('#mgSheet'); if (!sh) { sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'mgSheet'; sh.hidden = true; sh.innerHTML = '<div class="panel" role="dialog" aria-label="แก้คำบรรยาย"><div class="histtop"><h2>แก้คำบรรยาย</h2><button class="btn" type="button" data-x="off">ปิด</button></div><div class="mgw"></div><div class="mgf"><button class="btn" type="button" data-x="own">ใช้คำของแอป</button><button class="btn solid" type="button" data-x="ok">บันทึก</button></div></div>'; document.body.appendChild(sh); sh.addEventListener('click', (e) => { if (e.target === sh) sh.hidden = true; }); }
   const m = it.mov, w = sh.querySelector('.mgw'), St = mgSteps(m), own = !m.e; w.textContent = ''; const t = document.createElement('input'); t.className = 'mgt'; t.maxLength = 70; t.value = mgTitle(m); t.setAttribute('aria-label', 'ชื่อเรื่อง'); w.appendChild(t);
   const rows = St.map((s, i) => { const r = document.createElement('div'), b = document.createElement('b'), c = document.createElement('div'), a = document.createElement('textarea'); r.className = 'mgr'; b.textContent = i + 1; a.rows = 2; a.maxLength = 220; a.value = s.c; a.setAttribute('aria-label', 'คำบรรยายขั้นที่ ' + (i + 1)); let n = null; if (m.e) { n = document.createElement('input'); n.maxLength = 70; n.value = s.n; n.setAttribute('aria-label', 'ชื่อขั้นที่ ' + (i + 1)); c.appendChild(n); } c.appendChild(a); r.append(b, c); w.appendChild(r); return { a, n, was: s.c }; });
-  sh.querySelector('[data-x="own"]').hidden = !own || !(m.c || m.t); const save = (reset) => { const items = clone(S.page.items || []), x = items.find((q) => q.id === id); if (!x) { sh.hidden = true; return; } const q = x.mov; if (reset) { delete q.c; delete q.t; } else { q.t = t.value.trim() === MG_T[q.k].ti() ? '' : t.value; if (q.e) rows.forEach((r, i) => { q.e[i].n = r.n.value.trim() || q.e[i].n; q.e[i].c = r.a.value; }); else { const base = MG_T[q.k].steps(q); q.c = rows.map((r, i) => (r.a.value.trim() && r.a.value.trim() !== base[i][1] ? r.a.value : null)); } } x.mov = mgClean(q); x.svg = mgSvg(x.mov); x.alt = 'ภาพเคลื่อนไหว ' + mgTitle(x.mov); setItems(items, clone(S.page.items || [])); sh.hidden = true; };
+  sh.querySelector('[data-x="own"]').hidden = !own || !(m.c || m.t); const save = (reset) => { const items = clone(S.page.items || []), x = items.find((q) => q.id === id); if (!x) { sh.hidden = true; return; } const q = x.mov; if (reset) { delete q.c; delete q.t; } else { q.t = t.value.trim() === MG_T[q.k].ti() ? '' : t.value; if (q.e) rows.forEach((r, i) => { q.e[i].n = r.n.value.trim() || q.e[i].n; q.e[i].c = r.a.value; }); else { const base = MG_T[q.k].steps(q); q.c = rows.map((r, i) => (r.a.value.trim() && r.a.value.trim() !== base[i][1] ? r.a.value : null)); } } x.mov = mgClean(q); mgRe(x); x.alt = 'ภาพเคลื่อนไหว ' + mgTitle(x.mov); setItems(items, clone(S.page.items || [])); sh.hidden = true; };
   sh.querySelector('[data-x="ok"]').onclick = () => save(false); sh.querySelector('[data-x="own"]').onclick = () => save(true); sh.querySelector('[data-x="off"]').onclick = () => { sh.hidden = true; }; closeSheets(); sh.hidden = false;
 }
 
@@ -715,7 +716,8 @@ async function mgDo(q, box, text) { if (!q) return null; if (q.model) { const sp
 async function mgRun(text, box, sel, ink, skip) {
   if (MG.busy) return; if (!planSimOk({})) return; MG.busy = true; const pid = S.pid; let FW = null;
   try {
-    if (text) { const sp = await mgProblem(text); if (S.pid !== pid) return; if (sp && !(skip || []).includes(sp.title)) { mgPutModel(sp, box); return; } const q = mgPick(text, skip); if (q && (await mgDo(q, box, text) || S.pid !== pid)) return; if (S.pid !== pid) return; if (q) return mgNone(sel); }
+    if (text) { const sp = await mgProblem(text); if (S.pid !== pid) return; if (sp && !(skip || []).includes(sp.title)) { mgPutModel(sp, box); return; } const q = mgPick(text, skip); if (q && (await mgDo(q, box, text) || S.pid !== pid)) return; if (S.pid !== pid) return; if (q) return mgNone(sel);
+      /* a topic with living things for the page (task 9.19): shown first, placed by a second tap */ if (flagOn('livelay')) { try { await need('livelay'); if (S.pid !== pid || (LLH.take && await LLH.take(text))) return; } catch (e) { /* that part is off */ } } }
     const task = ink.length ? 'read' : 'gen', lim = AI.limits ? AI.limits(task) : null, can = AI.ready(task) && !(ink.length && lim && !lim.images);
     if (!can) { if (ink.length && !text) { needAIInk('read', true); return; } mgNone(sel); return; }
     const ctl = new AbortController(); FW = floatWait('กำลังหาภาพเคลื่อนไหวที่ตรงกับเรื่อง', ['อ่านเรื่อง', 'เลือกแบบที่ถูกต้อง'], () => ctl.abort(), box); const im = ink.length ? await inkBlob(ink, 14) : null; if (ink.length && !im && !text) { mgNone(sel); return; }

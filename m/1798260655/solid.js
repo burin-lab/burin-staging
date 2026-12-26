@@ -193,7 +193,7 @@ function sgMake(V, F) {
   const M = { V, T: [], F: [], faces: [], E: [], C: [], gen: 1 }, G = new Map(), K = V.length, H = new Map();
   for (const f of F) {
     const n = sgNormal(V, f.L[0]); let k; if (!f.g) k = sgFlat(M, f.L, n, f.th);
-    else { k = G.get(f.g); if (k == null) { k = M.faces.length; G.set(f.g, k); M.faces.push({ Q: [], nv: new Map(), th: f.th, tip: f.tip }); } const l = f.L[0], S = M.faces[k]; S.Q.push(l); if (l.length < 5) for (let i = 1; i + 1 < l.length; i++) { M.T.push([l[0], l[i], l[i + 1]]); M.F.push(k); } else { const m = M.faces.length; sgFlat(M, f.L, n, ''); M.faces.length = m; for (let i = M.F.length - 1; i >= 0 && M.F[i] === m; i--) M.F[i] = k; }
+    else { k = G.get(f.g); if (k == null) { k = M.faces.length; G.set(f.g, k); M.faces.push({ Q: [], nv: new Map(), th: f.th, tip: f.tip }); } const l = f.L[0], S = M.faces[k]; S.Q.push(l); if (l.length < 5) { /* a corner that points inward: cut from that corner, else a piece folds over */ const c = (i, j) => sgCross(sgSub(V[l[i]], V[l[0]]), sgSub(V[l[j]], V[l[0]])), o = l.length === 4 && sgDot(c(1, 2), c(2, 3)) < 0 ? [l[1], l[2], l[3], l[0]] : l; for (let i = 1; i + 1 < o.length; i++) { M.T.push([o[0], o[i], o[i + 1]]); M.F.push(k); } } else { const m = M.faces.length; sgFlat(M, f.L, n, ''); M.faces.length = m; for (let i = M.F.length - 1; i >= 0 && M.F[i] === m; i--) M.F[i] = k; }
       let w = [0, 0, 0]; for (let i = 1; i + 1 < l.length; i++) w = sgAdd(w, sgCross(sgSub(V[l[i]], V[l[0]]), sgSub(V[l[i + 1]], V[l[0]]))); for (const i of l) { const o = S.nv.get(i); S.nv.set(i, o ? sgAdd(o, w) : w); } }
     for (const l of f.L) for (let i = 0; i < l.length; i++) H.set(l[i] * K + l[(i + 1) % l.length], [k, n]);
   }
@@ -571,6 +571,17 @@ function sgPart(q, i) {
 }
 /* every part is of a kind this app knows */
 function sgKnown(s) { return !(s && Array.isArray(s.parts) && s.parts.some((q) => q && typeof q.k === 'string' && !Object.prototype.hasOwnProperty.call(SGK, q.k))); }
+/* what is being tested on it (app/solidtest.js, switch "mattest"): only the settings, never results. q: el current, ht heat, fl a stream
+   round it, dw seeping water, bu floating, ld a load. a, b: where: part, face, at (a place on that part, in its own axes, for a spot).
+   s: other materials for this test only; own: values that were typed; cmp: a part in a second material beside it */
+function sgTest(t, parts) {
+  if (!t || typeof t !== 'object' || !['el', 'ht', 'fl', 'dw', 'bu', 'ld'].includes(t.q) || !parts.length) return null; const o = { q: t.q }, has = (id) => typeof id === 'string' && parts.some((p) => p.id === id), mat = (m) => (typeof m === 'string' && /^[a-z0-9]{1,12}$/.test(m) ? m : ''), n = (k, a, b) => { if (typeof t[k] === 'number' && isFinite(t[k]) && t[k] >= a && t[k] <= b) o[k] = +t[k].toPrecision(6); };
+  const spot = (x) => { if (!x || typeof x !== 'object' || !has(x.p)) return null; const c = { p: x.p, f: Math.round(sgNum(x.f, 0, 0, 5000)) }; if (Array.isArray(x.at)) c.at = sgV3(x.at, [0, 0, 0], SG_BIG); return c; }; for (const k of ['a', 'b', 'pt']) { const c = spot(t[k]); if (c) o[k] = c; }
+  if (t.s && typeof t.s === 'object') { const m = {}; for (const p of parts) if (Object.prototype.hasOwnProperty.call(t.s, p.id) && mat(t.s[p.id])) m[p.id] = t.s[p.id]; if (Object.keys(m).length) o.s = m; }
+  if (t.own && typeof t.own === 'object') { const m = {}; for (const p of parts) if (Object.prototype.hasOwnProperty.call(t.own, p.id)) { const v = t.own[p.id]; if (typeof v === 'number' && v > 1e-24 && v < 1e24) m[p.id] = +v.toPrecision(6); } if (Object.keys(m).length) o.own = m; }
+  if (t.cmp && typeof t.cmp === 'object' && has(t.cmp.id) && mat(t.cmp.m)) o.cmp = { id: t.cmp.id, m: t.cmp.m }; if (mat(t.fl)) o.fl = t.fl; if (['two', 'twoall', 'arm', 'armall'].includes(t.how)) o.how = t.how;
+  n('V', 1e-6, 1e6); n('T1', -273, 5000); n('T2', -273, 5000); n('t', 0.01, 1e8); n('dp', 1e-4, 1e5); n('U', 1e-4, 1000); n('F', 1e-3, 1e8); for (const k of ['run', 'air', 'spot', 'j', 'in']) if (t[k]) o[k] = 1; if (t.sur === 0 || t.sur === 1) o.sur = t.sur; if (t.un) o.un = 1; return o;
+}
 function sgClean(s) {
   s = s && typeof s === 'object' ? s : {}; const o = { v: 1, unit: SG_UNITS.includes(s.unit) ? s.unit : 'cm', parts: [] }, ids = new Set();
   for (const q of (Array.isArray(s.parts) ? s.parts : []).slice(0, SG_MAX)) { const p = sgPart(q, o.parts.length); if (!p) continue; while (ids.has(p.id)) p.id = 'p' + (ids.size + 1) + (ids.has('p' + (ids.size + 1)) ? 'x' + ids.size : ''); ids.add(p.id); o.parts.push(p); }
@@ -581,6 +592,8 @@ function sgClean(s) {
   const M = s.marks; if (M && typeof M === 'object') { const m = {}; if (M.d) m.d = 1; if (M.l) m.l = 1; if (Array.isArray(M.p)) { const P = M.p.slice(0, 3).filter((v) => Array.isArray(v) && v.length >= 3 && v.every((x) => typeof x === 'number' && isFinite(x))).map((v) => sgV3(v, [0, 0, 0], 2 * SG_BIG)); if (P.length) m.p = P; } if (Object.keys(m).length) o.marks = m; }
   if (Array.isArray(s.view)) o.view = [sgR(sgNum(s.view[0], 30, -720, 720)), sgR(sgNum(s.view[1], 20, -90, 90)), sgR(sgNum(s.view[2], 1, 0.5, 5))];
   const K = s.sk; if (K && typeof K === 'object' && ['ext', 'rev', 'swp', 'vws'].includes(K.r) && Array.isArray(K.L) && o.parts.some((p) => p.id === 'sk')) { const L = K.L.slice(0, 40).filter(Array.isArray).map((l) => l.slice(0, 400).map((x) => Math.round(sgNum(x, 0, -1e4, 1e4) * 2) / 2)).map((l) => (l.length % 2 ? l.slice(0, -1) : l)).filter((l) => l.length); if (L.length) o.sk = { r: K.r, an: K.an === 1 ? 1 : 3, L }; }
+  if (s.test) { const t = sgTest(s.test, o.parts); if (t) o.test = t; }
+  const D = s.dwg; if (D && typeof D === 'object') { const d = {}, n = sgTxt(D.n, 60), b = sgTxt(D.by, 40); if (n) d.n = n; if (b) d.by = b; if (D.a === 3) d.a = 3; if (D.p === 'A3') d.p = 'A3'; if (D.s === 0) d.s = 0; if (D.j) d.j = 1; if (Object.keys(d).length) o.dwg = d; } /* the drawing of it (solidout.js): name, by, third angle, paper, no section, parts that touch as one */
   o.cw = sgR(sgNum(s.cw, 0, 0, 1e5)); o.as = sgR(sgNum(s.as, 0.8, 0.3, 2)); if (/^#[0-9a-f]{6}$/i.test(s.ink || '')) o.ink = s.ink.toUpperCase(); if (s.mark) o.mark = 1;
   return o;
 }
@@ -1015,6 +1028,445 @@ function smStrip(o) {
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { SMAT, SM_FIN, SM_SET, SM_T, SM_G, SM_LIT, SM_ROOM, SMK, smMaker, smWork, smWant, smHave, smNow, smLit, smLight, smClean, smName, smLook, smInk, smFits, smRatio, smAxes, smVerts, smCut, smInner, smFlat, SM_OWN, smPlace, smShade, smTone, smRaster, smStill, smBall, smRows, smFirst, smPut, smFin, smFins, smHex, smRgb, smLum };
 
+/* ---------- what a made thing is made of, and what that does (tasks 9.1, 9.15, 9.16): the computation, by itself.
+   No page, no canvas; needs app/solidgeo.js before it (in Node it is required). Tests: tests/t_matcore.js, tests/t_matflow.js.
+
+   What is here
+     MT_MAT MT_FLU   what is known of the materials and fluids, each number with where it was read; what was not found is not there
+     mtGrid          an it.solid as a grid of cells (runs in slices)          mtSpots   a chosen face or patch as points on the surface
+     mtCore          one self-contained function, for a worker of its own like fl3Core(): div(k grad u) = c du/dt on that grid
+     mtBar mtLayers mtShell mtPoise mtDarcy   the formulas as they are taught, with the numbers put in
+     mtBody          mass, centre of mass, tipping, floating                  mtBeam mtColumn   first load tests by beam theory
+     mtMask mtPour   the thing as an obstacle in app/fluid3core.js
+
+   What the numbers are worth: approximate, for learning and for comparing, not an engineering certificate. Real materials differ
+   from piece to piece; every property carries the range that was found.
+
+   Units inside are SI. The grid: planes X, Y, Z of any spacing, laid on the flat faces of the parts, so layers and boxes are met
+   exactly; every cell is divided in S x S x S small ones, each belonging to one part. What passes between two cells is counted by the
+   small faces that are solid on both sides, and the way through different materials in series (harmonic mean); so a body that lies
+   aslant carries a uniform current exactly, without steps. A fixed value is set where the surface really is, not at the cell ---------- */
+const MT_G = typeof module === 'object' && module && module.exports && typeof sgBody === 'undefined' ? require('./solidgeo.js') : { sgBody: typeof sgBody === 'undefined' ? null : sgBody, sgVol: typeof sgVol === 'undefined' ? null : sgVol, sgIn2: typeof sgIn2 === 'undefined' ? null : sgIn2, sgLoop: typeof sgLoop === 'undefined' ? null : sgLoop, sgArea2: typeof sgArea2 === 'undefined' ? null : sgArea2 };
+const MT_UNIT = { cm: 0.01, m: 1, mm: 0.001, 'นิ้ว': 0.0254, 'หน่วย': 0.01 }, MT_g = 9.80665;
+
+/* ---------- materials ----------
+   Read on 25 Dec 2569 (2026) through a web search that shows extracts of the pages, because the machine could not open the pages
+   themselves: whoever can, should compare them once with the page named.
+   each property: [typical, lowest, highest, source]; typical null: only a range was found, or too wide a one to name one value;
+   a property that is missing was not found. '~' after a source: the typical value is the middle of the range (geometric for r, K).
+     d density kg/m3          r resistivity ohm m (rd dry, rw wet)     k thermal conductivity W/(m K)     c specific heat J/(kg K)
+     e emissivity             p porosity (share)                       K permeability m2                  E Young's modulus Pa
+     a expansion 1/K          T highest sensible temperature, C (Tk: melt, soft, use)
+     s strength Pa: { w: ductile, brittle or wood; y yield; t in bending or tension; z crushing }, for wood along the grain */
+const MT_SRC = {
+  a36: 'MakeItFrom, AZoM 6117 and Wikipedia, ASTM A36', ksu: 'King Saud Univ., resistivity table (faculty.ksu.edu.sa .../table.pdf)', hyp: 'HyperPhysics, Tables/rstiv.html', byu: 'BYU Cleanroom, Resistivities; RF Cafe, resistivity.htm', a304: 'UPMET 304 datasheet; Austral Wright 304; ASTM A240 minimum strengths', al6: 'AZoM 6636, MakeItFrom and Wikipedia, 6061-T6 (AA typical)',
+  cu: 'AZoM 6312, MakeItFrom and National Bronze, C11000', br: 'AZoM 6341, Concast and nuclear-power.com, C26000', brr: 'Concast C26000, 28 % IACS (100 % is 1.7241e-8 ohm m); Electronics Notes 6 to 9e-8', au: 'WebElements; AZoM 1965 (Goodfellow); MIT 6.777 material database', gg: 'Matmatch, DIN 1691 GG-20 and grey iron; MakeItFrom, ASTM grade 30', em: 'Engineering ToolBox, emissivity d_447', emf: 'Fluke, emissivity table', emn: 'Neutrium, total normal emissivities; ThermoWorks',
+  brc: 'Engineering ToolBox, specific heat d_391 with its readers\' notes (about 380)', ex: 'Engineering ToolBox d_95; Missouri S&T PHYS 2211 table', exm: 'Misumi, thermal expansion coefficients; MakeItFrom', teak: 'AdvantageLumber, teak; CIRAD Tropix 2023, teak', oak: 'AdvantageLumber, white oak; The Wood Book sample (102 to 105 MPa)', pine: 'NIBIO (after Wagenfuehr, Holzatlas 1996); WoodSolutions, Scots pine', wal: 'Engineering ToolBox, timber d_1789, black walnut', ply: 'Engineering ToolBox d_1789; Wood Handbook table, sheathing plywood', plk: 'Engineering ToolBox d_429',
+  wk: 'worked out: Wood Handbook ch. 4, k = G (0.1941 + 0.004064 M) + 0.01864 across the grain, M = 12 % (as in chemics.wood)', wc: 'worked out: Wood Handbook ch. 4, heat capacity of wood at 20 C, 12 % moisture (as in chemics.wood)', wr: 'King Saud Univ. table: oven-dry wood 1e14 to 1e16, damp wood 1e3 to 1e4', wK: 'Kawabe and Mori, J. Soc. Mater. Sci. Japan 30 (1981) 666: air-dried conifers 0.04 to 1.2 darcy along the grain',
+  bam: 'J. Mater. Sci. 2015 (Moso, Guadua): density, E 5 to 25 GPa, tension 100 (inner) to 800 MPa (outer); Moso crushing 45 to 65 MPa', con: 'Engineering ToolBox, concrete d_1223', conk: 'IES VE table 6 (CIBSE), dense cast concrete; NCC 2022 J, solid concrete; reinforced 2.3', conr: 'RILEM TC 154-EMC: 1e1 (wet) to 1e6 (dry) ohm m', conp: 'PMC4269331 (16.5 %); PMC8745793 (11 to 17 %, 1e-21 m2)', wsh: 'Wikipedia, table of specific heat capacities; LibreTexts appendix G',
+  gy: 'IES VE table 6: gypsum plaster 1200 kg/m3 0.42; light 0.18; with sand 0.82', bri: 'Incropera, table of common materials: brick, common', brk: 'Engineering ToolBox: brickwork 0.6 to 1.0; dense 1.31', brp: 'C. Hall, NQ11 (English common brick 0.309); firing studies 0.17 to 0.33', brz: 'a study of fired bricks, 16.1 to 28.9 MPa (extract only, one of SciELO Rev. Materia and PMC7918474)', gra: 'MakeItFrom, granite; ASTM C615 (at least 10.34 MPa bending, 131 MPa crushing); building tables 2500 to 2700 kg/m3', tel: 'Telford et al., Applied Geophysics, resistivity of rocks (as copied by AGI and U. Alberta)',
+  hc: 'AQTESOLV, aquifer properties (after Freeze and Cherry 1979, Domenico and Schwartz), K = conductivity x 1.02e-7 m s at 20 C', mar: 'MakeItFrom, marble; Engineering ToolBox 2.08 to 2.94', til: 'makers\' data sheets of porcelain stoneware (ISO 10545)', tik: 'building table: clay tiles 2000 kg/m3, 1.0', gl: 'Pilkington ATS-129; National Glass Association FM05-12; MakeItFrom', pm: 'Perspex, GEHR, Build It Solar and MakeItFrom, cast acrylic', ab: 'MakeItFrom, Netzsch and Powertec, ABS',
+  nr: 'Netzsch, natural rubber; Matmatch', nrr: 'King Saud Univ. table and Engineering ToolBox, hard rubber', nrE: 'Wikidoc, Young\'s modulus: rubber at small strain', lea: 'heat transfer tables: leather, dry 860 kg/m3, 1.5 kJ/(kg K), 0.12 to 0.15', ler: 'NBS J. Res. 48 (1952): over 1e14 dry, under 1e7 ohm m at 30 % moisture', cot: 'Engineering ToolBox d_429 and d_447', pap: 'Physics Hypertextbook, conduction; Neutrium', air: 'Cengel and Cimbala, table of air at 20 C', wat: 'Anton Paar, water (IAPWS 2008); wood science literature 0.61 W/(m K)', solid: 'solid metal or glass: nothing passes'
+};
+const mtWood = (d) => { const g = d / 1.12 / 1000; return Math.round((g * (0.1941 + 0.004064 * 12) + 0.01864) * 1000) / 1000; }, MT_WC = [1620, 1200, 2900, 'wc'], MT_NIL = [0, 0, 0, 'solid'], MT_WR = { r: [1e15, 1e3, 1e16, 'wr~'], rd: 1e15, rw: 3e3 };
+const MT_MAT = {
+  steel: { d: [7850, 7800, 7900, 'a36'], r: [1.42e-7, 1.42e-7, 1.43e-7, 'a36'], k: [50, 25, 93, 'a36'], c: [470, 420, 470, 'a36'], e: [0.79, null, null, 'em'], p: MT_NIL, K: MT_NIL, E: [2e11, 2e11, 2e11, 'a36'], a: [1.2e-5, 1.08e-5, 1.2e-5, 'ex'], T: [1420, 1420, 1460, 'a36'], Tk: 'melt', s: { w: 'ductile', y: [2.5e8, 2.2e8, 2.5e8, 'a36'], t: [4e8, 4e8, 5.5e8, 'a36'] } },
+  stainless: { d: [8000, 7900, 8030, 'a304'], r: [7.2e-7, 6.9e-7, 7.2e-7, 'a304'], k: [16.2, 15, 16.3, 'a304'], c: [500, 500, 500, 'a304'], e: [0.85, null, null, 'em'], p: MT_NIL, K: MT_NIL, E: [1.93e11, 1.93e11, 2e11, 'a304'], a: [1.73e-5, null, null, 'ex'], T: [1400, 1399, 1454, 'a304'], Tk: 'melt', s: { w: 'ductile', y: [2.05e8, 2.05e8, 1.05e9, 'a304'], t: [5.15e8, 5.15e8, null, 'a304'] } },
+  alu: { d: [2700, 2700, 2700, 'al6'], r: [3.99e-8, 3.25e-8, 3.99e-8, 'al6'], k: [167, 151, 202, 'al6'], c: [896, 896, 900, 'al6'], e: [0.09, 0.05, 0.77, 'em'], p: MT_NIL, K: MT_NIL, E: [6.89e10, 6.8e10, 6.89e10, 'al6'], a: [2.3e-5, null, null, 'ex'], T: [582, 580, 652, 'al6'], Tk: 'melt', s: { w: 'ductile', y: [2.76e8, 2.4e8, 2.76e8, 'al6'] } },
+  copper: { d: [8890, null, null, 'cu'], r: [1.72e-8, 1.68e-8, 1.72e-8, 'hyp'], k: [390, 390, 391, 'cu'], c: [385, 385, 390, 'cu'], e: [0.037, 0.023, 0.052, 'em~'], p: MT_NIL, K: MT_NIL, E: [1.17e11, 1.15e11, 1.17e11, 'cu'], a: [1.66e-5, 1.6e-5, 1.7e-5, 'ex'], T: [1065, 1065, 1083, 'cu'], Tk: 'melt', s: { w: 'ductile', y: [6.9e7, 6.9e7, 3.9e8, 'cu'] } },
+  brass: { d: [8530, 8530, 8530, 'br'], r: [6.16e-8, 6e-8, 9e-8, 'brr'], k: [120, 120, 121.2, 'br'], c: [380, 377, 380, 'brc'], e: [0.22, 0.03, 0.6, 'emf'], p: MT_NIL, K: MT_NIL, E: [1.1e11, null, null, 'br'], a: [1.99e-5, 1.9e-5, 1.99e-5, 'br'], T: [916, 916, 954, 'br'], Tk: 'melt' },
+  gold: { d: [19300, 19280, 19300, 'au'], r: [2.44e-8, 2.44e-8, 2.44e-8, 'ksu'], k: [318, 315, 320, 'au'], c: [129, 128.7, 129, 'au'], e: [0.47, null, null, 'em'], p: MT_NIL, K: MT_NIL, E: [7.8e10, 7.8e10, 7.9e10, 'au'], a: [1.42e-5, 1.4e-5, 1.42e-5, 'ex'], T: [1064, 1064, 1064, 'au'], Tk: 'melt', s: { w: 'ductile', t: [1.2e8, 1.2e8, 2.2e8, 'au'] } },
+  /* grey cast iron */
+  iron: { d: [7150, 7150, 7500, 'gg'], r: [7.7e-7, null, null, 'gg'], k: [46, 20, 80, 'gg'], c: [490, 460, 490, 'gg'], p: MT_NIL, K: MT_NIL, E: [1e11, 8.8e10, 1.13e11, 'gg~'], a: [1.1e-5, 1.1e-5, 1.5e-5, 'gg'], s: { w: 'brittle', t: [2.4e8, 1.6e8, 4.5e8, 'gg'], z: [null, 5.7e8, 1.29e9, 'gg'] } },
+  /* a skin on steel, not a material to build with: the inside is steel */
+  rust: { as: 'steel' },
+  teak: Object.assign({ d: [655, null, null, 'teak'], k: [mtWood(655), null, null, 'wk'], c: MT_WC, E: [1.228e10, 1.228e10, 1.374e10, 'teak'], s: { w: 'wood', t: [9.71e7, 9.71e7, 1.011e8, 'teak'], z: [5.48e7, 5.48e7, 5.6e7, 'teak'] } }, MT_WR),
+  pine: Object.assign({ d: [510, 330, 890, 'pine'], k: [mtWood(510), null, null, 'wk'], c: MT_WC, K: [2e-13, 4e-14, 1.2e-12, 'wK~'], E: [1.03e10, 6.9e9, 2.01e10, 'pine'], s: { w: 'wood', t: [8.2e7, 4.4e7, null, 'pine'], z: [4.6e7, 3.5e7, 9.4e7, 'pine'] } }, MT_WR),
+  oak: Object.assign({ d: [755, null, null, 'oak'], k: [mtWood(755), null, null, 'wk'], c: MT_WC, e: [0.89, null, null, 'em'], E: [1.23e10, 1.215e10, 1.23e10, 'oak'], a: [5e-6, null, null, 'ex'], s: { w: 'wood', t: [1.02e8, 1.02e8, 1.05e8, 'oak'], z: [5.13e7, null, null, 'oak'] } }, MT_WR),
+  walnut: Object.assign({ d: [550, null, null, 'wal'], k: [mtWood(550), null, null, 'wk'], c: MT_WC, E: [1.16e10, null, null, 'wal'], s: { w: 'wood', t: [1.01e8, null, null, 'wal'], z: [5.23e7, null, null, 'wal'] } }, MT_WR),
+  ply: Object.assign({ d: [500, 400, 600, 'ply~'], k: [0.13, null, null, 'plk'], c: MT_WC, E: [7.8e9, 7e9, 8.6e9, 'ply~'], s: { w: 'wood', t: [3.4e7, 2.07e7, 4.83e7, 'ply~'] } }, MT_WR),
+  bamboo: { d: [575, 500, 650, 'bam~'], E: [1.5e10, 5e9, 2.5e10, 'bam~'], s: { w: 'wood', t: [1e8, 1e8, 8e8, 'bam'], z: [5.5e7, 4.5e7, 6.5e7, 'bam~'] } },
+  concrete: { d: [2320, 2240, 2400, 'con~'], r: [3e3, 1e1, 1e6, 'conr~'], rd: 1e6, rw: 1e1, k: [1.4, 1.4, 2.3, 'conk'], c: [880, 840, 880, 'wsh'], e: [0.85, 0.85, 0.92, 'em'], p: [0.165, 0.11, 0.17, 'conp'], K: [null, 1e-21, 8.1e-13, 'conp'], E: [2.75e10, 1.4e10, 4.1e10, 'con~'], a: [1.2e-5, 9e-6, 1.4e-5, 'ex'], s: { w: 'brittle', t: [4e6, 3e6, 5e6, 'con~'], z: [3e7, 2e7, 4e7, 'con~'] } },
+  plaster: { d: [1200, 600, 1682, 'gy'], k: [0.42, 0.18, 0.82, 'gy'], c: [1090, 837, 1090, 'wsh'] },
+  brick: { d: [1920, 1200, 1920, 'bri'], k: [0.72, 0.6, 1.31, 'bri'], c: [835, 835, 840, 'bri'], e: [0.93, 0.81, 0.93, 'emn'], p: [0.309, 0.17, 0.33, 'brp'], a: [5.5e-6, 5.5e-6, 9e-6, 'exm'], s: { w: 'brittle', z: [2.25e7, 1.61e7, 2.89e7, 'brz~'] } },
+  /* granite */
+  stone: { d: [2600, 2500, 2700, 'gra~'], r: [2e4, 3e2, 1.3e6, 'tel~'], k: [2.8, 1.7, 4, 'gra'], K: [2.5e-19, 3e-21, 2e-17, 'hc~'], E: [7e10, null, null, 'gra'], a: [7.4e-6, null, null, 'gra'], s: { w: 'brittle', t: [1.034e7, 1.034e7, 2.4e7, 'gra'], z: [1.31e8, 1.31e8, null, 'gra'] } },
+  marble: { d: [2700, null, null, 'mar'], r: [1.6e5, 1e2, 2.5e8, 'tel~'], k: [3.1, 2.08, 3.1, 'mar'], c: [880, 870, 880, 'wsh'], e: [0.95, null, null, 'em'], K: [2.5e-19, 3e-21, 2e-17, 'hc~'], E: [5.4e10, null, null, 'mar'], a: [null, 2.5e-6, 2.1e-5, 'exm'], s: { w: 'brittle', t: [9e6, null, null, 'mar'] } },
+  tile: { d: [2258, null, null, 'til'], k: [1, null, null, 'tik'], e: [0.924, null, null, 'emn'], a: [7e-6, 6.8e-6, 9e-6, 'til'], s: { w: 'brittle', t: [3.5e7, 3.5e7, 5.29e7, 'til'] } },
+  glass: { d: [2500, 2500, 2500, 'gl'], r: [1e12, 1e10, 1e15, 'byu~'], k: [0.94, 0.9, 1.1, 'gl'], c: [880, 720, 880, 'gl'], e: [0.84, 0.84, 0.94, 'gl'], p: MT_NIL, K: MT_NIL, E: [7.2e10, 7e10, 7.2e10, 'gl'], a: [8.3e-6, 8.3e-6, 9e-6, 'gl'], T: [715, null, null, 'gl'], Tk: 'soft', s: { w: 'brittle', t: [4.1e7, null, null, 'gl'] } },
+  acrylicp: { d: [1190, 1180, 1190, 'pm'], r: [1e13, 1e13, 1.6e14, 'pm'], k: [0.19, 0.17, 0.2, 'pm'], c: [1470, 1470, 2160, 'pm'], E: [3.2e9, 2.9e9, 3.3e9, 'pm'], a: [7.6e-5, 6.8e-5, 7.7e-5, 'pm'], T: [80, 60, 90, 'pm'], Tk: 'use', s: { w: 'brittle', t: [7.2e7, 6.9e7, 7.5e7, 'pm'] } },
+  /* ABS */
+  plastic: { d: [1050, 1030, 1100, 'ab'], r: [1e13, 1e13, 2.26e14, 'ab'], k: [0.17, 0.15, 0.23, 'ab'], c: [1400, 1260, 1680, 'ab'], E: [2.3e9, null, null, 'ab'], a: [9.5e-5, 8e-5, 1.2e-4, 'ab'], T: [100, 100, 110, 'ab'], Tk: 'soft', s: { w: 'ductile', y: [4.41e7, 4.1e7, 4.41e7, 'ab'] } },
+  rubber: { d: [920, 910, 930, 'nr'], r: [1e13, 1e13, 1e15, 'nrr'], k: [0.14, 0.13, 0.28, 'nr'], c: [1990, 1400, 2100, 'nr'], e: [0.945, null, null, 'emn'], E: [null, 1e7, 1e8, 'nrE'] },
+  leather: { d: [860, null, null, 'lea'], r: [1e14, 1e7, 1e14, 'ler'], rd: 1e14, rw: 1e7, k: [0.135, 0.12, 0.15, 'lea~'], c: [1500, null, null, 'lea'] },
+  cotton: { k: [0.04, null, null, 'cot'], e: [0.77, null, null, 'cot'] },
+  paper: { k: [0.05, 0.04, 0.09, 'pap'], e: [0.93, 0.93, 0.94, 'pap'] },
+  clay: { r: [1e1, 1, 1e2, 'tel~'], K: [2.2e-17, 1e-18, 4.8e-16, 'hc~'] },
+  grass: {},
+  /* two more, for water that seeps */
+  sand: { K: [6.5e-13, 2e-14, 2e-11, 'hc~'] },
+  sandstone: { r: [1e3, 1e2, 1e4, 'tel~'], K: [4.3e-15, 3e-17, 6e-13, 'hc~'] },
+  water: { d: [998.2, null, null, 'wat'], k: [0.61, null, null, 'wat'], c: [4180, null, null, 'wat'], e: [0.96, 0.96, 0.98, 'emf'] },
+  air: { d: [1.204, null, null, 'air'], r: [1e12, 1e9, 1e15, 'byu~'], k: [0.02514, null, null, 'air'], c: [1007, null, null, 'air'] }
+};
+const mtMat = (id) => { const m = Object.prototype.hasOwnProperty.call(MT_MAT, id) ? MT_MAT[id] : null; return m && m.as ? MT_MAT[m.as] : m; };
+/* one property as a number, or null. wet true or false: for those that change with water */
+function mtProp(id, k, wet) { const m = mtMat(id); if (!m) return null; if (k === 'r' && wet != null && m.rd) return wet ? m.rw : m.rd; const v = m[k]; return Array.isArray(v) && v[0] != null ? v[0] : null; }
+/* { v, lo, hi, src, mid } for showing */
+function mtFact(id, k) { const m = mtMat(id), v = m && m[k]; if (!Array.isArray(v)) return null; const s = String(v[3] || ''); return { v: v[0], lo: v[1], hi: v[2], src: MT_SRC[s.replace('~', '')] || '', mid: /~$/.test(s) }; }
+
+/* ---------- fluids: [name, density kg/m3, dynamic viscosity Pa s, temperature C, g(as) or l(iquid), source, lowest and highest viscosity].
+   water, sea, air, oil, glyc and honey have the ids of FL_FL in app/fluid.js */
+const MT_FLU = {
+  air: ['อากาศ', 1.204, 1.825e-5, 20, 'g', 'Cengel and Cimbala, table of air at 20 C'], water: ['น้ำ', 998.2, 1.002e-3, 20, 'l', 'IAPWS 2008; NIST standard 1002 uPa s'], hot: ['น้ำร้อน', 971.8, 3.54e-4, 80, 'l', 'Anton Paar, water (IAPWS 2008)'],
+  sea: ['น้ำทะเล', 1024.8, 1.08e-3, 20, 'l', 'J. E. Hall sea water sheet, 35 g/kg; Engineering ToolBox d_840', 1.08e-3, 1.09e-3], eth: ['เอทานอล', 791, 1.2e-3, 20, 'l', 'SFU density table; Engineering ToolBox (1.074e-3 at 25 C)', 1.074e-3, 1.2e-3],
+  oil: ['น้ำมันพืช', 920, 5.98e-2, 20, 'l', 'the value of app/fluid.js; between sunflower 4.9e-2 at 25 C and olive 8.4e-2 at 20 C (Wikipedia, FAMU)', 4.9e-2, 8.4e-2], eng: ['น้ำมันเครื่อง', 881.5, 0.239, 20, 'l', 'Anton Paar, SAE 30 (Engineering ToolBox 0.31)', 0.239, 0.31],
+  glyc: ['กลีเซอรีน', 1261, 1.412, 20, 'l', 'Wikipedia list of viscosities; 1.49 in FAMU table', 1.412, 1.49], honey: ['น้ำผึ้ง', 1420, 9.94, 20, 'l', 'physics.info density; viscosity: the value of app/fluid.js, the thick end of the 2 to 10 Pa s found', 2, 10],
+  blood: ['เลือด', 1060, 3.5e-3, 37, 'l', 'hemorheology reviews: high shear plateau 2.9e-3 to 4.1e-3; taken as a Newtonian fluid, which blood in small or slow vessels is not', 2.9e-3, 4.1e-3], hg: ['ปรอท', 13550, 1.526e-3, 20, 'l', 'SFU density table; Wikipedia list of viscosities'],
+  co2: ['คาร์บอนไดออกไซด์', 1.842, 1.463e-5, 20, 'g', 'Engineering ToolBox d_158 (NTP); Perry viscosity table'], he: ['ฮีเลียม', 0.166, 1.946e-5, 20, 'g', 'Particle Data Group; Perry viscosity table']
+};
+const mtFlu = (f) => { const a = Object.prototype.hasOwnProperty.call(MT_FLU, f) ? MT_FLU[f] : MT_FLU.water; return { id: a === MT_FLU[f] ? f : 'water', th: a[0], rho: a[1], mu: a[2], T: a[3], gas: a[4] === 'g', nu: a[2] / a[1], src: a[5] }; };
+
+/* ---------- words ---------- */
+const MT_TH = {
+  about: 'ค่าโดยประมาณ ใช้เพื่อเรียนรู้และเปรียบเทียบ ไม่ใช่ใบรับรองทางวิศวกรรม', no: 'คำนวณแบบพื้นฐานไม่ได้', nopath: 'ไม่มีทางให้ไหลผ่านจากจุดหนึ่งไปอีกจุดหนึ่ง', insul: 'วัสดุนี้แทบไม่นำไฟฟ้า ถือว่าเป็นฉนวน', thin: 'ส่วนนี้บางเกินไปสำหรับความละเอียดที่ใช้คำนวณ', unknown: 'ยังไม่มีค่าที่เชื่อถือได้ของวัสดุนี้', noref: 'ต้องมีอย่างน้อยหนึ่งด้านที่รู้อุณหภูมิ หรือสัมผัสอากาศ',
+  dry: 'แห้ง น้ำต้องเติมรูพรุนให้เต็มก่อนจึงจะไหลออก', wet: 'เปียกชุ่ม น้ำไหลซึมผ่านได้', tight: 'แทบไม่ซึม', solid: 'เนื้อทึบ น้ำไม่ซึมผ่าน', fine: 'ของไหลแยกเป็นชั้น สูตรนี้ใช้ได้', turb: 'ไหลเร็วเกินไปสำหรับสูตรนี้ การไหลเริ่มปั่นป่วน', short: 'ท่อสั้นเกินไปสำหรับสูตรนี้',
+  float: 'ลอย', sink: 'จม', hang: 'ลอยปริ่มอยู่ในของไหล', tip: 'ลอยได้แต่จะพลิก', fly: 'เบากว่าอากาศโดยรอบ จะลอยขึ้น', stub: 'สั้นเกินไปสำหรับทฤษฎีคาน', bigsag: 'แอ่นมากเกินไป สูตรนี้ใช้ไม่ได้แล้ว', brk: 'เกินกำลังของวัสดุ', hold: 'รับน้ำหนักได้', stocky: 'เสานี้ไม่ชะลูด จะแตกหรือยุบก่อนโก่ง', grain: 'คิดว่าเสี้ยนไม้ไปตามความยาว', stream: 'ดูการไหลเป็นภาพได้ แต่ยังไม่แสดงแรงเป็นตัวเลข'
+};
+
+/* ---------- numbers in formulas ---------- */
+function mtNum(v) { if (!isFinite(v)) return String(v); if (!v) return '0'; const a = Math.abs(v); if (a >= 1e4 || a < 1e-2) { const e = Math.floor(Math.log10(a) + 1e-12), m = +(v / Math.pow(10, e)).toPrecision(3); return m === 1 ? '10^{' + e + '}' : m + '\\times10^{' + e + '}'; } return String(+v.toPrecision(4)); }
+const mtF = (f, put, v, u, more) => Object.assign({ f, put, v, u }, more || {});
+
+/* ---------- the grid ----------
+   mtGrid(solid, { n: 32, S }) gives { step(ms) -> done?, out }. out: { nx, ny, nz, S, X, Y, Z (planes, m), sub (part number + 1 of every
+   small cell), flat (planes that lie in a flat face), h (usual cell, m), L (unit, m), parts, thin: ids of parts thinner than two cells } */
+const MT_CELLS = 262144;
+function mtPlanes(lo, hi, snap, h, two) {
+  const L = hi - lo, P = [lo, hi].concat(snap.filter((x) => x > lo + 1e-6 * L && x < hi - 1e-6 * L)).sort((a, b) => a - b), Q = [P[0]]; for (const x of P) if (x - Q[Q.length - 1] > 1e-5 * L) Q.push(x); Q[Q.length - 1] = hi;
+  while (Q.length > 42) { let k = 1, d = 1e99; for (let i = 1; i + 1 < Q.length; i++) if (Q[i + 1] - Q[i - 1] < d) { d = Q[i + 1] - Q[i - 1]; k = i; } Q.splice(k, 1); }
+  const out = [lo], least = two && Q.length < 14 ? 2 : 1; for (let i = 1; i < Q.length; i++) { const n = Math.max(least, Math.round((Q[i] - Q[i - 1]) / h)); for (let j = 1; j <= n; j++) out.push(j === n ? Q[i] : Q[i - 1] + (Q[i] - Q[i - 1]) * j / n); } return Float64Array.from(out);
+}
+function mtGrid(solid, o) {
+  o = o || {}; const u = MT_UNIT[solid.unit] || 0.01, parts = solid.parts || [], B = parts.map((q) => MT_G.sgBody(q, 72)), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], snap = [[], [], []], flat = [[], [], []];
+  B.forEach((b) => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.bb[0][i]); hi[i] = Math.max(hi[i], b.bb[1][i]); snap[i].push(b.bb[0][i], b.bb[1][i]); } b.nf.forEach((n, f) => { if (!n) return; for (let i = 0; i < 3; i++) if (Math.abs(n[i]) > 1 - 1e-10) { const v = b.P[b.M.faces[f].loops[0][0]][i]; snap[i].push(v); flat[i].push(v); } }); });
+  const D = [0, 1, 2].map((i) => hi[i] - lo[i]), big = Math.max(D[0], D[1], D[2]); let n = Math.max(8, Math.min(128, o.n || 32)), pl = null; for (;;) { pl = [0, 1, 2].map((i) => mtPlanes(lo[i], hi[i], snap[i], big / n, true)); if ((pl[0].length - 1) * (pl[1].length - 1) * (pl[2].length - 1) <= (o.max || MT_CELLS) || n <= 8) break; n = Math.floor(n * 0.94); }
+  const nx = pl[0].length - 1, ny = pl[1].length - 1, nz = pl[2].length - 1, S = o.S || 4, sx = nx * S, sy = ny * S, sub = new Uint8Array(sx * sy * nz * S), cen = (P, m) => { const c = new Float64Array(m * S); for (let i = 0; i < m; i++) for (let a = 0; a < S; a++) c[i * S + a] = P[i] + (P[i + 1] - P[i]) * (a + 0.5) / S; return c; }, cx = cen(pl[0], nx), cy = cen(pl[1], ny), cz = cen(pl[2], nz);
+  const d = [1, 0, 0], first = (v) => { let a = 0, b = sx; while (a < b) { const m = (a + b) >> 1; if (cx[m] < v) a = m + 1; else b = m; } return a; }, clock = () => (typeof performance === 'object' ? performance.now() : Date.now());
+  let K = 0, J = 0; const g = {
+    done: 0, get share() { return (K * sy + J) / (sy * nz * S); }, out: null, bodies: B,
+    step(ms) {
+      const t0 = clock(); let c = 0; while (K < nz * S) {
+        const y = cy[J], z = cz[K], w = (K * sy + J) * sx; B.forEach((b, k) => { if (y < b.bb[0][1] || y > b.bb[1][1] || z < b.bb[0][2] || z > b.bb[1][2]) return; for (const [a, e] of b.ray([0, y, z], d)) { const i0 = first(a), i1 = first(e); for (let i = i0; i < i1; i++) sub[w + i] = k + 1; } });
+        if (++J === sy) { J = 0; K++; } if (ms > 0 && (++c & 15) === 0 && clock() - t0 > ms) return false;
+      }
+      const thin = parts.filter((q, k) => { const b = B[k].bb; let v = 0; for (let i = 0; i < 3; i++) { const L = b[1][i] - b[0][i]; if (L < 1.99 * big / n) { let m = 0; for (let j = 0; j + 1 < pl[i].length; j++) if (pl[i][j] >= b[0][i] - 1e-9 && pl[i][j + 1] <= b[1][i] + 1e-9) m++; if (m < 2) v = 1; } } if (q.k === 'tube' && q.r - q.ri < 2 * big / n) v = 1; if (q.t && q.t < 2 * big / n) v = 1; return v; }).map((q) => q.id);
+      g.out = { nx, ny, nz, S, X: pl[0].map((v) => v * u), Y: pl[1].map((v) => v * u), Z: pl[2].map((v) => v * u), sub, flat: pl.map((v, i) => Uint8Array.from(v, (x) => (flat[i].some((y) => Math.abs(x - y) < 1e-6 * big) ? 1 : 0))), h: big / n * u, L: u, n, parts: parts.map((q) => q.id), thin }; g.done = 1; return true;
+    }
+  }; return g;
+}
+/* ---------- places on the surface ----------
+   what: { part, face } a whole face; { part, p: [x, y, z], r } a round patch (figure units); { air: 1, not: [ ... ] } all that touches the
+   air; a list of these. Answers points (m), ways out, areas and part numbers, about two to four across a cell */
+function mtSpots(solid, g, what) {
+  const u = g.L, h = g.h / u, L = Array.isArray(what) ? what : [what], out = { P: [], N: [], A: [], k: [] }, bodies = solid.parts.map((q) => MT_G.sgBody(q, 144));
+  const inside = (p, me) => bodies.some((b, k) => k !== me && [0, 1, 2].every((i) => p[i] >= b.bb[0][i] - 1e-9 && p[i] <= b.bb[1][i] + 1e-9) && b.ray(p, [0.5773, 0.5774, 0.57735]).some((s) => s[0] < 0 && s[1] > 0));
+  const hit = (w, k, f, p) => solid.parts[k].id === w.part && (w.p ? Math.hypot(p[0] - w.p[0], p[1] - w.p[1], p[2] - w.p[2]) <= w.r && (w.face == null || w.face === f) : w.face === f);
+  for (const w of L) bodies.forEach((b, k) => {
+    if (!w.air && solid.parts[k].id !== w.part) return; const M = b.M, step = w.air ? h / 2 : w.p ? Math.min(h / 4, w.r / 6) : h / 4;
+    M.T.forEach((t, ti) => {
+      const f = M.F[ti]; if (!w.air && w.face != null && f !== w.face) return; const a = b.P[t[0]], e = b.P[t[1]], c = b.P[t[2]], U = [e[0] - a[0], e[1] - a[1], e[2] - a[2]], V = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], l = Math.hypot(n[0], n[1], n[2]); if (l < 1e-14) return; for (let i = 0; i < 3; i++) n[i] /= l;
+      /* the longest side is halved until all are short */
+      const put = (p, A) => { if (w.p && Math.hypot(p[0] - w.p[0], p[1] - w.p[1], p[2] - w.p[2]) > w.r) return; if (w.air) { if (w.not && w.not.some((z) => hit(z, k, f, p))) return; if (bodies.length > 1 && inside([p[0] + n[0] * 1e-4 * h, p[1] + n[1] * 1e-4 * h, p[2] + n[2] * 1e-4 * h], k)) return; } out.P.push(p[0] * u, p[1] * u, p[2] * u); out.N.push(n[0], n[1], n[2]); out.A.push(A * u * u); out.k.push(k); };
+      const cut = (a, b, c, A, deep) => { const q = (x, y) => (x[0] - y[0]) * (x[0] - y[0]) + (x[1] - y[1]) * (x[1] - y[1]) + (x[2] - y[2]) * (x[2] - y[2]), ab = q(a, b), bc = q(b, c), ca = q(c, a), l = Math.max(ab, bc, ca); if (l <= step * step * 2.01 || deep > 24) { put([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], A); return; } const half = (x, y) => [(x[0] + y[0]) / 2, (x[1] + y[1]) / 2, (x[2] + y[2]) / 2]; if (l === ab) { const m = half(a, b); cut(a, m, c, A / 2, deep + 1); cut(m, b, c, A / 2, deep + 1); } else if (l === bc) { const m = half(b, c); cut(a, b, m, A / 2, deep + 1); cut(a, m, c, A / 2, deep + 1); } else { const m = half(c, a); cut(a, b, m, A / 2, deep + 1); cut(m, b, c, A / 2, deep + 1); } };
+      cut(a, e, c, l / 2, 0);
+    });
+  });
+  return { P: Float64Array.from(out.P), N: Float32Array.from(out.N), A: Float64Array.from(out.A), k: Uint8Array.from(out.k) };
+}
+
+/* ---------- the solver: self-contained, runs in a worker from its text (see serve at its end) ---------- */
+function mtCore() {
+  'use strict';
+  const clock = typeof performance === 'object' ? () => performance.now() : () => Date.now(), GM = 1 - Math.SQRT1_2;
+  const find = (P, v) => { let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (P[m] <= v) a = m; else b = m; } return a; };
+  /* what lies in each cell: once for a grid, whatever the materials */
+  function make(m) {
+    const { nx, ny, nz, S, X, Y, Z, sub } = m, N = nx * ny * nz, sx = nx * S, sy = ny * S, w = (P, n) => { const h = new Float64Array(n); for (let i = 0; i < n; i++) h[i] = P[i + 1] - P[i]; return h; }, c = (P, n) => { const h = new Float64Array(n); for (let i = 0; i < n; i++) h[i] = (P[i + 1] + P[i]) / 2; return h; };
+    const g = { nx, ny, nz, S, X, Y, Z, sub, flat: m.flat, N, hx: w(X, nx), hy: w(Y, ny), hz: w(Z, nz), cx: c(X, nx), cy: c(Y, ny), cz: c(Z, nz), dom: new Uint8Array(N), fill: new Float32Array(N), full: new Uint8Array(N), np: m.np || 40 }, cnt = new Int32Array(256), S3 = S * S * S;
+    for (let k = 0, n = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, n++) { let f = 0, b = 0, bc = 0; for (let a = 0; a < S; a++) for (let e = 0; e < S; e++) { let q = ((k * S + a) * sy + j * S + e) * sx + i * S; for (let s = 0; s < S; s++, q++) { const v = sub[q]; if (v) { f++; const t = ++cnt[v]; if (t > bc) { bc = t; b = v; } } } } if (f) { for (let a = 0; a < S; a++) for (let e = 0; e < S; e++) { const q = ((k * S + a) * sy + j * S + e) * sx + i * S; for (let s = 0; s < S; s++) cnt[sub[q + s]] = 0; } g.dom[n] = b; g.fill[n] = f / S3; if (bc === S3) g.full[n] = 1; } }
+    return g;
+  }
+  /* what passes between neighbours. Where only one side of a small face is solid the surface runs through it: it counts half, but not on a
+     plane that is a flat face itself. kp: the property of each part + 1 (0 for none). Gx[n]: between n and the next in x */
+  function join(g, kp) {
+    const { nx, ny, nz, S, N, sub, hx, hy, hz } = g, sx = nx * S, sy = ny * S, H = S >> 1, G = [new Float32Array(N), new Float32Array(N), new Float32Array(N)], W = [new Float32Array(N), new Float32Array(N), new Float32Array(N)], st = [1, sx, sx * sy], cs = [1, nx, nx * ny], h = [hx, hy, hz];
+    for (let ax = 0; ax < 3; ax++) {
+      const s = st[ax], u = st[(ax + 1) % 3], v = st[(ax + 2) % 3], ha = h[ax], hu = h[(ax + 1) % 3], hv = h[(ax + 2) % 3], at = [0, 0, 0], lim = [nx, ny, nz];
+      for (let k = 0, n = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, n++) {
+        at[0] = i; at[1] = j; at[2] = k; const half = g.flat[ax][at[ax] + 1] ? 0 : 0.5; if (at[ax] + 1 >= lim[ax] || !g.dom[n] || !g.dom[n + cs[ax]]) continue; const l1 = ha[at[ax]] / S, l2 = ha[at[ax] + 1] / S, q0 = (k * S * sy + j * S) * sx + i * S + (S - 1) * s; let sum = 0, bot = 0, odd = 0;
+        /* inside a part nothing needs counting */
+        if (g.full[n] && g.full[n + cs[ax]]) { const a = kp[g.dom[n]], b = kp[g.dom[n + cs[ax]]]; if (a > 0 && b > 0) { G[ax][n] = hu[at[(ax + 1) % 3]] * hv[at[(ax + 2) % 3]] / (H * (l1 / a + l2 / b)); W[ax][n] = a < b ? a : b; } continue; }
+        for (let a = 0; a < S; a++) for (let b = 0; b < S; b++) {
+          let q = q0 + a * u + b * v, k1 = kp[sub[q]], k2 = kp[sub[q + s]]; if (!(k1 > 0) || !(k2 > 0)) { if (half && (!sub[q] || !sub[q + s])) { const w = k1 > 0 ? k1 : k2; if (w > 0) odd += 1 / (H * (l1 + l2) / w); } continue; } let r = l1 / k1 + l2 / k2, lo = k1 < k2 ? k1 : k2;
+          for (let t = 1; t < H; t++) { const p = sub[q - t * s], w = sub[q + (1 + t) * s]; if (p) { const x = kp[p]; if (x > 0) k1 = x; else { r = Infinity; break; } } if (w) { const x = kp[w]; if (x > 0) k2 = x; else { r = Infinity; break; } } r += l1 / k1 + l2 / k2; if (k1 < lo) lo = k1; if (k2 < lo) lo = k2; }
+          if (r < Infinity) { sum += 1 / r; if (lo > bot) bot = lo; }
+        }
+        if (sum) { sum += half * odd; G[ax][n] = sum * hu[at[(ax + 1) % 3]] * hv[at[(ax + 2) % 3]] / (S * S); W[ax][n] = bot; }
+      }
+    } return { G, W };
+  }
+  /* the places of the surface, gathered cell by cell: area, middle, way out */
+  function touch(g, s, kp) {
+    const M = new Map(), m = s.A.length, { nx, ny, nz } = g; let lost = 0;
+    for (let t = 0; t < m; t++) {
+      const x = s.P[3 * t], y = s.P[3 * t + 1], z = s.P[3 * t + 2], a = s.N[3 * t], b = s.N[3 * t + 1], c = s.N[3 * t + 2]; let n = -1;
+      for (const w of [0.02, 0.5, 1, 1.5]) { const i0 = find(g.X, x), j0 = find(g.Y, y), k0 = find(g.Z, z), hn = w * (Math.abs(a) * g.hx[i0] + Math.abs(b) * g.hy[j0] + Math.abs(c) * g.hz[k0]), i = find(g.X, x - a * hn), j = find(g.Y, y - b * hn), k = find(g.Z, z - c * hn), q = (k * ny + j) * nx + i; if (g.dom[q] && g.fill[q] > 0.02) { n = q; break; } }
+      const kw = kp[s.k[t] + 1]; if (n < 0) { lost += s.A[t]; continue; } let o = M.get(n); if (!o) M.set(n, o = { n, a: 0, p: [0, 0, 0], v: [0, 0, 0], ka: 0 }); const A = s.A[t]; o.a += A; o.p[0] += A * x; o.p[1] += A * y; o.p[2] += A * z; o.v[0] += A * a; o.v[1] += A * b; o.v[2] += A * c; if (kw > 0) o.ka += A * kw;
+    }
+    for (const o of M.values()) { const l = Math.hypot(o.v[0], o.v[1], o.v[2]) || 1; for (let i = 0; i < 3; i++) { o.p[i] /= o.a; o.v[i] /= l; } o.k = o.ka / o.a; const i = o.n % nx, j = ((o.n / nx) | 0) % ny, k = (o.n / (nx * ny)) | 0; o.d = (o.p[0] - g.cx[i]) * o.v[0] + (o.p[1] - g.cy[j]) * o.v[1] + (o.p[2] - g.cz[k]) * o.v[2]; o.hn = Math.abs(o.v[0]) * g.hx[i] + Math.abs(o.v[1]) * g.hy[j] + Math.abs(o.v[2]) * g.hz[k]; }
+    return { L: [...M.values()], lost };
+  }
+  /* o: { q: 'el' current, 'ht' heat, 'dw' seeping water; k: property of every part (0, null: unknown); c: heat held per m3 of every part;
+     bc: [{ t: 'fix', v, z (added per metre of height), s } | { t: 'flux', q (W/m2), s } | { t: 'conv', h, T, s }]; src: W in every cell;
+     u0: start; tend: in time, up to then } */
+  function setup(g, o) {
+    const { nx, ny, nz, N } = g, cs = [1, nx, nx * ny], bc = o.bc || [], P = { g, o, why: '', bc: bc.map(() => ({ q: 0, a: 0 })), it: 0, res: 1, t: 0, frames: [], sum: 0 }, raw = new Float64Array(g.np + 1); for (let i = 0; i < o.k.length; i++) raw[i + 1] = o.k[i] > 0 ? o.k[i] : 0;
+    let kp = raw, F = join(g, kp), T1 = null; const fixed = bc.map((b, i) => (b.t === 'fix' ? i : -1)).filter((i) => i >= 0);
+    /* the best conductors that join the two contacts: from the best one down, until there is a way */
+    if (o.q !== 'ht' && fixed.length >= 2) {
+      const T0 = T1 = bc.map((b) => touch(g, b.s, kp)), vals = [...new Set([].concat(...F.W.map((w) => { const s = new Set(); for (let i = 0; i < N; i++) if (w[i]) s.add(w[i]); return [...s]; })))].sort((a, b) => b - a), up = new Int32Array(N + bc.length).map((_, i) => i), root = (a) => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; };
+      let way = 0; const A = N + fixed[0], B = N + fixed[1]; for (const v of vals.length ? vals : [...new Set(raw)].filter((x) => x > 0).sort((a, b) => b - a)) { for (let ax = 0; ax < 3; ax++) { const w = F.W[ax]; for (let i = 0; i < N; i++) if (w[i] === v) { const a = root(i), b = root(i + cs[ax]); if (a !== b) up[a] = b; } } T0.forEach((t, i) => { for (const c of t.L) if (c.k >= v * 0.999) { const a = root(c.n), b = root(N + i); if (a !== b) up[a] = b; } }); if (root(A) === root(B)) { way = v; break; } }
+      if (!way) { P.why = 'nopath'; return P; } P.way = way;
+      /* what conducts a hundred thousand times worse than the way itself is left out; a million times better counts as a million */
+      const k2 = raw.map((v) => (v < way * 1e-5 ? 0 : v > way * 1e6 ? way * 1e6 : v)); P.left = []; P.cap = 0; raw.forEach((v, i) => { if (v && !k2[i]) P.left.push(i - 1); if (v > k2[i] && k2[i]) P.cap = 1; }); if (P.left.length || P.cap) { kp = k2; F = join(g, kp); T1 = null; }
+    }
+    P.kp = kp; P.G = F.G; const u = P.u = new Float64Array(N).fill(NaN), hold = P.hold = new Uint8Array(N), T = P.T = T1 || bc.map((b) => touch(g, b.s, kp)), G = F.G, fx = new Map();
+    /* wall links: [cell, conductance, value, which] */
+    const wall = P.wall = [], src = P.src = new Float64Array(N); if (o.src) for (let i = 0; i < N; i++) src[i] = o.src[i] || 0; let ref = false;
+    T.forEach((t, b) => { const B = bc[b], val = (c) => B.v + (B.z || 0) * c.p[2]; for (const c of t.L) {
+      P.bc[b].a += c.a; if (B.t === 'flux') { src[c.n] += B.q * c.a; continue; } if (!(c.k > 0)) continue; ref = true; if (B.t === 'conv') { wall.push([c.n, c.a / (1 / B.h + Math.max(0, c.d) / c.k), B.T, b]); continue; }
+      if (c.d >= 0.25 * c.hn) wall.push([c.n, c.k * c.a / c.d, val(c), b]); else if (hold[c.n]) P.why = 'thin'; else { hold[c.n] = 1; u[c.n] = val(c); fx.set(c.n, [c, b]); }
+    } }); P.fx = fx;
+    if (P.why) return P; if (!ref && !(o.tend > 0)) { P.why = 'noref'; return P; }
+    /* a cell whose middle is at the surface or outside it holds the value of the surface; what goes on to its neighbour is measured from the surface */
+    for (const [n, [c, b]] of fx) { const at = [n % nx, ((n / nx) | 0) % ny, (n / (nx * ny)) | 0], H = [g.hx, g.hy, g.hz]; for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) { const q = at[ax] + s; if (q < 0 || q >= H[ax].length) continue; const m = n + s * cs[ax], e = s > 0 ? n : m; if (!G[ax][e]) continue; const l = (H[ax][at[ax]] + H[ax][q]) / 2, w = -s * c.v[ax]; if (hold[m]) { if (fx.has(m) && fx.get(m)[1] !== b) { P.why = 'thin'; return P; } G[ax][e] = 0; continue; } G[ax][e] *= w > 0.02 ? l * w / Math.max(0.25 * c.hn, c.d + l * w) : 0; } }
+    /* cells that any known value can reach; the others are not part of it */
+    const on = P.on = new Uint8Array(N), Q = new Int32Array(N); let a = 0, z = 0; const put = (n) => { if (!on[n]) { on[n] = 1; Q[z++] = n; } }; for (const w of wall) put(w[0]); for (const n of fx.keys()) put(n); if (!ref || o.tend > 0) for (let i = 0; i < N; i++) if (g.dom[i] && kp[g.dom[i]] > 0) put(i);
+    while (a < z) { const n = Q[a++]; for (let ax = 0; ax < 3; ax++) { if (G[ax][n]) put(n + cs[ax]); const m = n - cs[ax]; if (m >= 0 && G[ax][m]) put(m); } }
+    /* the unknowns in order, each with its three neighbours before it */
+    const no = new Int32Array(N).fill(-1); let m = 0; for (let i = 0; i < N; i++) if (on[i] && !hold[i]) no[i] = m++; P.no = no; P.m = m; P.ix = new Int32Array(m); for (let i = 0; i < N; i++) if (no[i] >= 0) P.ix[no[i]] = i;
+    const lx = P.lx = [0, 1, 2].map(() => new Int32Array(m).fill(-1)), lg = P.lg = [0, 1, 2].map(() => new Float32Array(m)), D = P.D = new Float64Array(m), b = P.b = new Float64Array(m); P.fl = [];
+    for (let i = 0; i < m; i++) { const n = P.ix[i]; b[i] += src[n]; for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) { const q = s > 0 ? n + cs[ax] : n - cs[ax], e = s > 0 ? n : q; if (e < 0 || !G[ax][e]) continue; const w = G[ax][e]; D[i] += w; if (hold[q]) { b[i] += w * u[q]; P.fl.push([i, w, u[q], fx.get(q)[1]]); } else if (s < 0) { lx[ax][i] = no[q]; lg[ax][i] = w; } } }
+    for (const [n, w, v, k] of wall) { const i = no[n]; if (i < 0) continue; D[i] += w; b[i] += w * v; P.fl.push([i, w, v, k]); }
+    P.x = new Float64Array(m); P.r = new Float64Array(m); P.p = new Float64Array(m); P.z = new Float64Array(m); P.q = new Float64Array(m); P.e = new Float64Array(m); P.D2 = D;
+    if (o.tend > 0) {
+      const C = P.C = new Float64Array(m), { S, sub } = g, sx = nx * S, sy = ny * S; P.noC = 0; for (let t = 0; t < m; t++) { const n = P.ix[t], i = n % nx, j = ((n / nx) | 0) % ny, k = (n / (nx * ny)) | 0, V = g.hx[i] * g.hy[j] * g.hz[k] / (S * S * S); for (let a = 0; a < S; a++) for (let e = 0; e < S; e++) { const q = ((k * S + a) * sy + j * S + e) * sx + i * S; for (let s = 0; s < S; s++) { const v = sub[q + s]; if (v) { const c = o.c[v - 1]; if (c > 0) C[t] += c * V; else P.noC = 1; } } } if (!(C[t] > 0)) C[t] = 1e-30; }
+      if (P.noC) { P.why = 'unknown'; return P; } let dt = 1e99; for (let i = 0; i < m; i++) if (D[i] > 0) dt = Math.min(dt, C[i] / D[i]); const u0 = o.u0 || 0; for (let i = 0; i < m; i++) P.x[i] = typeof u0 === 'number' ? u0 : u0[P.ix[i]]; P.un = P.x.slice(); P.y1 = new Float64Array(m); P.b0 = b; P.dt = Math.max(3 * dt, o.tend * 1e-6); P.top = o.tend / (o.steps || 60); P.D2 = new Float64Array(m); P.rhs = new Float64Array(m); P.stage = 0; P.t = 0; P.in = 0;
+    } else { let s = 0, w = 0; for (const [, g1, v] of P.fl) { s += g1 * v; w += g1; } P.x.fill(w ? s / w : 0); }
+    P.scale = Math.max(1e-300, Math.sqrt(P.fl.reduce((s, [, w, v]) => Math.max(s, w * w * v * v), 0))); return P;
+  }
+  /* modified incomplete Cholesky: the sum of what is dropped stays on the diagonal */
+  function pre(P) {
+    const { m, lx, lg, D2: D, e } = P, [ax, ay, az] = lx, [gx, gy, gz] = lg, U = [new Float32Array(m), new Float32Array(m), new Float32Array(m)], tau = P.plain ? 0 : 0.97; for (let i = 0; i < m; i++) { if (ax[i] >= 0) U[0][ax[i]] = gx[i]; if (ay[i] >= 0) U[1][ay[i]] = gy[i]; if (az[i] >= 0) U[2][az[i]] = gz[i]; }
+    for (let i = 0; i < m; i++) { let d = D[i]; for (let a = 0; a < 3; a++) { const l = lx[a][i]; if (l < 0) continue; const w = lg[a][i], q = w * e[l] * e[l]; d -= w * q + tau * q * (U[(a + 1) % 3][l] + U[(a + 2) % 3][l]); } if (!(d > 0.2 * D[i])) d = D[i]; e[i] = 1 / Math.sqrt(d || 1); }
+  }
+  function apply(P) { /* z = M^-1 r */
+    const { m, lx, lg, e, r, z } = P, [ax, ay, az] = lx, [gx, gy, gz] = lg; for (let i = 0; i < m; i++) { let t = r[i], l = ax[i]; if (l >= 0) t += gx[i] * e[l] * z[l]; l = ay[i]; if (l >= 0) t += gy[i] * e[l] * z[l]; l = az[i]; if (l >= 0) t += gz[i] * e[l] * z[l]; z[i] = t * e[i]; }
+    for (let i = m - 1; i >= 0; i--) { const t = z[i] * e[i]; z[i] = t; let l = ax[i]; if (l >= 0) z[l] += gx[i] * t * e[l]; l = ay[i]; if (l >= 0) z[l] += gy[i] * t * e[l]; l = az[i]; if (l >= 0) z[l] += gz[i] * t * e[l]; }
+  }
+  function mul(P, x, y) { const { m, lx, lg, D2: D } = P, [ax, ay, az] = lx, [gx, gy, gz] = lg; for (let i = 0; i < m; i++) { const v = x[i]; let t = D[i] * v, l = ax[i]; if (l >= 0) { t -= gx[i] * x[l]; y[l] -= gx[i] * v; } l = ay[i]; if (l >= 0) { t -= gy[i] * x[l]; y[l] -= gy[i] * v; } l = az[i]; if (l >= 0) { t -= gz[i] * x[l]; y[l] -= gz[i] * v; } y[i] = t; } }
+  const dot = (a, b, m) => { let s = 0; for (let i = 0; i < m; i++) s += a[i] * b[i]; return s; };
+  function begin(P, b) { const { m, x, r, z, p, q } = P; mul(P, x, q); let bb = 0; for (let i = 0; i < m; i++) { r[i] = b[i] - q[i]; bb += b[i] * b[i]; } P.bn = Math.sqrt(bb) || 1; apply(P); p.set(z); P.rz = dot(r, z, m); P.res = Math.sqrt(dot(r, r, m)) / P.bn; P.k = 0; P.best = P.res; }
+  /* one step of conjugate gradients; true when done */
+  function iter(P, tol) { if (P.res <= tol) return true; const { m, x, r, z, p, q } = P; mul(P, p, q); const pq = dot(p, q, m); if (!(pq > 0)) return true; const a = P.rz / pq; for (let i = 0; i < m; i++) { x[i] += a * p[i]; r[i] -= a * q[i]; } P.res = Math.sqrt(dot(r, r, m)) / P.bn; P.it++; P.k++; if (P.res <= tol || P.k > 4000) return true; apply(P); const n = dot(r, z, m), b = n / P.rz; P.rz = n; for (let i = 0; i < m; i++) p[i] = z[i] + b * p[i]; return false; }
+  const flows = (P, x, w) => { let s = 0; for (const [i, g, v, k] of P.fl) { const f = g * (v - x[i]) * w; if (k >= 0) P.bc[k].e = (P.bc[k].e || 0) + f; s += f; } return s; };
+  /* goes on for ms milliseconds; true when finished */
+  function run(P, ms, one) {
+    if (P.why || P.over) return true; const t0 = clock(), late = () => ms > 0 && clock() - t0 > ms, o = P.o; if (!P.m) { P.over = 1; return true; }
+    if (!(o.tend > 0)) { const tol = o.tol || 1e-10; if (!P.on1) { P.on1 = 1; pre(P); begin(P, P.b); } while (!iter(P, tol)) if (late()) return false; P.over = 1; return true; }
+    const { m, x, un, y1, rhs, C, b0 } = P, tol = o.tol || 1e-7;
+    for (;;) {
+      if (P.stage === 0) { if (P.t >= o.tend * (1 - 1e-9)) { P.over = 1; return true; } let dt = Math.min(P.dt, P.top, o.tend - P.t); if (o.tend - P.t - dt < 0.2 * dt) dt = o.tend - P.t; const gd = GM * dt; if (gd !== P.gd) { P.gd = gd; for (let i = 0; i < m; i++) P.D2[i] = P.D[i] + C[i] / gd; pre(P); } P.dn = dt; for (let i = 0; i < m; i++) rhs[i] = C[i] / gd * un[i] + b0[i]; begin(P, rhs); P.stage = 1; }
+      while (!iter(P, tol)) if (late()) return false;
+      if (P.stage === 1) { y1.set(x); const gd = P.gd, dt = P.dn, w = (1 - GM) * dt / gd; for (let i = 0; i < m; i++) rhs[i] = C[i] / gd * (un[i] + w * (y1[i] - un[i])) + b0[i]; begin(P, rhs); P.stage = 2; continue; }
+      let s = 0; for (let i = 0; i < m; i++) s += P.src[P.ix[i]]; P.in += P.dn * s + flows(P, y1, (1 - GM) * P.dn) + flows(P, x, GM * P.dn); un.set(x); P.t += P.dn; P.dt = P.dn * (o.grow || 1.25); P.stage = 0; if (o.probe) P.frames.push([P.t].concat(o.probe.map((p) => at(P, p)))); if (one || late()) return false;
+    }
+  }
+  /* the value at a cell of the whole grid */
+  function whole(P) { const { u, ix, m, x } = P, y = P.o.tend > 0 ? P.un : x; for (let i = 0; i < m; i++) u[ix[i]] = y[i]; return u; }
+  function slope(P, n) { const { g, u, G } = P, { nx, ny, nz } = g, i = n % nx, j = ((n / nx) | 0) % ny, k = (n / (nx * ny)) | 0, I = [i, j, k], c = [g.cx, g.cy, g.cz], cs = [1, nx, nx * ny], L = [nx, ny, nz], s = [0, 0, 0]; for (let a = 0; a < 3; a++) { let t = 0, w = 0; if (I[a] + 1 < L[a] && G[a][n]) { const d = c[a][I[a] + 1] - c[a][I[a]]; t += G[a][n] * d * (u[n + cs[a]] - u[n]) / d; w += G[a][n] * d; } const m = n - cs[a]; if (I[a] && G[a][m]) { const d = c[a][I[a]] - c[a][I[a] - 1]; t += G[a][m] * d * (u[n] - u[m]) / d; w += G[a][m] * d; } s[a] = w ? t / w : 0; } return s; }
+  /* the value at a place (m): of its cell and the slope there; null outside */
+  function at(P, p) { const g = P.g; whole(P); const i = find(g.X, p[0]), j = find(g.Y, p[1]), k = find(g.Z, p[2]); let n = (k * g.ny + j) * g.nx + i; if (!(P.on && P.on[n])) { n = -1; let bd = 1e99; for (let c = Math.max(0, k - 2); c <= Math.min(g.nz - 1, k + 2); c++) for (let b = Math.max(0, j - 2); b <= Math.min(g.ny - 1, j + 2); b++) for (let a = Math.max(0, i - 2); a <= Math.min(g.nx - 1, i + 2); a++) { const q = (c * g.ny + b) * g.nx + a; if (!P.on[q]) continue; const d = (g.cx[a] - p[0]) ** 2 + (g.cy[b] - p[1]) ** 2 + (g.cz[c] - p[2]) ** 2; if (d < bd) { bd = d; n = q; } } if (n < 0) return null; } const s = slope(P, n), a = n % g.nx, b = ((n / g.nx) | 0) % g.ny, c = (n / (g.nx * g.ny)) | 0; return P.u[n] + s[0] * (p[0] - g.cx[a]) + s[1] * (p[1] - g.cy[b]) + s[2] * (p[2] - g.cz[c]); }
+  /* totals: what goes in at each place (A, W, m3/s), how well in and out agree */
+  function sums(P) { const y = P.o.tend > 0 ? P.un : P.x; for (const b of P.bc) b.q = 0; let s = 0, a = 0; for (const [i, g, v, k] of P.fl) { const f = g * (v - y[i]); P.bc[k].q += f; } for (let k = 0; k < P.bc.length; k++) { const B = P.o.bc[k]; if (B.t === 'flux') P.bc[k].q = B.q * P.bc[k].a; } let src = 0; for (let i = 0; i < P.m; i++) src += P.src[P.ix[i]]; const fl = P.o.bc.reduce((t, B, k) => t + (B.t === 'flux' ? P.bc[k].q : 0), 0); s = src - fl; for (const b of P.bc) { s += b.q; a = Math.max(a, Math.abs(b.q)); } return { q: P.bc.map((b) => b.q), area: P.bc.map((b) => b.a), off: a ? Math.abs(s) / a : 0 }; }
+  /* pictures: 'u' the value, 'j' how much passes per area, 'w' heat made there per volume, 'jv' its three parts. Cells beside the solid get
+     the value of their neighbours, so a face can be painted by reading between cells */
+  function field(P, want, raw) {
+    const { g, G } = P, { N, nx, ny } = g, u = whole(P), out = new Float32Array(want === 'jv' ? 3 * N : N).fill(NaN), cs = [1, nx, nx * ny]; if (want === 'w') { const w = joule(P); for (let i = 0; i < N; i++) if (P.on[i]) { const a = i % nx, b = ((i / nx) | 0) % ny, c = (i / (nx * ny)) | 0; out[i] = w[i] / (g.hx[a] * g.hy[b] * g.hz[c] * Math.max(0.05, g.fill[i])); } }
+    else for (let i = 0; i < N; i++) if (P.on[i]) { if (want === 'u') out[i] = u[i]; else { const s = slope(P, i), k = P.kp[g.dom[i]]; if (want === 'jv') for (let a = 0; a < 3; a++) out[3 * i + a] = -k * s[a]; else out[i] = k * Math.hypot(s[0], s[1], s[2]); } }
+    if (raw || want === 'jv') return out; for (let t = 0; t < 2; t++) { const add = []; for (let i = 0; i < N; i++) if (out[i] !== out[i]) { let s = 0, c = 0; const a = i % nx, b = ((i / nx) | 0) % ny, e = (i / (nx * ny)) | 0, I = [a, b, e], L = [nx, ny, g.nz]; for (let x = 0; x < 3; x++) { if (I[x] + 1 < L[x]) { const v = out[i + cs[x]]; if (v === v) { s += v; c++; } } if (I[x]) { const v = out[i - cs[x]]; if (v === v) { s += v; c++; } } } if (c) add.push(i, s / c); } for (let k = 0; k < add.length; k += 2) out[add[k]] = add[k + 1]; } return out;
+  }
+  /* heat made in every cell by the current, W: all of it together is voltage times current */
+  function joule(P) { const { g, G } = P, { N, nx, ny } = g, u = whole(P), cs = [1, nx, nx * ny], w = new Float64Array(N); for (let a = 0; a < 3; a++) for (let i = 0; i < N; i++) { const q = G[a][i]; if (!q || !P.on[i] || !P.on[i + cs[a]]) continue; const d = u[i] - u[i + cs[a]], h = q * d * d; if (P.hold[i]) w[i + cs[a]] += h; else if (P.hold[i + cs[a]]) w[i] += h; else { w[i] += h / 2; w[i + cs[a]] += h / 2; } } for (const [n, c, v] of P.wall) { const d = v - u[n]; w[n] += c * d * d; } return w; }
+  /* heat held above the start, J */
+  function held(P) { const u0 = P.o.u0 || 0; let s = 0; for (let i = 0; i < P.m; i++) s += P.C[i] * (P.un[i] - (typeof u0 === 'number' ? u0 : u0[P.ix[i]])); return s; }
+
+  /* ---------- the same in a worker or in the page: one message in, at most one out ----------
+     { op: 'grid', id, ...mtGrid().out }          { op: 'job', id, job, q, k, c, bc, tend, u0, probe, joule: heat the job made here }
+     { op: 'run', id, job, ms, want: ['u', 'j'], look: 1 pictures also on the way, one: 1 at most one step } -> { id, job, done, why, q, off, res, it, t, frames, f: { u, j } }
+     { op: 'stop', id, job }                      { op: 'free', id } */
+  const ALL = new Map();
+  function serve(m) {
+    if (m.op === 'grid') { ALL.set(m.id, { g: make(m), J: new Map() }); return null; } if (m.op === 'free') { ALL.delete(m.id); return null; } const a = ALL.get(m.id); if (!a) return m.op === 'run' ? { id: m.id, job: m.job, lost: 1 } : null;
+    if (m.op === 'job') { const o = Object.assign({}, m); if (m.joule != null) { const e = a.J.get(m.joule); if (e && e.over) o.src = joule(e); } if (a.J.size > 3) a.J.delete(a.J.keys().next().value); a.J.set(m.job, setup(a.g, o)); return null; } if (m.op === 'stop') { a.J.delete(m.job); return null; }
+    const P = a.J.get(m.job); if (!P) return m.op === 'run' ? { id: m.id, job: m.job, lost: 1 } : null; const t0 = clock(), done = run(P, m.ms > 0 ? m.ms : 0, m.one), out = { id: m.id, job: m.job, done, why: P.why, res: P.res, it: P.it, t: P.t, way: P.way || 0, left: P.left || [], frames: P.frames.splice(0), q: [], off: 0, f: {}, ms: 0 };
+    if (!P.why && (done || P.o.tend > 0)) { const s = sums(P); out.q = s.q; out.off = s.off; out.area = s.area; if (done || m.look) for (const w of m.want || []) out.f[w] = field(P, w); } out.ms = clock() - t0; return out;
+  }
+  return { make, join, setup, run, at, sums, field, joule, held, whole, serve };
+}
+/* what to give to postMessage so that nothing is copied */
+const mtCarry = (r) => Object.keys((r && r.f) || {}).map((k) => r.f[k].buffer);
+/* the value of a picture f at a place of the surface or a section (m), read between the cells around it; NaN where nothing is */
+function mtAt(g, f, p) {
+  const ax = [[g.X, g.nx], [g.Y, g.ny], [g.Z, g.nz]], I = [], W = []; for (let a = 0; a < 3; a++) { const [P, n] = ax[a], c = (i) => (P[i] + P[i + 1]) / 2; let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m] <= p[a]) lo = m; else hi = m; } let i = p[a] < c(lo) ? lo - 1 : lo; i = Math.max(0, Math.min(n - 2, i)); if (n < 2) { I.push(0); W.push(0); continue; } I.push(i); W.push(Math.max(-0.5, Math.min(1.5, (p[a] - c(i)) / (c(i + 1) - c(i))))); }
+  let s = 0, w = 0; for (let e = 0; e < 8; e++) { const i = I[0] + (e & 1), j = I[1] + ((e >> 1) & 1), k = I[2] + (e >> 2); if (i >= g.nx || j >= g.ny || k >= g.nz) continue; const v = f[(k * g.ny + j) * g.nx + i], q = (e & 1 ? W[0] : 1 - W[0]) * (e & 2 ? W[1] : 1 - W[1]) * (e & 4 ? W[2] : 1 - W[2]); if (v !== v) continue; s += q * v; w += q; } return Math.abs(w) > 0.05 ? s / w : NaN;
+}
+/* the property of every part for a kind of test. mats: { part id: material }, else the part's own m. wet: true or false */
+function mtPick(solid, q, o) {
+  o = o || {}; const miss = [], fl = mtFlu(o.fluid), id = (p) => (o.mats && o.mats[p.id]) || (typeof p.m === 'string' ? p.m : p.m && typeof p.m === 'object' && typeof p.m.k === 'string' ? p.m.k : '') || o.def || 'steel', k = [], c = [];
+  for (const p of solid.parts) { const m = id(p), own = o.own && o.own[p.id] > 0 ? o.own[p.id] : 0; let v = null; /* own: a value of ours, typed: ohm m, W/(m K) or m2 */ if (own) v = q === 'el' ? 1 / own : q === 'ht' ? own : own / fl.mu; else if (q === 'el') { const r = mtProp(m, 'r', o.wet); v = r > 0 ? 1 / r : null; } else if (q === 'ht') v = mtProp(m, 'k'); else { v = o.K && o.K[p.id] > 0 ? o.K[p.id] : mtProp(m, 'K'); if (v != null) v /= fl.mu; } if (v == null) miss.push(p.id); k.push(v || 0); const d = mtProp(m, 'd'), s = mtProp(m, 'c'); c.push(d && s ? d * s : 0); } return { k, c, miss };
+}
+
+/* ---------- formulas first, where the shape allows ---------- */
+/* a bar between its two ends. q: 'el' ohm, 'ht' K/W, 'dw' Pa s/m3 */
+function mtBar(q, L, A, prop) {
+  if (!(L > 0) || !(A > 0) || !(prop > 0)) return null; const n = mtNum;
+  if (q === 'el') return mtF('R=\\dfrac{\\rho L}{A}', '\\dfrac{(' + n(prop) + ')(' + n(L) + ')}{' + n(A) + '}', prop * L / A, 'Ω'); if (q === 'ht') return mtF('R_{th}=\\dfrac{L}{kA}', '\\dfrac{' + n(L) + '}{(' + n(prop) + ')(' + n(A) + ')}', L / prop / A, 'K/W');
+  return null;
+}
+/* layers one behind the other: [[thickness m, k], ...], area m2, films [h inside, h outside] W/(m2 K) */
+function mtLayers(L, A, films) { if (!L.length || !(A > 0) || L.some((l) => !(l[0] > 0) || !(l[1] > 0))) return null; const f = (films || []).filter((h) => h > 0), r = L.map((l) => l[0] / l[1]).concat(f.map((h) => 1 / h)), R = r.reduce((a, b) => a + b, 0); return mtF('R=\\dfrac{1}{A}\\left(' + (f.length ? '\\sum\\dfrac{1}{h}+' : '') + '\\sum\\dfrac{L_i}{k_i}\\right)', '\\dfrac{1}{' + mtNum(A) + '}\\left(' + f.map((h) => '\\dfrac{1}{' + mtNum(h) + '}').concat(L.map((l) => '\\dfrac{' + mtNum(l[0]) + '}{' + mtNum(l[1]) + '}')).join('+') + '\\right)', R / A, 'K/W', { m2: R, each: r, U: 1 / R }); }
+/* from the inside of a tube to its outside. prop: k, or 1 / resistivity */
+function mtShell(q, a, b, L, prop) { if (!(a > 0) || !(b > a) || !(L > 0) || !(prop > 0)) return null; const s = q === 'el' ? '\\sigma' : 'k'; return mtF('R=\\dfrac{\\ln(r_2/r_1)}{2\\pi ' + s + 'L}', '\\dfrac{\\ln(' + mtNum(b) + '/' + mtNum(a) + ')}{2\\pi(' + mtNum(prop) + ')(' + mtNum(L) + ')}', Math.log(b / a) / (2 * Math.PI * prop * L), q === 'el' ? 'Ω' : 'K/W'); }
+/* water or another fluid seeping: K m2, dp Pa. wet false: how long until it comes through */
+function mtDarcy(K, A, L, dp, fluid, o) {
+  o = o || {}; const f = mtFlu(fluid), hk = K * f.rho * MT_g / f.mu; if (K === 0) return { v: 0, u: 'm³/s', state: 'solid', th: MT_TH.solid }; if (!(K > 0) || !(A > 0) || !(L > 0)) return { v: null, state: 'unknown', th: MT_TH.unknown }; const Q = K * A * dp / (f.mu * L), v = Q / A;
+  /* a grain Reynolds number over about one: the law no longer holds; sqrt(K) stands for the size of a pore */
+  const Re = f.rho * Math.abs(v) * Math.sqrt(K) / f.mu, state = hk < 1e-9 && !f.gas ? 'tight' : o.wet === false ? 'dry' : 'wet';
+  return mtF('Q=\\dfrac{KA\\,\\Delta p}{\\mu L}', '\\dfrac{(' + mtNum(K) + ')(' + mtNum(A) + ')(' + mtNum(dp) + ')}{(' + mtNum(f.mu) + ')(' + mtNum(L) + ')}', Q, 'm³/s', { speed: v, hk, Re, ok: Re < 0.1, state, th: MT_TH[state], fill: o.p > 0 && Q ? o.p * A * L / Math.abs(Q) : null, fluid: f.id });
+}
+/* flow in a round pipe: r, L m, dp Pa. Laminar and developed, or no number */
+function mtPoise(r, L, dp, fluid) {
+  const f = mtFlu(fluid); if (!(r > 0) || !(L > 0)) return null; const Q = Math.PI * Math.pow(r, 4) * dp / (8 * f.mu * L), v = Q / (Math.PI * r * r), Re = f.rho * Math.abs(v) * 2 * r / f.mu, Le = 0.06 * Re * 2 * r, why = Re > 2000 ? 'turb' : Le > 0.1 * L ? 'short' : 'fine', ok = why === 'fine';
+  return mtF('Q=\\dfrac{\\pi r^4\\Delta p}{8\\mu L}', '\\dfrac{\\pi(' + mtNum(r) + ')^4(' + mtNum(dp) + ')}{8(' + mtNum(f.mu) + ')(' + mtNum(L) + ')}', ok ? Q : null, 'm³/s', { speed: ok ? v : null, max: ok ? 2 * v : null, Re, Le, ok, why, th: MT_TH[why], lim: 2000 * f.mu * 8 * f.mu * L / (2 * f.rho * Math.pow(r, 3)), fluid: f.id });
+}
+/* the open ways through a part: [{ r (m), L (m), round }] : the bore of a tube, holes of a pulled up drawing, the inside of a bent pipe */
+function mtWays(q, unit) {
+  const u = MT_UNIT[unit] || 0.01, out = []; if (q.k === 'tube') out.push({ r: q.ri * u, L: q.h * u, round: 1 }); if ((q.k === 'ext' || q.k === 'swp') && q.hs) for (const l of q.hs) { const L = (q.k === 'ext' ? q.h : q.pl) * u; if (!Array.isArray(l) && Math.abs(l.a - l.b) < 1e-3 * l.a) out.push({ r: l.a * u, L, round: 1 }); else out.push({ r: null, L, round: 0 }); } return out;
+}
+/* which formula fits the thing between two faces A and B ({ part, face }) ? { R, how } or null: then the grid */
+function mtClosed(solid, q, A, B, o) {
+  const u = MT_UNIT[solid.unit] || 0.01, P = solid.parts, pk = mtPick(solid, q, o), one = P.length === 1 ? P[0] : null; if (pk.k.some((v) => !(v > 0)) || !A || !B || A.p || B.p || A.face == null || B.face == null) return null; const bod = P.map((p) => MT_G.sgBody(p, 72)), i = P.findIndex((p) => p.id === A.part), j = P.findIndex((p) => p.id === B.part); if (i < 0 || j < 0) return null; const a = bod[i].nf[A.face], b = bod[j].nf[B.face];
+  if (one && one.k === 'tube' && !a && !b && A.face !== B.face) return mtShell(q, one.ri * u, one.r * u, one.h * u, pk.k[0]); if (!a || !b || a[0] * b[0] + a[1] * b[1] + a[2] * b[2] > -1 + 1e-9) return null;
+  if (one) { const same = ['cyl', 'prism', 'tube', 'ext'].includes(one.k), z = Math.abs(bod[0].ldir(a)[2]); if (one.k !== 'box' && !(same && z > 1 - 1e-9)) return null; const p = bod[0].P[bod[0].M.faces[A.face].loops[0][0]], r = bod[0].P[bod[0].M.faces[B.face].loops[0][0]], L = Math.abs((p[0] - r[0]) * a[0] + (p[1] - r[1]) * a[1] + (p[2] - r[2]) * a[2]) * u, Ar = MT_G.sgVol(one) * u * u * u / L; return q === 'el' ? mtBar('el', L, Ar, 1 / pk.k[0]) : q === 'ht' ? mtBar('ht', L, Ar, pk.k[0]) : null; }
+  /* boxes in a row, all of one cross-section, each touching the next */
+  if (!P.every((p) => p.k === 'box' && p.rot.every((x) => x % 90 === 0)) || q === 'dw') return null; const ax = [0, 1, 2].find((k) => Math.abs(a[k]) > 0.99), S = bod.map((x, k) => ({ k, lo: x.bb[0][ax], hi: x.bb[1][ax], c: [0, 1, 2].filter((m) => m !== ax).map((m) => [x.bb[0][m], x.bb[1][m]]).flat() })).sort((x, y) => x.lo - y.lo), e = 1e-6 * (S[S.length - 1].hi - S[0].lo); for (let k = 1; k < S.length; k++) if (Math.abs(S[k].lo - S[k - 1].hi) > e || S[k].c.some((v, m) => Math.abs(v - S[0].c[m]) > e)) return null; if (!((S[0].k === i && S[S.length - 1].k === j) || (S[0].k === j && S[S.length - 1].k === i))) return null;
+  const Ar = (S[0].c[1] - S[0].c[0]) * (S[0].c[3] - S[0].c[2]) * u * u, f = mtLayers(S.map((s) => [(s.hi - s.lo) * u, pk.k[s.k]]), Ar); if (f && q === 'el') { f.f = 'R=\\dfrac{1}{A}\\sum\\rho_i L_i'; f.put = '\\dfrac{1}{' + mtNum(Ar) + '}\\left(' + S.map((s) => '(' + mtNum(1 / pk.k[s.k]) + ')(' + mtNum((s.hi - s.lo) * u) + ')').join('+') + '\\right)'; f.u = 'Ω'; } return f;
+}
+
+/* ---------- mass, balance, floating ----------
+   g: mtGrid().out; mats as in mtPick. Hollow things that are open at the top keep the water out until it reaches the rim */
+function mtBody(solid, g, o) {
+  o = o || {}; const { nx, ny, nz, S, X, Y, Z, sub } = g, id = solid.parts.map((p) => (o.mats && o.mats[p.id]) || (typeof p.m === 'string' ? p.m : p.m && p.m.k) || o.def || 'steel'), rho = id.map((m, i) => (o.rho && o.rho[solid.parts[i].id] > 0 ? o.rho[solid.parts[i].id] : mtProp(m, 'd'))), miss = solid.parts.filter((p, i) => !(rho[i] > 0)).map((p) => p.id), sx = nx * S, sy = ny * S, f = mtFlu(o.fluid), N = nx * ny * nz, V = new Float64Array(N), part = new Float64Array(solid.parts.length), c = [0, 0, 0]; let M = 0, vol = 0, low = 1e99;
+  const mid = (P, i, a) => P[i] + (P[i + 1] - P[i]) * (a + 0.5) / S, foot = [];
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const dv = (X[i + 1] - X[i]) * (Y[j + 1] - Y[j]) * (Z[k + 1] - Z[k]) / (S * S * S), n = (k * ny + j) * nx + i; for (let a = 0; a < S; a++) for (let b = 0; b < S; b++) { let q = ((k * S + a) * sy + j * S + b) * sx + i * S; for (let s = 0; s < S; s++, q++) { const p = sub[q]; if (!p) continue; const m = dv * (rho[p - 1] || 0); V[n] += dv; part[p - 1] += dv; M += m; c[0] += m * mid(X, i, s); c[1] += m * mid(Y, j, b); c[2] += m * mid(Z, k, a); if (k * S + a < 1) { foot.push([X[i] + (X[i + 1] - X[i]) * s / S, Y[j] + (Y[j + 1] - Y[j]) * b / S], [X[i] + (X[i + 1] - X[i]) * (s + 1) / S, Y[j] + (Y[j + 1] - Y[j]) * (b + 1) / S]); low = Z[0]; } } } vol += V[n]; }
+  /* parts that do not overlap have their exact volumes; the grid only says where they are */
+  const u3 = Math.pow(g.L, 3), ex = solid.parts.map((q) => MT_G.sgVol(q) * u3), se = ex.reduce((a, b) => a + b, 0), clean = ex.length === 1 || Math.abs(se - vol) < 0.03 * vol, com = c.map((x) => x / (M || 1)), mass = miss.length ? null : clean ? ex.reduce((s, v, i) => s + v * rho[i], 0) : M, out = { mass, vol: clean ? se : vol, com, miss, dens: mass == null ? null : mass / (clean ? se : vol) };
+  if (miss.length) { out.th = MT_TH.unknown; return out; }
+  /* standing on level ground: how far it can lean before it falls: from the middle of mass to the nearest edge of the foot */
+  { const P = foot.sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L) => { const H = []; for (const p of L) { while (H.length > 1 && (H[H.length - 1][0] - H[H.length - 2][0]) * (p[1] - H[H.length - 2][1]) - (H[H.length - 1][1] - H[H.length - 2][1]) * (p[0] - H[H.length - 2][0]) <= 0) H.pop(); H.push(p); } H.pop(); return H; }, H = half(P).concat(half(P.slice().reverse())); let d = 1e99; H.forEach((a, i) => { const b = H[(i + 1) % H.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l) d = Math.min(d, ((b[0] - a[0]) * (com[1] - a[1]) - (b[1] - a[1]) * (com[0] - a[0])) / l); }); out.tip = H.length > 2 ? Math.atan2(d, com[2] - Z[0]) * 180 / Math.PI : 0; out.stands = out.tip > 0; }
+  if (f.gas) { out.float = out.dens < f.rho ? 'fly' : 'sink'; out.th = MT_TH[out.float]; return out; }
+  /* upright in the fluid: the level rises layer by layer; air that the fluid cannot reach goes down with the thing */
+  const up = new Int32Array(N + 1).map((_, i) => i), root = (a) => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; }, tie = (a, b) => { a = root(a); b = root(b); if (a !== b) up[a] = b; }, sizeOf = (n) => { const i = n % nx, j = ((n / nx) | 0) % ny, k = (n / (nx * ny)) | 0; return (X[i + 1] - X[i]) * (Y[j + 1] - Y[j]) * (Z[k + 1] - Z[k]); }, open = (n) => V[n] < 0.5 * sizeOf(n), wall = new Uint8Array(N); let was = 0, deep = null; const D = [0], cg = [0];
+  /* a wall thinner than a cell keeps the fluid out all the same: what a straight line from the middle of a cell to the next one meets. 1, 2, 4: towards smaller x, y, z; 8, 16: out of the far sides */
+  { const u = MT_UNIT[solid.unit] || 0.01, B = solid.parts.map((q) => MT_G.sgBody(q, 48)), C = [X, Y, Z].map((P, a) => Float64Array.from({ length: [nx, ny, nz][a] }, (_, i) => (P[i] + P[i + 1]) / 2 / u)), m = [nx, ny, nz], st = [1, nx, nx * ny]; for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, e = (a + 2) % 3, d = [0, 0, 0]; d[a] = 1; for (let j = 0; j < m[b]; j++) for (let k = 0; k < m[e]; k++) { const p = [0, 0, 0]; p[b] = C[b][j]; p[e] = C[e][k]; for (const w of B) { if (p[b] < w.bb[0][b] || p[b] > w.bb[1][b] || p[e] < w.bb[0][e] || p[e] > w.bb[1][e]) continue; for (const [x, y] of w.ray(p, d)) for (let i = 0; i <= m[a]; i++) if ((i === m[a] || x < C[a][i]) && (!i || y > C[a][i - 1])) wall[Math.min(i, m[a] - 1) * st[a] + j * st[b] + k * st[e]] |= (i === m[a] ? 8 : 1) << a; } } } }
+  for (let k = 0; k < nz && deep == null; k++) {
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const n = (k * ny + j) * nx + i; if (!open(n)) continue; const e = wall[n]; if ((!i && !(e & 1)) || (!j && !(e & 2)) || (i === nx - 1 && !(e & 8)) || (j === ny - 1 && !(e & 16)) || (!k && !(e & 4))) tie(n, N); if (i && !(wall[n] & 1) && open(n - 1)) tie(n, n - 1); if (j && !(wall[n] & 2) && open(n - nx)) tie(n, n - nx); if (k && !(wall[n] & 4) && open(n - nx * ny)) tie(n, n - nx * ny); }
+    let v = 0, z = 0, ix = 0, iy = 0, ax = 0, ay = 0, ar = 0; const hz = Z[k + 1] - Z[k]; for (let n = 0; n < (k + 1) * nx * ny; n++) { const dry = open(n) && root(n) !== root(N), w = V[n] + (dry ? sizeOf(n) - V[n] : 0); if (!w) continue; if (dry && k) out.dry = 1; /* it keeps air inside below the surface */ const kk = (n / (nx * ny)) | 0; v += w; z += w * (Z[kk] + Z[kk + 1]) / 2; if (kk === k) { const x = (X[n % nx] + X[n % nx + 1]) / 2, y = (Y[((n / nx) | 0) % ny] + Y[((n / nx) | 0) % ny + 1]) / 2, a = w / hz, bx = X[n % nx + 1] - X[n % nx], by = Y[((n / nx) | 0) % ny + 1] - Y[((n / nx) | 0) % ny]; ar += a; ax += a * x; ay += a * y; ix += a * (y * y + by * by / 12); iy += a * (x * x + bx * bx / 12); } }
+    const need = out.mass / f.rho; if (v >= need * (1 - 1e-9)) { const t = v > was ? Math.max(0, Math.min(1, (need - was) / (v - was))) : 1; deep = Z[k] + t * hz - Z[0]; const zb = (cg[k] * was + (v - was ? (z - cg[k] * was) * t : 0)) / need, I = Math.min(ix - ay * ay / (ar || 1), iy - ax * ax / (ar || 1)); out.gm = I / need + zb - com[2]; } was = v; cg.push(v ? z / v : 0); D.push(v);
+  }
+  if (deep == null) { out.float = Math.abs(out.dens / f.rho - 1) < 0.002 ? 'hang' : 'sink'; out.under = 1; } else { out.deep = deep; out.under = deep / (Z[nz] - Z[0]); out.float = out.gm > 0 ? 'float' : 'tip'; } out.th = MT_TH[out.float]; out.fluid = f.id; return out;
+}
+
+/* ---------- first load tests: beam theory, for bars and plates that are such ---------- */
+/* a part seen as a bar: length and cross-section (m). For a load straight down on a bar that lies level: I and the outermost fibre */
+function mtAsBar(q, unit) {
+  const u = MT_UNIT[unit] || 0.01, R = MT_G.sgBody(q, 72), way = (v) => R.dir(v), no = null; let L, ax, A, Ih, Iv, ch, cv;
+  if (q.k === 'box') { const s = [q.w * u, q.l * u, q.h * u], k = s.indexOf(Math.max(...s)), o = [0, 1, 2].filter((i) => i !== k), e = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; L = s[k]; ax = way(e[k]); const z = [way(e[o[0]]), way(e[o[1]])], up = Math.abs(z[0][2]) > Math.abs(z[1][2]) ? 0 : 1, t = s[o[up]], b = s[o[1 - up]]; if (Math.abs(ax[2]) < 0.02 && Math.abs(z[up][2]) < 0.999) return no; A = b * t; Iv = b * t * t * t / 12; Ih = t * b * b * b / 12; cv = t / 2; ch = b / 2; }
+  else if (q.k === 'cyl' || q.k === 'tube') { const r = q.r * u, i = (q.ri || 0) * u; L = q.h * u; ax = way([0, 0, 1]); A = Math.PI * (r * r - i * i); Iv = Ih = Math.PI * (Math.pow(r, 4) - Math.pow(i, 4)) / 4; cv = ch = r; }
+  else if (q.k === 'ext') { const loops = [q.p].concat(q.hs || []).map((l) => MT_G.sgLoop(l, 96)); L = q.h * u; ax = way([0, 0, 1]); let a = 0, x = 0, y = 0, xx = 0, yy = 0, xy = 0; loops.forEach((P, k) => { const s = k ? -1 : 1; P.forEach((p, i) => { const e = P[(i + 1) % P.length], c = (p[0] * e[1] - p[1] * e[0]) * s; a += c / 2; x += (p[0] + e[0]) * c / 6; y += (p[1] + e[1]) * c / 6; xx += (p[0] * p[0] + p[0] * e[0] + e[0] * e[0]) * c / 12; yy += (p[1] * p[1] + p[1] * e[1] + e[1] * e[1]) * c / 12; xy += (p[0] * e[1] + 2 * p[0] * p[1] + 2 * e[0] * e[1] + e[0] * p[1]) * c / 24; }); }); if (a < 0) return no; x /= a; y /= a; xx -= a * x * x; yy -= a * y * y; xy -= a * x * y; const X = way([1, 0, 0]), Y = way([0, 1, 0]), X1 = Math.abs(X[2]) > Math.abs(Y[2]); if (Math.abs(xy) > 0.01 * Math.min(xx, yy) && Math.abs(xx - yy) > 0.01 * Math.max(xx, yy) || Math.abs(ax[2]) < 0.02 && Math.max(Math.abs(X[2]), Math.abs(Y[2])) < 0.999) return no; const far = (i, c) => Math.max(...loops[0].map((p) => Math.abs(p[i] - c))); A = a * u * u; Iv = (X1 ? xx : yy) * Math.pow(u, 4); Ih = (X1 ? yy : xx) * Math.pow(u, 4); cv = (X1 ? far(0, x) : far(1, y)) * u; ch = (X1 ? far(1, y) : far(0, x)) * u; }
+  else return no; return { L, A, Iv, Ih, cv, ch, level: Math.abs(ax[2]) < 0.02, up: Math.abs(ax[2]) > 0.9998 };
+}
+const mtNo = (why) => ({ no: 1, why, th: MT_TH.no + (why && MT_TH[why] ? ' ' + MT_TH[why] : '') });
+/* how: 'two' rests on both ends, load in the middle; 'twoall' the same, load spread out; 'arm' held at one end, load at the free end;
+   'armall' load spread out. F in newtons, its own weight added (own: 0 leaves it out) */
+const MT_HOW = { two: [1 / 4, 1 / 48, 'M=\\dfrac{FL}{4}', '\\delta=\\dfrac{FL^3}{48EI}'], twoall: [1 / 8, 5 / 384, 'M=\\dfrac{FL}{8}', '\\delta=\\dfrac{5FL^3}{384EI}'], arm: [1, 1 / 3, 'M=FL', '\\delta=\\dfrac{FL^3}{3EI}'], armall: [1 / 2, 1 / 8, 'M=\\dfrac{FL}{2}', '\\delta=\\dfrac{FL^3}{8EI}'] };
+function mtBeam(solid, id, mat, how, F, o) {
+  o = o || {}; const q = solid.parts.find((p) => p.id === id), H = MT_HOW[how], m = mtMat(mat); if (!q || !H || !m) return mtNo(); if (solid.parts.length > 1 && !o.alone) return mtNo(); const b = mtAsBar(q, solid.unit); if (!b || !b.level) return mtNo(); if (b.L < 10 * 2 * b.cv) return mtNo('stub'); const E = mtProp(mat, 'E'), s = m.s, d = mtProp(mat, 'd'); if (!(E > 0)) return mtNo('unknown');
+  const lim = s ? (s.w === 'ductile' ? s.y || s.t : s.t) : null, S = lim && lim[0] != null ? lim[0] : null, W = o.own === 0 || !d ? 0 : d * b.A * b.L * MT_g, all = how.startsWith('two') ? MT_HOW.twoall : MT_HOW.armall, M = F * b.L * H[0] + W * b.L * all[0], sag = (F * H[1] + W * all[1]) * Math.pow(b.L, 3) / (E * b.Iv), sig = M * b.cv / b.Iv, safe = S ? S / sig : null, cap = S ? (S * b.Iv / b.cv - W * b.L * all[0]) / (b.L * H[0]) : null, far = sag > b.L / 10;
+  return { M, sig, sag: far ? null : sag, safe, cap: cap != null && cap > 0 ? cap : cap == null ? null : 0, S, W, bar: b, kind: s ? s.w : '', f: [mtF(H[2], '', M, 'N·m'), mtF('\\sigma=\\dfrac{Mc}{I}', '\\dfrac{(' + mtNum(M) + ')(' + mtNum(b.cv) + ')}{' + mtNum(b.Iv) + '}', sig, 'Pa'), mtF(H[3], '', sag, 'm')], say: [safe == null ? 'unknown' : safe < 1 ? 'brk' : 'hold'].concat(far ? ['bigsag'] : [], s && s.w === 'wood' ? ['grain'] : [], ['about']) };
+}
+/* a straight post under a load from above. ends: 'pin' both free to turn, 'fix' both held, 'flag' foot held and top free, 'mix' */
+function mtColumn(solid, id, mat, F, ends) {
+  const q = solid.parts.find((p) => p.id === id), m = mtMat(mat); if (!q || !m || solid.parts.length > 1) return mtNo(); const b = mtAsBar(q, solid.unit); if (!b || !b.up) return mtNo(); const E = mtProp(mat, 'E'); if (!(E > 0)) return mtNo('unknown'); const K = { pin: 1, fix: 0.5, flag: 2, mix: 0.7 }[ends] || 1, I = Math.min(b.Iv, b.Ih), Pc = Math.PI * Math.PI * E * I / Math.pow(K * b.L, 2), s = m.s, z = s ? s.z || (s.w === 'ductile' ? s.y : null) : null, Z = z && z[0] != null ? z[0] : null, sig = F / b.A, lam = K * b.L / Math.sqrt(I / b.A), slim = Z ? Pc / b.A < Z / 2 : lam > 100;
+  return { Pc: slim ? Pc : null, sig, lam, slim, safe: slim ? Pc / F : Z ? Z / sig : null, by: slim ? 'buckle' : 'crush', f: [mtF('P_{cr}=\\dfrac{\\pi^2EI}{(KL)^2}', '\\dfrac{\\pi^2(' + mtNum(E) + ')(' + mtNum(I) + ')}{(' + mtNum(K * b.L) + ')^2}', Pc, 'N')], say: (slim ? [] : ['stocky']).concat(s && s.w === 'wood' ? ['grain'] : [], ['about']) };
+}
+
+/* ---------- the made thing in a stream: an obstacle for app/fluid3core.js ----------
+   fl3Core keeps an obstacle as: solid (one byte a node, node n = z P + y S + x, the outer nodes empty), dead (the nodes inside), links
+   (pairs: a node of the fluid beside a surface, the way i in which what bounced back leaves it), q (how far along the link the surface
+   is, 0 to 1) and skin (pairs: a node just under the surface, the fluid node that touches it). mtMask makes these from an it.solid by
+   sending lines through it along the nine directions of the lattice, so a wall thinner than a cell still stops what comes: it is met
+   between two nodes from both sides.
+   The stream runs along +y of the figure (from left to right for the reader), up stays up.
+   o: { nx, ny, nz (inside, as in fl3Core), w: metres the box is long, at: [x, y, z] of the middle of the thing in shares of the length, floor: as in fl3Core } */
+function mtMask(solid, o) {
+  const u = MT_UNIT[solid.unit] || 0.01, nx = o.nx, ny = o.ny || nx / 2, nz = o.nz || nx / 2, S = nx + 4, P = S * (ny + 2), N = P * (nz + 2), B = solid.parts.map((q) => MT_G.sgBody(q, 96)), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; B.forEach((b) => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b.bb[0][i]); hi[i] = Math.max(hi[i], b.bb[1][i]); } });
+  const at = o.at || [0.32, 0.25, 0.25], cell = o.w / nx / u, c = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2), CX = [0, 1, -1, 0, 0, 0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0], CY = [0, 0, 0, 1, -1, 0, 0, 1, -1, -1, 1, 0, 0, 0, 0, 1, -1, 1, -1], CZ = [0, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, 1, -1, -1, 1, 1, -1, -1, 1], OP = CX.map((_, i) => (i ? (i & 1 ? i + 1 : i - 1) : 0));
+  /* node (x, y, z) of the lattice in the units of the figure: stream x is its y, stream y its z, stream z its x */
+  const pos = (x, y, z) => [c[0] + ((z - 0.5) - at[2] * nx) * cell, c[1] + ((x - 0.5) - at[0] * nx) * cell, c[2] + ((y - 0.5) - at[1] * nx) * cell], back = (p) => [(p[1] - c[1]) / cell + at[0] * nx + 0.5, (p[2] - c[2]) / cell + at[1] * nx + 0.5, (p[0] - c[0]) / cell + at[2] * nx + 0.5], now = new Uint8Array(N), a = back(lo), b = back(hi), R = [[0, nx], [1, ny], [2, nz]].map(([i, n]) => [Math.max(1, Math.floor(Math.min(a[i], b[i])) - 1), Math.min(n, Math.ceil(Math.max(a[i], b[i])) + 1)]);
+  const cuts = (p, d) => { let L = []; for (const k of B) { const s = k.ray(p, d); for (const v of s) L.push([v[0], v[1]]); } if (L.length > 1) { L.sort((x, y) => x[0] - y[0]); const M = [L[0]]; for (const v of L.slice(1)) { const e = M[M.length - 1]; if (v[0] <= e[1] + 1e-6) e[1] = Math.max(e[1], v[1]); else M.push(v); } L = M; } return L; };
+  const [X, Y, Z] = R, at0 = (x, y, z) => z * P + y * S + x, hit = new Map(); if (X[1] >= X[0] && Y[1] >= Y[0] && Z[1] >= Z[0]) {
+    for (let z = Z[0]; z <= Z[1]; z++) for (let y = Y[0]; y <= Y[1]; y++) for (const [s, e] of cuts(pos(0, y, z), [0, cell, 0])) for (let x = Math.max(X[0], Math.ceil(s - 1e-6)); x <= Math.min(X[1], Math.floor(e + 1e-6)); x++) now[at0(x, y, z)] = 1;
+    let walls = 0; for (let i = 1; i < 19; i += 2) {
+      const dx = CX[i], dy = CY[i], dz = CZ[i], d = [dz * cell, dx * cell, dy * cell], j = OP[i];
+      for (let z = Z[0]; z <= Z[1]; z++) for (let y = Y[0]; y <= Y[1]; y++) for (let x = X[0]; x <= X[1]; x++) {
+        /* only where a line enters the box of the thing */
+        const px = x - dx, py = y - dy, pz = z - dz; if (px >= X[0] && px <= X[1] && py >= Y[0] && py <= Y[1] && pz >= Z[0] && pz <= Z[1]) continue; const C = cuts(pos(x, y, z), d); let t = 0, m = 0, xx = x, yy = y, zz = z;
+        for (;; t++, xx += dx, yy += dy, zz += dz) { const x2 = xx + dx, y2 = yy + dy, z2 = zz + dz; if (x2 < X[0] || x2 > X[1] || y2 < Y[0] || y2 > Y[1] || z2 < Z[0] || z2 > Z[1]) break; const n = at0(xx, yy, zz), n2 = at0(x2, y2, z2), f1 = !now[n], f2 = !now[n2]; if (!f1 && !f2) continue; while (m < C.length && C[m][1] < t - 1e-9) m++; let g = -1, h = -1; for (let k = m; k < C.length && C[k][0] <= t + 1 + 1e-9; k++) { if (g < 0 && C[k][0] >= t - 1e-9) g = C[k][0] - t; if (C[k][1] <= t + 1 + 1e-9) h = t + 1 - C[k][1]; }
+          if (f1 && f2) { if (g < 0 || h < 0 || (g + h > 1 - 1e-7)) continue; walls++; } if (f1) hit.set(n * 19 + i, Math.max(0.001, Math.min(1, g < 0 ? 1 : g))); if (f2) hit.set(n2 * 19 + j, Math.max(0.001, Math.min(1, h < 0 ? 1 : h))); }
+      }
+    }
+    hit.walls = walls;
+    /* the smooth sides are mirrors: what goes slanting at a side meets behind it what stands before it */
+    for (const key of [...hit.keys()]) { const n = Math.floor(key / 19), j = key % 19, z = Math.floor(n / P), y = Math.floor((n - z * P) / S); for (let i = 7; i < 19; i++) { const oy = (y + CY[i] < 1 && !o.floor) || y + CY[i] > ny, oz = z + CZ[i] < 1 || z + CZ[i] > nz; if ((oy || oz) && CX[i] === CX[j] && (oy ? 0 : CY[i]) === CY[j] && (oz ? 0 : CZ[i]) === CZ[j]) hit.set(n * 19 + i, hit.get(key)); } }
+  }
+  const L = [], Q = [], dead = [], skin = []; for (let n = 0; n < N; n++) if (now[n]) dead.push(n); const keys = [...hit.keys()].sort((p, q) => p - q);
+  for (const key of keys) { const n = Math.floor(key / 19), o1 = key % 19, i = OP[o1], z = Math.floor(n / P), y = Math.floor((n - z * P) / S), x = n - z * P - y * S; let q = hit.get(key); const x2 = x + CX[i], y2 = y + CY[i], z2 = z + CZ[i]; if (x + CX[o1] < 1 || x + CX[o1] > nx) continue; if (q < 0.5 && (hit.has(n * 19 + i) || x2 < 1 || x2 > nx || y2 < 1 || y2 > ny || z2 < 1 || z2 > nz)) q = 0.5; L.push(n, i); Q.push(q); const m = n + CX[o1] + CY[o1] * S + CZ[o1] * P; if (now[m]) skin.push(m, n); }
+  /* walls: links that a wall thinner than a cell stops. gap: a way through narrower than four cells carries too little to be believed */
+  const gaps = []; for (const q of solid.parts) for (const w of mtWays(q, solid.unit)) if (w.r != null && 2 * w.r / (o.w / nx) < 6) gaps.push(q.id);
+  const pairs = []; for (let i = 0; i < skin.length; i += 2) pairs.push([skin[i], skin[i + 1]]); pairs.sort((p, q) => p[0] - q[0]);
+  return { nx, ny, nz, solid: now, links: Int32Array.from(L), q: Float32Array.from(Q), dead: Int32Array.from(dead), skin: Int32Array.from(pairs.flat()), walls: hit.walls || 0, gaps, area: mtFront(now, nx, ny, nz, S, P) };
+}
+/* how much of the stream the thing stands in, in cells */
+function mtFront(solid, nx, ny, nz, S, P) { let a = 0; for (let z = 1; z <= nz; z++) for (let y = 1; y <= ny; y++) for (let x = 1; x <= nx; x++) if (solid[z * P + y * S + x]) { a++; break; } return a; }
+/* put it into a box of fluid that fl3Core().make() gave, in place of its shapes (the box was made with o: []) */
+function mtPour(s, m) { if (s.nx !== m.nx || s.ny !== m.ny || s.nz !== m.nz) return false; s.o = []; s.solid = m.solid; s.links = m.links; s.q = m.q; s.back = new Float32Array(m.q.length); s.dead = m.dead; s.skin = m.skin; const W = [1 / 3, 1 / 18, 1 / 36]; for (const n of s.dead) for (let i = 0; i < 19; i++) s.F[s.at + i * s.M + n] = W[i ? (i < 7 ? 1 : 2) : 0]; return true; }
+/* which numbers of a stream may be shown. thing: { ball: 1 } for a single ball, else only what is seen */
+function mtShow(solid, fluid, U, w) { const f = mtFlu(fluid), u = MT_UNIT[solid.unit] || 0.01, one = solid.parts.length === 1 && solid.parts[0].k === 'sph' ? solid.parts[0] : null, B = solid.parts.map((q) => MT_G.sgBody(q, 48)), L = (Math.max(...B.map((b) => b.bb[1][2])) - Math.min(...B.map((b) => b.bb[0][2]))) * u, Re = f.rho * U * L / f.mu; return { Re, L, ball: !!one, a: L / w, th: one ? '' : MT_TH.stream }; }
+if (typeof module === 'object' && module && module.exports) Object.assign(module.exports, { MT_MAT, MT_SRC, MT_FLU, MT_TH, MT_UNIT, MT_HOW, mtMat, mtProp, mtFact, mtFlu, mtNum, mtGrid, mtSpots, mtCore, mtCarry, mtAt, mtPick, mtBar, mtLayers, mtShell, mtDarcy, mtPoise, mtWays, mtClosed, mtBody, mtAsBar, mtBeam, mtColumn, mtMask, mtPour, mtShow });
+
 /* ---------- solids on the page (task 9.1). Switch "solid", part "solid"; the geometry is app/solidgeo.js.
    A box is { type: 'svg', svg: a still picture, solid: {...} (sgClean) }: where this part is missing, in a class, in a file and as a
    thumbnail the still picture is what is seen.
@@ -1044,14 +1496,16 @@ function slReady(f, N) {
   const o = { f, L: f.parts.map((q) => sgBody(q, N)) }, P = []; if (f.net) { const i = f.parts.findIndex((q) => q.id === f.net.id), B = o.L[i]; o.net = sgNet(B.q, f.net.t); o.netB = B; for (const g of o.net.faces) { g.W = (g.Q || [g.P]).map((l) => l.map(B.W)); g.O = (g.L || g.P).map(B.W); P.push(...g.O); } }
   else for (const B of o.L) { if (B.q.k === 'sph') for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const p = B.at.slice(); p[i] += s * B.q.r; P.push(p); } else P.push(...B.P); if (B.q.k === 'rev' && B.q.a < 359.9) for (const z of [-1, 1]) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) P.push(B.W([x * B.q.r, y * B.q.r, z * B.q.h / 2])); }
   if (f.ax && !f.net) { const l = f.ax.L; P.push([0, 0, 0], [l, 0, 0], [0, l, 0], [0, 0, l]); if (f.ax.k || f.ax.vec) P.push(f.ax.p); }
+  if (f.test && !f.net && sxOn()) { P.push(...sxRoom(f)); o.tank = sxTank(f); o.tested = 1; }
   const lo = [0, 1, 2].map((i) => Math.min(...P.map((p) => p[i]))), hi = [0, 1, 2].map((i) => Math.max(...P.map((p) => p[i]))); o.C = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2); o.R = Math.max(1e-6, ...P.map((p) => sgDist(p, o.C))); if (f.ax && !f.net) o.R = Math.max(o.R, ...['x', 'y', 'z'].map((_, i) => { const e = [0, 0, 0]; e[i] = f.ax.L * 1.12; return sgDist(e, o.C); }));
-  if (f.parts.length === 1 && f.parts[0].k === 'sph' && !f.ax) o.R = f.parts[0].r;
+  if (o.tested) { /* fitted to the way it is seen, not to the ball round it: a long bar is worth the whole width */ const m = new Map(); for (const p of P) { const a = Math.hypot(p[0] - o.C[0], p[1] - o.C[1]), z = Math.abs(p[2] - o.C[2]), k = Math.round(a / o.R * 40), q = m.get(k); m.set(k, q ? [Math.max(a, q[0]), Math.max(z, q[1])] : [a, z]); } o.tP = [...m.values()]; }
+  if (f.parts.length === 1 && f.parts[0].k === 'sph' && !f.ax && !f.test) o.R = f.parts[0].r;
   if (o.net) { const n = o.netB.dir(o.net.n), up = o.netB.dir(o.net.up), e = [sgCross(up, n), up, n].map((u) => Math.max(...P.map((p) => Math.abs(sgDot(sgSub(p, o.C), u))))); o.nX = Math.max(e[0], e[2]) + 1e-6; o.nY = Math.max(e[1], e[2]) + 1e-6; }
   if (f.cut && !f.net && o.L.length) { const b = sgBounds(o.L); o.cc = sgMid(b[0], b[1]); o.cr = Math.max(...o.L.map((B) => sgDist(B.at, o.cc) + B.rad)); o.pl = sgPlane(f.cut, o.cc); o.sec = o.L.map((B) => sgSection(B, o.pl.n, o.pl.d)); o.half = !f.cut.all; }
   return o;
 }
 /* pixels to a unit: as large as was drawn or chosen, smaller when it would not fit */
-const slFit = (o, w, h) => { const m = o.nX ? Math.min((w / 2 - SL_PAD) / o.nX, (h / 2 - SL_PAD) / o.nY) : (Math.min(w, h) / 2 - SL_PAD) / o.R; return o.f.cw > 0 ? Math.min(w / o.f.cw, m) : m; };
+const slFit = (o, w, h, tilt) => { const b = Math.abs(tilt || 0) * Math.PI / 180, m = o.tP ? Math.min((w / 2 - 44) / o.tP.reduce((s, p) => Math.max(s, p[0]), 1e-6), (h / 2 - 34) / o.tP.reduce((s, p) => Math.max(s, p[0] * Math.sin(b) + p[1] * Math.cos(b)), 1e-6)) : o.nX ? Math.min((w / 2 - SL_PAD) / o.nX, (h / 2 - SL_PAD) / o.nY) : (Math.min(w, h) / 2 - SL_PAD) / o.R; return o.f.cw > 0 ? Math.min(w / o.f.cw, m) : m; };
 
 /* ---------- two ways to put lines on something: a canvas, or the text of an SVG ---------- */
 const slFont = (o) => (o.i ? 'italic ' : '') + (o.b ? '700 ' : '') + o.z + 'px ' + (o.i || o.s ? '"Times New Roman", serif' : 'Sarabun, "Noto Sans Thai", sans-serif');
@@ -1098,6 +1552,7 @@ function slOrder(o, v) {
 }
 const SL_ROOM = 70000;
 function slSoft(P, o, v, pal) {
+  if (o.sx) { sxSoft(P, o, v); return; } if (o.tank && !o.half) { sxSoftTank(P, o, v, pal, (q) => slSoft(P, q, v, pal)); return; }
   const l = slLight(v), all = o.f.cut && !o.half, hot = slRgb(SL_CUT), SV = new Map(); slSurf(o);
   /* the still picture shows the surface as lines and soft shades; a figure of many parts gives the longest of them up, so that the page stays small */
   if (P.out && !o.half && !all) { o.L.forEach((B, i) => { if (!B.sk || B.q.op && !B.sk.L.see || B.M.gen) return; const t = []; smStill(t, B, B.sk.A, B.sk.L, B.sk.P, v, 'a' + i); SV.set(i, t.join('')); }); let n = [...SV.values()].reduce((a, x) => a + x.length, 0); for (const [i, t] of [...SV].sort((a, b) => b[1].length - a[1].length)) { if (n <= SL_ROOM) break; SV.delete(i); n -= t.length; } }
@@ -1140,11 +1595,11 @@ const SL_F = `varying vec3 vP,vN,vC;uniform vec4 uK;uniform vec3 uL,uD;uniform f
 void main(){if(dot(uK.xyz,vP)>uK.w)discard;vec3 n=normalize(vN);if(dot(n,uD)<0.)n=-n;gl_FragColor=vec4(min(vC*(.84+.19*max(0.,dot(n,uL))),1.)*uA,uA);}`;
 function slGL() {
   const G = SLG; if (G.gl || G.no) return G.gl; const cv = document.createElement('canvas'), o = { antialias: true, depth: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true }; cv.width = cv.height = 16; let gl = null, g2 = false;
-  try { if (!window.__slNoGL && G.lost < 3) { gl = cv.getContext('webgl2', o); g2 = !!gl; gl = gl || cv.getContext('webgl', o); } } catch (e) { gl = null; } if (!gl) { G.no = true; return null; }
+  try { if (!window.__slNoGL && G.lost < 3) { gl = cv.getContext('webgl2', o); g2 = !!gl; gl = gl || cv.getContext('webgl', o); } } catch (e) { gl = null; } if (!gl) { G.no = true; return null; } if (gl.isContextLost()) { G.lost++; return null; } /* taken back at once: drawn without it this time, asked for again next time */
   try {
-    const pre = 'precision ' + (gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump') + ' float;\n', p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, SL_V], [gl.FRAGMENT_SHADER, pre + SL_F]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); }
+    const pre = 'precision ' + (glHigh(gl) ? 'highp' : 'mediump') + ' float;\n', p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, SL_V], [gl.FRAGMENT_SHADER, pre + SL_F]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); }
     ['aP', 'aN', 'aC'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link'); G.p = p; G.u = {}; for (const n of ['uX', 'uY', 'uZ', 'uK', 'uL', 'uD', 'uA']) G.u[n] = gl.getUniformLocation(p, n); G.b = gl.createBuffer(); G.c = gl.createBuffer(); G.key = null;
-  } catch (e) { G.no = true; G.why = String(e && e.message).slice(0, 160); return null; }
+  } catch (e) { if (gl.isContextLost()) { G.lost++; return null; } G.no = true; G.why = String(e && e.message).slice(0, 160); return null; }
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (G.cv !== cv) return; G.gl = G.cv = G.job = G.m = null; G.lost++; for (const r of SLR.values()) r.need = 1; slKick(); });
   G.g2 = g2; G.cv = cv; G.m = G.mk = null; G.gen++; return (G.gl = gl);
 }
@@ -1155,13 +1610,14 @@ function slTris(B, col) {
 /* the cut face of a part in triangles: its corners */
 function slCapT(s, n) { const P = [].concat(...s.loops), T = []; if (s.grp) { const [u, w] = sgFrame(n); for (const g of s.grp) { const I = g.map((i) => s.loops[i]), Q = [].concat(...I); for (const t of sgEars(I.map((L) => L.map((p) => [sgDot(p, u), sgDot(p, w)])))) T.push(...t.map((i) => Q[i])); } } else if (s.loops.length === 1 && s.k !== 'poly') { const c = P.reduce((a, p) => sgAdd(a, p, 1 / P.length), [0, 0, 0]); P.forEach((p, i) => T.push(c, p, P[(i + 1) % P.length])); } else { const [u, w] = sgFrame(n), F = (L) => L.map((p) => [sgDot(p, u), sgDot(p, w)]), LL = s.loops.map(F); let k = 0; const nest = LL.length > 1 && LL.every((L, i) => !i || sgIn2(LL[0], L[0][0], L[0][1]) || sgIn2(L, LL[0][0][0], LL[0][0][1])); if (nest) { const I = s.loops.slice().sort((a, b) => Math.abs(sgArea2(F(b))) - Math.abs(sgArea2(F(a)))), Q = [].concat(...I); for (const t of sgEars(I.map(F))) T.push(...t.map((i) => Q[i])); } else LL.forEach((L, i) => { for (const t of sgEars([L])) T.push(...t.map((j) => s.loops[i][j])); k += L.length; }); } return T; }
 function slCaps(o) {
+  if (o.sx) return sxCaps(o);
   const out = [], n = o.pl.n, col = slRgb(SL_CUT).map((x) => x / 255); o.sec.forEach((s, i) => { if (!s || (o.L[i].sk && o.L[i].sk.I)) return; for (const p of slCapT(s, n)) out.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2]); });
   return new Float32Array(out);
 }
 /* the second program, for the parts that have a material: made the first time one is seen, its points kept beside the plain ones. r.sm: some
    of its pictures are still being made, slTick makes them between two frames and draws again */
 function slMat(gl, r, o, key) {
-  const G = SLG; if (G.mno) return null; if (!G.m) { try { G.m = smStart(gl, 'precision ' + (gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump') + ' float;\n'); G.mb = gl.createBuffer(); G.mk = null; } catch (e) { G.mno = String(e && e.message).slice(0, 160); G.m = null; gl.useProgram(G.p); return null; } }
+  const G = SLG; if (G.mno) return null; if (!G.m) { try { G.m = smStart(gl, 'precision ' + (glHigh(gl) ? 'highp' : 'mediump') + ' float;\n'); G.mb = gl.createBuffer(); G.mk = null; } catch (e) { G.m = null; if (gl.isContextLost()) return null; G.mno = String(e && e.message).slice(0, 160); gl.useProgram(G.p); return null; } }
   const K = []; o.L.forEach((B) => { if (B.sk) { K.push(B.sk.L); if (o.half && B.sk.I) K.push(B.sk.I); } }); r.sm = smReady(gl, G.m, K) ? 0 : 1;
   if (G.mk !== key) { const A = new Float32Array(o.L.reduce((a, B) => a + (B.sk ? B.sk.A.length : 0), 0)); let k = 0; G.mat = o.L.map((B) => { if (!B.sk) return null; A.set(B.sk.A, k); k += B.sk.A.length; return [(k - B.sk.A.length) / 13, B.sk.A.length / 13]; }); gl.bindBuffer(gl.ARRAY_BUFFER, G.mb); gl.bufferData(gl.ARRAY_BUFFER, A, gl.DYNAMIC_DRAW); G.mk = key; } gl.bindBuffer(gl.ARRAY_BUFFER, G.b); gl.useProgram(G.p); return G.m;
 }
@@ -1174,7 +1630,7 @@ function slPoints2(c, r, o, v) {
   const D = smRaster(L, w, h, to, Object.assign({}, v, { k: v.k * s }), o.size, o.half ? (p) => sgDot(o.pl.n, p) <= o.pl.d + 1e-5 * o.R : null), q = document.createElement('canvas'); q.width = w; q.height = h; q.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); c.drawImage(q, 0, 0, v.w, v.h); q.width = q.height = 1;
 }
 function slSend(gl, r, o, v, px) {
-  const G = SLG, pw = Math.round(v.w * px), ph = Math.round(v.h * px), f = o.f, all = f.cut && !o.half, key = r.id + '|' + r.pk; if (G.cv.width < pw || G.cv.height < ph) { G.cv.width = Math.max(G.cv.width, pw); G.cv.height = Math.max(G.cv.height, ph); }
+  const G = SLG, pw = Math.round(v.w * px), ph = Math.round(v.h * px), f = o.f, all = f.cut && !o.half, key = r.id + '|' + r.pk + (o.sx ? '|' + r.sxv : ''); if (G.cv.width < pw || G.cv.height < ph) { G.cv.width = Math.max(G.cv.width, pw); G.cv.height = Math.max(G.cv.height, ph); }
   gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(G.p);
   const at = () => { for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, 12 * i); } }, u = G.u, ax = (a, s) => [a[0] * s, a[1] * s, a[2] * s, -sgDot(a, v.C) * s], l = slLight(v), deep = 1 / (2.2 * o.R + 1e-6);
   gl.bindBuffer(gl.ARRAY_BUFFER, G.b); if (G.key !== key) { const L = o.L.map((B, i) => B.gl || (B.gl = slTris(B, slFace(B.q, i)))), A = new Float32Array(L.reduce((a, x) => a + x.length, 0)); let k = 0; G.at = L.map((x) => { A.set(x, k); k += x.length; return [(k - x.length) / 9, x.length / 9]; }); gl.bufferData(gl.ARRAY_BUFFER, A, gl.DYNAMIC_DRAW); G.key = key; } at();
@@ -1189,7 +1645,7 @@ function slSend(gl, r, o, v, px) {
     o.sec.forEach((s, i) => { const S1 = o.L[i].sk; if (!s || !S1 || !S1.I) return; const T = slCapT(s, o.pl.n); if (!m) return; skin(); gl.uniform4f(m.u.uK, 0, 0, 0, 1); gl.bindBuffer(gl.ARRAY_BUFFER, G.c); const C = smCut(o.L[i], S1.I, T, o.pl.n, slCutLit(o.pl.n, v)); gl.bufferData(gl.ARRAY_BUFFER, C, gl.STREAM_DRAW); smAttr(gl); smPart(gl, m, S1.I, S1.IP, o.size, S1.I.see ? 0.86 : null); gl.drawArrays(gl.TRIANGLES, 0, C.length / 13); gl.uniform4f(m.u.uK, ...K0); gl.bindBuffer(gl.ARRAY_BUFFER, G.mb); smAttr(gl); });
     gl.enable(gl.CULL_FACE);
   }
-  gl.depthMask(false); thin.sort((a, b) => a[0] - b[0]).forEach(([, i]) => { const S1 = m && o.L[i].sk; if (!S1) { base(); gl.uniform1f(u.uA, all ? 0.34 : 0.42); gl.drawArrays(gl.TRIANGLES, ...G.at[i]); return; } skin(); smPart(gl, m, S1.L, S1.P, o.size, all ? 0.34 : S1.L.see ? null : 0.42); if (S1.L.see && !all) { gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, ...G.mat[i]); gl.cullFace(gl.BACK); } gl.drawArrays(gl.TRIANGLES, ...G.mat[i]); }); gl.depthMask(true); if (now) smAttr(gl, false);
+  gl.depthMask(false); thin.sort((a, b) => a[0] - b[0]).forEach(([, i]) => { const S1 = m && o.L[i].sk; if (!S1) { base(); gl.uniform1f(u.uA, all ? 0.34 : 0.42); gl.drawArrays(gl.TRIANGLES, ...G.at[i]); return; } skin(); smPart(gl, m, S1.L, S1.P, o.size, all ? 0.34 : S1.L.see ? null : 0.42); if (S1.L.see && !all) { gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, ...G.mat[i]); gl.cullFace(gl.BACK); } gl.drawArrays(gl.TRIANGLES, ...G.mat[i]); }); if (o.tank) { base(); const A = sxSheet(o, v); gl.disable(gl.CULL_FACE); gl.uniform1f(u.uA, 0.3); gl.uniform4f(u.uK, 0, 0, 0, 1); gl.bindBuffer(gl.ARRAY_BUFFER, G.c); gl.bufferData(gl.ARRAY_BUFFER, A, gl.STREAM_DRAW); at(); gl.drawArrays(gl.TRIANGLES, 0, A.length / 9); gl.enable(gl.CULL_FACE); } gl.depthMask(true); if (now) smAttr(gl, false);
   G.job = { r, o, v, pw, ph, px, fr: SLT.fr, t: performance.now(), s: G.g2 ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null }; gl.flush();
 }
 /* is the picture that was sent there? then it goes to its box, with its lines */
@@ -1223,20 +1679,21 @@ function slArrow(P, a, b, col, w) { const l = Math.hypot(b[0] - a[0], b[1] - a[1
 function slOver(P, o, v, pal, r) {
   const f = o.f, tk = r ? r.tk : 1, z = 17 * tk, w0 = 2 * Math.max(1, tk * 0.85), taken = [], sel = r && r.sel >= 0 && !f.net ? r.sel : -1, D = slDash(tk); if (r) r.hd = [];
   const put = (t, x, y, q) => { const ww = slWide(t, q), hh = q.z * 0.62; x = Math.min(v.w - ww / 2 - 3, Math.max(ww / 2 + 3, x)); y = Math.min(v.h - 4, Math.max(hh + 4, y + hh / 2)); taken.push([x - ww / 2, y - hh, x + ww / 2, y + 3]); P.text(t, x, y, q); }, free = (t, x, y, q) => { const ww = slWide(t, q) / 2 + 2, hh = q.z * 0.36; return !taken.some((b) => x + ww > b[0] && x - ww < b[2] && y + hh > b[1] && y - hh < b[3]); };
-  if (f.net) { slNetDraw(P, o, v, pal, w0, put, z); return; }
+  if (f.net) { slNetDraw(P, o, v, pal, w0, put, z); return; } const tst = f.test && sxOn();
   const cen = v.to(o.C), G = [], H = [], pl = o.pl, V = o.L.map(() => []);
   /* the plane that cuts: a sheet a little larger than the figure, behind the lines */
   let sheet = null; if (pl) { const [a, b] = sgFrame(pl.n), q = 1.12, X = [0, 0, 0, 0]; o.L.forEach((B) => { const e = (u) => { let m = -1e9, n = 1e9; const pts = B.q.k === 'sph' ? [sgAdd(B.at, u, B.q.r), sgAdd(B.at, u, -B.q.r)] : B.P; for (const p of pts) { const s = sgDot(sgSub(p, pl.c), u); m = Math.max(m, s); n = Math.min(n, s); } return [n, m]; }, x = e(a), y = e(b); X[0] = Math.min(X[0], x[0]); X[1] = Math.max(X[1], x[1]); X[2] = Math.min(X[2], y[0]); X[3] = Math.max(X[3], y[1]); }); sheet = [[X[0], X[2]], [X[1], X[2]], [X[1], X[3]], [X[0], X[3]]].map(([s, t]) => sgAdd(sgAdd(pl.c, a, s * q), b, t * q)); if (!o.half) o.sec.forEach((s) => { if (s) P.poly(s.loops.map((L) => L.map(v.to)), SL_CUT, 0.86); }); P.poly([sheet.map(v.to)], pal.accent, 0.09); }
   o.L.forEach((B, i) => { const put1 = (s, R) => { if (s === 3) G.push(R); else if (s === 1) H.push(R); else if (s === 0) V[i].push(R); }, line = (L) => slRuns(o, v, L, i, put1); for (const e of B.M.E) { const L = e.p.map((k) => B.P[k]); if (e.n) L.n = e.n.map(B.dir); line(L); } for (const L of sgSky(B, v.d)) slRuns(o, v, L, i, L.n ? (s, R) => { if (s !== 1) put1(s, R); } : put1, null, 1); });
   if (sheet) { const E = [[], []]; const Q = sheet.concat([sheet[0]]); slRuns(Object.assign({}, o, { half: false, f: Object.assign({}, f, { cut: null }) }), v, Q, -1, (s, R) => E[s ? 1 : 0].push(R), pl.n); P.line(E[1], pal.accent, 1.1, [3, 4], 0.45); P.line(E[0], pal.accent, 1.3, null, 0.75); }
   P.line(G, pal.soft, 1.1, null, 0.55); P.line(H, pal.soft, w0 * 0.72, D);
-  o.L.forEach((B, i) => P.line(V[i], i === sel ? pal.accent : slLook(B.q) ? smInk(slLook(B.q)) : pal.ink, i === sel ? w0 * 1.25 : w0));
+  o.L.forEach((B, i) => P.line(V[i], i === sel && !tst ? pal.accent : o.sx ? '#1B222C' : slLook(B.q) ? smInk(slLook(B.q)) : pal.ink, i === sel && !tst ? w0 * 1.25 : o.sx ? w0 * 0.7 : w0));
   if (pl) o.sec.forEach((s, i) => { if (!s) return; const A = [], C = []; for (const L of s.loops) slRuns(o, v, L.concat([L[0]]), i, (t, R) => (t === 0 ? A : C).push(R), pl.n); P.line(C, '#9A5B0B', 1.3, D); P.line(A, '#9A5B0B', w0); });
   if (f.ax) slAxes(P, o, v, pal, r, put, z, w0);
   /* the sizes: of all parts when asked for, else of the one that is chosen */
-  o.L.forEach((B, i) => { if ((f.marks && f.marks.d) || i === sel) slSizes(P, o, v, pal, B, i, put, free, z, cen); });
+  o.L.forEach((B, i) => { if (!tst && ((f.marks && f.marks.d) || i === sel)) slSizes(P, o, v, pal, B, i, put, free, z, cen); });
   if (f.marks && f.marks.l) { let n = 0; for (const B of o.L) for (const c of B.M.C) { if (n > 25) break; const p = v.to(B.P[c]), m = v.to(B.at), l = Math.hypot(p[0] - m[0], p[1] - m[1]) || 1; put(String.fromCharCode(65 + n++), p[0] + (p[0] - m[0]) / l * 13 * tk, p[1] + (p[1] - m[1]) / l * 13 * tk, { z: z * 1.06, s: 1, c: pal.ink, halo: pal.bg }); } }
   if (f.marks && f.marks.p) slPoints(P, o, v, pal, put, z, w0);
+  if (tst) { sxOver(P, o, v, pal, r, v.hh || v.h); if (r && r.mode === 'test') return; }
   if (r) slKnobs(P, o, v, pal, r, sheet);
 }
 /* a size written beside the best of the lines that have it */
@@ -1309,10 +1766,10 @@ let slSeen = null; const slWatch = (cv) => { if (!('IntersectionObserver' in win
 function slWake(r) { r.need = 1; r.at = SLT.fr; slKick(); }
 function slDraw(r) {
   const t0 = performance.now(), f = r.f, w = r.w = r.cv.clientWidth || r.w || 400, h = w * f.as, N = r.L && r.fk === r.pk ? 0 : 1; r.need = 0;
-  if (N) { r.o = slReady(f); r.fk = r.pk; r.L = 1; } const o = r.o; o.f = f; const k = slFit(o, w, h), to = { C: o.C, k };
+  const h1 = h - sxBand(f, h, r.tk || 1); if (N) { r.o = slReady(sxFig(f)); r.fk = r.pk; r.L = 1; } const o = r.o; o.f0 = f; if (!f.test) o.f = f; else { o.f = Object.assign({}, o.f, { marks: f.marks, test: f.test }); if (sxOn()) { if (sxGrids(f.test.q) || f.test.q === 'fl') sxNeed(f); sxDress(r, o); sxKick(); } } if (r.h1 !== h1) { r.h1 = h1; r.jump = 1; } const k = slFit(o, w, h1, r.cam[1]), to = { C: o.C, k };
   /* another size of figure: the box follows gently, and not at all while a hand is on it */
   if (!r.fit || r.jump) { r.fit = to; r.jump = 0; } else if (!r.held || r.held.k === 'view') { const near = sgDist(r.fit.C, to.C) < 0.004 * o.R && Math.abs(r.fit.k / to.k - 1) < 0.004; if (near || slLow()) r.fit = to; else { r.fit = { C: sgAdd(r.fit.C, sgSub(to.C, r.fit.C), 0.3), k: r.fit.k * Math.pow(to.k / r.fit.k, 0.3) }; r.need = 1; } }
-  const v = slView(r.cam, r.fit.C, r.fit.k, w, h), pg = $('#page'), zp = pg ? pg.getBoundingClientRect().width / W : 1; r.v = v; r.tk = sgClamp(0.82 / (zp || 1), 1, 1.9);
+  const v = slView(r.cam, r.fit.C, r.fit.k, w, h1), pg = $('#page'), zp = pg ? pg.getBoundingClientRect().width / W : 1; v.hh = h; r.v = v; const tk0 = r.tk; r.tk = sgClamp(0.82 / (zp || 1), 1, 1.9); if (f.test && Math.abs(r.tk - (tk0 || 1)) > 0.02) r.need = 1;
   const px = Math.min((window.devicePixelRatio || 1) * Math.max(0.5, zp), Math.sqrt((r.held ? 9e5 : 1.6e6) / (w * h))), gl = f.net || !o.L.length ? null : slGL();
   if (gl) slSend(gl, r, o, v, px); else { const c = slCanvas(r, w, px); c.setTransform(px, 0, 0, px, 0, 0); const P = slOnCanvas(c); if (!f.net) { if (o.L.length && slSurf(o) && !r.held) slPoints2(c, r, o, v); else slSoft(P, o, v, r.pal); } slOver(P, o, v, r.pal, r); r.how = 'canvas'; r.shown++; }
   const ms = performance.now() - t0; r.ms = r.ms ? r.ms * 0.9 + ms * 0.1 : ms;
@@ -1320,14 +1777,14 @@ function slDraw(r) {
 
 /* ---------- the still picture, and the item ---------- */
 function slStill(f, w, framed) {
-  f = sgClean(f); const h = Math.round(w * f.as), o = slReady(f, 40), v = slView(f.view || SL_CAM, o.C, slFit(o, w, h), w, h), pal = slPaper(f, framed), P = slOnSvg(); if (!f.net) slSoft(P, o, v, pal); slOver(P, slReady(f), v, pal, null);
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '">' + P.out.join('') + '</svg>';
+  f = sgClean(f); const h = Math.round(w * f.as), h1 = h - sxBand(f, h, 1), g = sxFig(f), X0 = f.test && !f.net && sxOn(), o = slReady(g, X0 ? (g.parts.length > 2 ? 16 : 24) : 40), v = slView(f.view || SL_CAM, o.C, slFit(o, w, h1, (f.view || SL_CAM)[1]), w, h1), pal = slPaper(f, framed), P = slOnSvg(), R = f.test && !f.net ? sxHave(f) : null, X = f.test && !f.net && sxOn() ? sxPaint(f, R, null) : null, o2 = slReady(g); o.sx = o2.sx = X; o.f0 = o2.f0 = f; v.hh = h; if (!f.net) slSoft(P, o, v, pal); slOver(P, o2, v, pal, null);
+  return '<svg xmlns="http://www.w3.org/2000/svg"' + (f.test && sxOn() && (!R || R.st === 'done') ? ' data-sx="' + sxTag(f) + '"' : '') + ' viewBox="0 0 ' + w + ' ' + h + '">' + P.out.join('') + '</svg>';
 }
 const slTitle = (f) => { const n = {}; f.parts.forEach((q) => { const t = sgName(q); n[t] = (n[t] || 0) + 1; }); return Object.keys(n).join(' ') || 'แกน x y z'; };
 function slItem(f, w) { f = sgClean(f); w = Math.round(w); return { solid: f, svg: slStill(f, w), ar: Math.round(f.as * 1e4) / 1e4, w, tfit: 1, alt: slTitle(f) }; }
 const slMine = (it) => !!it && !S.present && !S.show && !it.lock && !(typeof pageLock === 'function' && pageLock()) && !(it.by === 'teacher' && isStudentSide()) && !(typeof zoPin === 'function' && zoPin(it));
 function slSig(it) { const d = itemsEl.querySelector('.item[data-id="' + it.id + '"]'); if (d) d._sig = JSON.stringify(Object.assign({}, it, { x: 0, y: 0, w: 0 })); }
-const slKey = (f) => JSON.stringify([f.parts, f.ax, f.cut, f.net, f.unit]);
+const slKey = (f) => JSON.stringify([f.parts, f.ax, f.cut, f.net, f.unit].concat(f.test && sxOn() ? [f.test.q, f.test.cmp, f.test.q === 'fl' || f.test.q === 'bu' ? f.test : 0] : []));
 /* a change: at once on the screen (slSet), and kept as one step of undo when the hand lets go (slSave). How it is turned is kept too, but
    that is not a step of undo */
 function slSet(r, fn) { fn(r.f); r.f = sgClean(r.f); r.pk = slKey(r.f); slWake(r); }
@@ -1344,30 +1801,30 @@ function slCss() {
   s.textContent = '.item.solidbox{padding:0;font-family:var(--ui);line-height:1.35}.solidbox .slcv{display:block;width:100%;height:auto;touch-action:none}.item.solidbox:not(.fron){background:transparent}'
     + '.solidbox .slbar{--k:1;position:absolute;z-index:4;left:0;top:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;margin-top:calc(6px*var(--k));padding:calc(8px*var(--k)) calc(10px*var(--k));border-radius:calc(14px*var(--k));background:#FFFFFF;border:1px solid #D6DCE4;box-shadow:0 3px 14px rgba(20,26,34,0.14);color:#14181F;font-size:calc(15px*var(--k));display:flex;flex-direction:column;gap:calc(7px*var(--k));cursor:default}.solidbox .slbar>*{flex:none}.item.solidbox.slon{z-index:6}.solidbox .slbar.up{top:auto;bottom:100%;margin:0 0 calc(6px*var(--k))}'
     + '.solidbox .slr{display:flex;flex-wrap:wrap;align-items:center;gap:calc(6px*var(--k)) calc(8px*var(--k))}.solidbox .slr[hidden]{display:none}.solidbox .slbar b{font-weight:600;white-space:nowrap}'
-    + '.solidbox .slbar button{font:500 calc(14.5px*var(--k))/1.2 var(--ui);min-height:calc(42px*var(--k));padding:0 calc(12px*var(--k));border-radius:calc(11px*var(--k));border:1px solid #CBD3DE;background:#FFFFFF;color:#14181F;cursor:pointer;white-space:nowrap;touch-action:manipulation}.solidbox .slbar button[aria-pressed="true"]{background:#2F4BB8;border-color:#2F4BB8;color:#FFFFFF}'
-    + '.solidbox .slbar .slc{width:calc(42px*var(--k));padding:0;border-radius:50%;border:2px solid #CBD3DE}.solidbox .slbar .slc[aria-pressed="true"]{border-color:#2F4BB8;border-width:3px}.solidbox .sln{display:inline-flex;align-items:center;gap:calc(5px*var(--k));white-space:nowrap}.solidbox .sln input{font:600 calc(16px*var(--k))/1.2 var(--ui);width:calc(58px*var(--k));min-height:calc(42px*var(--k));box-sizing:border-box;padding:0 calc(8px*var(--k));border:1px solid #CBD3DE;border-radius:calc(10px*var(--k));background:#FFFFFF;color:#14181F;text-align:right}'
-    + '.solidbox .sls{display:flex;flex:1 1 calc(210px*var(--k));align-items:center;gap:calc(8px*var(--k));white-space:nowrap}.solidbox .sls input{flex:1 1 calc(80px*var(--k));min-width:0;height:calc(42px*var(--k));margin:0;accent-color:#2F4BB8;touch-action:none}.solidbox .sls output{min-width:calc(58px*var(--k));text-align:right;font-weight:600;font-variant-numeric:tabular-nums}'
+    + '.solidbox .slbar button{font:500 calc(14.5px*var(--k))/1.2 var(--ui);min-height:calc(44px*var(--k));padding:0 calc(12px*var(--k));border-radius:calc(11px*var(--k));border:1px solid #CBD3DE;background:#FFFFFF;color:#14181F;cursor:pointer;white-space:nowrap;touch-action:manipulation}.solidbox .slbar button[aria-pressed="true"]{background:#2F4BB8;border-color:#2F4BB8;color:#FFFFFF}'
+    + '.solidbox .slbar .slc{width:calc(44px*var(--k));padding:0;border-radius:50%;border:2px solid #CBD3DE}.solidbox .slbar .slc[aria-pressed="true"]{border-color:#2F4BB8;border-width:3px}.solidbox .sln{display:inline-flex;align-items:center;gap:calc(5px*var(--k));white-space:nowrap}.solidbox .sln input{font:600 calc(16px*var(--k))/1.2 var(--ui);width:calc(58px*var(--k));min-height:calc(44px*var(--k));box-sizing:border-box;padding:0 calc(8px*var(--k));border:1px solid #CBD3DE;border-radius:calc(10px*var(--k));background:#FFFFFF;color:#14181F;text-align:right}'
+    + '.solidbox .sls{display:flex;flex:1 1 calc(210px*var(--k));align-items:center;gap:calc(8px*var(--k));white-space:nowrap}.solidbox .sls input{flex:1 1 calc(80px*var(--k));min-width:0;height:calc(44px*var(--k));margin:0;accent-color:#2F4BB8;touch-action:none}.solidbox .sls output{min-width:calc(58px*var(--k));text-align:right;font-weight:600;font-variant-numeric:tabular-nums}'
     + '.solidbox .slt{font-size:calc(15.5px*var(--k));line-height:1.55;font-variant-numeric:tabular-nums}.solidbox .slt span{display:inline-block}.solidbox .slt i{font-family:"Times New Roman",serif;font-size:1.08em}.solidbox .slt div{overflow-wrap:break-word}'
-    + 'body.slopen #bAddBelow{visibility:hidden}body.present .solidbox .slbar,body.showscr .solidbox .slbar{display:none}'; s.textContent += SM_CSS; document.head.appendChild(s);
+    + 'body.slopen #bAddBelow{visibility:hidden}body.present .solidbox .slbar,body.showscr .solidbox .slbar{display:none}'; s.textContent += SM_CSS + SX_CSS; document.head.appendChild(s);
 }
 function slBuild(d, it) {
   slCss(); for (const [id, q] of SLR) if (q.cv && !q.cv.isConnected && !findItem(id)) { if (slSeen) slSeen.unobserve(q.cv); q.cv.width = q.cv.height = 1; if (q.bar) q.bar.remove(); SLR.delete(id); slRest(); }
   if (!sgKnown(it.solid)) { d.innerHTML = cleanSvg(it.svg) || ''; return; } /* from a newer app: its picture, and nothing of it is written over */
   const f = sgClean(it.solid), js = JSON.stringify(f); let r = SLR.get(it.id); if (!r) { r = { id: it.id, sel: -1, mode: '', shown: 0, gone: 0, at: 0, need: 1, cam: (f.view || SL_CAM).slice(), jump: 1 }; SLR.set(it.id, r); }
-  if (r.saved !== js) { if (r.f && f.view && JSON.stringify(f.view) !== JSON.stringify(r.cam.map(sgR))) r.cam = f.view.slice(); r.f = f; r.saved = js; if (typeof r.sel === 'number' && r.sel >= f.parts.length) r.sel = -1; if (r.mode === 'net' && !f.net) r.mode = ''; if (r.mode === 'cut' && !f.cut) r.mode = ''; }
+  if (r.saved !== js) { if (r.f && f.view && JSON.stringify(f.view) !== JSON.stringify(r.cam.map(sgR))) r.cam = f.view.slice(); r.f = f; r.saved = js; if (typeof r.sel === 'number' && r.sel >= f.parts.length) r.sel = -1; if (r.mode === 'net' && !f.net) r.mode = ''; if (r.mode === 'cut' && !f.cut) r.mode = ''; if (r.mode === 'test' && !f.test) r.mode = ''; if (sxOn() && f.test && sxTimed(f.test) && r.sxp == null) { r.sxp = 0; r.sxgo = { t0: sxNow(), p0: 0 }; } }
   r.pk = slKey(r.f); r.pal = slPaper(r.f, it.fr); r.mine = slMine(it) && !it.still; if (!r.mine) slShut(r); d.innerHTML = ''; d.classList.remove('svg'); d.classList.add('solidbox', 'live', 'no-ink'); r.el = d;
   if (!r.cv) { r.cv = slEl('canvas', 'slcv'); r.cv.setAttribute('role', 'img'); slHands(r.cv, r); slWatch(r.cv); if ('ResizeObserver' in window) new ResizeObserver(() => { if (r.cv.clientWidth && Math.abs(r.cv.clientWidth - r.w) > 0.5) { r.jump = 1; slWake(r); } }).observe(r.cv); }
-  r.cv.setAttribute('aria-label', slTitle(r.f)); r.cv.style.aspectRatio = '1000 / ' + Math.round(1000 * f.as); if (!('aspectRatio' in r.cv.style)) r.cv.style.height = Math.round((it.w || 400) * f.as) + 'px'; d.appendChild(r.cv); d._hot = (e) => slHot(r, e); if (r.open) slBar(r); slWake(r);
+  r.cv.setAttribute('aria-label', slTitle(r.f)); r.cv.style.aspectRatio = '1000 / ' + Math.round(1000 * f.as); if (!('aspectRatio' in r.cv.style)) r.cv.style.height = Math.round((it.w || 400) * f.as) + 'px'; d.appendChild(r.cv); if (f.test && f.test.q === 'fl' && sxOn()) { if (!r.cv2) r.cv2 = slEl('canvas', 'sxcv'); d.appendChild(r.cv2); sxKick(); } d._hot = (e) => slHot(r, e); if (r.open) slBar(r); slWake(r);
 }
 /* the page was enlarged: drawn again, as sharp as it now is */
 function slRedraw() { for (const r of SLR.values()) if (r.cv && r.cv.isConnected) { r.need = 1; if (r.open) slPlace(r); } slKick(); }
 
 /* ---------- the strip under the figure ---------- opened by a tap on a part, gone with a tap anywhere else */
-function slOpen(r, sel) { r.sel = sel; r.open = true; for (const q of SLR.values()) if (q !== r) slShut(q); if (r.mode === 'net' && (!r.f.net || !r.f.parts[sel] || r.f.net.id !== r.f.parts[sel].id)) r.mode = ''; slBar(r); slWake(r); }
+function slOpen(r, sel) { r.sel = sel; r.open = true; for (const q of SLR.values()) if (q !== r) slShut(q); if (r.mode === 'net' && (!r.f.net || !r.f.parts[sel] || r.f.net.id !== r.f.parts[sel].id)) r.mode = ''; if (!r.mode && r.f.test && sxOn() && typeof sel === 'number') r.mode = 'test'; slBar(r); slWake(r); }
 function slShut(r) { if (!r.open) return; r.open = false; r.sel = -1; r.mode = ''; r.pal2 = 0; if (r.bar) { r.bar.remove(); r.bar = null; } if (r.el) r.el.classList.remove('slon'); if (![...SLR.values()].some((q) => q.open)) document.body.classList.remove('slopen'); slWake(r); }
 document.addEventListener('pointerdown', (e) => { for (const r of SLR.values()) if (r.open && !(r.el && r.el.contains(e.target))) slShut(r); }, true);
 function slPlace(r) {
-  const b = r.bar, d = r.el; if (!b || !d || !d.isConnected) return; const pg = $('#page'), z = pg ? pg.getBoundingClientRect().width / W : 1, k = z > 0.05 ? sgClamp(0.94 / z, 1, 2.8) : 1; b.style.setProperty('--k', k.toFixed(3));
+  const b = r.bar, d = r.el; if (!b || !d || !d.isConnected) return; const pg = $('#page'), z = pg ? pg.getBoundingClientRect().width / W : 1, k = z > 0.05 ? sgClamp(0.98 / z, 1, 3.1) : 1; b.style.setProperty('--k', k.toFixed(3));
   const x = d.offsetLeft, w = Math.min(W - 16, Math.max(d.offsetWidth, 470 * k)), l = Math.min(W - 8 - w, Math.max(8, x + (d.offsetWidth - w) / 2)) - x; b.style.width = Math.round(w) + 'px'; b.style.left = Math.round(l) + 'px'; b.style.maxHeight = 'none';
   /* on the side where the reader sees more of it, under the tools; what does not fit there scrolls inside */
   const vp = $('#viewport').getBoundingClientRect(), dk = $('#dock'), db = dk ? dk.getBoundingClientRect() : null, box = r.cv.getBoundingClientRect(), top = db && db.height && db.width > vp.width * 0.4 && db.top < vp.top + 120 ? Math.max(vp.top, db.bottom) : vp.top, g = 8 * z * k, nv = $('.pagenav'), nb = nv && nv.getBoundingClientRect(), dn = (nb && nb.height && nb.top > box.bottom && nb.right > box.left && nb.left < box.right ? nb.top : vp.bottom) - box.bottom - g, up = box.top - top - g, h = b.offsetHeight * z, side = dn >= h || dn >= up ? 0 : 1; b.classList.toggle('up', !!side); b.style.maxHeight = Math.round(Math.max(side ? up : dn, 190) / (z || 1)) + 'px';
@@ -1375,8 +1832,8 @@ function slPlace(r) {
 function slBtn(t, on, fn, cls) { const b = slEl('button', cls || '', t); b.type = 'button'; if (on != null) b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.onclick = fn; return b; }
 /* a number that is typed; dragging a handle on the figure writes into it too (r.sync) */
 function slField(r, name, get, set, unit, o) {
-  o = o || {}; const l = slEl('label', 'sln'), i = slEl('input'); l.append(slEl('span', '', name), i); if (unit) l.append(slEl('span', '', unit)); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.setAttribute('aria-label', name); const show = () => { if (document.activeElement !== i) i.value = slN(get()).replace(/,/g, '').replace('−', '-'); }; show(); r.sync.push(show);
-  i.onfocus = () => i.select(); i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const v = parseFloat(String(i.value).replace(',', '.').replace('−', '-')); if (isFinite(v) && (o.neg || v > 0)) { slSet(r, () => set(v)); slSave(r); } i.value = ''; slSync(r, true); i.value = slN(get()).replace(/,/g, '').replace('−', '-'); }; return l;
+  o = o || {}; const l = slEl('label', 'sln'), i = slEl('input'); l.append(slEl('span', '', name), i); if (unit) l.append(slEl('span', '', unit)); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.setAttribute('aria-label', name); const val = () => (o.un && o.un() ? '' : slN(get()).replace(/,/g, '').replace('−', '-')), show = () => { if (document.activeElement !== i) i.value = val(); }; show(); r.sync.push(show);
+  i.onfocus = () => i.select(); i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const v = parseFloat(String(i.value).replace(',', '.').replace('−', '-')); if (isFinite(v) && (o.neg || v > 0)) { slSet(r, () => set(v)); slSave(r); } i.value = ''; slSync(r, true); i.value = val(); }; return l;
 }
 function slSlide(r, name, lo, hi, step, get, set, show) {
   const l = slEl('label', 'sls'), i = slEl('input'), o = slEl('output'); i.type = 'range'; i.min = lo; i.max = hi; i.step = step; i.setAttribute('aria-label', name); l.append(slEl('span', '', name), i, o); const up = () => { i.value = get(); o.textContent = show(get()); }; up(); r.sync.push(up); i.oninput = () => { r.held = { k: 'slide' }; slSet(r, () => set(+i.value)); slSync(r); }; i.onchange = () => { r.held = null; slWake(r); slSave(r); }; return l;
@@ -1398,11 +1855,11 @@ function slBar(r) {
   if (!r.mine || !r.el) return; const f = r.f, u = f.unit, b = slEl('div', 'slbar'), row = (...L) => { const e = slEl('div', 'slr'); e.append(...L.filter(Boolean)); b.appendChild(e); return e; }, i = r.sel, q = typeof i === 'number' ? f.parts[i] : null, act = (fn) => () => { slSet(r, fn); slSave(r); slBar(r); }, mode = (m, on, off) => () => { const was = r.mode === m; r.mode = was ? '' : m; r.pal2 = 0; slSet(r, () => (was ? off && off() : on && on())); slSave(r); slBar(r); }; r.sync = [];
   for (const t of ['pointerdown', 'pointerup', 'pointermove', 'wheel']) b.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
   if (q) {
-    const S1 = SGK[q.k].s(q), last = S1.filter((x) => x[0] !== 'n').length - 1; row(slEl('b', '', sgName(q)), ...(r.pal2 && !r.mode && flagOn('solidmat') ? [] : S1) /* while a colour is chosen the samples need the room */.map(([k, n], j) => slField(r, n, () => { return sgGet(r.f.parts[i] || q, k); }, (v) => { r.f.parts = sgResize(r.f.parts, i, k, k === 'n' ? Math.round(v) : v); }, j === last ? u : '')));
+    const S1 = SGK[q.k].s(q), last = S1.filter((x) => x[0] !== 'n').length - 1; row(slEl('b', '', sgName(q)), ...((r.pal2 && !r.mode && flagOn('solidmat')) || r.mode === 'test' ? [] : S1) /* while a colour is chosen the samples need the room */.map(([k, n], j) => slField(r, n, () => { return sgGet(r.f.parts[i] || q, k); }, (v) => { r.f.parts = sgResize(r.f.parts, i, k, k === 'n' ? Math.round(v) : v); }, j === last ? u : '')));
     if (!r.mode && SGK[q.k].turn) row(slSlide(r, 'หมุนรอบแกน', 10, 360, 1, () => r.f.parts[i].a, (v) => { r.f.parts[i] = sgSet(r.f.parts[i], 'a', Math.abs(v / 45 - Math.round(v / 45)) < 0.06 ? 45 * Math.round(v / 45) : v); }, (v) => slN(v) + '°'), ...(sgHollow(sgLoop(q.p), 0.05 * q.r) ? [slBtn('กลวง', !!q.t, act(() => { r.f.parts[i] = sgSet(r.f.parts[i], 't', q.t ? 0 : Math.max(0.05, Math.round(q.r * 0.12 * 10) / 10)); })), q.t ? slField(r, 'ผนังหนา', () => r.f.parts[i].t || 0, (v) => { r.f.parts[i] = sgSet(r.f.parts[i], 't', v); }, u) : null] : []));
     if (!r.mode && f.sk && q.id === SK_ID) slSkRow(r, i, row, act);
-    if (r.mode) b.firstChild.insertBefore({ cut: () => slBtn('ภาคตัด', true, mode2('cut')), net: () => slBtn('คลี่', true, mode2('net')), mea: () => slBtn('วัด', true, mode('mea')), add: () => slBtn('เพิ่มรูป', true, mode('add')) }[r.mode](), b.firstChild.children[1] || null);
-    else { const mats = r.pal2 && flagOn('solidmat'); /* the choosing comes right under the name, the other words after it */ if (mats) { b.firstChild.insertBefore(slBtn('สี', true, () => { r.pal2 = 0; slBar(r); }), b.firstChild.children[1] || null); slStrip(r, b, i); } row(mats ? null : slBtn('สี', !!r.pal2, () => { r.pal2 = r.pal2 ? 0 : 1; slBar(r); }), slBtn('โปร่งใส', !!q.op, act(() => { const x = r.f.parts[i]; if (x.op) delete x.op; else x.op = 0.4; })), slBtn('ขนาด', !!(f.marks && f.marks.d), act(() => slMark(r.f, 'd'))), slBtn('ภาคตัด', !!f.cut, mode2('cut')), slBtn('วัด', r.mode === 'mea', mode('mea')), sgNets(q) ? slBtn('คลี่', !!f.net, mode2('net')) : null, slBtn('เพิ่มรูป', r.mode === 'add', mode('add')), f.ax ? null : slBtn('แกน x y z', false, act(() => { r.f.ax = { L: Math.max(1, Math.ceil(1.35 * Math.max(...sgBounds(r.o.L)[1]))), tick: 1 }; })), SGK[q.k].round || !slNamed(r, i) ? null : slBtn('ชื่อมุม', !!(f.marks && f.marks.l), act(() => slMark(r.f, 'l'))), f.parts.length > 1 || f.ax ? slBtn('ลบรูปนี้', null, act(() => { r.f.parts.splice(i, 1); if (r.f.net) r.f.net = null; r.sel = r.f.parts.length ? Math.max(0, i - 1) : 'ax'; })) : null); }
+    if (r.mode) b.firstChild.insertBefore({ cut: () => slBtn('ภาคตัด', true, mode2('cut')), net: () => slBtn('คลี่', true, mode2('net')), mea: () => slBtn('วัด', true, mode('mea')), add: () => slBtn('เพิ่มรูป', true, mode('add')), test: () => slBtn('ทดสอบ', true, act(() => { r.f.test = null; r.mode = ''; r.sxgo = null; r.sxp = null; })) }[r.mode](), b.firstChild.children[1] || null);
+    else { const mats = r.pal2 && flagOn('solidmat'); /* the choosing comes right under the name, the other words after it */ if (mats) { b.firstChild.insertBefore(slBtn('สี', true, () => { r.pal2 = 0; slBar(r); }), b.firstChild.children[1] || null); slStrip(r, b, i); } row(mats ? null : slBtn('สี', !!r.pal2, () => { r.pal2 = r.pal2 ? 0 : 1; slBar(r); }), slBtn('โปร่งใส', !!q.op, act(() => { const x = r.f.parts[i]; if (x.op) delete x.op; else x.op = 0.4; })), slBtn('ขนาด', !!(f.marks && f.marks.d), act(() => slMark(r.f, 'd'))), slBtn('ภาคตัด', !!f.cut, mode2('cut')), slBtn('วัด', r.mode === 'mea', mode('mea')), sxOn() ? slBtn('ทดสอบ', !!f.test, () => { sxStart(r); r.mode = 'test'; r.pal2 = 0; slSave(r); slBar(r); }) : null, flagOn('solidout') ? slBtn('เขียนแบบ', null, () => slDraft(r)) : null, sgNets(q) ? slBtn('คลี่', !!f.net, mode2('net')) : null, slBtn('เพิ่มรูป', r.mode === 'add', mode('add')), f.ax ? null : slBtn('แกน x y z', false, act(() => { r.f.ax = { L: Math.max(1, Math.ceil(1.35 * Math.max(...sgBounds(r.o.L)[1]))), tick: 1 }; })), SGK[q.k].round || !slNamed(r, i) ? null : slBtn('ชื่อมุม', !!(f.marks && f.marks.l), act(() => slMark(r.f, 'l'))), f.parts.length > 1 || f.ax ? slBtn('ลบรูปนี้', null, act(() => { r.f.parts.splice(i, 1); if (r.f.net) r.f.net = null; r.sel = r.f.parts.length ? Math.max(0, i - 1) : 'ax'; })) : null); }
     if (r.pal2 && !flagOn('solidmat')) row(...SL_COL.map((c, n) => { const e = slBtn('', (q.c || SL_COL[i % 6]) === c, act(() => { r.f.parts[i].c = c; }), 'slc'); e.style.background = c; e.setAttribute('aria-label', 'สี' + SL_CNAME[n]); return e; }));
   } else if (i === 'ax' && f.ax) {
     const A = f.ax, p = () => r.f.ax.p, kind = (k, n) => slBtn(n, A.k === k, act(() => { r.f.ax.k = r.f.ax.k === k ? '' : k; })), deg = (v) => v * 180 / Math.PI, polar = (rr, ph, z) => { r.f.ax.p = [rr * Math.cos(ph * Math.PI / 180), rr * Math.sin(ph * Math.PI / 180), z]; }, rho = () => Math.hypot(p()[0], p()[1]), phi = () => (deg(Math.atan2(p()[1], p()[0])) + 360) % 360, R = () => sgLen(p()), th = () => deg(Math.acos(sgClamp(p()[2] / (R() || 1), -1, 1)));
@@ -1415,6 +1872,7 @@ function slBar(r) {
     const cr = () => (r.o && r.o.cr) || sgReach(r.f); row(slSlide(r, 'เลื่อน', -1, 1, 0.005, () => r.f.cut.p / cr(), (v) => { r.f.cut.p = v * cr(); }, () => slQ(r.f.cut.p, u)), slSlide(r, 'เอียง', 0, 90, 1, () => r.f.cut.t, (v) => { const c = r.f.parts.find((x) => x.k === 'cone'), e = c ? Math.atan2(c.h, c.r - (c.r2 || 0)) * 180 / Math.PI : 0; r.f.cut.t = Math.abs(v - e) < 0.75 ? e : v; }, (v) => slN(v) + '°'), slSlide(r, 'หันระนาบ', -180, 180, 5, () => r.f.cut.a, (v) => { r.f.cut.a = v; }, (v) => v + '°'), slBtn('เห็นทั้งรูป', !!f.cut.all, act(() => { if (r.f.cut.all) delete r.f.cut.all; else r.f.cut.all = 1; })));
     const t = slEl('div', 'slt'); b.insertBefore(t, b.lastChild); const say = () => { const o = slReady(r.f), L = o.sec.map((s, j) => s && [...(o.L.length > 1 ? [sgName(o.L[j].q)] : []), 'รอยตัด', s.th.replace(/ /g, SL_NB), 'พื้นที่', '≈' + SL_NB + slQ(s.area, u, 2)]).filter(Boolean); slSay(t, L.length ? L : ['ระนาบไม่ตัดรูป']); }; say(); r.sync.push(say);
   }
+  r.sxSay = r.sxT = null; if (r.mode === 'test' && f.test && q) sxStrip(r, b, i, row, act);
   if (r.mode === 'net' && f.net) { row(slSlide(r, 'คลี่ออก', 0, 1, 0.01, () => r.f.net.t, (v) => { r.f.net.t = v; slFace3(r); }, (v) => Math.round(v * 100) + '%')); const t = slEl('div', 'slt'); b.appendChild(t); slSay(t, slFormula(q, u).filter((x) => x[0] !== 'ปริมาตร')); }
   if (r.mode === 'mea') { const t = slEl('div', 'slt'); if (q) slSay(t, slFormula(q, u).concat([['แตะสองจุดได้ระยะ', 'แตะสามจุดได้มุม']])); b.appendChild(t); if (f.marks && f.marks.p) row(slBtn('ล้างจุด', null, act(() => { delete r.f.marks.p; }))); }
   if (r.mode === 'add') row(...SL_ADD.map(([k, n]) => slBtn(n, null, () => { slSet(r, () => slAddPart(r, k)); r.mode = ''; r.sel = r.f.parts.length - 1; slSave(r); slBar(r); })));
@@ -1462,11 +1920,13 @@ function slHands(cv, r) {
 }
 function slTap(r, p) {
   if (!r.mine || !r.o) return; const f = r.f; if (f.net) { slOpen(r, f.parts.findIndex((q) => q.id === f.net.id)); if (r.mode !== 'net') { r.mode = 'net'; slBar(r); } return; } const k = p[2], q = slPick(r, p, 14 * k);
+  if (r.mode === 'test' && f.test) { sxTap(r, p); return; }
   if (r.mode === 'mea') { if (!q) { slShut(r); return; } const s = q.snap ? q.snap.p : q.hit.p; slSet(r, () => { const m = Object.assign({}, r.f.marks), L = (m.p || []).slice(); if (L.length > 2) L.length = 0; if (L.length && sgDist(L[L.length - 1], s) < 1e-6 * r.o.R) return; L.push(s.map(sgR)); m.p = L; r.f.marks = m; }); slSave(r); slBar(r); return; }
   if (q && q.hit) { slOpen(r, q.hit.i); return; } if (q && q.snap && !f.ax) { slOpen(r, q.snap.i); return; } if (f.ax) { slOpen(r, 'ax'); return; } slShut(r);
 }
 /* pulling a handle by (x, y) from where it was taken; round numbers when the figure is large enough for them */
 function slPull(r, x, y) {
+  if (r.held.h.k[0] === '*') { sxPull(r, r.held.h, r.held.x0 + x, r.held.y0 + y); return; }
   const h = r.held.h, f0 = r.held.f0, v = r.v, st = v.k * 0.1 >= 1.6 ? 0.1 : v.k * 0.5 >= 1.6 ? 0.5 : 1, round = (a) => Math.round(a / st) * st, along = (s) => (x * s[0] + y * s[1]) / (s[0] * s[0] + s[1] * s[1]);
   const flat = () => { const a = [v.R[0] * v.k, v.R[1] * v.k], b = [-v.U[0] * v.k, -v.U[1] * v.k], D = a[0] * b[1] - a[1] * b[0]; return Math.abs(D) < 0.08 * v.k * v.k ? [v.R[0] * x / v.k, v.R[1] * x / v.k] : [(x * b[1] - y * a[1]) / D, (a[0] * y - b[0] * x) / D]; };
   slSet(r, () => {
@@ -1508,13 +1968,15 @@ function slSkRow(r, i, row, act) {
   if (f.sk.r === 'vws') L.push(...[1, 3].map((n) => slBtn('มุมที่' + SL_NB + n, f.sk.an === n, to('vws', n)))); if (f.sk.r === 'ext' || f.sk.r === 'swp') L.push(slBtn('ตั้งขึ้น', !!r.f.parts[i].rot[1], act(() => { const q = r.f.parts[i]; q.rot = q.rot[1] ? [0, 0, 0] : [0, 90, 0]; r.f.parts[i] = sgRest(r.f.parts, i); }))); if (L.length) row(...L);
 }
 /* from the strokes that are selected: the drawing stays, the solid comes beside it as large as it was drawn, ready to be pulled */
-function slFromSel() {
+/* test: straight on to its tests of electricity, heat, flow and load (solidtest.js) */
+/* told: { V: the voltage written beside it } or { un: 1 }, written and not read */
+function slFromSel(test, told, mat) {
   if (!S.sel || !S.page) return; const st = S.sel.strokes.map(findStroke).filter((s) => s && s.p && s.k !== 'h'), box = S.sel.box.slice(); if (!st.length) return; const K = srKeep(st.map((s) => strokePts(s.p))), R = srRead(srBackL(K)); if (!R) { toast('ยังไม่เห็นเส้นขอบที่ปิดหรือเส้นข้างแกน ลองวงให้ครบทุกเส้น', 3600); return; }
-  const k = R.list[0], m = slSolid(R, k, R.an); if (m.say) { toast(m.say, 4200); return; } const f = { v: 1, unit: 'cm', mark: 1, as: 0.9, parts: [m.part], sk: { r: k, an: R.an, L: K }, view: slSkView(m.part), ink: /^#[0-9a-f]{6}$/i.test(st[0].c || '') ? st[0].c : '' };
+  const k = R.list[0], m = slSolid(R, k, R.an); if (m.say) { toast(m.say, 4200); return; } if (typeof mat === 'string' && Object.prototype.hasOwnProperty.call(SX_MN, mat)) m.part.m = mat; const f = { v: 1, unit: 'cm', mark: 1, as: 0.9, parts: [m.part], sk: { r: k, an: R.an, L: K }, view: slSkView(m.part), ink: /^#[0-9a-f]{6}$/i.test(st[0].c || '') ? st[0].c : '' };
   const o = slReady(sgClean(f)), full = Math.round(2 * (o.R * SL_U + SL_PAD) / f.as), top = Math.min(640, Math.max(260, full)); let at = null, w = top; for (const x of [1, 0.88, 0.76, 0.64, 0.54].map((z) => Math.round(top * z))) { if (x < 220) break; const q = placeNear(box, x, x * f.as, { side: true }); if (q && (q[0] >= box[2] - 4 || q[0] + x <= box[0] + 4)) { at = q; w = x; break; } }
   if (!at) { w = Math.min(top, 420); at = placeNear(box, w, w * f.as, {}) || freeSpot(w, w * f.as, [box[0], box[3] + 8], true) || [clamp(box[0], PAGE_M, W - w - PAGE_M), Math.min(box[3] + 16, H - w * f.as)]; } f.cw = w / Math.min(SL_U, (w * f.as / 2 - SL_PAD) / o.R);
   const had = new Set((S.page.items || []).map((x) => x.id)); clearSel(); addItem(Object.assign({ type: 'svg', x: Math.round(at[0]), y: Math.round(at[1]) }, slItem(f, w))); const it = (S.page.items || []).find((x) => !had.has(x.id)); if (!it) return; if (S.tool === 'lasso') setTool('pen');
-  const z = S.base * S.zoom, vh = vp.clientHeight, y0 = S.ty + at[1] * z, y1 = y0 + w * f.as * z, low = 236, go = y0 < 80 ? 80 - y0 : y1 > vh - low ? -Math.min(y1 - vh + low, y0 - 80) : 0; if (go) { S.ty += go; clampT(); applyT(); } const r = SLR.get(it.id); if (r) slOpen(r, 0);
+  const z = S.base * S.zoom, vh = vp.clientHeight, y0 = S.ty + at[1] * z, y1 = y0 + w * f.as * z, low = 236, go = y0 < 80 ? 80 - y0 : y1 > vh - low ? -Math.min(y1 - vh + low, y0 - 80) : 0; if (go) { S.ty += go; clampT(); applyT(); } const r = SLR.get(it.id); if (r) slOpen(r, 0); if (r && test === 'test' && sxOn()) { sxStart(r); if (told) r.f.test = Object.assign({}, r.f.test, told); r.mode = 'test'; r.pal2 = 0; slSave(r); slBar(r); }
 }
 
 /* ---------- from the sheet of models, the search for commands and typed words ---------- */
@@ -1528,6 +1990,8 @@ function slMake(t) { const f = Object.assign({ v: 1, marks: t.ax ? null : { d: 1
 function slPut(f, at, w) {
   if (!S.page || !planSimOk({})) return false; const pg = $('#page'), small = pg && pg.getBoundingClientRect().width / W < 0.6; w = w || (small ? Math.min(W - 60, 640) : 400); f = Object.assign({ as: 0.86 }, f); const o = slReady(sgClean(f)); f.cw = w / ((Math.min(w, w * f.as) / 2 - SL_PAD) / o.R); const [x, y] = at || viewSpot(w, w * f.as); addItem(Object.assign({ type: 'svg', x: Math.round(x), y: Math.round(y) }, slItem(f, w))); return true;
 }
+/* the drawing of the figure and the files to print it (solidout.js) */
+const slDraft = (r) => planGate('solidout') && withMod('solidout', () => sxOpen({ f: r.f, shut: () => slShut(r), box: () => { const it = findItem(r.id); return it ? [it.x, it.y, it.x + (it.w || 400), it.y + (it.w || 400) * (it.ar || 1)] : [60, 60, 460, 400]; }, keep: (d) => { if (!SLR.has(r.id) || !r.mine || JSON.stringify(sgClean(Object.assign({}, r.f, { dwg: d })).dwg || 0) === JSON.stringify(r.f.dwg || 0)) return; slSet(r, () => { r.f.dwg = d; }); slSave(r, true); } }))();
 const slAdd = (k) => (SL_TPL[k] ? slPut(slMake(SL_TPL[k])) : false);
 /* its group in the sheet of models; the number shown */
 function slSheet(host, q) {
@@ -1554,6 +2018,412 @@ function slText(text) {
 function slFromText(text, box) { const t = slText(text); if (!t) return false; const w = 380, h = w * 0.86, ps = picSpot(box, w, h), at = ps ? ps.at : [sgClamp(box[0], 12, W - w - 12), sgClamp(box[3] + 10, 12, H - 12 - h)]; clearSel(); slPut(slMake(t), at, ps ? ps.w : w); return true; }
 const slLog = () => [...SLR.values()].filter((r) => r.shown).map((r) => 'solid ' + r.f.parts.length + ' parts ' + r.how + ' ' + (r.ms || 0).toFixed(1) + ' ms ' + r.cv.width + 'x' + r.cv.height).join('; ') + (SLG.why ? ' ' + SLG.why : '');
 
+/* ---------- testing what a made thing does (tasks 9.15, 9.16; switch "mattest"; in the part "solid") ----------
+   A solid (it.solid) with it.solid.test = { q: el | ht | fl | dw | bu | ld, ... } (sgTest in solidgeo.js: only what was chosen) is shown as it
+   answers: current, heat, a stream round it, seeping water, floating, a load. The properties, formulas and solvers are app/matcore.js, the
+   stream app/fluid3core.js; this file decides what is worked out when, and draws it into the box of app/solid.js.
+
+   What is worked out is kept by what it was worked out from (sxKey), in memory only: every device does it for itself, an older app sees
+   the still picture. In a worker, in slices; nothing is asked while a pen or a finger is on the page or the box is out of sight; without
+   a worker the same goes a few milliseconds a frame in the page. First a coarse grid (32 cells along the longest side), then 48 where a
+   picture that stands is looked at and no formula gives the number; what runs in time stays on 32.
+   Formulas come first: where the shape has one, the number is that of the formula and the grid only paints ---------- */
+const SX_Q = { el: 'ไฟฟ้า', ht: 'ความร้อน', fl: 'ของไหล', dw: 'น้ำซึม', bu: 'ลอยหรือจม', ld: 'รับน้ำหนัก' }, SX_DEF = { el: 'copper', ht: 'copper', fl: 'pine', dw: 'sand', bu: 'pine', ld: 'steel' }, SX_PROP = { el: 'r', ht: 'k', dw: 'K', fl: 'd', bu: 'd', ld: 'E' };
+const SX_PN = { r: ['สภาพต้านทานไฟฟ้า', 'Ω·m'], k: ['สภาพนำความร้อน', 'W/(m·K)'], K: ['ความซึมผ่านได้', 'm²'], d: ['ความหนาแน่น', 'kg/m³'], E: ['มอดุลัสของยัง', 'Pa'], c: ['ความร้อนจำเพาะ', 'J/(kg·K)'] };
+const SX_MN = { steel: 'เหล็กกล้า', stainless: 'สเตนเลส', alu: 'อะลูมิเนียม', copper: 'ทองแดง', brass: 'ทองเหลือง', gold: 'ทองคำ', iron: 'เหล็กหล่อ', rust: 'เหล็กขึ้นสนิม', teak: 'ไม้สัก', pine: 'ไม้สน', oak: 'ไม้โอ๊ก', walnut: 'ไม้วอลนัต', ply: 'ไม้อัด', bamboo: 'ไม้ไผ่', concrete: 'คอนกรีต', plaster: 'ปูนปลาสเตอร์', brick: 'อิฐ', stone: 'หินแกรนิต', marble: 'หินอ่อน', tile: 'กระเบื้อง', glass: 'กระจก', acrylicp: 'แผ่นอะคริลิก', plastic: 'พลาสติก', rubber: 'ยาง', leather: 'หนัง', cotton: 'ผ้าฝ้าย', paper: 'กระดาษ', clay: 'ดินเหนียว', sand: 'ทราย', sandstone: 'หินทราย', grass: 'หญ้า' };
+const SX = { R: new Map(), G: new Map(), w: null, dead: false, core: null, busy: 0, fw: null, fdead: false, fcore: null, fbusy: 0, raf: 0, tm: 0, n: 0, B: new Map() }, SX_NB = '\u00A0', SX_AIR = 10 /* W/(m2 K), still air with what a warm thing radiates */;
+const sxOn = () => typeof flagOn !== 'function' || flagOn('mattest'), sxT = (t) => (typeof UI_LANG === 'string' && UI_LANG !== 'th' && typeof i18nText === 'function' ? i18nText(t) || t : t), sxMat = (id) => sxT(SX_MN[id] || id);
+const sxNow = () => (typeof performance === 'object' ? performance.now() : Date.now());
+
+/* ---------- numbers with units, three figures at the most ---------- */
+const SX_UP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻' };
+const sxSci = (v) => { const e = Math.floor(Math.log10(Math.abs(v)) + 1e-9), m = +(v / Math.pow(10, e)).toPrecision(3); return (m === 1 ? '' : String(m).replace('-', '−') + SX_NB + '×' + SX_NB) + '10' + String(e).replace(/./g, (c) => SX_UP[c]); };
+const sxN = (v) => { if (!v) return '0'; const a = Math.abs(v); return a >= 1e5 || a < 1e-3 ? sxSci(v) : (+v.toPrecision(3)).toLocaleString('en-US', { maximumFractionDigits: 6 }).replace('-', '−'); };
+function sxU(v, u) { const P = [['p', 1e-12], ['n', 1e-9], ['µ', 1e-6], ['m', 1e-3], ['', 1], ['k', 1e3], ['M', 1e6], ['G', 1e9], ['T', 1e12]]; if (!v) return '0' + SX_NB + u; const a = Math.abs(v) * (1 + 1e-9); let k = P[0]; for (const p of P) if (a >= p[1]) k = p; return a < 1e-12 || a >= 1e15 ? sxSci(v) + SX_NB + u : sxN(v / k[1]) + SX_NB + k[0] + u; }
+/* a flow so that the number is one to think of */
+const sxFlow = (Q) => { const a = Math.abs(Q); for (const [u, k] of [['ลิตร/วินาที', 1e-3], ['mL/วินาที', 1e-6], ['mL/นาที', 1e-6 / 60], ['mL/ชั่วโมง', 1e-6 / 3600], ['mL/วัน', 1e-6 / 86400]]) if (a >= k * 0.999) return sxN(Q / k) + SX_NB + sxT(u); return sxN(Q * 86400 / 1e-6) + SX_NB + sxT('mL/วัน'); };
+const sxTime = (s) => { for (const [u, k] of [['วัน', 86400], ['ชั่วโมง', 3600], ['นาที', 60]]) if (s >= 1.99 * k) return sxN(+(s / k).toPrecision(2)) + SX_NB + sxT(u); return sxN(+s.toPrecision(2)) + SX_NB + sxT('วินาที'); };
+const sxLen = (m) => (Math.abs(m) >= 1 ? sxN(m) + SX_NB + 'm' : Math.abs(m) >= 0.01 ? sxN(m * 100) + SX_NB + 'cm' : Math.abs(m) >= 1e-5 ? sxN(m * 1000) + SX_NB + 'mm' : sxU(m, 'm')), sxNice = (x) => { const L = [1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 14400, 43200, 86400, 172800, 432000, 864000, 2592000, 7776000]; return x < 1 ? +x.toPrecision(1) : L.find((v) => v >= x * 0.8) || L[L.length - 1]; };
+/* LaTeX of matcore (fractions, powers, a few Greek letters) as ordinary letters on the page: works offline and at once */
+const SX_G = { rho: 'ρ', pi: 'π', mu: 'μ', Delta: 'Δ', delta: 'δ', sigma: 'σ', times: '×', sum: '∑', ln: 'ln', left: '', right: '', ',': '\u2009' };
+function sxTex(t) {
+  let i = 0; const el = (g, c, x) => { const e = document.createElement(g); if (c) e.className = c; if (x) e.textContent = x; return e; };
+  const run = (end) => { const o = el('span', 'sxf'); let last = o; while (i < t.length && t[i] !== end) { const c = t[i]; if (c === '\\') { const m = /^\\([a-zA-Z]+|,)/.exec(t.slice(i)); i += m[0].length; if (m[1] === 'dfrac') { i++; const a = run('}'); i++; i++; const b = run('}'); i++; const f = el('span', 'sxd'); f.append(a, b); o.appendChild(f); last = f; } else { last = el('span', '', SX_G[m[1]] == null ? m[1] : SX_G[m[1]]); o.appendChild(last); } } else if (c === '^' || c === '_') { i++; let x; if (t[i] === '{') { i++; x = run('}'); i++; } else { x = el('span', '', t[i]); i++; } const s = el(c === '^' ? 'sup' : 'sub'); s.appendChild(x); o.appendChild(s); } else if (c === '{') { i++; o.appendChild(run('}')); i++; } else { const m = /^[a-zA-Z]+/.exec(t.slice(i)); if (m) { o.appendChild(el('i', '', m[0])); i += m[0].length; } else { let s = ''; while (i < t.length && t[i] !== end && !/[a-zA-Z\\^_{}]/.test(t[i])) s += t[i++]; if (!s) { i++; continue; } o.appendChild(document.createTextNode(s.replace(/[=+]/g, (z) => SX_NB + z + SX_NB).replace(/-/g, '−'))); } } } return o; };
+  return run('');
+}
+
+/* ---------- what is meant: materials, places ---------- */
+const sxBase = (q) => { const m = String(q.m || '').split('/')[0]; return m && Object.prototype.hasOwnProperty.call(MT_MAT, m) ? m : ''; };
+function sxMats(f, c) { const t = f.test, o = {}; for (const q of f.parts) o[q.id] = c && t.cmp && t.cmp.id === q.id ? t.cmp.m : (t.s && t.s[q.id]) || sxBase(q) || SX_DEF[t.q]; return o; }
+const sxOwn = (f, c) => { const t = f.test; if (!t.own) return null; const o = Object.assign({}, t.own); if (c && t.cmp) delete o[t.cmp.id]; return o; };
+const sxGeo = (f) => JSON.stringify([f.unit, f.parts.map((q) => { const o = Object.assign({}, q); delete o.c; delete o.m; delete o.op; return o; })]);
+function sxBodies(f) { const k = sxGeo(f); let L = SX.B.get(k); if (!L) { L = f.parts.map((q) => sgBody(q)); SX.B.set(k, L); while (SX.B.size > 6) SX.B.delete(SX.B.keys().next().value); } return L; }
+const sxBox = (L) => { const b = sgBounds(L); return { lo: b[0], hi: b[1], c: sgMid(b[0], b[1]), s: [0, 1, 2].map((i) => b[1][i] - b[0][i]), big: Math.max(1e-6, ...[0, 1, 2].map((i) => b[1][i] - b[0][i])) }; };
+const sxIn = (L, p, me) => L.some((B, i) => i !== me && B.ray(p, [0.5773, 0.5774, 0.57735]).some((s) => s[0] < 0 && s[1] > 0));
+/* a point on a face: its middle, or beside the hole in it */
+function sxMid(B, f) { const F = B.M.faces[f]; if (F && F.flat && F.loops && F.loops[0]) { const L = F.loops.map((l) => l.map((e) => B.P[e])), c = L[0].reduce((s, p) => sgAdd(s, p, 1 / L[0].length), [0, 0, 0]); if (L.length < 2) return c; let a = L[0][0], b = L[1][0], d = 1e99; for (const p of L[0]) for (const l of L.slice(1)) for (const q of l) { const x = sgDist(p, q) - 1e-3 * p[0]; if (x < d) { d = x; a = p; b = q; } } let far = 0, A = a; for (const p of L[0]) { let m = 1e99, z = null; for (const l of L.slice(1)) for (const q of l) { const x = sgDist(p, q); if (x < m) { m = x; z = q; } } const s = m + 1e-4 * p[0]; if (s > far) { far = s; A = p; b = z; } } return sgMid(A, b); } const t = B.M.T.findIndex((_, i) => B.M.F[i] === f), v = B.M.T[t < 0 ? 0 : t].map((i) => B.P[i]); return sgMul(sgAdd(sgAdd(v[0], v[1]), v[2]), 1 / 3); }
+const sxWhole = (B, f) => { const F = B.M.faces[f]; return !!F && (F.flat || B.q.k === 'tube'); };
+/* a mark as places on the surface. A flat plate, a flame or a bath meets everything that lies in one plane, so do whole faces: list
+   for mtSpots, p where it is written, loops what is outlined, spot: its size */
+/* two whole faces that meet in an edge would be joined at once there: then each is touched at a place only */
+function sxTouch(f, B, m, face) { const M = sxMarks(f), e = M.a.p === m.p && M.a.f === m.f ? M.b : M.a; if (!e || e.p !== m.p || e.f === m.f || (f.test.q === 'ht' && f.test.air)) return false; const F = B.M.faces[face], G = B.M.faces[e.f]; if (!F || !G || !F.loops || !G.loops) return false; const S = new Set([].concat(...F.loops)); return [].concat(...G.loops).some((i) => S.has(i) || B.P.length < 200 && [...S].some((j) => sgDist(B.P[i], B.P[j]) < 1e-6 * B.rad)); }
+function sxPlace(f, L, m) {
+  const i = Math.max(0, f.parts.findIndex((q) => q.id === m.p)), B = L[i], face = Math.min(m.f, B.M.faces.length - 1), X = sxBox(L); if (f.test.spot || !sxWhole(B, face) || sxTouch(f, B, m, face)) { const p = m.at ? B.W(m.at) : sxMid(B, face); return { i, face, spot: 0.085 * X.big, list: [{ part: f.parts[i].id, p, r: 0.085 * X.big }], p, n: B.nf[face] || sgUnit(sgSub(p, B.at)), loops: [] }; }
+  const o = { i, face, list: [{ part: f.parts[i].id, face }], p: sxMid(B, face), n: B.nf[face], loops: [] }, out = (B, k) => { const F = B.M.faces[k]; if (F.flat) for (const l of F.loops) o.loops.push(l.map((e) => B.P[e])); };
+  out(B, face); if (o.n) { const d = sgDot(o.n, B.P[B.M.faces[face].loops[0][0]]); L.forEach((A, j) => A.M.faces.forEach((F, k) => { if ((j === i && k === face) || !F.flat || !A.nf[k] || sgDot(A.nf[k], o.n) < 0.99999 || Math.abs(sgDot(o.n, A.P[F.loops[0][0]]) - d) > 1e-5 * X.big) return; const c = sxMid(A, k); if (sxIn(L, sgAdd(c, o.n, 1e-4 * X.big), j)) return; o.list.push({ part: f.parts[j].id, face: k }); out(A, k); })); } else o.n = sgUnit(sgSub(o.p, B.at));
+  return o;
+}
+/* the two sides that are taken when nobody chose: across a wall of layers through it, else along the longest side; the left, the front or
+   the bottom is the first. A thing without flat ends: spots on its far points */
+function sxEnds(f) {
+  const L = sxBodies(f), X = sxBox(L), same = (a) => f.parts.length > 1 && L.every((B) => [0, 1, 2].every((k) => k === a || (Math.abs(B.bb[0][k] - X.lo[k]) < 1e-3 * X.big && Math.abs(B.bb[1][k] - X.hi[k]) < 1e-3 * X.big))) && L.some((B) => B.bb[1][a] - B.bb[0][a] < X.s[a] * 0.95);
+  const pile = [0, 1, 2].filter(same), ax = pile.concat([1, 2, 0].sort((a, b) => X.s[b] - X.s[a] || 0)), end = (a, s) => { let best = null, A = 0; L.forEach((B, i) => B.M.faces.forEach((F, k) => { if (!F.flat || !B.nf[k] || B.nf[k][a] * s < 0.95) return; const v = B.P[F.loops[0][0]][a]; if (Math.abs(v - (s > 0 ? X.hi : X.lo)[a]) > 1e-3 * X.big) return; const b = [0, 1, 2].map((q) => { const w = F.loops[0].map((e) => B.P[e][q]); return Math.max(...w) - Math.min(...w); }), S = b.reduce((x, y, q) => (q === a ? x : x * Math.max(y, 1e-9)), 1); if (S > A * 1.001) { A = S; best = { p: f.parts[i].id, f: k }; } })); return best; };
+  if (f.test && f.test.q === 'dw') ax.unshift(2); for (const a of ax) { const u = end(a, a === 0 || (a === 2 && f.test && f.test.q === 'dw') ? 1 : -1), w = end(a, a === 0 || (a === 2 && f.test && f.test.q === 'dw') ? -1 : 1); if (u && w && (u.p !== w.p || u.f !== w.f)) return { a: u, b: w }; }
+  const a = ax[0], far = (s) => { let b = null, d = -1e99; L.forEach((B, i) => { if (B.q.k === 'sph') { const v = B.at[a] * s + B.q.r; if (v > d) { d = v; const p = B.at.slice(); p[a] += s * B.q.r; b = { p: f.parts[i].id, f: 0, at: B.loc(p) }; } return; } B.M.T.forEach((t, k) => { const p = t.map((e) => B.P[e]), c = sgMul(sgAdd(sgAdd(p[0], p[1]), p[2]), 1 / 3), v = c[a] * s; if (v > d) { d = v; b = { p: f.parts[i].id, f: B.M.F[k], at: B.loc(c) }; } }); }); return b; }; return { a: far(-1), b: far(1) };
+}
+const sxMarks = (f) => { const t = f.test, has = (m) => m && f.parts.some((q) => q.id === m.p); if (has(t.a) && has(t.b)) return { a: t.a, b: t.b }; const e = sxEnds(f); return { a: has(t.a) ? t.a : e.a, b: has(t.b) ? t.b : e.b }; };
+/* the side of a thing that is named: a flat face that looks that way, the farthest first; else its far point */
+function sxSide(f, side) { const [a, s] = { left: [1, -1], right: [1, 1], top: [2, 1], bottom: [2, -1], front: [0, 1], back: [0, -1] }[side] || [1, -1], L = sxBodies(f); let b = null, best = -1e99; L.forEach((B, i) => { B.M.faces.forEach((F, k) => { if (!F.flat || !B.nf[k] || B.nf[k][a] * s < 0.7) return; const v = Math.max(...F.loops[0].map((e) => B.P[e][a] * s)); if (v > best + 1e-9) { best = v; b = { p: f.parts[i].id, f: k }; } }); }); if (b) return b; let d = -1e99; L.forEach((B, i) => { if (B.q.k === 'sph') { const v = B.at[a] * s + B.q.r; if (v > d) { d = v; const p = B.at.slice(); p[a] += s * B.q.r; b = { p: f.parts[i].id, f: 0, at: B.loc(p).map(sgR) }; } return; } B.M.T.forEach((t, k) => { const p = t.map((e) => B.P[e]), c = sgMul(sgAdd(sgAdd(p[0], p[1]), p[2]), 1 / 3); if (c[a] * s > d) { d = c[a] * s; b = { p: f.parts[i].id, f: B.M.F[k], at: B.loc(c).map(sgR) }; } }); }); return b; }
+/* questions answered from the table: which of these conducts better, does it float, what is its resistance. One line */
+function sxAnswer(f, o) {
+  if (o.what === 'float') { const g = Object.assign({}, f, { test: { q: 'bu' } }), b = sxBody(g, 0); if (f.parts.some((q) => !sxBase(q))) return 'บอกก่อนว่าทำจากอะไร เช่น ทำเป็นไม้สัก'; return b.mass == null ? 'ยังไม่มีค่าความหนาแน่นที่เชื่อถือได้ของวัสดุนี้' : b.deep != null ? (b.float === 'tip' ? 'ลอยแต่จะพลิก' : 'ลอยน้ำ') + ' จมลึก' + SX_NB + sxLen(b.deep) : 'จม ความหนาแน่น' + SX_NB + sxN(b.dens) + SX_NB + 'kg/m³ มากกว่าน้ำ'; }
+  if (o.what === 'R') { const g = Object.assign({}, f, { test: f.test && f.test.q === 'el' ? f.test : { q: 'el' } }), c = sxClosed(g, 0), R = SX.R.get(sxKey(g)), J = R && R.jobs[0], v = c.v != null ? c.v : J && J.done && J.q && !J.why ? 1 / Math.abs(J.q[0]) : null; return v == null ? 'แตะ ทดสอบ แล้วเลือก ไฟฟ้า แอปจะคำนวณให้' : 'ราว' + SX_NB + sxU(v, 'Ω') + ' เมื่อเป็น' + SX_MN[sxMats(g, 0)[f.parts[0].id]]; }
+  const p = o.p, L = (o.m || []).map((m) => ({ m, v: mtProp(m, p) })), W = { k: 'นำความร้อน', r: 'นำไฟฟ้า', c: 'เก็บความร้อนต่อมวล', T: 'ทนความร้อน', d: 'หนาแน่น' }[p], n = SX_PN[p] || ['อุณหภูมิที่ทนได้', '°C'], val = (x) => SX_MN[x.m] + SX_NB + sxN(x.v), no = L.find((x) => x.v == null); if (!L.length) return ''; if (no) return 'ยังไม่มีค่า' + n[0] + 'ที่เชื่อถือได้ของ' + SX_MN[no.m];
+  if (o.one || L.length < 2) { const x = L[0], w = p === 'k' ? (x.v > 40 ? 'นำความร้อนได้ดี' : x.v > 5 ? 'นำความร้อนได้ปานกลาง' : 'นำความร้อนได้น้อย') : p === 'r' ? (x.v < 1e-5 ? 'นำไฟฟ้าได้ดี' : x.v > 1e6 ? 'แทบไม่นำไฟฟ้า' : 'นำไฟฟ้าได้น้อย') : ''; return SX_MN[x.m] + (w ? ' ' + w : '') + ' ' + n[0] + SX_NB + sxN(x.v) + SX_NB + n[1]; }
+  L.sort((a, b) => (p === 'r' ? a.v - b.v : b.v - a.v)); if (o.less) L.reverse(); const a = L[0], b = L[1], k = Math.max(a.v, b.v) / Math.min(a.v, b.v); return SX_MN[a.m] + W + (o.less ? 'น้อยกว่า' : p === 'd' ? 'มากกว่า' : 'ได้ดีกว่า') + (p !== 'T' && k > 1.05 ? 'ราว' + SX_NB + sxN(+k.toPrecision(2)) + SX_NB + 'เท่า' : '') + ' ' + n[0] + ' ' + L.map(val).join(' ') + SX_NB + n[1];
+}
+/* the figure as it is shown: with a second material the whole thing stands there twice, side by side, or one above the other when it is long */
+function sxTwin(f) { const X = sxBox(sxBodies(f)); return X.s[1] > 1.5 * Math.max(X.s[2], 0.6 * X.s[0]) ? [0, 0, X.s[2] + 0.3 * X.s[1]] : [0, X.s[1] * 1.12 + 0.25 * Math.max(X.s[0], X.s[2] * 0.4), 0]; }
+function sxFig(f) { const t = f.test; if (!t || !t.cmp || !sxPaints(t.q) || !sxOn()) return f; const d = sxTwin(f); return Object.assign({}, f, { parts: f.parts.concat(f.parts.map((q) => Object.assign({}, q, { id: q.id + '~', at: sgAdd(q.at, d) }))) }); }
+const sxPaints = (q) => q === 'el' || q === 'ht' || q === 'dw' || q === 'ld', sxGrids = (q) => q === 'el' || q === 'ht' || q === 'dw', sxTimed = (t) => t.q === 'ht' && !!t.run;
+/* values that stand when nothing was typed */
+const sxV = (t) => (t.V || 1.5), sxT1 = (t) => (t.T1 != null ? t.T1 : 100), sxT2 = (t) => (t.T2 != null ? t.T2 : 25), sxDp = (t) => (t.dp || 1), sxFl = (t) => (t.fl && Object.prototype.hasOwnProperty.call(MT_FLU, t.fl) ? t.fl : t.q === 'fl' && !t.sur ? 'air' : 'water');
+const sxU0 = (t) => t.U || (mtFlu(sxFl(t)).gas ? 5 : 0.5);
+/* how long a heating is watched: until it has gone through, by the middle of what the parts are */
+function sxSpan(f) { const t = f.test; if (t.t) return t.t; const X = sxBox(sxBodies(f)), u = MT_UNIT[f.unit] || 0.01, L = []; for (const c of t.cmp ? [0, 1] : [0]) { const m = sxMats(f, c); for (const q of f.parts) { const k = mtProp(m[q.id], 'k'), d = mtProp(m[q.id], 'd'), s = mtProp(m[q.id], 'c'); if (k && d && s) L.push(Math.log(k / d / s)); } } const a = L.length ? Math.exp(L.reduce((x, y) => x + y, 0) / L.length) : 1e-6, M = sxMarks(f), P = sxPlace(f, sxBodies(f), M.a), n = P.n || [0, 1, 0], l = [0, 1, 2].reduce((s, i) => s + Math.abs(n[i]) * X.s[i], 0) * u; return sxNice(0.6 * l * l / a); }
+
+/* ---------- what is known at once: formulas ---------- */
+/* -> { v: resistance (ohm, K/W) or null, F: [what matcore gave], ins } for copy c */
+function sxClosed(f, c) {
+  const t = f.test, L = sxBodies(f), M = sxMarks(f), A = sxPlace(f, L, M.a), B = sxPlace(f, L, M.b), mats = sxMats(f, c), own = sxOwn(f, c), pk = mtPick(f, t.q, { mats, own, fluid: sxFl(t) }); if (pk.miss.length) return { miss: pk.miss[0] }; if (A.i === B.i && A.face === B.face && !A.spot) return { same: 1 };
+  if (A.spot || B.spot || A.list.length > 1 || B.list.length > 1 || (t.q === 'ht' && t.air)) return {}; let r = null;
+  if (t.q === 'dw') { /* the shape as length over area, from the same formula */ const g = f.parts.length === 1 ? mtClosed(f, 'el', A.list[0], B.list[0], { mats: { [f.parts[0].id]: 'copper' } }) : null; if (g && f.parts[0].k !== 'tube') { const s = g.v / mtProp('copper', 'r'), V = sgVol(f.parts[0]) * Math.pow(MT_UNIT[f.unit] || 0.01, 3), Ar = Math.sqrt(V / s), fl = mtFlu(sxFl(t)); r = mtDarcy(pk.k[0] * fl.mu, Ar, V / Ar, sxPa(t), sxFl(t), {}); } return r && r.v != null ? { Q: r.v, F: [r], state: r.state } : {}; }
+  r = mtClosed(f, t.q, A.list[0], B.list[0], { mats, own }); return r ? { v: r.v, F: [r] } : {};
+}
+const sxPa = (t) => { const f = mtFlu(sxFl(t)); return f.gas ? sxDp(t) * 1000 : f.rho * MT_g * sxDp(t); };
+
+/* ---------- the work: which, in which order ---------- */
+const sxKey = (f) => { const t = f.test; if (t.q === 'fl') return JSON.stringify([sxGeo(f), 'fl', sxFl(t), sxU0(t), sxSur(f), t.in]); return JSON.stringify([sxGeo(f), t.q, t.spot, sxMarks(f), sxMats(f, 0), t.cmp ? sxMats(f, 1) : 0, t.own, t.q === 'el' ? 0 : t.q === 'dw' ? sxFl(t) : [sxT1(t), sxT2(t), t.air, t.run ? sxSpan(f) : 0]]); };
+const sxHave = (f) => (f.test && sxOn() && (sxGrids(f.test.q) || f.test.q === 'fl') ? SX.R.get(sxKey(f)) || null : null);
+function sxNeed(f) { const k = sxKey(f); let R = SX.R.get(k); if (R) { SX.R.delete(k); SX.R.set(k, R); return R; } R = { key: k, q: f.test.q, f: sgClean(f), st: f.test.q === 'fl' ? 'mask' : 'grid', n: 32, rev: 0, jobs: [], span: sxTimed(f.test) ? sxSpan(f) : 0 }; if (R.q !== 'fl') { const m = [0].concat(f.test.cmp ? [1] : []).map((c) => sxClosed(f, c)); R.cl = m; if (m.some((x) => x.miss || x.same)) { R.st = 'fail'; R.miss = (m.find((x) => x.miss) || {}).miss; R.mc = m.findIndex((x) => x.miss); } }
+  SX.R.set(k, R); while (SX.R.size > 8) { const a = SX.R.keys().next().value; sxFree(SX.R.get(a)); SX.R.delete(a); } return R; }
+function sxFree(R) { if (R && R.q === 'fl' && R.sid) sxFask({ op: 'free', id: R.sid }); }
+function sxGrid(R) {
+  const k = sxGeo(R.f) + '|' + R.n; let G = SX.G.get(k); if (!G) { G = { id: 'g' + (++SX.n), w: mtGrid(R.f, { n: R.n }), sent: 0 }; SX.G.set(k, G); while (SX.G.size > 3) { const a = SX.G.keys().next().value; sxAsk({ op: 'free', id: SX.G.get(a).id }); SX.G.delete(a); } } return G;
+}
+/* one small piece of work for R; false: nothing to do now */
+function sxWork(R) {
+  if (R.st === 'grid') { const G = sxGrid(R); if (!G.w.done) { G.w.step(6); if (!G.w.done) return true; } if (!G.sent) { sxAsk(Object.assign({ op: 'grid', id: G.id, np: R.f.parts.length }, G.w.out)); G.sent = 1; } R.st = 'job'; return true; }
+  if (R.st === 'job') {
+    const f = R.f, t = f.test, G = sxGrid(R), g = G.w.out; if (!g) { R.st = 'grid'; return true; } const L = sxBodies(f), M = sxMarks(f), A = sxPlace(f, L, M.a), B = sxPlace(f, L, M.b), sa = mtSpots(f, g, A.list), air = t.q === 'ht' && t.air, sb = air ? mtSpots(f, g, [{ air: 1, not: A.list }]) : mtSpots(f, g, B.list); R.G = G; R.run = [];
+    for (const c of t.cmp ? [0, 1] : [0]) { const pk = mtPick(f, t.q, { mats: sxMats(f, c), own: sxOwn(f, c), fluid: sxFl(t) }), up = t.q === 'el' ? 1 : t.q === 'dw' ? sxPa(t) : sxT1(t), job = 'j' + (++SX.n), J = { job, c, frames: [], done: 0, n: R.n }; sxAsk({ op: 'job', id: G.id, job, q: t.q, k: pk.k, c: pk.c, bc: [{ t: 'fix', v: up, s: sa }, air ? { t: 'conv', h: SX_AIR, T: sxT2(t), s: sb } : { t: 'fix', v: t.q === 'ht' ? sxT2(t) : 0, s: sb }], tend: R.span, u0: sxT2(t) }); R.run.push(J); } R.st = 'run'; return true;
+  }
+  if (R.st === 'run') { if (SX.busy) return false; const J = R.run.find((j) => !j.done); if (!J) { sxDoneR(R); return true; } SX.busy = R.key; SX.at = sxNow(); sxAsk({ op: 'run', id: R.G.id, job: J.job, ms: SX.dead ? 6 : 30, one: R.span ? 1 : 0, look: R.span ? 1 : 0, want: R.span ? ['u'] : ['u', 'j', 'jv'] }); return !SX.dead || true; }
+  if (R.st === 'mask' || R.st === 'flow') return sxStream(R); return false;
+}
+function sxDoneR(R) { R.jobs = R.run; R.g = R.G.w.out; R.rev++; if (!R.span && R.n === 32 && !R.jobs.some((j) => j.why)) { if (R.cl.some((x) => x.v == null && x.Q == null)) { R.n = 48; R.st = 'grid'; return; } } R.st = 'done'; }
+function sxGot(m) {
+  SX.busy = 0; for (const R of SX.R.values()) { const J = R.run && R.run.find((j) => j.job === m.job); if (!J) continue; if (m.lost) { R.st = 'grid'; for (const [k, G] of SX.G) if (G === R.G) SX.G.delete(k); break; }
+    if (m.why) { J.why = m.why; J.done = 1; } else { if (R.span && m.f.u) { const last = J.frames[J.frames.length - 1]; if (!last || m.t > last.t + R.span / 62 || m.done) { if (!last || m.t > last.t) J.frames.push({ t: m.t, u: m.f.u }); R.rev++; } J.u = m.f.u; if (!R.jobs.length || R.jobs !== R.run) { R.jobs = R.run; R.g = R.G.w.out; } } if (m.done) { J.done = 1; J.u = m.f.u || J.u; J.jj = m.f.j; J.q = m.q; J.off = m.off; if (m.f.jv) J.L = sxTrace(R, m.f.jv, J); } } break; }
+  sxKick();
+}
+/* a stream line of what flows, from places on the first contact, both ends inside */
+function sxTrace(R, jv, J) {
+  const g = R.G.w.out, N = g.nx * g.ny * g.nz, F = [0, 1, 2].map((a) => { const x = new Float32Array(N); for (let i = 0; i < N; i++) x[i] = jv[3 * i + a]; return x; }), f = R.f, L = sxBodies(f), A = sxPlace(f, L, sxMarks(f).a), s = mtSpots(f, g, A.list), n = s.A.length, at = (i) => [s.P[3 * i], s.P[3 * i + 1], s.P[3 * i + 2]], pick = []; let top = 0; const cell = (P, n, x) => { let lo = 0, hi = n; if (!(x >= P[0] && x <= P[n])) return -1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m] <= x) lo = m; else hi = m; } return lo; }, v = (p) => { const i = cell(g.X, g.nx, p[0]), j = cell(g.Y, g.ny, p[1]), k = cell(g.Z, g.nz, p[2]); if (i < 0 || j < 0 || k < 0) return null; const e = jv[3 * ((k * g.ny + j) * g.nx + i)]; if (e !== e) return null; const a = mtAt(g, F[0], p); if (a !== a) return null; const w = [a, mtAt(g, F[1], p), mtAt(g, F[2], p)]; return w[1] === w[1] && w[2] === w[2] ? w : null; };
+  /* places as far from one another as can be, away from the rim */
+  const step = Math.max(1, Math.floor(n / 400)), C = []; for (let i = 0; i < n; i += step) { const p = at(i), w = [0, 1, 2].map((a) => p[a] - s.N[3 * i + a] * 0.8 * g.h); const u = v(w); if (!u) continue; const l = Math.hypot(...u); top = Math.max(top, l); C.push([w, l]); } if (!C.length || !top) return []; const E = C.filter((c) => c[1] > 0.03 * top); let cur = E[Math.floor(E.length / 2)]; const D = E.map(() => 1e99); for (let k = 0; k < 11 && cur; k++) { pick.push(cur[0]); let b = -1, d = 0; E.forEach((c, i) => { D[i] = Math.min(D[i], sgDist(c[0], cur[0])); if (D[i] > d) { d = D[i]; b = i; } }); cur = d > 1.2 * g.h ? E[b] : null; }
+  return pick.map((p0) => { const P = [p0]; let p = p0; for (let i = 0; i < 260; i++) { const a = v(p); if (!a) break; const l = Math.hypot(...a); if (!(l > 1e-4 * top)) break; const m = [0, 1, 2].map((k) => p[k] + a[k] / l * 0.35 * g.h), b = v(m); if (!b) break; const l2 = Math.hypot(...b) || 1; p = [0, 1, 2].map((k) => p[k] + b[k] / l2 * 0.7 * g.h); if (!v(p)) break; P.push(p); } return P.map((q) => sgMul(q, 1 / g.L)); }).filter((P) => P.length > 5);
+}
+/* the worker, or the page itself */
+function sxAsk(m) {
+  if (!SX.dead) { if (!SX.w) try { const u = URL.createObjectURL(new Blob(['const C = (' + mtCore.toString() + ')(); onmessage = (e) => { const r = C.serve(e.data); if (r) postMessage(r, Object.keys(r.f || {}).map((k) => r.f[k].buffer)); };'], { type: 'text/javascript' })); SX.w = new Worker(u); SX.w.onmessage = (e) => sxGot(e.data); SX.w.onerror = sxLost; setTimeout(() => URL.revokeObjectURL(u), 4000); } catch (e) { SX.w = null; SX.dead = true; } if (SX.w) { try { SX.w.postMessage(m); return; } catch (e) { SX.dead = true; } } }
+  const r = (SX.core || (SX.core = mtCore())).serve(m); if (r) sxGot(r);
+}
+function sxLost() { if (SX.dead) return; SX.dead = true; try { SX.w.terminate(); } catch (e) { /* never ran */ } SX.w = null; SX.busy = 0; SX.G.clear(); for (const R of SX.R.values()) if (R.q !== 'fl' && R.st !== 'done' && R.st !== 'fail') R.st = 'grid'; sxKick(); }
+
+/* ---------- the stream ---------- */
+const sxBody = (f, c) => { const t = f.test, k = 'b' + sxGeo(f) + JSON.stringify([sxMats(f, c), sxFl(t), t.own]); let b = SX.B.get(k); if (!b) { const g = mtGrid(f, { n: 32, S: 2 }); g.step(0); b = mtBody(f, g.out, { mats: sxMats(f, c), fluid: sxFl(t), rho: sxOwn(f, c) }); SX.B.set(k, b); } return b; };
+/* does it lie in the surface of the liquid? */
+function sxSur(f) { const t = f.test; if (t.in || mtFlu(sxFl(t)).gas) return 0; if (t.sur == null && f.parts.some((q) => !sxBase(q) && !(t.s && t.s[q.id]))) return 0; /* what it is made of was never said */ if (t.sur != null) return t.sur && sxLevel(f) != null ? 1 : 0; return sxLevel(f) != null ? 1 : 0; }
+const sxLevel = (f) => { const b = sxBody(f, 0); return b.deep != null ? sxBox(sxBodies(f)).lo[2] + b.deep / (MT_UNIT[f.unit] || 0.01) : null; };
+/* the box of fluid round it: w metres long, the thing a third from the front; a floating thing is cut by the lid, which is the surface */
+function sxBasin(f, nx) {
+  const X = sxBox(sxBodies(f)), u = MT_UNIT[f.unit] || 0.01, sur = sxSur(f), wet = sur ? sxLevel(f) - X.lo[2] : X.s[2], ball = f.parts.length === 1 && f.parts[0].k === 'sph', w = ball && !sur ? X.s[1] / 0.15 : Math.max(X.s[1] / 0.42, X.s[0] / 0.24, wet / (sur ? 0.2 : 0.24)), at = [ball ? 0.32 : Math.max(0.3, 0.12 + X.s[1] / w / 2), 0.25, 0.25]; if (sur) at[1] = 0.5 - (sxLevel(f) - X.c[2]) / w;
+  const L = Math.max(wet, X.s[0]) / w * nx, F = mtFlu(sxFl(f.test)), Re = F.rho * sxU0(f.test) * Math.max(wet, X.s[0]) * u / F.mu; let s = 0.08; if (s * L / Re > 0.3) s = Math.max(0.004, 0.3 * Re / L); return { nx, w, at, sur, u: s, nu: Math.min(0.8, s * L / Re), Re, a: X.s[1] / w, ball: ball && !sur, X, cell: w / nx };
+}
+function sxStream(R) {
+  const f = R.f; if (f.test.in) { R.st = 'done'; R.rev++; return false; } if (!SX.fc) { if (!SX.fwait) { SX.fwait = 1; need('fluid').then(() => { SX.fc = MODEV.fluid('fl3Core'); SX.fs = MODEV.fluid('[fl3Sure, fl3Free]'); sxKick(); }).catch(() => { SX.fwait = 0; R.st = 'fail'; R.off = 1; sxKick(); }); } return false; }
+  if (R.st === 'mask') { const b = R.b = sxBasin(f, 64), u = MT_UNIT[f.unit] || 0.01, m = mtMask(f, { nx: b.nx, w: b.w * u, at: b.at }); R.gaps = m.gaps; R.sid = 's' + (++SX.n); R.solid = m.solid; sxFask({ op: 'make', id: R.sid, nx: b.nx, u: b.u, nu: b.nu, o: [], mask: m }); R.x = 0; R.F = null; R.fn = 0; R.st = 'flow'; return true; }
+  if (SX.fbusy) return false; const seen = R.x > 0.7; SX.fbusy = R.key; SX.at = sxNow(); sxFask({ op: 'run', id: R.sid, ms: SX.fdead ? 6 : 60, max: 0, want: { v: seen && (R.x - (R.seen || 0) > 0.22 || R.x > 3.9) ? 1 : 0 } }); return true;
+}
+function sxFgot(m) {
+  SX.fbusy = 0; const R = [...SX.R.values()].find((q) => q.sid === m.id); if (R) { if (m.lost) { R.st = 'mask'; sxKick(); return; } const b = R.b; R.x = m.t * b.u / b.nx; if (m.bad) R.bad = 1; if (m.steps && m.f && R.x > 2.5) { R.fs = (R.fs || 0) + m.f[0] * m.steps; R.fk = (R.fk || 0) + m.steps; }
+    if (m.v) { R.seen = R.x; const k = R.x < 1.8 ? 1 : 1 / (++R.fn); if (!R.F || k === 1) R.F = m.v; else for (let i = 0; i < R.F.length; i++) R.F[i] += (m.v[i] - R.F[i]) * k; sxLines(R); R.rev++; if (R.x > 4) { R.st = 'done'; sxFask({ op: 'free', id: R.sid }); } } }
+  sxKick();
+}
+/* the lines of the stream: through places round the thing and in its openings, on the plane across its middle, followed both ways */
+function sxLines(R) {
+  const b = R.b, nx = b.nx, ny = nx / 2, nz = nx / 2, F = R.F, V = [0, 0, 0], q = 1 / b.u, X = b.X, cell = b.cell, at = (x, y, z) => { if (x < 0.5 || x > nx - 1.5 || y < 0 || y > ny - 1 || z < 0 || z > nz - 1) return false; const i = Math.min(nx - 2, x | 0), j = Math.min(ny - 2, y | 0), k = Math.min(nz - 2, z | 0), a = x - i, c = y - j, e = z - k, n = 3 * ((k * ny + j) * nx + i), Y = 3 * nx, Z = Y * ny; for (let d = 0; d < 3; d++) { const m = n + d; V[d] = q * (((F[m] * (1 - a) + F[m + 3] * a) * (1 - c) + (F[m + Y] * (1 - a) + F[m + Y + 3] * a) * c) * (1 - e) + ((F[m + Z] * (1 - a) + F[m + Z + 3] * a) * (1 - c) + (F[m + Z + Y] * (1 - a) + F[m + Z + Y + 3] * a) * c) * e); } return true; };
+  const S = nx + 4, PP = S * (ny + 2), stop = (x, y, z) => R.solid[(Math.round(z) + 1) * PP + (Math.round(y) + 1) * S + Math.round(x) + 1];
+  const x0 = b.at[0] * nx - 0.5, y0 = b.at[1] * nx - 0.5, z0 = b.at[2] * nx - 0.5, hy = X.s[2] / cell / 2, hz = X.s[0] / cell / 2, hx = X.s[1] / cell / 2, back = (x, y, z) => [X.c[0] + (z - z0) * cell, X.c[1] + (x - x0) * cell, X.c[2] + (y - y0) * cell], out = [], lim = [x0 - hx - Math.max(6, 0.6 * hx), x0 + hx + Math.max(14, 1.3 * hx)];
+  const go = (x, y, z, s) => { const P = []; for (let i = 0; i < 420; i++) { if (!at(x, y, z)) break; const l = Math.hypot(...V); if (l < 0.015) break; const h = 0.45 / l, mx = x + s * V[0] * h, my = y + s * V[1] * h, mz = z + s * V[2] * h; if (!at(mx, my, mz)) break; const l2 = Math.hypot(...V); if (l2 < 0.01) break; const k = s * 0.9 / l2; x += V[0] * k; y += V[1] * k; z += V[2] * k; if (stop(x, y, z)) break; P.push([x, y, z, l2]); if (x < lim[0] || x > lim[1]) break; } return P; };
+  const my = 7, mz = 6, seed = []; for (let j = 0; j < my; j++) for (let k = 0; k < mz; k++) { const y = b.sur ? y0 - hy - 3.4 + (j + 0.6) / my * (ny - 0.9 - (y0 - hy - 3.4)) : y0 + ((j + 0.5) / my * 2 - 1) * (hy * 1.12 + 2.4), z = z0 + ((k + 0.5 + (j % 2 ? 0.2 : -0.2)) / mz * 2 - 1) * (hz * 1.12 + 2.4); if (y > 0.3 && y < (b.sur ? ny - 0.7 : ny - 1)) seed.push([x0, y, z]); }
+  /* ways through: free places inside the outline that move */
+  let more = 0; for (let y = y0 - hy + 0.5; y < y0 + hy && y < ny - 1; y += 1.5) for (let z = z0 - hz + 0.5; z < z0 + hz; z += 1.5) if (more < 14 && !stop(x0, y, z) && at(x0, y, z) && Math.hypot(...V) > 0.15 && seed.every((p) => Math.hypot(p[1] - y, p[2] - z) > 1.4)) { seed.push([x0, y, z]); more++; }
+  for (const [x, y, z] of seed) { if (stop(x, y, z)) { /* in the middle there is the thing: begin before it */ const P = go(lim[0] + 1, y, z, 1); if (P.length > 12) out.push(P); continue; } const A = go(x, y, z, -1).reverse(), B = go(x, y, z, 1); if (A.length + B.length > 14) out.push(A.concat(B)); }
+  R.L = out.map((P) => { let t = 0; return { P: P.map((p) => back(p[0], p[1], p[2])), s: P.map((p) => p[3]), T: P.map((p, i) => (t += i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1], p[2] - P[i - 1][2]) / Math.max(0.05, p[3]) : 0)) }; });
+}
+function sxFask(m) {
+  if (!SX.fdead) { if (!SX.fw) try { const u = URL.createObjectURL(new Blob(['const C = (' + SX.fc.toString() + ')(); onmessage = (e) => { const r = C.serve(e.data); if (r) postMessage(r, r.v ? [r.v.buffer] : []); };'], { type: 'text/javascript' })); SX.fw = new Worker(u); SX.fw.onmessage = (e) => sxFgot(e.data); SX.fw.onerror = () => { if (SX.fdead) return; SX.fdead = true; SX.fw = null; SX.fbusy = 0; for (const R of SX.R.values()) if (R.q === 'fl' && R.st === 'flow') R.st = 'mask'; sxKick(); }; setTimeout(() => URL.revokeObjectURL(u), 4000); } catch (e) { SX.fw = null; SX.fdead = true; } if (SX.fw) { try { SX.fw.postMessage(m); return; } catch (e) { SX.fdead = true; } } }
+  const r = (SX.fcore || (SX.fcore = SX.fc())).serve(m); if (r) sxFgot(r);
+}
+/* the drag of the ball as a number, only where fluid3core.js was compared with what is published */
+function sxDrag(R) { const b = R.b; if (!b || !b.ball || R.bad || R.st !== 'done' || !R.fk || !SX.fs || !SX.fs[0]('ball', b.Re, b.nx, { a: b.a, x: b.at[0], y: b.at[1], z: b.at[2] })) return null; const a = b.a * b.nx, A = Math.PI * a * a / 4, c = R.fs / R.fk / (0.5 * b.u * b.u * A) / SX.fs[1]('ball', b.a), f = R.f, F = mtFlu(sxFl(f.test)), d = b.X.s[1] * (MT_UNIT[f.unit] || 0.01); return { cd: c, F: c * 0.5 * F.rho * Math.pow(sxU0(f.test), 2) * Math.PI * d * d / 4 }; }
+
+/* ---------- colours ---------- */
+const sxLut = (S) => { const C = S.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))), o = new Float32Array(768); for (let i = 0; i < 256; i++) { const x = i / 255 * (C.length - 1), k = Math.min(C.length - 2, x | 0), e = x - k; for (let c = 0; c < 3; c++) o[3 * i + c] = C[k][c] * (1 - e) + C[k + 1][c] * e; } return o; };
+const SX_LUT = { ht: sxLut(['#2C5FA8', '#6FA9D2', '#CFE3E2', '#F8DF9C', '#EE9A4D', '#C2381F']), el: sxLut(['#46307A', '#3466A2', '#2A9793', '#74C06A', '#F3E55B']), j: sxLut(['#F4F1EA', '#F6D08A', '#EA8A3F', '#BE3A34', '#5E1A3E']), dw: sxLut(['#F1ECDC', '#B9D9DD', '#5FA9CC', '#2C6CAE', '#1B3A7A']), ld: sxLut(['#E3EAF1', '#F7E3A6', '#EFA052', '#C63A2B']), v: sxLut(['#24246A', '#1F5FA8', '#2C9F9A', '#E9A233', '#D6571F']) };
+const sxCol = (L, t) => { const i = 3 * Math.round(255 * Math.min(1, Math.max(0, t || 0))); return [L[i], L[i + 1], L[i + 2]]; }, sxHex = (c) => '#' + c.map((v) => ('0' + Math.round(Math.min(255, Math.max(0, v))).toString(16)).slice(-2)).join('');
+
+/* ---------- what is painted: { L: colours, lo, hi, at(place, copy, moment) -> value } ---------- */
+function sxPaint(f, R, p1) {
+  const t = f.test, u = MT_UNIT[f.unit] || 0.01, d = t.cmp ? sxTwin(f) : [0, 0, 0], back = (p, c) => (c ? [(p[0] - d[0]) * u, (p[1] - d[1]) * u, (p[2] - d[2]) * u] : [p[0] * u, p[1] * u, p[2] * u]); if (t.q === 'ld') return sxStress(f, back, u);
+  if (!R || !R.g || !R.jobs.length || !R.jobs[0].u) return null; const g = R.g, F = R.jobs.map((J) => { if (t.q === 'el' && t.j) return J.jj; if (!J.frames.length) return J.u; const T = p1 == null ? R.span : p1 * R.span; let k = J.frames.length - 1; while (k > 0 && J.frames[k].t > T * 1.0001) k--; return J.frames[k].u; });
+  if (F.some((x) => !x)) return null; let lo = 0, hi = 1; if (t.q === 'el' && t.j) { if (!R.jtop) { let m = []; for (const x of F) for (let i = 0; i < x.length; i += 7) if (x[i] === x[i]) m.push(x[i]); m.sort((a, b) => a - b); R.jtop = m[Math.floor(m.length * 0.985)] || 1; } hi = R.jtop * sxV(t); } else if (t.q === 'el') hi = sxV(t); else if (t.q === 'dw') hi = sxPa(t); else { lo = Math.min(sxT1(t), sxT2(t)); hi = Math.max(sxT1(t), sxT2(t)); if (hi - lo < 1e-9) hi = lo + 1; }
+  const lim = !(t.q === 'el' && t.j), k = t.q === 'el' ? sxV(t) : 1; /* a current is worked out for one volt */ return { L: SX_LUT[t.q === 'el' && t.j ? 'j' : t.q], lo, hi, at: (p, c) => { const v = k * mtAt(g, F[c] || F[0], back(p, c)); return lim ? Math.min(hi, Math.max(lo, v)) : v; } };
+}
+/* the bending stress of a bar by beam theory, as large above as below the middle; of a post: the same everywhere */
+function sxLoad(f, c) {
+  const t = f.test, q = f.parts.length === 1 ? f.parts[0] : null; if (!q) return mtNo(); const m = sxMats(f, c)[q.id], b = mtAsBar(q, f.unit), up = b && b.up; if (!b) return mtNo(); let F = t.F ? t.F * MT_g : 0; if (!F) { const x = up ? mtColumn(f, q.id, SX_DEF.ld, 1, 'pin') : mtBeam(f, q.id, SX_DEF.ld, t.how || 'two', 1, {}); F = MT_g * sxKg(((x.cap || x.Pc || x.safe || 1e3) * 0.1) / MT_g); } const o = up ? mtColumn(f, q.id, m, F, 'pin') : mtBeam(f, q.id, m, t.how || 'two', F, {}); return Object.assign({ F, up }, o);
+}
+const sxKg = (x) => { const e = Math.pow(10, Math.floor(Math.log10(Math.max(1e-3, Math.min(x, 5e4))))), m = x / e; return +((m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e).toPrecision(2); };
+function sxStress(f, back, u) {
+  const O = (f.test.cmp ? [0, 1] : [0]).map((c) => sxLoad(f, c)); if (O[0].no) return null; const q = f.parts[0], B = sxBodies(f)[0], X = sxBox([B]), ax = [0, 1].sort((a, b) => X.s[b] - X.s[a])[0], how = f.test.how || 'two', two = how.startsWith('two'), H = MT_HOW[how], own = two ? MT_HOW.twoall : MT_HOW.armall, spread = /all$/.test(how), hi = Math.max(...O.map((o) => o.sig)) || 1;
+  const val = O.map((o) => { if (o.up) return () => o.sig; const b = o.bar, l = X.s[ax], shape = (s, all) => (two ? (all ? 1 - 4 * s * s : 1 - 2 * Math.abs(s)) : all ? (0.5 - s) * (0.5 - s) : 0.5 - s), M1 = o.F * b.L * H[0], M2 = o.W * b.L * own[0]; return (p) => { const s = Math.min(0.5, Math.max(-0.5, (p[ax] - X.c[ax]) / l)); return (M1 * shape(s, spread) + M2 * shape(s, true)) * Math.abs(p[2] - X.c[2]) * u / b.Iv; }; }); return { L: SX_LUT.ld, lo: 0, hi, at: (p, c) => { const w = back(p, c); return val[c || 0](w.map((x) => x / u)); }, O, ax, X };
+}
+/* the faces in small triangles, once for a figure: nine numbers a point as slTris has them */
+function sxFine(A, step) {
+  const out = [], q = (a, b) => (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]), s2 = step * step * 1.6, mid = (a, b) => { const o = []; for (let i = 0; i < 6; i++) o.push((a[i] + b[i]) / 2); return o; };
+  const cut = (a, b, c, k) => { const x = q(a, b), y = q(b, c), z = q(c, a), m = Math.max(x, y, z); if (m <= s2 || k > 16) { for (const p of [a, b, c]) out.push(p[0], p[1], p[2], p[3], p[4], p[5], 0, 0, 0); return; } if (m === x) { const d = mid(a, b); cut(a, d, c, k + 1); cut(d, b, c, k + 1); } else if (m === y) { const d = mid(b, c); cut(a, b, d, k + 1); cut(a, d, c, k + 1); } else { const d = mid(c, a); cut(a, b, d, k + 1); cut(d, b, c, k + 1); } };
+  for (let i = 0; i < A.length; i += 27) { const p = [0, 9, 18].map((k) => Array.from(A.subarray(i + k, i + k + 6))); cut(p[0], p[1], p[2], 0); } return new Float32Array(out);
+}
+function sxTint(A, P, c, dark) { for (let i = 0; i < A.length; i += 9) { const v = P.at([A[i], A[i + 1], A[i + 2]], c), k = v === v ? sxCol(P.L, (v - P.lo) / (P.hi - P.lo)) : [205, 210, 216]; A[i + 6] = k[0] / 255; A[i + 7] = k[1] / 255; A[i + 8] = k[2] / 255; } return A; }
+/* the figure o in the colours of what was worked out; its section too (slCaps) */
+function sxDress(r, o) {
+  const f = r.f, t = f.test, R = sxHave(f), p1 = sxTimed(t) ? r.sxp : null, P = sxPaint(f, R, p1), n = f.parts.length, was = r.sxk, k = !P ? '' : [R ? R.key : '', R ? R.rev : 0, p1 == null ? '' : Math.round(p1 * 62), t.j, t.q === 'ld' ? JSON.stringify([t, f.unit]) : ''].join('|'); o.sx = P; if (P) o.surf = false; if (k === was && r.sxo === o) return; r.sxk = k; r.sxo = o; r.sxv = (r.sxv || 0) + 1; if (!P) return;
+  const X = sxBox(o.L); if (!o.sxS) { o.sxS = X.big / 26; for (let z = 0; z < 6; z++) { o.sxA = o.L.map((B) => sxFine(slTris(B, [0, 0, 0]), o.sxS)); if (o.sxA.reduce((a, x) => a + x.length, 0) < 9 * (sxTimed(t) ? 16000 : 30000)) break; o.sxS *= 1.45; } }
+  o.L.forEach((B, i) => { B.sk = null; B.gl = sxTint(o.sxA[i], P, i >= n ? 1 : 0); });
+}
+function sxCaps(o) { const out = [], n = o.pl.n, m = o.f.test && o.f.test.cmp ? o.L.length / 2 : 1e9, S = o.sxS || sxBox(o.L).big / 20; o.sec.forEach((s, i) => { if (!s) return; const T = slCapT(s, n), A = new Float32Array(T.length * 9); T.forEach((p, k) => { A.set(p, 9 * k); A.set(n, 9 * k + 3); }); for (const v of sxTint(sxFine(A, S), o.sx, i >= m ? 1 : 0)) out.push(v); }); return new Float32Array(out); }
+/* the same for the plain canvas and the still picture: bands of one colour with smooth edges, the far ones first */
+function sxSoft(P, o, v) {
+  const p1 = o.sx, N = P.out ? 14 : 18, l = slLight(v), X = sxBox(o.L), S = X.big / (P.out ? 7 : 14), n = o.f.test.cmp ? o.L.length / 2 : 1e9, G = [], L = [], ray = o.L.map((B) => B.rad);
+  const tri = (a, m, nm, c, sec) => { let W = a; const al = Math.round(slLit(nm, sec ? slCutLit(nm, v) : l) * 16) / 16, V = W.map((p) => { const x = p1.at(p, c); return x === x ? Math.min(1, Math.max(0, (x - p1.lo) / (p1.hi - p1.lo))) * N : 0; }), lo = Math.min(...V), hi = Math.max(...V); for (let k = Math.min(N - 1, Math.max(0, Math.floor(lo))); k <= Math.min(N - 1, Math.floor(hi)); k++) { let Q = W.map((p, i) => [p, V[i]]); for (const [lim, s] of [[k, 1], [k + 1, -1]]) { if ((s > 0 && !k) || (s < 0 && k === N - 1)) continue; const O = []; for (let i = 0; i < Q.length; i++) { const A = Q[i], B = Q[(i + 1) % Q.length], x = (A[1] - lim) * s, y = (B[1] - lim) * s; if (x >= 0) O.push(A); if ((x >= 0) !== (y >= 0)) { const e = x / (x - y); O.push([sgAdd(A[0], sgSub(B[0], A[0]), e), lim]); } } Q = O; } if (Q.length < 3) continue; const D = Q.map((z) => v.to(z[0])); L.push({ A: D, d: D.reduce((s, z) => s + z[2], 0) / D.length, c: sxHex(sxCol(p1.L, (k + 0.5) / N).map((x) => x * al)), sec }); } };
+  o.L.forEach((B, i) => { const A = sxFine(slTris(B, [0, 0, 0]), S), c = i >= n ? 1 : 0; for (let k = 0; k < A.length; k += 27) { let W = [0, 9, 18].map((j) => [A[k + j], A[k + j + 1], A[k + j + 2]]); const m = sgUnit([0, 1, 2].map((j) => A[k + 3 + j] + A[k + 12 + j] + A[k + 21 + j])), fn = sgCross(sgSub(W[1], W[0]), sgSub(W[2], W[0])); if (sgDot(fn, v.d) <= 1e-9 * sgLen(fn)) continue; if (o.half) { W = slClipPoly(W, o.pl); if (W.length < 3) continue; } const mid = W.reduce((s, p) => sgAdd(s, p, 1 / W.length), [0, 0, 0]); if ([mid].concat(W.map((p) => sgAdd(mid, sgSub(p, mid), 0.85))).every((p) => slState(o, v, p, i, m) > 0)) continue; tri(W, m, m, c); } });
+  if (o.half && sgDot(o.pl.n, v.d) > 0) o.sec.forEach((s, i) => { if (!s) return; const T = slCapT(s, o.pl.n), A = new Float32Array(T.length * 9); T.forEach((p, k) => { A.set(p, 9 * k); A.set(o.pl.n, 9 * k + 3); }); const Z = sxFine(A, S); for (let k = 0; k < Z.length; k += 27) tri([0, 9, 18].map((j) => [Z[k + j], Z[k + j + 1], Z[k + j + 2]]), o.pl.n, o.pl.n, i >= n ? 1 : 0, 1); });
+  L.sort((a, b) => a.d - b.d); for (const q of L) { const b = [1e9, 1e9, -1e9, -1e9]; for (const p of q.A) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } q.b = b; let to = null; for (let i = G.length - 1; i >= 0 && i > G.length - 50; i--) { const g = G[i]; if (g.c === q.c && g.L.length < 120) { to = g; break; } if (g.L.some((x) => slOnTop(x, q))) break; } if (!to) G.push(to = { c: q.c, L: [] }); to.L.push(q); } for (const g of G) P.poly(g.L.map((x) => x.A), g.c, 1, true, 1);
+}
+
+/* ---------- room round the figure: water, the stream, the load ---------- */
+function sxRoom(f) {
+  const t = f.test; if (!t || !sxOn()) return []; const X = sxBox(sxBodies(f)), B = X.big; if (t.q === 'fl') { if (t.in) return []; const y = Math.max(0.35 * X.s[1], 0.18 * B); return [[X.c[0], X.lo[1] - y, X.c[2]], [X.c[0], X.hi[1] + 1.5 * y, X.c[2]], [X.c[0], X.c[1], X.lo[2] - 0.3 * B], [X.c[0], X.c[1], X.hi[2] + (sxSur(f) ? 0 : 0.3 * B)]]; }
+  if (t.q === 'bu') { const w = sxTank(f); return w ? [[w.lo[0], w.lo[1], w.lo[2]], [w.hi[0], w.hi[1], w.lo[2]], [w.lo[0], w.hi[1], w.level], [w.hi[0], w.lo[1], w.level]] : []; }
+  if (t.q === 'ld') return [[X.c[0], X.c[1], X.hi[2] + 0.2 * B], [X.c[0], X.c[1], X.lo[2] - 0.13 * B]]; return [];
+}
+/* the water a thing floats or lies in: { lo, hi, level }; the surface of a stream round a floating thing: only its top */
+function sxTank(f) {
+  const t = f.test; if (!t || !sxOn()) return null; const X = sxBox(sxBodies(f)), b = 0.32 * Math.max(X.s[0], X.s[1]) + 0.05 * X.big; if (t.q === 'fl') { if (t.in || !sxSur(f)) return null; return { lo: [X.lo[0] - b, X.lo[1] - 1.1 * b, X.lo[2]], hi: [X.hi[0] + b, X.hi[1] + 1.6 * b, X.hi[2]], level: sxLevel(f), top: 1, hole: sxHull(f) }; } if (t.q !== 'bu') return null;
+  const o = sxBody(f, 0); if (o.mass == null || mtFlu(sxFl(t)).gas) return null; const lv = o.deep != null ? sxLevel(f) : X.hi[2] + 0.3 * X.s[2] + 0.1 * X.big; return { lo: [X.lo[0] - b, X.lo[1] - b, o.deep != null ? X.lo[2] - 0.3 * X.s[2] - 0.12 * X.big : X.lo[2]], hi: [X.hi[0] + b, X.hi[1] + b, lv], level: lv, hole: o.deep != null ? sxHull(f) : null };
+}
+/* a boat keeps the water out: the outline of the thing in the surface, when there is air inside it; else null */
+function sxHull(f) {
+  if (!sxBody(f, 0).dry) return null; const z = sxLevel(f), L = [].concat(...sxBodies(f).map((B) => (sgSection(B, [0, 0, 1], z) || { loops: [] }).loops)), ar = (l) => Math.abs(l.reduce((s, p, i) => { const q = l[(i + 1) % l.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)); if (!L.length) return null; if (f.parts.length === 1) return L.sort((a, b) => ar(b) - ar(a))[0];
+  const P = [].concat(...L).sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (Q) => { const H = []; for (const p of Q) { while (H.length > 1) { const a = H[H.length - 2], b = H[H.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 1e-9) break; H.pop(); } H.push(p); } H.pop(); return H; }; return half(P).concat(half(P.slice().reverse()));
+}
+const sxWaterC = { el: 0, water: '#5BA6D6', hot: '#6FB0D6', sea: '#3F93B5', eth: '#A9CBE3', oil: '#D9B84C', eng: '#8A6A2E', glyc: '#C6D3DA', honey: '#D88F1E', blood: '#A8242B', hg: '#A9B0B8' };
+const sxHue = (f) => slRgb(sxWaterC[sxFl(f.test)] || '#5BA6D6');
+function sxQuads(w, v) { const [a, b] = [w.lo, w.hi], z = w.level, Q = [[[a[0], a[1], z], [b[0], a[1], z], [b[0], b[1], z], [a[0], b[1], z], [0, 0, 1]]]; if (!w.top) for (const [s, q] of [[[1, 0, 0], [[b[0], a[1], a[2]], [b[0], b[1], a[2]], [b[0], b[1], z], [b[0], a[1], z]]], [[-1, 0, 0], [[a[0], a[1], a[2]], [a[0], b[1], a[2]], [a[0], b[1], z], [a[0], a[1], z]]], [[0, 1, 0], [[a[0], b[1], a[2]], [b[0], b[1], a[2]], [b[0], b[1], z], [a[0], b[1], z]]], [[0, -1, 0], [[a[0], a[1], a[2]], [b[0], a[1], a[2]], [b[0], a[1], z], [a[0], a[1], z]]]]) if (sgDot(s, v.d) > 1e-6) Q.push(q.concat([s])); return Q; }
+/* as nine numbers a point, for the pass of what is seen through (slSend) */
+function sxSheet(o, v) { const c = sxHue(o.f).map((x) => x / 255), out = []; sxQuads(o.tank, v).forEach((q, k) => { for (const p of !k && o.tank.hole ? slCapT({ loops: [q.slice(0, 4), o.tank.hole], k: 'poly' }, [0, 0, 1]) : [0, 1, 2, 0, 2, 3].map((i) => q[i])) out.push(...p, ...q[4], ...c); }); return new Float32Array(out); }
+function sxSoftTank(P, o, v, pal, soft) {
+  const w = o.tank, pl = { n: [0, 0, 1], d: w.level, c: o.C }, half = (n, d) => Object.assign({}, o, { half: true, pl: { n, d, c: o.C }, sec: o.L.map(() => null), tank: null }), sheet = () => { const c = sxHex(sxHue(o.f)); sxQuads(w, v).forEach((q, k) => P.poly([q.slice(0, 4).map(v.to)].concat(!k && w.hole ? [w.hole.map(v.to)] : []), c, 0.3)); }; if (v.d[2] < 0) { soft(half([0, 0, -1], -w.level)); soft(half([0, 0, 1], w.level)); sheet(); return; } soft(half([0, 0, 1], w.level)); sheet(); soft(half([0, 0, -1], -w.level)); return pl;
+}
+
+/* ---------- where the figure ends and the numbers begin ---------- */
+function sxBand(f, h, tk) { const t = f.test; if (!t || !sxOn() || f.net) return 0; const g = sxTimed(t) ? 0.34 * h : 0; return Math.min(0.55 * h, 46 * tk + (t.cmp && !sxTimed(t) ? 16 * tk : 0) + g); }
+/* the numbers that stand under the picture: a line for every copy */
+function sxNums(f, R) {
+  const t = f.test, C = t.cmp ? [0, 1] : [0], out = [];
+  for (const c of C) {
+    let s = ''; if (sxGrids(t.q)) { const cl = R && R.cl ? R.cl[c] : sxClosed(f, c), J = R && R.jobs[c]; if (cl.miss || cl.same) { out.push(''); continue; }
+      if (t.q === 'el' && t.un) { out.push(''); continue; }
+      if (t.q === 'el') { const v = cl.v != null ? cl.v : J && J.q && J.done && !J.why ? 1 / Math.abs(J.q[0]) : null; out.push(J && J.why ? sxT(MT_TH[J.why]) : v == null ? '' : v > 1e9 ? sxT('เป็นฉนวน') : 'R' + SX_NB + '=' + SX_NB + sxU(v, 'Ω') + '   I' + SX_NB + '=' + SX_NB + sxU(sxV(t) / v, 'A')); continue; }
+      if (t.q === 'ht') { const q = cl.v != null ? (sxT1(t) - sxT2(t)) / cl.v : J && J.q && J.done && !R.span ? J.q[0] : null; s = q == null ? '' : sxT('ความร้อนไหล') + SX_NB + sxU(Math.abs(q), 'W'); out.push(sxTimed(t) ? '' : s); continue; }
+      const q = cl.Q != null ? cl.Q : J && J.q && J.done && !J.why ? J.q[0] : null; out.push(J && J.why ? sxT(MT_TH[J.why]) : q == null ? '' : sxT('ซึมผ่าน') + SX_NB + sxFlow(q)); continue; }
+    if (t.q === 'bu') { const o = sxBody(f, 0); out.push(o.mass == null ? '' : (o.deep != null ? sxT(o.float === 'tip' ? 'ลอยแต่จะพลิก' : 'ลอย') + ' ' + sxT('จมลึก') + SX_NB + sxLen(o.deep) : sxT(o.float === 'fly' ? 'เบากว่าแก๊สนี้ ลอยขึ้น' : o.float === 'hang' ? 'ลอยปริ่ม' : 'จม')) + '   ' + sxT('มวล') + SX_NB + (o.mass >= 1 ? sxN(o.mass) + SX_NB + 'kg' : sxN(o.mass * 1000) + SX_NB + 'g')); break; }
+    if (t.q === 'ld') { const o = sxLoad(f, c); out.push(o.no ? '' : o.up ? (o.slim ? sxT('โก่งเมื่อรับ') + SX_NB + sxU(o.Pc, 'N') : sxT('ความเค้น') + SX_NB + sxU(o.sig, 'Pa')) : (o.sag == null ? sxT('แอ่นมากเกินไป') : sxT('แอ่น') + SX_NB + sxLen(o.sag)) + '   ' + sxT('ความเค้น') + SX_NB + sxU(o.sig, 'Pa')); continue; }
+    if (t.q === 'fl') { const F = mtFlu(sxFl(t)); if (t.in) { const o = sxPipe(f); out.push(o && o.ok ? sxT('ไหลผ่าน') + SX_NB + sxFlow(o.v) : ''); break; } const D = R ? sxDrag(R) : null, b = sxBasin(f, 64); out.push('Re' + SX_NB + '=' + SX_NB + sxN(+b.Re.toPrecision(2)) + (D ? '   ' + sxT('แรงต้าน') + SX_NB + '≈' + SX_NB + sxU(D.F, 'N') : '')); break; }
+  } return out;
+}
+/* the bore of a pipe by itself, with a push from end to end */
+function sxPipe(f) { const q = f.parts.length === 1 ? f.parts[0] : null, w = q ? mtWays(q, f.unit).find((x) => x.round) : null; return w ? Object.assign({ r: w.r, L: w.L }, mtPoise(w.r, w.L, f.test.dp ? f.test.dp : 100, sxFl(f.test))) : null; }
+
+/* ---------- the lines, marks and letters over the picture; r null: the still one ---------- */
+const sxTone = { a: '#C2381F', b: '#2F5FB3' };
+function sxOver(P, o, v, pal, r, h) {
+  const f = o.f0 || o.f, t = f.test, tk = r ? r.tk : 1, R = sxHave(f), z = 14.5 * tk, T = { z, c: pal.ink, halo: pal.bg }, L = sxBodies(f), p1 = sxTimed(t) ? (r ? (r.sxp == null ? 1 : r.sxp) : 1) : null, d = t.cmp && sxPaints(t.q) ? sxTwin(f) : null, held = r && r.held;
+  /* what flows inside: light lines from one contact to the other */
+  if (R && !R.span && R.jobs.length && !t.j) R.jobs.forEach((J, c) => { if (!J.L) return; const Q = J.L.map((l) => l.map((p) => v.to(c && d ? sgAdd(p, d) : p))), dark = '#1B222C'; P.line(Q, '#FFFFFF', 2.6 * tk, null, 0.4); P.line(Q, dark, 1.15 * tk, null, 0.62); for (const q of Q) { const k = Math.floor(q.length * 0.55), a = q[Math.max(0, k - 3)], b = q[k]; let x = b[0] - a[0], y = b[1] - a[1]; const m = Math.hypot(x, y); if (m < 0.8) continue; x /= m; y /= m; const s = 4.4 * tk; P.poly([[[b[0] + x * s, b[1] + y * s], [b[0] - x * s - y * s * 0.72, b[1] - y * s + x * s * 0.72], [b[0] - x * s + y * s * 0.72, b[1] - y * s - x * s * 0.72]]], dark, 0.8); } });
+  if (t.q === 'fl') sxFlowDraw(P, o, v, R, r, tk); if (t.q === 'ld' && o.sx) sxLoadDraw(P, o, v, tk, pal, d);
+  if (o.tank) { const w = o.tank, [a, b] = [w.lo, w.hi], c = sxHex(sxHue(f).map((x) => x * 0.72)), E = []; const rim = [[a[0], a[1], w.level], [b[0], a[1], w.level], [b[0], b[1], w.level], [a[0], b[1], w.level]]; rim.forEach((p, i) => E.push([p, rim[(i + 1) % 4]])); if (!w.top) rim.forEach((p, i) => { const e = rim[(i + 1) % 4]; E.push([p, [p[0], p[1], a[2]]], [[p[0], p[1], a[2]], [e[0], e[1], a[2]]]); }); const S = []; for (const e of E) if (held) S.push(e.map(v.to)); else slRuns(o, v, e, -1, (s, Q) => { if (!s) S.push(Q); }); P.line(S, c, 1.3 * tk, null, 0.7);
+    /* where the surface meets the thing */ if (o.deepL == null) o.deepL = w.hole ? [{ loops: [w.hole] }] : L.map((B) => sgSection(B, [0, 0, 1], w.level)).filter(Boolean); const W = []; for (const s of o.deepL) for (const l of s.loops) { const q = l.concat([l[0]]); if (held) W.push(q.map(v.to)); else slRuns(o, v, q, -1, (s, Q) => { if (!s) W.push(Q); }); } P.line(W, c, 1.8 * tk, null, 0.9); }
+  if (sxGrids(t.q) && (!R || !(R.cl || []).some((x) => x.miss))) sxMarkDraw(P, o, v, pal, r, tk, d);
+  /* the place whose value is read */
+  if (t.pt && o.sx && f.parts.some((q) => q.id === t.pt.p)) { const i = f.parts.findIndex((q) => q.id === t.pt.p), p = L[i].W(t.pt.at || [0, 0, 0]); for (const c of d ? [0, 1] : [0]) { const w = c ? sgAdd(p, d) : p, x = o.sx.at(w, c), s = v.to(w); P.dot(s[0], s[1], 4.6 * tk, '#FFFFFF', '#1B222C', 1.8 * tk); if (x === x) P.text(sxRead(f, x), s[0] + 9 * tk, s[1] - 8 * tk, Object.assign({}, T, { a: 'left', b: 1 })); } }
+  if (d && sxPaints(t.q)) [0, 1].forEach((c) => { const X = sxBox(L), up = d[2] > 0, p = v.to(sgAdd([X.c[0], X.c[1], X.lo[2]], c ? d : [0, 0, 0])), id = t.cmp.id, m = sxMats(f, c)[id]; P.text(sxMat(m), up ? Math.min(p[0], v.w * 0.5) : p[0], Math.min(v.h - 3, p[1] + 20 * tk), Object.assign({}, T, { b: 1 })); });
+  /* under the figure: the scale at the left, the numbers at the right, the graph of what runs in time below */
+  const y0 = v.h, S = o.sx, N = sxNums(f, R).filter(Boolean), w = Math.min(0.36 * v.w, 150 * tk), x0 = 12 * tk; let y = y0 + 8 * tk;
+  if (S) { const n = 24; for (let i = 0; i < n; i++) P.poly([[[x0 + w * i / n, y], [x0 + w * (i + 1) / n + 0.4, y], [x0 + w * (i + 1) / n + 0.4, y + 9 * tk], [x0 + w * i / n, y + 9 * tk]]], sxHex(sxCol(S.L, (i + 0.5) / n))); const q = { z: 12.5 * tk, c: pal.ink }; P.text(sxRead(f, S.lo), x0, y + 23 * tk, Object.assign({ a: 'left' }, q)); P.text(sxRead(f, S.hi), x0 + w, y + 23 * tk, Object.assign({ a: 'right' }, q)); }
+  else if (t.q === 'fl' && R && R.L && R.L.length) { const n = 24; for (let i = 0; i < n; i++) P.poly([[[x0 + w * i / n, y], [x0 + w * (i + 1) / n + 0.4, y], [x0 + w * (i + 1) / n + 0.4, y + 9 * tk], [x0 + w * i / n, y + 9 * tk]]], sxHex(sxCol(SX_LUT.v, (i + 0.5) / n))); const q = { z: 12.5 * tk, c: pal.ink }; P.text('0', x0, y + 23 * tk, Object.assign({ a: 'left' }, q)); P.text(sxN(+(1.45 * sxU0(t)).toPrecision(2)) + SX_NB + 'm/s', x0 + w, y + 23 * tk, Object.assign({ a: 'right' }, q)); }
+  const left = S || (t.q === 'fl' && R && R.L) ? x0 + w + 16 * tk : x0; if (N.length) { const fit = (s) => { let k = 16 * tk; while (k > 10 && slWide(s, { z: k, b: 1 }) > v.w - left - 8 * tk) k *= 0.94; return k; }; N.forEach((s, i) => { const l = d && N.length > 1 ? sxMat(sxMats(f, i)[t.cmp.id]) + '  ' + s : s; P.text(l, v.w - 10 * tk, y + (N.length > 1 ? 9 : 14) * tk + i * 19 * tk, { z: fit(l), b: 1, a: 'right', c: pal.ink }); }); }
+  if (sxTimed(t) && R) sxGraph(P, f, R, [x0, y0 + 40 * tk, v.w - 2 * x0, h - y0 - 46 * tk], tk, pal, p1);
+}
+const sxRead = (f, x) => { const t = f.test; return t.un && t.q === 'el' ? '?' : t.q === 'ht' ? (Math.abs(x) >= 100 ? Math.round(x) : Math.round(x * 10) / 10) + SX_NB + '°C' : t.q === 'el' ? (t.j ? sxN(+x.toPrecision(2)) + SX_NB + 'A/m²' : sxU(+x.toPrecision(3), 'V')) : sxU(+x.toPrecision(2), 'Pa'); };
+/* the two marks: outlined faces and a round sign that can be dragged */
+function sxMarkDraw(P, o, v, pal, r, tk, d) {
+  const f = o.f0 || o.f, t = f.test, L = sxBodies(f), M = sxMarks(f), air = t.q === 'ht' && t.air, sign = t.q === 'el' ? { a: '+', b: '−' } : t.q === 'ht' ? { a: Math.round(sxT1(t) * 10) / 10 + '°C', b: Math.round(sxT2(t) * 10) / 10 + '°C' } : { a: sxT('ด้านเปียก'), b: sxT('ออก') }, at = {};
+  for (const k of air ? ['a'] : ['a', 'b']) { const A = sxPlace(f, L, M[k]), col = t.q === 'dw' ? sxTone.b : k === 'b' && t.q === 'ht' && sxT2(t) > sxT1(t) ? sxTone.a : k === 'a' && t.q === 'ht' && sxT1(t) < sxT2(t) ? sxTone.b : sxTone[k];
+    for (const e of d ? [[0, 0, 0], d] : [[0, 0, 0]]) { for (const l of A.loops) { const a = [], b = [], q = l.concat([l[0]]).map((p) => sgAdd(p, e)); if (r && r.held) a.push(q.map(v.to)); else slRuns(o, v, q, -1, (s, Q) => (s ? b : a).push(Q), A.n); P.line(b, col, 1.5 * tk, [4 * tk, 4 * tk], 0.7); P.line(a, col, 3 * tk, null, 0.95); }
+      if (A.spot) { const [x, y] = sgFrame(A.n), C = []; for (let i = 0; i <= 24; i++) C.push(v.to(sgAdd(sgAdd(sgAdd(A.p, e), x, A.spot * Math.cos(i * Math.PI / 12)), y, A.spot * Math.sin(i * Math.PI / 12)))); P.line([C], col, 3 * tk, null, 0.95); } }
+    const p = v.to(A.p), c = v.to(o.C), n = [sgDot(A.n, v.R), -sgDot(A.n, v.U)], l = Math.hypot(...n), out = l > 0.25 ? [n[0] / l, n[1] / l] : (() => { const x = p[0] - c[0], y = p[1] - c[1], m = Math.hypot(x, y); return m > 4 ? [x / m, y / m] : [0, -1]; })(), rd = 13 * tk, w = Math.max(rd, slWide(sign[k], { z: 13 * tk, b: 1 }) / 2 + 7 * tk), dist = 25 * tk + (w - rd) * Math.abs(out[0]); let x = p[0] + out[0] * dist, y = p[1] + out[1] * dist; x = Math.min(v.w - w - 3, Math.max(w + 3, x)); y = Math.min(v.h - rd - 3, Math.max(rd + 3, y)); if (at.a && Math.abs(at.a[0] - x) < w + at.a[2] && Math.abs(at.a[1] - y) < 2.1 * rd) y = at.a[1] + (y >= at.a[1] ? 1 : -1) * 2.15 * rd; at[k] = [x, y, w];
+    P.line([[[p[0], p[1]], [x, y]]], col, 1.6 * tk, null, 0.85); P.dot(p[0], p[1], 3 * tk, col, '#FFFFFF', 1.2 * tk); const C = []; for (let i = 0; i <= 20; i++) C.push([x + (w - rd) + rd * Math.cos(-Math.PI / 2 + i * Math.PI / 20), y + rd * Math.sin(-Math.PI / 2 + i * Math.PI / 20)]); for (let i = 0; i <= 20; i++) C.push([x - (w - rd) + rd * Math.cos(Math.PI / 2 + i * Math.PI / 20), y + rd * Math.sin(Math.PI / 2 + i * Math.PI / 20)]); P.poly([C], '#FFFFFF', 1); P.poly([C.map(([a, b]) => [x + (a - x) * (1 - 1.6 * tk / w), y + (b - y) * (1 - 1.6 * tk / rd)])], col); P.text(sign[k], x, y + (sign[k].length > 1 ? 4.6 : 6) * tk, { z: (sign[k].length > 1 ? 13 : 18) * tk, b: 1, c: '#FFFFFF' });
+    if (r && r.mine && r.open && r.mode === 'test' && !f.net) r.hd.push({ k: '*' + k, x, y }, { k: '*' + k, x: p[0], y: p[1] }); }
+}
+/* a load on a bar: what carries it, the arrows, and how it bends, drawn larger than it is */
+function sxLoadDraw(P, o, v, tk, pal, d) {
+  const S = o.sx, X = S.X, a = S.ax, how = o.f.test.how || 'two', u = X.big, col = '#C2381F', grey = pal.soft; S.O.forEach((O, c) => { const e = c ? d : [0, 0, 0], at = (s, z) => { const p = X.c.slice(); p[a] += s * X.s[a]; p[2] = z; return v.to(sgAdd(p, e)); }, arrow = (s, z0, z1, w) => { const A = at(s, z0), B = at(s, z1); P.line([[A, [A[0] + (B[0] - A[0]) * 0.8, A[1] + (B[1] - A[1]) * 0.8]]], col, w * tk); slArrow(P, A, B, col, w * tk); };
+    if (O.up) { const p = v.to(sgAdd([X.c[0], X.c[1], X.hi[2] + 0.17 * u], e)), q = v.to(sgAdd([X.c[0], X.c[1], X.hi[2]], e)); P.line([[p, [p[0], p[1] + (q[1] - p[1]) * 0.8]]], col, 3.4 * tk); slArrow(P, p, q, col, 3.4 * tk); return; }
+    const prop = (s) => { const p = at(s, X.lo[2]), w = 8 * tk; P.poly([[[p[0], p[1]], [p[0] - w, p[1] + 1.7 * w], [p[0] + w, p[1] + 1.7 * w]]], grey); }; if (how.startsWith('two')) { prop(-0.485); prop(0.485); } else { const p = at(-0.5, X.hi[2] + 0.09 * u), q = at(-0.5, X.lo[2] - 0.09 * u); P.line([[p, q]], grey, 6 * tk); }
+    const L = /all$/.test(how) ? [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45] : [how === 'arm' ? 0.49 : 0]; for (const s of L) arrow(s, X.hi[2] + (L.length > 1 ? 0.11 : 0.18) * u, X.hi[2], L.length > 1 ? 2 : 3.4);
+    const C = []; for (let i = 0; i <= 30; i++) { const s = i / 30 - 0.5, y = how.startsWith('two') ? Math.cos(Math.PI * s) : (s + 0.5) * (s + 0.5) * (1.5 - 0.5 * (s + 0.5)); C.push(at(s, X.lo[2] - 0.085 * u * y)); } P.line([C], col, 1.8 * tk, [6 * tk, 4 * tk], 0.9); });
+}
+/* temperature against time: the farthest place of every part that is heated, and the place that was tapped */
+const SX_LINE = ['#C2381F', '#2F5FB3', '#1F8A5B', '#8A4FBF', '#B9781A', '#3C8FA8'];
+function sxProbes(f, R) {
+  if (R.pb && R.pbk === JSON.stringify([f.test.pt, f.test.cmp])) return R.pb; const t = f.test, L = sxBodies(f), M = sxMarks(f), A = sxPlace(f, L, M.a), u = MT_UNIT[f.unit] || 0.01, out = [], X = sxBox(L), many = A.list.length > 1, d = t.cmp ? [0, 1] : [0], far = !t.cmp && !t.pt && t.air && f.parts.length > 1 && !many ? f.parts.map((q, i) => i).filter((i) => f.parts[i].id !== A.list[0].part) : null, mats = sxMats(f, 0), dup = far && new Set(far.map((i) => mats[f.parts[i].id])).size < far.length; if (t.pt && f.parts.some((q) => q.id === t.pt.p)) for (const c of d) { const p = L[f.parts.findIndex((q) => q.id === t.pt.p)].W(t.pt.at || [0, 0, 0]); out.push({ p, c, n: sxMat(sxMats(f, c)[t.pt.p]) }); } else if (far) for (const i of far) { const q = f.parts[i]; let b = null, e = -1; for (const p of q.k === 'sph' ? [sgAdd(L[i].at, sgUnit(sgSub(L[i].at, A.p)), q.r)] : L[i].P) { const x = sgDist(p, A.p); if (x > e) { e = x; b = p; } } out.push({ p: b, c: 0, n: dup ? sgName(q) : sxMat(mats[q.id]) }); } else for (const w of many ? A.list : [A.list[0]]) for (const c of d) { if (c && many && w.part !== t.cmp.id) continue; const Q = many ? [L[f.parts.findIndex((q) => q.id === w.part)]] : L; let b = null, bd = -1; for (const B of Q) for (const p of B.q.k === 'sph' ? [sgAdd(B.at, sgUnit(sgSub(B.at, A.p)), B.q.r)] : B.P) { const x = sgDist(p, A.p); if (x > bd) { bd = x; b = p; } } if (!t.air) b = sgMid(A.p, sxPlace(f, L, M.b).p); out.push({ p: b, c, n: sxMat(sxMats(f, c)[w.part]) }); }
+  for (const q of out) { const J = R.jobs[q.c], w = sgMul(q.p, u); q.J = J; q.w = w; } if (out.length > 6) out.length = 6; R.pb = out; R.pbk = JSON.stringify([f.test.pt, f.test.cmp]); return out;
+}
+function sxGraph(P, f, R, b, tk, pal, p1) {
+  if (!R.jobs.length || b[3] < 40) return; const t = f.test, z = 12 * tk, lo = Math.min(sxT1(t), sxT2(t)), hi = Math.max(sxT1(t), sxT2(t)), l = b[0] + 32 * tk, r = b[0] + b[2] - 66 * tk, top = b[1] + 6 * tk, bot = b[1] + b[3] - 17 * tk, X = (s) => l + (r - l) * s / R.span, Y = (v) => bot - (bot - top) * (v - lo) / (hi - lo || 1), q = { z, c: pal.soft };
+  P.line([[[l, top], [l, bot], [r, bot]]], pal.soft, 1.2 * tk); P.text(String(Math.round(hi)), l - 5 * tk, top + 4 * tk, Object.assign({ a: 'right' }, q)); P.text(String(Math.round(lo)), l - 5 * tk, bot + 3 * tk, Object.assign({ a: 'right' }, q)); P.text('°C', l - 5 * tk, (top + bot) / 2 + 4 * tk, Object.assign({ a: 'right' }, q)); P.text('0', l, bot + 14 * tk, q); P.text(sxTime(R.span), r, bot + 14 * tk, q); P.text(sxT('เวลา'), (l + r) / 2, bot + 14 * tk, q); P.line([[[l, top], [r, top]]], pal.soft, 0.7 * tk, [2, 4], 0.7);
+  const now = p1 == null ? 1 : p1, tags = []; sxProbes(f, R).forEach((g, i) => { const col = SX_LINE[i % 6], u0 = sxT2(t), pts = [[l, Y(u0)]]; if (!g.v) g.v = []; for (let k = g.v.length; k < g.J.frames.length; k++) g.v.push(mtAt(R.g, g.J.frames[k].u, g.w)); let last = u0; for (let k = 0; k < g.v.length; k++) { if (g.J.frames[k].t > now * R.span * 1.0001) break; if (g.v[k] === g.v[k]) { last = Math.min(hi, Math.max(lo, g.v[k])); pts.push([X(g.J.frames[k].t), Y(last)]); } } P.line([pts], col, 2.2 * tk); const e = pts[pts.length - 1]; P.dot(e[0], e[1], 3.2 * tk, col); tags.push({ x: e[0], y: e[1], n: g.n, col }); });
+  tags.sort((a, b) => a.y - b.y); for (let i = 1; i < tags.length; i++) tags[i].y = Math.max(tags[i].y, tags[i - 1].y + 13 * tk); const over = tags.length ? tags[tags.length - 1].y - bot : 0; if (over > 0) for (let i = tags.length - 1; i >= 0; i--) tags[i].y = Math.min(tags[i].y, bot - (tags.length - 1 - i) * 13 * tk); for (const g of tags) P.text(g.n, Math.min(g.x + 7 * tk, b[0] + b[2] - slWide(g.n, { z: 12.5 * tk, b: 1 })), g.y + 4 * tk, { z: 12.5 * tk, a: 'left', b: 1, c: g.col, halo: pal.bg });
+}
+/* the stream: its lines where the thing does not hide them, slow to fast. What moves along them is on a canvas of its own (sxRun) */
+function sxFlowDraw(P, o, v, R, r, tk) {
+  const f = o.f; if (f.test.in) { const w = sxPipe(f); if (!w) return; const B = sxBodies(f)[0], h = B.q.h / 2 || 1, ri = w.r / (MT_UNIT[f.unit] || 0.01), L = []; for (const k of [-0.86, -0.58, -0.29, 0, 0.29, 0.58, 0.86]) { const e = B.ldir(v.U), l = Math.hypot(e[0], e[1]) || 1, x = [e[0] / l * k * ri, e[1] / l * k * ri]; const a = B.W([x[0], x[1], -h * 1.05]), b = B.W([x[0], x[1], h * (0.2 + 0.85 * (1 - k * k))]); L.push([a, b, 1 - k * k]); } for (const [a, b, s] of L) { const A = v.to(a), Z = v.to(b), c = sxHex(sxCol(SX_LUT.v, 0.15 + 0.8 * s)); P.line([[A, Z]], '#FFFFFF', 4 * tk, null, 0.6); P.line([[A, Z]], c, 2.2 * tk); slArrow(P, A, Z, c, 2.4 * tk); } return; }
+  if (!R || !R.L) return; const key = R.rev + '|' + [...v.C, v.k, ...v.d, v.w].map((x) => Math.round(x * 1e3)).join(); let K = r && r.sxl; if (!K || K.key !== key) { const quick = r && r.held; K = { key, quick, A: R.L.map((l) => { const Q = l.P.map((p) => v.to(p)), st = new Uint8Array(Q.length); if (!quick) for (let i = 0; i < Q.length; i++) st[i] = i % 2 && i + 1 < Q.length ? 0 : slState(o, v, l.P[i], -1, v.d) ? 1 : 0; if (!quick) for (let i = 1; i + 1 < Q.length; i += 2) st[i] = st[i - 1] & st[i + 1] ? 1 : st[i - 1] | st[i + 1] ? slState(o, v, l.P[i], -1, v.d) ? 1 : 0 : 0; return { Q, st, s: l.s, T: l.T }; }) }; if (r) r.sxl = K; }
+  const N = 8, G = Array.from({ length: N }, () => []); for (const l of K.A) { let run = null, c = -1; for (let i = 0; i < l.Q.length; i++) { const k = Math.min(N - 1, Math.floor(l.s[i] / 1.45 * N)); if (l.st[i]) { run = null; continue; } if (!run || k !== c) { const n = run ? [run[run.length - 1]] : []; run = n; G[c = k].push(run); } run.push(l.Q[i]); } }
+  G.forEach((g, i) => { const c = sxHex(sxCol(SX_LUT.v, (i + 0.5) / N)); P.line(g.filter((x) => x.length > 1), c, 1.5 * tk, null, K.quick ? 0.5 : 0.8); });
+}
+
+/* ---------- every frame, while something is worked out or moves ---------- */
+const sxBoxes = () => [...SLR.values()].filter((r) => r.f && r.f.test && sxOn() && r.cv && r.cv.isConnected && !offView(r.cv));
+function sxKick() { if (typeof SLR === 'undefined') return; if (!SX.raf) SX.raf = requestAnimationFrame(sxTick); }
+function sxLater(ms) { if (!SX.tm) SX.tm = setTimeout(() => { SX.tm = 0; sxKick(); }, ms); }
+function sxTick() {
+  SX.raf = 0; const B = sxBoxes(); if (!B.length) return; if (document.hidden) { sxLater(600); return; } if (S.penDown > 0 || flowMoving() && !B.some((r) => r.held)) { sxLater(120); return; } if (SX.busy && sxNow() - SX.at > 20000) SX.busy = 0; if (SX.fbusy && sxNow() - SX.at > 20000) SX.fbusy = 0; const now = sxNow(); let more = false;
+  if (!B.some((r) => r.held)) for (const r of B) { const t = r.f.test; if (!sxGrids(t.q) && t.q !== 'fl') continue; const R = sxNeed(r.f); if (R.st !== 'done' && R.st !== 'fail') { if (sxWork(R)) more = true; break; } }
+  for (const r of B) { const t = r.f.test, R = sxHave(r.f), mark = R ? R.key + R.rev + R.st : ''; if (r.sxm !== mark) { r.sxm = mark; slWake(r); if (r.sxSay) r.sxSay(); if (R && R.st === 'done') sxKeep(r); }
+    if (R && R.span && r.sxgo) { const go = (now - r.sxgo.t0) / 6500 + r.sxgo.p0, have = Math.min(...R.jobs.map((J) => (J.done ? 1 : J.frames.length ? J.frames[J.frames.length - 1].t / R.span : 0)).concat(R.jobs.length ? [] : [0])); let p = Math.min(1, go); if (p > have) { p = have; r.sxgo = { t0: now, p0: have }; } if (Math.round(p * 62) !== Math.round((r.sxp == null ? -1 : r.sxp) * 62)) { r.sxp = p; r.need = 1; slKick(); if (r.sxT) r.sxT(); } if (p >= 1 && R.st === 'done') { r.sxgo = null; r.sxp = 1; slWake(r); if (r.sxSay) r.sxSay(); } else more = true; }
+    if (t.q === 'fl' && !t.in && r.cv2) { if (!slLow() && r.sxstop !== 1) { sxRun(r, now); more = true; } } }
+  if (more) sxKick();
+}
+/* small bright dashes that go along the lines, as fast as the fluid does there */
+function sxRun(r, now) {
+  const K = r.sxl, cv = r.cv2, v = r.v; if (!v || now - (r.sxr || 0) < 30) return; r.sxr = now; const px = Math.min(2, (r.cv.width / v.w) || 1), w = Math.round(v.w * px), h = Math.round(v.h * px); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); if (!K || r.held || r.need) return; c.setTransform(px, 0, 0, px, 0, 0); c.lineCap = 'round'; c.lineWidth = 2.6 * r.tk; c.strokeStyle = '#FFFFFF'; const W = [], tm = now / 1000 * 16;
+  c.beginPath(); K.A.forEach((l, i) => { const T = l.T, E = T[T.length - 1], gap = 26; for (let s = (tm + i * 7.3) % gap; s < E; s += gap) { let a = 0, b = T.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= s) a = m; else b = m; } let first = true; for (let k = a; k >= 0 && T[k] > s - 3.4; k--) { if (l.st[k]) break; const p = l.Q[k]; if (first) { c.moveTo(p[0], p[1]); first = false; } else c.lineTo(p[0], p[1]); } W.push(1); } }); c.globalAlpha = 0.95; c.stroke();
+}
+/* the still picture shows the last result; only this is written, no step of undo */
+const sxTag = (f) => { let h = 5381; const s = sxKey(f) + JSON.stringify(f.test) + JSON.stringify([f.cut, f.view]); for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+function sxKeep(r) { const it = findItem(r.id); if (!it || !slMine(it) || r.held || r.saved !== JSON.stringify(sgClean(it.solid)) || String(it.svg || '').includes('data-sx="' + sxTag(sgClean(it.solid)) + '"')) return; try { it.svg = slStill(it.solid, it.w || 400, it.fr); } catch (e) { return; } slSig(it); savePage(); }
+
+/* ---------- the hand on the figure ---------- */
+const sxPickAt = (r, p) => { const q = slPick(r, p, 14 * p[2]); if (!q || !q.hit) return null; const n = r.f.parts.length, i = q.hit.i % n, c = q.hit.i >= n ? 1 : 0, B = r.o.L[q.hit.i]; return { i, c, p: r.f.parts[i].id, f: q.hit.face, at: B.loc(q.hit.p) }; };
+/* a mark is dragged: to the face under the finger */
+function sxPull(r, h, x, y) { const q = sxPickAt(r, [x, y, r.tk]); if (!q) return; const k = h.k.slice(1); slSet(r, () => { const M = sxMarks(r.f), t = Object.assign({}, r.f.test, { a: M.a, b: M.b }); t[k] = { p: q.p, f: q.f, at: q.at.map(sgR) }; r.f.test = t; }); }
+function sxTap(r, p) { const q = sxPickAt(r, p); if (!q) { slShut(r); return; } r.sel = q.i; if (sxPaints(r.f.test.q)) { slSet(r, () => { r.f.test = Object.assign({}, r.f.test, { pt: { p: q.p, f: q.f, at: q.at.map(sgR) } }); }); slSave(r); } slBar(r); }
+
+/* ---------- its rows in the strip of the box ---------- */
+/* turned on: the kind last used in this session, or what the thing is good for */
+/* a bar that points at the eye shows nothing of what goes through it: turned once, so that it lies across the picture */
+function sxTurn(r) { const f = r.f; if (!sxGrids(f.test.q) && f.test.q !== 'ld') return; let e; if (f.test.q === 'ld') { const s = sxBox(sxBodies(f)).s; e = s[2] > Math.max(s[0], s[1]) ? null : s[0] > s[1] ? [1, 0, 0] : [0, 1, 0]; } else { const L = sxBodies(f), M = sxMarks(f); e = sgSub(sxPlace(f, L, M.b).p, sxPlace(f, L, M.a).p); } if (!e || Math.hypot(e[0], e[1]) < 0.6 * sgLen(e)) return; const y = Math.atan2(e[1], e[0]) * 180 / Math.PI, a = r.cam[0] * Math.PI / 180, x = (-Math.sin(a) * e[0] + Math.cos(a) * e[1]) / Math.hypot(e[0], e[1]); if (Math.abs(x) > 0.6) return; let c = y - 64; while (c > 180) c -= 360; while (c < -180) c += 360; r.cam = [sgR(c), Math.min(35, Math.max(12, r.cam[1])), r.cam[2]]; f.view = r.cam.slice(); }
+function sxStart(r, q) { slSet(r, () => { r.f.net = null; if (!r.f.test) r.f.test = { q: q || SX.last || 'el' }; else if (q) r.f.test = Object.assign({}, r.f.test, { q }); sxTurn(r); }); SX.last = r.f.test.q; r.sxp = null; r.sxgo = null; if (sxTimed(r.f.test)) r.sxgo = { t0: sxNow(), p0: 0 }; }
+function sxStrip(r, b, i, row, act) {
+  const f = r.f, t = f.test, q = f.parts[i] || f.parts[0], T = (fn) => act(() => { const x = Object.assign({}, r.f.test); fn(x); r.f.test = x; }), id = q.id, prop = SX_PROP[t.q]; SX.last = t.q;
+  row(...Object.keys(SX_Q).map((k) => slBtn(SX_Q[k], t.q === k, () => { slSet(r, () => { const x = Object.assign({}, r.f.test, { q: k }); for (const z of ['own', 'pt', 'a', 'b', 'dp', 'in']) delete x[z]; if (x.s) for (const z in x.s) if (z && /^sand/.test(x.s[z]) && k !== 'dw') delete x.s[z]; r.f.test = x; }); r.sxinf = 0; if (sxTimed(r.f.test)) r.sxgo = { t0: sxNow(), p0: 0 }; slSave(r); slBar(r); })));
+  b.lastChild.classList.add('sxk'); const n0 = b.children.length, now = sxMats(f, 0)[id], list = Object.keys(SX_MN).filter((m) => (m === now || (m !== 'rust' && m !== 'grass')) && (!/^sand/.test(m) || t.q === 'dw')), pick = (name, v, opts, set) => { const l = slEl('label', 'sln'), s = slEl('select'); l.append(slEl('span', '', name), s); s.setAttribute('aria-label', name); for (const [k, n] of opts) { const o = slEl('option', '', n); o.value = k; s.appendChild(o); } s.value = v; s.onchange = () => set(s.value); s.onkeydown = (e) => e.stopPropagation(); return l; };
+  const mats = pick(f.parts.length > 1 ? sgName(q) : 'วัสดุ', now, list.map((m) => [m, SX_MN[m]]), (m) => { T((x) => { const s = Object.assign({}, x.s); delete s[id]; if (/^sand/.test(m)) s[id] = m; else r.f.parts = r.f.parts.map((p) => (p.id === id ? smPut(p, m, '') : p)); if (Object.keys(s).length) x.s = s; else delete x.s; if (x.own) { x.own = Object.assign({}, x.own); delete x.own[id]; } })(); });
+  const cmp = sxPaints(t.q) ? pick('เทียบกับ', t.cmp && t.cmp.id === id ? t.cmp.m : '', [['', 'ไม่เทียบ']].concat(list.filter((m) => m !== now).map((m) => [m, SX_MN[m]])), (m) => T((x) => { if (m) x.cmp = { id, m }; else delete x.cmp; })()) : null;
+  const num = (name, get, set, unit, o) => slField(r, name, get, (v) => { const x = Object.assign({}, r.f.test); set(x, v); r.f.test = x; if (sxTimed(x)) r.sxgo = { t0: sxNow(), p0: 0 }; }, unit, o), fl = (name) => pick(name, sxFl(t), Object.keys(MT_FLU).map((k) => [k, MT_FLU[k][0]]), (v) => T((x) => { x.fl = v; delete x.sur; delete x.U; })()), again = slBtn(r.sxgo ? 'กำลังเล่น' : 'เล่น', null, () => { r.sxgo = { t0: sxNow(), p0: 0 }; sxKick(); slBar(r); });
+  if (t.q === 'el') { row(mats, cmp, num('ความต่างศักย์', () => sxV(r.f.test), (x, v) => { x.V = v; delete x.un; }, 'V', { un: () => r.f.test.un })); row(slBtn('แตะเป็นจุด', !!t.spot, T((x) => { if (x.spot) delete x.spot; else x.spot = 1; })), slBtn('ความหนาแน่นกระแส', !!t.j, T((x) => { if (x.j) delete x.j; else x.j = 1; })), slBtn('ใช้เป็นตัวต้านทาน', null, () => sxResistor(r))); }
+  if (t.q === 'ht') { row(mats, cmp, num('ด้านแรก', () => sxT1(r.f.test), (x, v) => { x.T1 = v; }, '°C', { neg: 1 }), num(t.air ? 'อากาศ' : 'อีกด้าน', () => sxT2(r.f.test), (x, v) => { x.T2 = v; }, '°C', { neg: 1 })); row(slBtn('ตามเวลา', !!t.run, () => { T((x) => { if (x.run) delete x.run; else x.run = 1; })(); if (r.f.test.run) { r.sxp = 0; r.sxgo = { t0: sxNow(), p0: 0 }; slBar(r); } }), slBtn('ที่เหลืออยู่ในอากาศ', !!t.air, T((x) => { if (x.air) delete x.air; else x.air = 1; })), slBtn('แตะเป็นจุด', !!t.spot, T((x) => { if (x.spot) delete x.spot; else x.spot = 1; })));
+    if (t.run) { const l = slEl('label', 'sls'), s = slEl('input'), o = slEl('output'); s.type = 'range'; s.min = 0; s.max = 62; s.step = 1; s.setAttribute('aria-label', 'เวลา'); l.append(slEl('span', '', 'เวลา'), s, o); r.sxT = () => { const p = r.sxp == null ? 1 : r.sxp; s.value = Math.round(p * 62); o.textContent = sxTime(p * sxSpan(r.f)); }; r.sxT(); s.oninput = () => { r.sxgo = null; r.sxp = +s.value / 62; o.textContent = sxTime(r.sxp * sxSpan(r.f)); slWake(r); }; row(l, again, num('ดูนาน', () => sxSpan(r.f), (x, v) => { x.t = v; }, 'วินาที')); } }
+  if (t.q === 'dw') { row(mats, cmp, fl('ของไหล'), num(mtFlu(sxFl(t)).gas ? 'ความดันต่าง' : 'ระดับต่างกัน', () => sxDp(r.f.test), (x, v) => { x.dp = v; }, mtFlu(sxFl(t)).gas ? 'kPa' : 'm')); }
+  if (t.q === 'bu') row(mats, fl('ลอยใน'));
+  if (t.q === 'ld') { const up = (sxLoad(f, 0) || {}).up; row(mats, cmp, num('วางน้ำหนัก', () => { const o = sxLoad(r.f, 0); return r.f.test.F || (o.F ? o.F / MT_g : 1); }, (x, v) => { x.F = v; }, 'kg')); if (!up) row(...[['two', 'รองรับสองปลาย'], ['arm', 'ยึดปลายเดียว']].map(([k, n]) => slBtn(n, (t.how || 'two').startsWith(k), T((x) => { x.how = k + (/all$/.test(x.how || '') ? 'all' : ''); }))), slBtn('กระจายทั้งท่อน', /all$/.test(t.how || ''), T((x) => { const h = x.how || 'two'; x.how = /all$/.test(h) ? h.slice(0, -3) : h + 'all'; }))); }
+  if (t.q === 'fl') {
+    const pipe = f.parts.length === 1 && mtWays(q, f.unit).some((w) => w.round), gas = mtFlu(sxFl(t)).gas; row(fl('ของไหล'), t.in ? num('ความดันต่าง', () => r.f.test.dp || 100, (x, v) => { x.dp = v; }, 'Pa') : null, mats);
+    if (!t.in) row(slSlide(r, 'ความเร็ว', -3, gas ? 1.7 : 1, 0.05, () => Math.log10(sxU0(r.f.test)), (v) => { r.f.test = Object.assign({}, r.f.test, { U: +Math.pow(10, v).toPrecision(2) }); }, () => sxN(sxU0(r.f.test)) + SX_NB + 'm/s'));
+    const L = [pipe ? slBtn('ไหลในท่อ', !!t.in, T((x) => { if (x.in) delete x.in; else x.in = 1; delete x.dp; })) : null, !t.in && !gas && sxLevel(f) != null ? slBtn('ลอยที่ผิวน้ำ', !!sxSur(f), T((x) => { x.sur = sxSur(r.f) ? 0 : 1; })) : null, t.in ? null : slBtn(r.sxstop ? 'เล่น' : 'หยุด', null, () => { r.sxstop = r.sxstop ? 0 : 1; if (r.sxstop && r.cv2) r.cv2.width = r.cv2.width; sxKick(); slBar(r); })].filter(Boolean); if (L.length) row(...L);
+  }
+  /* what came out, in words */
+  const box = slEl('div', 'slt sxt'); /* right under what is chosen first; the finer choices come after it */ b.insertBefore(box, b.children[n0 + 1] || null); r.sxSay = () => { if (box.isConnected || !r.bar) sxTell(box, r, i); }; r.sync.push(() => sxTell(box, r, i)); sxTell(box, r, i);
+  if (prop && r.sxinf) sxFacts(r, b, i, row, prop);
+}
+/* the lines of the result: the formula with its numbers, what it means, and once, small, what it is worth */
+function sxTell(box, r, i) {
+  const f = r.f, t = f.test; if (!t) return; const R = sxHave(f), add = (...L) => { const d = slEl('div'); L.filter((x) => x != null && x !== '').forEach((x, k) => { if (k) d.appendChild(document.createTextNode(' ')); d.appendChild(typeof x === 'string' ? slEl('span', '', x) : x); }); box.appendChild(d); return d; }, F = (o, v) => { const e = sxTex(o.f + '=' + (o.put || '')); e.append(slEl('span', '', (o.put ? SX_NB + '=' : '') + SX_NB + v)); return e; }, say = (s) => s.split(' '); box.textContent = '';
+  const C = t.cmp ? [0, 1] : [0], tag = (c) => (t.cmp && sxPaints(t.q) ? slEl('b', '', SX_MN[sxMats(f, c)[t.cmp.id]] || '') : null); let est = true;
+  if (sxGrids(t.q)) for (const c of C) {
+    const cl = sxClosed(f, c), J = R && R.jobs[c]; if (cl.same) { add('เลือกให้สองเครื่องหมายอยู่คนละด้าน'); est = false; break; }
+    if (cl.miss) { const m = sxMats(f, c)[cl.miss]; add(tag(c), ...say('ยังไม่มีค่า' + SX_PN[SX_PROP[t.q]][0] + 'ที่เชื่อถือได้ของ' + (SX_MN[m] || m)), 'ใส่ค่าที่รู้เองได้'); if (!c) { const d = add(), id = cl.miss; d.appendChild(slField(r, SX_PN[SX_PROP[t.q]][0], () => 0, (v) => { const x = Object.assign({}, r.f.test); x.own = Object.assign({}, x.own, { [id]: v }); r.f.test = x; }, SX_PN[SX_PROP[t.q]][1])); } est = false; continue; }
+    if (J && J.why) { add(tag(c), ...say(MT_TH[J.why])); continue; }
+    if (t.q === 'el' && t.un) { add(...say('ความต่างศักย์ที่เขียนไว้ยังไม่ได้อ่าน'), 'พิมพ์ค่าได้'); break; }
+    if (t.q === 'el') { const v = cl.v != null ? cl.v : J && J.done && J.q ? 1 / Math.abs(J.q[0]) : null; if (cl.F) add(tag(c), F(cl.F[0], sxU(cl.v, 'Ω'))); else if (v != null) add(tag(c), 'คำนวณบนตารางได้', F({ f: 'R=\\dfrac{V}{I}', put: '\\dfrac{' + mtNum(sxV(t)) + '}{' + mtNum(sxV(t) / v) + '}' }, sxU(v, 'Ω'))); else { add('กำลังคำนวณ'); break; } if (v > 1e9) add('แทบไม่นำไฟฟ้า ถือว่าเป็นฉนวน'); else { add('กระแส', F({ f: 'I=\\dfrac{V}{R}' }, sxU(sxV(t) / v, 'A')), sxV(t) / v > 50 ? 'มากกว่าที่ถ่านไฟฉายจ่ายได้จริง' : ''); } }
+    else if (t.q === 'ht') { if (cl.v != null) { add(tag(c), F(cl.F[0], sxU(cl.v, 'K/W'))); add('ความร้อนไหล', F({ f: 'Q=\\dfrac{\\Delta T}{R}' }, sxU(Math.abs(sxT1(t) - sxT2(t)) / cl.v, 'W')), cl.F[0].m2 ? 'ค่า' + SX_NB + 'R' + SX_NB + 'ของผนัง' + SX_NB + sxN(cl.F[0].m2) + SX_NB + 'm²·K/W' : ''); } else if (!R || (!J || !J.done)) { add('กำลังคำนวณ'); break; } else if (!R.span) add(tag(c), 'คำนวณบนตารางได้', 'ความร้อนไหล' + SX_NB + sxU(Math.abs(J.q[0]), 'W')); if (sxTimed(t) && R && R.g) for (const g of sxProbes(f, R)) if (g.c === c) { const v = g.J.done ? mtAt(R.g, g.J.u, g.w) : null; if (v === v && v != null) add('หลัง' + SX_NB + sxTime(R.span), slEl('b', '', g.n), t.pt ? 'ที่จุดที่แตะ' : t.air ? 'ที่ปลายไกล' : 'ตรงกลาง', Math.round(v * 10) / 10 + SX_NB + '°C'); } }
+    else { if (cl.F) add(tag(c), F(cl.F[0], sxFlow(cl.Q))); else if (J && J.done && J.q) add(tag(c), 'คำนวณบนตารางได้', 'ซึมผ่าน' + SX_NB + sxFlow(J.q[0])); else { add('กำลังคำนวณ'); break; } const m = sxMats(f, c), K = f.parts.map((p) => mtProp(m[p.id], 'K')), F1 = mtFlu(sxFl(t)); if (K.some((k) => k != null && k * F1.rho * MT_g / F1.mu < 1e-9) && !F1.gas) add('แทบไม่ซึม'); else { const p = mtProp(m[f.parts[0].id], 'p'), Q = cl.Q != null ? cl.Q : J && J.q ? J.q[0] : 0; if (f.parts.length === 1 && p && Q) add('ถ้าเริ่มจากแห้ง', 'น้ำใช้เวลาเติมรูพรุนราว' + SX_NB + sxTime(p * sgVol(f.parts[0]) * Math.pow(MT_UNIT[f.unit] || 0.01, 3) / Q)); else add('คิดเมื่อเปียกชุ่มแล้ว'); } }
+  }
+  if (t.q === 'bu') { const o = sxBody(f, 0), F1 = mtFlu(sxFl(t)); if (o.mass == null) { const m = sxMats(f, 0)[o.miss[0]]; add(...say('ยังไม่มีค่าความหนาแน่นที่เชื่อถือได้ของ' + (SX_MN[m] || m)), 'ใส่ค่าที่รู้เองได้'); const d = add(); d.appendChild(slField(r, 'ความหนาแน่น', () => 0, (v) => { const x = Object.assign({}, r.f.test); x.own = Object.assign({}, x.own, { [o.miss[0]]: v }); r.f.test = x; }, 'kg/m³')); est = false; } else { add('ความหนาแน่น' + SX_NB + sxN(o.dens) + SX_NB + 'kg/m³', F1.th + SX_NB + sxN(F1.rho) + SX_NB + 'kg/m³', o.deep != null && o.dens > F1.rho ? 'เนื้อหนักกว่า แต่รูปทรงแทนที่น้ำได้มาก' : ''); if (o.deep != null) { add('แรงลอยตัว', F({ f: 'F_B=\\rho gV', put: '(' + mtNum(F1.rho) + ')(9.81)(' + mtNum(o.mass / F1.rho) + ')' }, sxU(o.mass * MT_g, 'N')), 'เท่ากับน้ำหนัก'); add('จมลึก' + SX_NB + sxLen(o.deep), o.float === 'tip' ? 'แต่ตั้งแบบนี้ไม่ทรงตัว จะพลิก' : 'และทรงตัวได้'); } else if (o.float === 'sink') add('แรงลอยตัว', F({ f: 'F_B=\\rho gV' }, sxU(F1.rho * MT_g * o.vol, 'N')), 'น้อยกว่าน้ำหนัก' + SX_NB + sxU(o.mass * MT_g, 'N')); } }
+  if (t.q === 'ld') for (const c of C) { const o = sxLoad(f, c); if (o.no) { add(...say(f.parts.length > 1 ? 'ทดสอบได้ทีละแท่ง ชิ้นนี้มีหลายส่วน' : o.why === 'unknown' ? 'ยังไม่มีค่ามอดุลัสของยังที่เชื่อถือได้ของ' + (SX_MN[sxMats(f, c)[f.parts[0].id]] || '') : o.why === 'stub' ? 'คำนวณแบบพื้นฐานไม่ได้ ต้องยาวอย่างน้อยสิบเท่าของความหนา' : 'คำนวณแบบพื้นฐานไม่ได้ ใช้ได้กับแท่งตรงที่วางนอนหรือตั้งตรง')); est = false; break; }
+    const g = o.f; add(tag(c), F(g[0], sxU(g[0].v, g[0].u))); if (g[1]) add(F(g[1], sxU(g[1].v, 'Pa'))); if (g[2] && o.sag != null) add(F(g[2], sxLen(g[2].v)), 'รวมน้ำหนักตัวเอง'); if (o.safe != null) add(o.safe < 1 ? 'เกินกำลังของวัสดุ' : 'รับได้', 'กำลังของวัสดุเป็น' + SX_NB + sxN(+o.safe.toPrecision(2)) + SX_NB + 'เท่าของที่ใช้'); if (o.say.includes('grain')) add('คิดว่าเสี้ยนไม้ไปตามความยาว'); }
+  if (t.q === 'fl') { const F1 = mtFlu(sxFl(t)); if (t.in) { const o = sxPipe(f); if (o) { if (o.ok) { add(F(o, sxFlow(o.v))); add('เร็วเฉลี่ย' + SX_NB + sxN(o.speed) + SX_NB + 'm/s', 'ตรงกลางเร็วสองเท่า', 'Re' + SX_NB + '=' + SX_NB + sxN(+o.Re.toPrecision(2))); } else add(...say(MT_TH[o.why]), 'Re' + SX_NB + '=' + SX_NB + sxN(+o.Re.toPrecision(2))); } } else { const b = sxBasin(f, 64), D = R ? sxDrag(R) : null; add(F({ f: 'Re=\\dfrac{\\rho UL}{\\mu}', put: '\\dfrac{(' + mtNum(F1.rho) + ')(' + mtNum(sxU0(t)) + ')(' + mtNum(b.Re * F1.mu / F1.rho / sxU0(t)) + ')}{' + mtNum(F1.mu) + '}' }, sxN(+b.Re.toPrecision(2)))); if (!R || !R.L) add(R && R.off ? 'ส่วนของไหลปิดใช้ชั่วคราว' : 'กระแสกำลังเริ่มไหล'); else if (D) add('แรงต้าน' + SX_NB + '≈' + SX_NB + sxU(D.F, 'N'), 'ต่างจากค่าที่ตีพิมพ์ไม่เกินราว' + SX_NB + '10%'); else add('ดูการไหลเป็นภาพได้', 'แต่ยังไม่แสดงแรงเป็นตัวเลข'); if (R && R.gaps && R.gaps.length) add('ช่องนี้แคบกว่าที่ตารางเห็นได้', 'น้ำที่ลอดไปอาจน้อยกว่าจริง'); } }
+  const p = SX_PROP[t.q], m = sxMats(f, 0)[(f.parts[i] || f.parts[0]).id]; if (est && !(t.q === 'fl' && !sxSur(f))) { const d = add(); d.className = 'sxa'; const e = slBtn('ค่าโดยประมาณ', !!r.sxinf, () => { r.sxinf = r.sxinf ? 0 : 1; slBar(r); }); d.append(e, slEl('span', '', 'ใช้เพื่อเรียนรู้และเปรียบเทียบ')); if (p && !mtFact(m, p) && !(t.own && t.own[(f.parts[i] || f.parts[0]).id])) e.disabled = true; } else if (est) { const d = add('ผลคำนวณโดยประมาณ', 'ใช้เพื่อเรียนรู้และเปรียบเทียบ'); d.className = 'sxa'; }
+}
+/* where a value comes from, how far it goes, and a place for one's own */
+function sxFacts(r, b, i, row, prop) {
+  const f = r.f, t = f.test, q = f.parts[i] || f.parts[0], m = sxMats(f, 0)[q.id], x = mtFact(m, prop), n = SX_PN[prop], own = t.own && t.own[q.id], w = slEl('div', 'slt sxi'), L = []; if (x) { L.push([n[0] + 'ของ' + (SX_MN[m] || m), (x.v != null ? sxN(x.v) : '') + SX_NB + n[1]]); if (x.lo != null && x.hi != null && x.lo !== x.hi) L.push(['ที่พบอยู่ในช่วง', sxN(x.lo) + SX_NB + 'ถึง' + SX_NB + sxN(x.hi)].concat(x.mid ? ['ใช้ค่ากลางของช่วง'] : [])); if (x.src) L.push(['ที่มา', x.src]); } if (own) L.push(['ตอนนี้ใช้ค่าที่ใส่เอง', sxN(own) + SX_NB + n[1]]); slSay(w, L); b.appendChild(w);
+  row(slField(r, 'ใส่ค่าเอง', () => own || (x && x.v) || 0, (v) => { const y = Object.assign({}, r.f.test); y.own = Object.assign({}, y.own, { [q.id]: v }); r.f.test = y; }, n[1]), own ? slBtn('ใช้ค่าในตาราง', null, () => { slSet(r, () => { const y = Object.assign({}, r.f.test); y.own = Object.assign({}, y.own); delete y.own[q.id]; if (!Object.keys(y.own).length) delete y.own; r.f.test = y; }); slSave(r); slBar(r); }) : null);
+}
+/* what was found becomes a part of a circuit: the resistor in the circuit on this page, or a small new one beside the box */
+function sxResistor(r) {
+  const f = r.f, cl = sxClosed(f, 0), R = sxHave(f), J = R && R.jobs[0], v = cl.v != null ? cl.v : J && J.done && J.q && !J.why ? 1 / Math.abs(J.q[0]) : null; if (v == null) { toast('ยังไม่ได้ค่าความต้านทาน รอผลคำนวณสักครู่', 3000); return; } if (v < 1e-3) { toast('ความต้านทานน้อยกว่า' + SX_NB + '1' + SX_NB + 'mΩ ในวงจรนี่คือสายไฟเส้นหนึ่ง', 4000); return; } if (v > 1e9) { toast('ชิ้นนี้เป็นฉนวน ต่อในวงจรแล้วกระแสไม่ไหล', 4000); return; }
+  need('circuit').then(() => { const it = findItem(r.id); if (!it || !S.page) return; const name = sxMat(sxMats(f, 0)[f.parts[0].id]).slice(0, 24), C = S.page.items.filter((x) => x.circ && !(x.by === 'teacher' && isStudentSide()) && x.circ.p && x.circ.p.some((p) => p.k === 'res')); const V = +v.toPrecision(3);
+    if (C.length) { const x = C[C.length - 1]; const g = MODEV.circuit('((id, v, n) => { const it = findItem(id), C = ckClean(JSON.parse(JSON.stringify(it.circ))), p = C.p.find((q) => q.k === "res" && q.n === n) || C.p.find((q) => q.k === "res"); p.v = v; p.n = n; delete p.h; ckSave(id, C); })'); g(x.id, V, name); return; }
+    const g = MODEV.circuit('((v, n, at) => ckNew(ckTree(["s", ckP("sw"), ckP("res", v, { n }), ckP("amm")], ckP("bat", 1.5), { vals: 1 }), at))'), w = 300, box = [it.x, it.y, it.x + (it.w || 400), it.y + (it.w || 400) * (it.ar || 0.86)], at = placeNear(box, w, 220, {}) || [clamp(box[0], 12, W - w - 12), Math.min(box[3] + 14, H - 230)]; g(V, name, [Math.round(at[0]), Math.round(at[1]), w]); slShut(r); /* it may lie under the strip */ }).catch(() => {});
+}
+const SX_CSS = '.solidbox .slbar select{font:600 calc(15px*var(--k))/1.2 var(--ui);min-height:calc(44px*var(--k));max-width:calc(170px*var(--k));box-sizing:border-box;padding:0 calc(8px*var(--k));border:1px solid #CBD3DE;border-radius:calc(10px*var(--k));background:#FFFFFF;color:#14181F}.solidbox .sxt{display:flex;flex-direction:column;gap:calc(4px*var(--k))}.solidbox .sxf{white-space:nowrap}.solidbox .sxf i{font-family:"Times New Roman",serif;font-size:1.08em}.solidbox .slbar .sxk{gap:calc(4px*var(--k))}.solidbox .slbar .sxk button{padding:0 calc(7px*var(--k))}.solidbox .slt span.sxd{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;font-size:.94em;line-height:1.25}.solidbox .slt .sxd>:first-child{border-bottom:1px solid currentColor;padding:0 .2em}.solidbox .slt .sxd>:last-child{padding:0 .2em}.solidbox .sxf sup,.solidbox .sxf sub{font-size:.72em;line-height:0}.solidbox .slbar .sxa{color:#4A5563;font-size:calc(13.5px*var(--k));display:flex;flex-wrap:wrap;align-items:center;gap:calc(4px*var(--k)) calc(8px*var(--k))}.solidbox .slbar .sxa button{min-height:calc(44px*var(--k));font-size:calc(13.5px*var(--k));padding:0 calc(10px*var(--k))}.solidbox .slbar .sxa button:disabled{opacity:.45}.solidbox .sxi{color:#4A5563;font-size:calc(14px*var(--k))}.solidbox .sxcv{position:absolute;left:0;top:0;width:100%;pointer-events:none}';
+
 /* ---------- orders for a solid (task 9.3; the switch is that of the part, "solid") ----------
    One list of small commands changes a figure (it.solid), whoever gives them: words that are typed or said (slOps.read, on the device,
    no AI), an AI (slOps.schema, slOps.clean), later the pen. slOps.run is pure: it gives the new data and the still picture, nothing is
@@ -1569,6 +2439,8 @@ const slLog = () => [...SLR.values()].filter((r) => r.shown).map((r) => 'solid '
      color  { id, c } or { id, shade }    mat { id, m, c }    clear { id, on }
      hole   { id, s: round square, d, l, w, deep, side, at: [u, v] or "corners" }    holes { id, to | by | times | off }
      hollow { id, t, open }    row { id, n, by: [x, y, z] }    ring { id, n, r }
+     test { q: el ht dw bu ld fl, a, b: left right top bottom front back, V, T1, T2, dp, fl, U, F, how, run, air } or { off }   cmp { id, m } (off)   the tests of solidtest.js
+     tell { what: best float R, p, m }   answers from the table of materials (matcore.js)
      unit { u }   view { v }   cut { dir, z, p, deg, off }   net { id, t, off }   marks { d, l }   tell { id, what }
    A name (id) such as leg1 or top says what a part is for: "ขา" means all legs (SO_ROLE) ---------- */
 const SO_NB = '\u00A0', SO_KEYS = ['h', 'w', 'l', 'r', 'd', 'r2', 'ri', 'a', 't', 'n', 'all'], SO_REL = ['on', 'under', 'right', 'left', 'front', 'back', 'in'], SO_IN = { cm: 1, m: 100, mm: 0.1, 'นิ้ว': 2.54 };
@@ -1774,7 +2646,13 @@ const SO_DO = {
   cut(f, o) { if (o.off) { f.cut = null; return; } f.net = null; const b = soBox(f.parts), c = soMidOf(b), t = o.dir === 'front' || o.dir === 'side' ? 90 : o.dir === 'slant' ? o.deg || 30 : 0; f.cut = { p: o.z != null && !t ? o.z - c[2] : o.p || 0, t, a: o.dir === 'side' ? 90 : 0 }; },
   net(f, o, W) { if (o.off) { f.net = null; return; } const q = f.parts[soAt(f, soIds(f, o.id)[0])]; if (!sgNets(q)) { W.push('รูปนี้คลี่ให้แบนพอดีไม่ได้'); return; } f.cut = null; f.net = { id: q.id, t: o.t != null ? o.t : 1 }; f.view = o.t != null && o.t < 0.9 ? [22, 30, 1] : soNetView(q); },
   marks(f, o) { const m = Object.assign({}, f.marks); if (o.d != null) { if (o.d) m.d = 1; else delete m.d; } if (o.l != null) { if (o.l) m.l = 1; else delete m.l; } f.marks = m; },
+  test(f, o, W) {
+    if (o.off) { f.test = null; return; } if (!f.parts.length) return; f.net = null; const t = f.test && f.test.q === o.q ? Object.assign({}, f.test) : { q: o.q }; if (f.test && f.test.q !== o.q && f.test.cmp) t.cmp = f.test.cmp;
+    for (const k of ['V', 'T1', 'T2', 'dp', 'U', 'F', 'fl', 'how', 'run', 'air', 't']) if (o[k] != null) t[k] = o[k]; if (o.fl || o.q === 'bu') delete t.sur; if (o.fl && o.U == null) delete t.U; f.test = t; if ((o.a || o.b) && typeof sxSide === 'function') { const e = sxMarks(f), a = o.a ? sxSide(f, o.a) : e.a, b = o.b ? sxSide(f, o.b) : o.a ? sxSide(f, { left: 'right', right: 'left', top: 'bottom', bottom: 'top', front: 'back', back: 'front' }[o.a]) : e.b; if (a && b) { t.a = a; t.b = b; } else W.push('ด้านนั้นไม่มีที่ให้ต่อ'); }
+  },
+  cmp(f, o, W) { if (o.off) { if (f.test) { f.test = Object.assign({}, f.test); delete f.test.cmp; } return; } const id = soIds(f, o.id)[0]; if (!id) return; if (!f.test || !['el', 'ht', 'dw', 'ld'].includes(f.test.q)) { f.net = null; f.test = { q: 'ht', run: 1, air: 1 }; } f.test = Object.assign({}, f.test, { cmp: { id, m: o.m } }); },
   tell(f, o, W, T) {
+    if (o.what === 'best' || o.what === 'float' || o.what === 'R') { const r = typeof sxAnswer === 'function' ? sxAnswer(f, o) : ''; if (r) T.push(r); else W.push('ยังตอบเรื่องนี้ไม่ได้'); return; }
     const I = soIds(f, o.id), P = f.parts.filter((q) => I.includes(q.id)), u = f.unit, eq = (v, near, p) => (near || Math.abs(v - +soN(v).replace('−', '-')) > 1e-7 * Math.max(1, v) ? 'ประมาณ' : '') + SO_NB + soQ(v, u, p);
     if (o.what === 'V' || o.what === 'A' || o.what === 'C') { if (o.what === 'C') { const q = P.find((x) => x.t || x.k === 'rev'), g = q && q.k === 'rev' ? sgFormula(q).find((x) => x[0] === 'C') : null; if (g) { T.push('จุได้' + eq(g[3], 1, 3)); return; } const c = q && soInside(q); if (c) { T.push('จุได้' + eq(c, 0, 3)); return; } W.push('ชิ้นนี้ไม่ได้กลวง หรือยังคิดความจุให้ไม่ได้'); return; } const g = o.what === 'V' ? sgVol : sgArea; if (P.length > 1) { const L = P.map(soBody), over = L.some((A, i) => L.some((B, j) => j > i && [0, 1, 2].every((k) => Math.min(A.bb[1][k], B.bb[1][k]) - Math.max(A.bb[0][k], B.bb[0][k]) > 1e-4 * (A.rad + B.rad)))); if (over || o.what === 'A') { W.push('หลายชิ้นซ้อนหรือชิดกันอยู่ ถามทีละชิ้นได้ เช่น ' + sgName(P[0]).replace(/ /g, SO_NB) + 'ปริมาตรเท่าไร'); return; } } const v = P.reduce((s, q) => s + g(q), 0); T.push((o.what === 'V' ? 'ปริมาตร' : 'พื้นที่ผิว') + (P.length > 1 ? 'รวม' : '') + eq(v, P.some(sgAbout), o.what === 'V' ? 3 : 2)); return; }
     const b = soBox(P), s = [0, 1, 2].map((i) => b[1][i] - b[0][i]); if (P.length === 1 && P[0].r && o.what !== 'h') T.push((o.what === 'r' ? 'รัศมี' + eq(P[0].r) : 'กว้าง' + eq(2 * P[0].r)) + (o.what === 'size' && P[0].h ? ' สูง' + eq(P[0].h) : '')); else T.push(o.what === 'h' ? 'สูง' + eq(s[2]) : o.what === 'l' ? 'ยาว' + eq(s[1]) : o.what === 'w' ? 'กว้าง' + eq(s[0]) : 'กว้าง' + eq(s[0]) + ' ยาว' + eq(s[1]) + ' สูง' + eq(s[2]));
@@ -1814,12 +2692,14 @@ function soCleanOps(ops, it) {
       case 'hollow': id('id', 1, 1); num('t', 0.01, SG_BIG); one('open', ['top', 'both']); break;
       case 'row': id('id', 1, 1); num('n', 2, SG_MAX, 1); v3('by', SG_BIG); one('dir', ['right', 'left', 'front', 'back', 'up']); num('gap', 0, SG_BIG); break;
       case 'ring': id('id', 1); num('n', 2, SG_MAX, 1); num('r', 0.01, SG_BIG); break;
+      case 'test': if (o.off) { c.off = 1; break; } one('q', ['el', 'ht', 'fl', 'dw', 'bu', 'ld'], 1); one('a', SO_SIDES); one('b', SO_SIDES); num('V', 1e-6, 1e6); num('T1', -273, 5000); num('T2', -273, 5000); num('dp', 1e-4, 1e5); num('U', 1e-4, 1000); num('F', 1e-3, 1e8); num('t', 0.01, 1e8); one('fl', SO_FLU.map((x) => x[0])); one('how', ['two', 'twoall', 'arm', 'armall']); if (o.run) c.run = 1; if (o.air) c.air = 1; break;
+      case 'cmp': if (o.off) { c.off = 1; break; } id('id', 1, 1); if (SO_MID.has(o.m)) c.m = o.m; else bad = 'm'; break;
       case 'unit': one('u', SG_UNITS, 1); if (o.keep) c.keep = 1; break;
       case 'view': one('v', ['front', 'back', 'left', 'right', 'top', 'bottom', 'iso'], 1); break;
       case 'cut': if (o.off) c.off = 1; else { one('dir', ['level', 'front', 'side', 'slant']); num('z', -SG_BIG, SG_BIG); num('p', -SG_BIG, SG_BIG); num('deg', 1, 89); } break;
       case 'net': if (o.off) c.off = 1; else { id('id', 1); num('t', 0, 1); } break;
       case 'marks': if (o.d != null) c.d = o.d ? 1 : 0; if (o.l != null) c.l = o.l ? 1 : 0; if (c.d == null && c.l == null) bad = 'd'; break;
-      default: id('id', 1, 1); one('what', ['V', 'A', 'C', 'h', 'w', 'l', 'r', 'size'], 1);
+      default: if (['best', 'float', 'R'].includes(o.what)) { c.what = o.what; if (o.what === 'best') { one('p', ['r', 'k', 'd', 'c', 'T'], 1); if (Array.isArray(o.m)) c.m = o.m.filter((x) => SO_MID.has(x)).slice(0, 6); if (o.less) c.less = 1; if (o.one) c.one = 1; } break; } id('id', 1, 1); one('what', ['V', 'A', 'C', 'h', 'w', 'l', 'r', 'size'], 1);
     }
     for (const k of ['n']) if (c[k] != null) c[k] = Math.round(c[k]); if (bad) { no(o.do + ' ' + bad); return; }
     if (['copy', 'row', 'ring'].includes(o.do)) { /* the names the copies will have */ const I = c.id === 'all' ? [...ids] : [].concat(c.id), n = o.do === 'copy' ? 2 : c.n; for (let k = 1; k < n; k++) for (const x of I) { if (ids.size >= SG_MAX) break; const b = x.replace(/\d+$/, '').slice(0, 10) || 'p'; let j = 1; while (ids.has(b + j)) j++; ids.add(b + j); } } out.push(c);
@@ -2002,10 +2882,40 @@ function soMore(c) {
   const W = '(สูง|เตี้ย|กว้าง|แคบ|ยาว|สั้น|หนา|บาง|ใหญ่|เล็ก|โต(?!๊)|อ้วน|ผอม|เรียว|ลึก)', m = c.take(new RegExp(W + '(ขึ้น|ลง|กว่านี้|กว่าเดิม)(อีก)?(นิดเดียว|นิดหน่อย|นิดนึง|นิด<1\\|>|เล็กน้อย|นิด|เยอะ|มาก)?')) || c.take(/(ขยาย|ย่อ)(ให้)?(ขึ้น|ลง|ใหญ่ขึ้น|เล็กลง)?(อีก)?(นิดเดียว|นิดหน่อย|นิดนึง|เล็กน้อย|นิด|เยอะ|มาก)?(?=$|หน่อย|นะ|ที|ให้|ครับ|ค่ะ|ทั้ง|ทรง|กล่อง|กรวย|ลูก|อัน|ชิ้น|ขา)/); if (!m) return []; const w = m[1], how = m[0], k = /นิด|เล็กน้อย/.test(how.slice(w.length)) ? 1.1 : /เยอะ|มาก/.test(how.slice(w.length)) ? 1.6 : 1.25, less = /เตี้ย|แคบ|สั้น|บาง|เล็ก|ผอม|เรียว|ย่อ/.test(w) || (/ลง/.test(how) && !/ใหญ่ขึ้น/.test(how));
   const key = /สูง|เตี้ย/.test(w) ? 'h' : /กว้าง|แคบ|อ้วน|ผอม|เรียว/.test(w) ? 'w' : /ยาว|สั้น/.test(w) ? 'l' : /หนา|บาง/.test(w) ? 't' : /ลึก/.test(w) ? 'w' : 'all'; return [{ key, times: +(less ? 1 / k : k).toFixed(4) }];
 }
+/* ---------- what it does: tests, a second material, a stream, and questions the table of materials answers. The whole sentence must be
+   one of these, or it is left to the others ---------- */
+const SO_SIDES = ['left', 'right', 'top', 'bottom', 'front', 'back'], SO_FLU = [['sea', 'น้ำทะเล|น้ำเค็ม', 'sea ?water'], ['hot', 'น้ำร้อน', 'hot water'], ['eng', 'น้ำมันเครื่อง', 'engine oil'], ['oil', 'น้ำมันพืช|น้ำมัน', 'oil'], ['honey', 'น้ำผึ้ง', 'honey'], ['glyc', 'กลีเซอรีน|กลีเซอรอล', 'glycerine?'], ['eth', 'เอทานอล|แอลกอฮอล์', 'ethanol|alcohol'], ['blood', 'เลือด', 'blood'], ['hg', 'ปรอท', 'mercury'], ['co2', 'คาร์บอนไดออกไซด์', 'carbon dioxide|co2'], ['he', 'ฮีเลียม', 'helium'], ['water', 'น้ำ', 'water'], ['air', 'อากาศ|กระแสลม|สายลม|ลม', 'air|wind']], SO_GAS = ['air', 'co2', 'he'];
+function soTest(raw, s0, f, sel) {
+  if (!f.parts.length) return null; const say = (o) => ({ ops: [].concat(o), sure: true }), P = '(?:เซลเซียส|°|องศา|c)?', N = '<(-?\\d+(?:\\.\\d+)?)\\|[^>]*>', SIDE = '(?:ที่)?(?:ด้าน|ข้าง|ปลาย|ทาง|ฝั่ง)(?:ด้าน)?(ซ้าย|ขวา|บน|ล่าง|หน้า|หลัง)', SD = { ซ้าย: 'left', ขวา: 'right', บน: 'top', ล่าง: 'bottom', หน้า: 'front', หลัง: 'back' }, FL = SO_FLU.map((x) => x[1]).join('|'), flu = (t) => SO_FLU.find((x) => new RegExp('^(?:' + x[1] + ')$').test(t))[0], MT = SO_MAT.map((x) => x[1].replace(/\((?!\?)/g, '(?:')).join('|'), mat = (t) => (SO_MRE.find(([, re]) => { const m = re.exec(t); return m && m[0] === t; }) || [])[0]; let m;
+  const id = sel && f.parts.some((q) => q.id === sel) ? sel : f.parts[0].id, asks = /(?:ไหม|มั้ย|มั๊ย|มัย|หรือเปล่า|หรือป่าว|รึเปล่า)(?:นะ|ครับ|คับ|ค่ะ|คะ|จ๊ะ)*$/, q = asks.test(s0), s = s0.replace(asks, '').replace(/^(?:ช่วย|ลอง|ขอ|รบกวน|ต่อไป|ทีนี้|แล้ว)+/, '').replace(/(?:ให้หน่อย|หน่อย|ให้ที|ดู(?=$)|ด้วย|เลย|นะ|ครับ|คับ|ค่ะ|คะ|จ้ะ|สิ|ซิ)+$/, '').replace(/(?:ให้)?ดู$/, '').replace(/^ลอง/, ''), is = (re) => (m = new RegExp('^(?:' + re + ')$', 'i').exec(s));
+  /* questions */
+  const PR = [['k', 'นำความร้อน|ถ่ายเทความร้อน'], ['r', 'นำไฟฟ้า|นำกระแส(?:ไฟฟ้า)?'], ['c', 'เก็บความร้อน|จุความร้อน'], ['T', 'ทนความร้อน|ทนร้อน'], ['d', 'หนาแน่น(?=มาก|น้อย|กว่า|ที่สุด|สุด|$)|หนัก|เบา']], pr = (t) => PR.find((x) => new RegExp('^(?:' + x[1] + ')$').test(t))[0], PX = PR.map((x) => x[1]).join('|'), BEST = '(?:ได้)?(ดี|เร็ว|ช้า|มาก|แย่|น้อย)?(?:กว่ากัน|กว่า|ที่สุด|สุด)', WH = '(?:วัสดุ|โลหะ|แท่ง|อัน|ชิ้น|ตัว|อย่าง|แบบ)?ไหน';
+  if (is('(?:ระหว่าง)?(?:(' + MT + ')(?:กับ|และ|หรือ)(' + MT + ')(?:กับ|และ|หรือ)?(' + MT + ')?)?(?:' + WH + ')(' + PX + ')' + BEST) || is('(?:' + WH + ')(' + PX + ')' + BEST + '(?:ระหว่าง)?(' + MT + ')(?:กับ|และ|หรือ)(' + MT + ')')) { const w = m[0], pm = new RegExp(PX).exec(w.replace(new RegExp(MT, 'g'), (x) => ' '.repeat(x.length)))[0], L = [...w.matchAll(new RegExp(MT, 'g'))].map((x) => mat(x[0])).filter(Boolean), mine = [...new Set(f.parts.map((x) => String(x.m || '').split('/')[0]).concat(f.test && f.test.cmp ? [f.test.cmp.m] : []).filter((x) => SO_MID.has(x)))], use = L.length > 1 ? [...new Set(L)] : mine; if (use.length < 2) return null; return say(Object.assign({ do: 'tell', what: 'best', p: pr(pm), m: use }, /ช้า|แย่|น้อย/.test(w) !== (pm === 'เบา') ? { less: 1 } : {})); }
+  if (q) {
+    if (is('(?:(?:อันนี้|ชิ้นนี้|ตัวนี้|มัน|แบบนี้|(' + MT + '))?(?:จะ)?(' + PX + ')(?:ได้)?(?:ดี)?)') && !/^(?:หนัก|เบา)$/.test(m[2])) { const a = m[1] ? mat(m[1]) : String((f.parts.find((x) => x.id === id) || {}).m || '').split('/')[0]; return SO_MID.has(a) ? say({ do: 'tell', what: 'best', p: pr(m[2]), m: [a], one: 1 }) : null; }
+    if (is('(?:อันนี้|ชิ้นนี้|ตัวนี้|มัน|แบบนี้)?(?:จะ)?(?:ลอย(?:ใน)?(?:น้ำ)?(?:ได้)?|จม(?:ใน)?(?:น้ำ)?)')) return say({ do: 'tell', what: 'float' }); return null;
+  }
+  if (is('(?:มี)?(?:ค่า)?ความต้านทาน(?:ไฟฟ้า)?(?:ของ(?:อันนี้|ชิ้นนี้|มัน))?(?:เป็น)?(?:เท่าไร|เท่าไหร่|กี่โอห์ม)')) return say({ do: 'tell', what: 'R' });
+  /* orders */
+  if (is('(?:หยุด|เลิก|ปิด|จบ|ยกเลิก)(?:การ)?(?:ทดสอบ|ทดลอง)(?:ได้แล้ว|แล้ว)?')) return say({ do: 'test', off: 1 }); if (is('(?:เลิก|หยุด|ไม่ต้อง)เทียบ(?:แล้ว)?')) return say({ do: 'cmp', off: 1 });
+  if (is('(?:ทดสอบ|ทดลอง|เทสต์|เทส)(?:การ|เรื่อง|ว่า)*(นำไฟฟ้า|ไฟฟ้า|กระแสไฟฟ้า|นำความร้อน|ความร้อน|ลอยตัว|ลอยน้ำ|ลอย|ลอยหรือจม|รับน้ำหนัก|รับแรง|น้ำซึม|ซึมน้ำ|ซึมของน้ำ|ของไหล|ไหล|แรงลม|ลม)')) { const w = m[1]; return say({ do: 'test', q: /ไฟฟ้า/.test(w) ? 'el' : /ร้อน/.test(w) ? 'ht' : /ลอย/.test(w) ? 'bu' : /รับ/.test(w) ? 'ld' : /ซึม/.test(w) ? 'dw' : 'fl' }); }
+  if (is('(?:ต่อ|จ่าย|ปล่อย)(?:กระแส)?(?:ไฟฟ้า|ไฟ|แบตเตอรี่|ถ่าน)(?:เข้า|ให้)?(?:(?:ที่)?(?:ทั้ง)?<2\\|>(?:ปลาย|ด้าน|ข้าง|ขั้ว|ฝั่ง))?(?:' + N + '(?:โวลต์|โวลท์|โวล|v))?')) return say(Object.assign({ do: 'test', q: 'el' }, m[1] ? { V: +m[1] } : {}));
+  const TM = '(ตามเวลา|เป็นเวลา)?'; if (is('(?:ให้ความร้อน|ใส่ความร้อน|ทำให้ร้อน|เผา|ลน|อุ่น)(?:' + SIDE + ')?(?:' + N + P + ')?' + TM) || is(SIDE + '(?:ให้)?ร้อน(?:เป็น)?(?:' + N + P + ')?' + TM)) return say(Object.assign({ do: 'test', q: 'ht' }, m[1] ? { a: SD[m[1]] } : {}, m[2] ? { T1: +m[2] } : {}, m[3] ? { run: 1 } : {}));
+  if (is(SIDE + '(?:ให้)?(?:ร้อน)?(?:เป็น)?' + N + P + '(?:และ|แล้ว|ส่วน|อีก)?' + SIDE + '(?:ให้)?(?:เย็น)?(?:เป็น)?' + N + P)) return say({ do: 'test', q: 'ht', a: SD[m[1]], b: SD[m[3]], T1: +m[2], T2: +m[4] });
+  if (is('(?:เปรียบ)?เทียบ(?:กับ|เป็น)(' + MT + ')')) { const a = mat(m[1]); return a ? say({ do: 'cmp', id, m: a }) : null; } if (is('(?:เปรียบ)?เทียบ(?:ระหว่าง)?(' + MT + ')(?:กับ|และ)(' + MT + ')')) { const a = mat(m[1]), b = mat(m[2]); return a && b && a !== b ? say([{ do: 'mat', id, m: a }, { do: 'cmp', id, m: b }]) : null; }
+  if (is('(?:เป่า|ให้)?(' + FL + ')(?:พัด|เป่า|ไหล)(?:ผ่าน|ใส่|รอบ(?:ๆ)?|อ้อม)?(?:มัน|ชิ้นนี้|อันนี้)?(?:(?:ความ)?(?:เร็ว|แรง)?' + N + '(?:เมตร)?ต่อวินาที)?') && /พัด|ให้|เป่า|ผ่าน|ใส่|รอบ/.test(s) || is('เป่า(ลม)(?:ใส่|ผ่าน)?(?:มัน|ชิ้นนี้|อันนี้)?(?:(?:ความ)?(?:เร็ว|แรง)?' + N + '(?:เมตร)?ต่อวินาที)?')) return say(Object.assign({ do: 'test', q: 'fl', fl: flu(m[1]) }, m[2] ? { U: +m[2] } : {}));
+  if (is('(?:เอา|จับ|ลอง)?(?:มัน|ชิ้นนี้|อันนี้)?(?:ไป)?(?:ไว้|วาง|ใส่|แช่|จุ่ม|ลอย|โยน|หย่อน|ปล่อย)(?:ไว้|ลง)*(?:ใน)?(' + FL + ')') && /ใน|ลง|ลอย|แช่|จุ่ม/.test(s)) { const g = flu(m[1]); return say({ do: 'test', q: SO_GAS.includes(g) ? 'fl' : 'bu', fl: g }); }
+  if (is('(?:วาง|ใส่|กด|แขวน|ทับ|รับ|เพิ่ม)(?:ด้วย)?(?:น้ำหนัก|ของหนัก|ของ|แรงกด|แรง)(?:หนัก)?' + N + '(กิโลกรัม|กิโล|นิวตัน|ตัน|กรัม|kg)?(?:ลงไป|ลง)?(ตรงกลาง|กลาง|ข้างบน|ด้านบน|ที่ปลาย|ตรงปลาย|ปลาย|ทั้งแท่ง|กระจายทั้งแท่ง|กระจาย)?')) { const u = m[2] || '', w = m[3] || ''; if (!u && !/น้ำหนัก|แรง/.test(s)) return null; return say(Object.assign({ do: 'test', q: 'ld', F: +(+m[1] * (u === 'นิวตัน' ? 1 / 9.80665 : u === 'ตัน' ? 1000 : u === 'กรัม' ? 0.001 : 1)).toPrecision(6) }, /ปลาย/.test(w) ? { how: 'arm' } : /กระจาย|ทั้ง/.test(w) ? { how: 'twoall' } : /กลาง/.test(w) ? { how: 'two' } : {})); }
+  /* English */
+  const e = raw.toLowerCase().replace(/^\s*(?:please|can you|could you|let'?s)\s+/, '').replace(/[.!?\s]+$/, ''), en = (re) => (m = new RegExp('^(?:' + re + ')$').exec(e)), EF = SO_FLU.map((x) => x[2]).join('|'), ef = (t) => SO_FLU.find((x) => new RegExp('^(?:' + x[2] + ')$').test(t))[0], EM = SO_MAT.map((x) => x[3].replace(/\((?!\?)/g, '(?:')).join('|'), em = (t) => (SO_MAT.find((x) => new RegExp('^(?:' + x[3] + ')$').test(t)) || [])[0];
+  if (en('(?:stop|end) (?:the )?test(?:ing)?')) return say({ do: 'test', off: 1 }); if (en('test (?:its |the )?(electricity|current|heat|floating|load|seepage|flow)')) return say({ do: 'test', q: { electricity: 'el', current: 'el', heat: 'ht', floating: 'bu', load: 'ld', seepage: 'dw', flow: 'fl' }[m[1]] }); if (en('heat (?:up )?(?:the |its )?(left|right|top|bottom|front|back)(?: side| end| face)?(?: to (\\d+)(?: ?(?:°|degrees?)(?: ?c)?)?)?')) return say(Object.assign({ do: 'test', q: 'ht', a: m[1] }, m[2] ? { T1: +m[2] } : {}));
+  if (en('compare (?:it |this )?(?:with|to) (' + EM + ')')) { const a = em(m[1]); return a ? say({ do: 'cmp', id, m: a }) : null; } if (en('(?:put|place|float|drop) (?:it|this) (?:in|into|on) (?:the |some )?(' + EF + ')')) { const g = ef(m[1]); return say({ do: 'test', q: SO_GAS.includes(g) ? 'fl' : 'bu', fl: g }); } if (en('(?:blow|run|let) (?:the |some )?(' + EF + ')(?: flow| run| blow)? (?:over|past|through|on|at|around) (?:it|this)')) return say({ do: 'test', q: 'fl', fl: ef(m[1]) }); if (en('(?:load|press) it with (\\d+(?:\\.\\d+)?) ?(?:kg|kilograms?|kilos?)')) return say({ do: 'test', q: 'ld', F: +m[1] });
+  return null;
+}
 /* -> { ops, sure, ask, neu } or null. sel: the part that is chosen, or the one ordered last */
 function soRead(text, it, sel) {
   const raw = String(text || ''); if (!raw.trim() || raw.length > 240 || /^\W*(?:why|what|how|who|when|where|which|is|are|was|does|did|do|my|i|we|he|she|they|the)\b/i.test(raw)) return null; const f = it && it.solid ? sgClean(it.solid) : { v: 1, unit: 'cm', parts: [], cw: 0, as: 0.86 }, had = !!(it && it.solid && (f.parts.length > 1 || it.solid.parts)); if (!had) f.parts = [];
-  let s = soNorm(raw).replace(/\?/g, 'ไหม'); if (SO_PAGE.test(s.replace(/หน้าต่าง|หน้าโต๊ะ|หน้าตัด/g, ''))) return null;
+  let s = soNorm(raw).replace(/\?/g, 'ไหม'); if (typeof flagOn !== 'function' || flagOn('mattest')) { const w = soTest(raw, s, f, sel); if (w) return w; } if (SO_PAGE.test(s.replace(/หน้าต่าง|หน้าโต๊ะ|หน้าตัด/g, ''))) return null;
   /* a question the figure can answer by itself */
   if (SO_LIKE.test(s)) { if (!f.parts.length || /ราคา|บาท|คน|วัน|ปี|ข้อ|หน้า(?!ตัด)|ถ้า|ทำไม|สูตร|วิธี|คำนวณยังไง/.test(s)) return null; const w = SO_TELL.find((x) => x[1].test(s)); if (!w) return null; const c = new SoSay(s.replace(SO_LIKE, '').replace(w[1], '').replace(/เซนติเมตร|เมตร|ลิตร|ซีซี|หา|คำนวณ|เป็น/g, ''), f, sel), a = c.aim('all'); if (a.none || soLeft(c.s).length > 3) return null; if (a.ask) return { ops: [{ do: 'tell', id: '?', what: w[0] }], sure: true, ask: a.ask }; return { ops: [{ do: 'tell', id: a.all ? 'all' : a.ids.length === 1 ? a.ids[0] : a.ids, what: w[0] }], sure: true }; }
   const polite = /^(?:ช่วย|รบกวน|ขอ)/.test(s), asks = /(?:ไหม|มั้ย|มั๊ย|มัย|ไม๊)(?:นะ|ครับ|คับ|ค่ะ|คะ|จ๊ะ)*$/; if (asks.test(s)) { if (!polite && !/^(?:เจาะ|หมุน|ลบ|วาง|สร้าง|เพิ่ม)[ก-๙<>|\d.{}]*(?:ให้|ได้)(?:หน่อย|ที)?(?:ได้)?(?:ไหม|มั้ย)/.test(s)) return null; s = s.replace(/(?:ได้)?(?:ไหม|มั้ย|มั๊ย|มัย|ไม๊)(?:นะ|ครับ|คับ|ค่ะ|คะ|จ๊ะ)*$/, ''); }
@@ -2026,6 +2936,7 @@ const SO_SCHEMA = 'A figure is a list of solids. World: x towards the viewer, y 
   + 'new {make: table chair stool bench shelf stairs house vase pot cup bowl bottle tray tree, l (left-right), w (front-back), h, n (steps, shelves), t (wall), style: [tall low fat slim narrow flared longneck], u: cm m mm, c, m} or {k: box cyl cone sph pyr prism tube rev, sizes}: starts afresh\n'
   + 'add {k: box (l w h) cyl (r h) cone (r h r2) sph (r) pyr (n a h) prism (n a h) tube (r ri h) rev (p: half outline [[radius, z], ... , third number 1 where the line is bent], closed along the axis, t: wall, hollow and open on top) ext (p: outline [[x, y], ...] and h), id: a name you give, such as leg1 seat back roof door handle, at: [x, y, z] its MIDDLE, or rel: on under right left front back in with to: an id, rot: [degrees round x, y, z], c, m}\n'
   + 'del copy {id}; kind {id, k}: becomes another solid; add {make, rel, to}: a ready thing beside or on it; size {id, key: h w l r d r2 ri a t n all, to | by | times}; move {id, by: [x, y, z]}; place {id, to, rel}; turn {id, ax: x y z, by: degrees}; color {id, c: "#RRGGBB"}; mat {id, m: "material" or "material/finish"}; clear {id}; hole {id, s: round square, d, deep (without it: through), side: top front right, at: [u, v] from the middle or "corners"}; hollow {id, t}; row {id, n, by: [x, y, z]}; ring {id, n, r}; unit {u}\n'
+  + 'test {q: el (current) ht (heat) dw (seeping) bu (floating) ld (load) fl (stream), a: left right top bottom front back (hot or plus side), b, V, T1, T2, run: 1 (in time), air: 1 (the rest in air), fl: ' + SO_FLU.map((x) => x[0]).join(' ') + ', U: m/s, F: kg} or {off: 1}: shows what the thing does; the app works it out, never you; cmp {id, m}: a second material beside it\n'
   + 'materials: ' + SO_MAT.map((x) => x[0]).join(' ') + '; finishes: ' + SO_FIN.map((x) => x[0]).join(' ') + '\n'
   + 'At most 40 parts. Give every part c or m. Parts that belong together touch each other, nothing floats, everything stands on the floor. Example, a stool: [{"do":"new","k":"cyl","r":16,"h":4,"m":"oak"},{"do":"move","id":"p1","by":[0,0,41]},{"do":"add","id":"leg1","k":"cyl","r":1.6,"h":41,"at":[11,0,20.5]},{"do":"ring","id":"leg1","n":3,"r":11}]\n';
 const slOps = {
@@ -2034,5 +2945,5 @@ const slOps = {
      words by which a new thing may be ordered; a figure newer than this app is left alone; put it on the page */
   touched: () => { if (typeof SLR === 'undefined') return null; for (const r of SLR.values()) if (r.open && r.cv && r.cv.isConnected) { const q = r.f.parts[r.sel]; return { id: r.id, part: q ? q.id : '' }; } return null; }, spots: soSpots, makes: (t) => { const s = soNorm(t); const k = Object.keys(SO_MAKE).find((x) => new RegExp(SO_MAKE[x].w).test(s)); return k ? { make: k, th: SO_MAKE[k].th } : null; }, known: (it) => sgKnown(it.solid), title: (d) => (typeof slTitle === 'function' ? slTitle(d) : ''), put: (d) => (typeof slPut === 'function' ? slPut(d) : false)
 };
-if (typeof module !== 'undefined' && module.exports) Object.assign(module.exports, { slOps, soNorm, soHole, soHollow, soMake, soStretch, soEuler, soClause, SO_MAKE, SO_DO, SO_MAT, SO_FIN, soKey });
+if (typeof module !== 'undefined' && module.exports) Object.assign(module.exports, { slOps, soNorm, soHole, soHollow, soMake, soStretch, soEuler, soClause, soTest, SO_MAKE, SO_DO, SO_MAT, SO_FIN, soKey });
 
