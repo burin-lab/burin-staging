@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-obbRKXgCCNw61dptQbnUJqpgI8Xs3ZHtTh6FF63tBII=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-cLqsnI5nSbdKuIZ7VSNIYLHG2vn/VXpJifhBoij67/g=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -660,6 +660,9 @@ body.tv #pages { width: 300px; }
 #palTalk .ptwait { position: relative; align-self: flex-start; flex: none; margin: 4px 3px 3px; padding: 6px 15px; border-radius: 20px; font-family: 'Mali', var(--ui); font-weight: 500; font-size: 18px; line-height: 1.6; isolation: isolate; animation: ptin 0.3s 1.1s ease-out both; }
 #palTalk .ptknow { max-height: 340px; padding: 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); } @media (prefers-reduced-motion: reduce) { #palTalk .ptm, #palTalk .ptwait { animation-duration: 0.01s; } }
 #palTalk .ptnote { margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border: 1.6px solid var(--fg); max-height: 220px; overflow: auto; font-size: 17px; font-weight: 400; } #palTalk .ptdo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } #palTalk .ptdo .btn { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
+.svmv svg { will-change: transform; } .svmv [data-mv] { animation: 0s linear infinite; animation-duration: var(--mt, 1.1s); } .svmv [data-mv="flow"] { stroke-dasharray: 18 10; animation-name: svflow; } .svmv [data-mv="spin"], .svmv [data-mv="sway"], .svmv [data-mv="beat"] { transform-box: fill-box; transform-origin: center; animation-name: svspin; animation-duration: var(--mt, 4s); } .svmv [data-mv="sway"] { animation-name: svsway; animation-timing-function: ease-in-out; animation-direction: alternate; animation-duration: var(--mt, 1.6s); } .svmv [data-mv="beat"] { animation-name: svbeat; animation-timing-function: ease-in-out; } .svmv [data-mv="go"] { animation-name: svgo; animation-duration: var(--mt, 4s); }
+@keyframes svflow { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } } @keyframes svspin { to { transform: rotate(360deg); } } @keyframes svsway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } } @keyframes svbeat { 50% { transform: scale(1.09); } } @keyframes svgo { 0% { transform: none; opacity: 0; } 10%, 88% { opacity: 1; } 100% { transform: translate(var(--mx, 60px), var(--my, 0px)); opacity: 0; } }
+body.svoff .svmv [data-mv], body.writing #items .svmv [data-mv] { animation-play-state: paused; } @media (prefers-reduced-motion: reduce) { .svmv [data-mv] { animation: none !important; } }
 #palTalk .ptkept { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 15px; color: var(--muted); } #palTalk .ptkept i { font-style: normal; color: var(--fg); }
 /* it hears: no strip to write on, only its balloons, which stay with it wherever it walks */
 #palTalk.pthear { right: auto; bottom: auto; height: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; } #palTalk.pthear .ptin, #palTalk.pthear #pv2Bar { display: none; } #palTalk.pthear.ptr .ptm, #palTalk.pthear.ptr .ptwait { align-self: flex-end; margin-left: 0; } #palTalk.pthear.ptr .ptm.me { margin-right: 8px; } #palTalk.pto.ptr .ptm.pal, #palTalk.pto.ptr .ptwait { margin-right: 70px; max-width: calc(100% - 74px); } /* the room beside it counts: a wide one was cut off at its left (the owner, 25 Dec 2026) */ #palTalk .ptpic { margin: 8px 0 0; padding: 8px; border-radius: 12px; background: #FFFFFF; border: 1.6px solid var(--fg); } #palTalk .ptpic svg { display: block; width: 100%; height: auto; max-height: 300px; } #palTalk .ptm.gone { opacity: 0; transition: opacity 0.45s; }
@@ -7116,7 +7119,7 @@ function buildItemEl(it, forExport) {
   if (it.tp && !it.lock && flagOn('tpl')) { d.classList.add('tptx'); if (okHex(it.ink) && (lum(it.ink) > 0.4) === !!darkBg(curBg())) d.style.color = it.ink; } /* the printed words of a page template (task 8.4) */
   d.dataset.id = it.id;
   if (llIs(it) && !forExport) { d.className = 'item livat'; d.style.pointerEvents = 'none'; d.style.display = 'none'; return d; } /* it is in the layer under the ink (imgUnderSync) */
-  if (it.type === 'svg') { if (it.vec3) buildVecFig(d, it, forExport); else if (it.fluid && flagOn('fluid') && !it.still) flHold(d, it, forExport); else if (it.solid && !forExport && !it.still && flagOn('solid')) { if (MODOK.solid) slBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'solid'); } } else if (it.maker && !forExport && !it.still && flagOn('maker')) { if (MODOK.maker) bvBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'maker'); } } else if (it.nmd && !forExport && !it.still && flagOn('named')) { if (MODOK.named) nwBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'named'); } } else if (it.flo && !forExport && !it.still && flagOn('lassomodel')) { if (MODOK.lassomodel) lfBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'lassomodel'); } } else if (it.mag && !forExport && !it.still && flagOn('magnet')) { if (MODOK.magnet) mnBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'magnet'); } } else if (it.body && !forExport && !it.still && flagOn('body')) { if (MODOK.body) hbBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'body'); } } else d.innerHTML = cleanSvg(it.svg) || '';
+  if (it.type === 'svg') { if (it.vec3) buildVecFig(d, it, forExport); else if (it.fluid && flagOn('fluid') && !it.still) flHold(d, it, forExport); else if (it.solid && !forExport && !it.still && flagOn('solid')) { if (MODOK.solid) slBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'solid'); } } else if (it.maker && !forExport && !it.still && flagOn('maker')) { if (MODOK.maker) bvBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'maker'); } } else if (it.nmd && !forExport && !it.still && flagOn('named')) { if (MODOK.named) nwBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'named'); } } else if (it.flo && !forExport && !it.still && flagOn('lassomodel')) { if (MODOK.lassomodel) lfBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'lassomodel'); } } else if (it.mag && !forExport && !it.still && flagOn('magnet')) { if (MODOK.magnet) mnBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'magnet'); } } else if (it.body && !forExport && !it.still && flagOn('body')) { if (MODOK.body) hbBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'body'); } } else { d.innerHTML = cleanSvg(it.svg) || ''; if (!forExport && !it.still) svGo(d); }
     /* a passage as a moving picture (task 8.14, m/moving.js): its still is there at once and stays when the part is off */
     if (movIs(it) && !forExport && !it.still) { if (MODOK.moving) mgBuild(d, it, forExport); else need('moving').then(() => { const e = itemElOf(it.id); if (e) { e._sig = null; renderItems(); } }).catch(() => {}); } if (it.circ && !forExport && !it.still && flagOn('circuit')) { if (MODOK.circuit) ckBuild(d, it); else need('circuit').then(() => { if (d.isConnected) ckBuild(d, findItem(it.id) || it); }, () => {}); } }
   else if (it.type === 'img') {
@@ -10362,7 +10365,7 @@ function plainNew(it) { if (it.fr == null && plainOn() && plainKind(it)) { it.fr
 function plainStill(it) { try { if (it.mag && mnRe) mnRe(it); else if (it.mov && mgRe) mgRe(it); else if (it.fluid && FLU.still) it.svg = FLU.still(it); } catch (e) { /* the picture before stays */ } }
 function plainCss() {
   if ($('#plbCss')) return; const s = document.createElement('style'); s.id = 'plbCss';
-  s.textContent = '.item.plb{background:transparent!important;border-color:transparent!important;box-shadow:none!important}.item.plb canvas{background:transparent!important;border-color:transparent!important}#page.darkpaper .item.plb:not(.plown)>canvas,#page.darkpaper .item.plb.lab{filter:invert(1) hue-rotate(180deg)}'
+  s.textContent = '.item.plb{background:transparent!important;border-color:transparent!important;box-shadow:none!important}.item.plb canvas{background:transparent!important;border-color:transparent!important}#page.darkpaper .item.plb:not(.plown)>canvas,#page.darkpaper .item.plb.lab,#page.darkpaper .item.svmv>svg{filter:invert(1) hue-rotate(180deg)}'
     + '.item.plb>.gh{opacity:0;visibility:hidden;transition:opacity .25s}.item.plb.lab>.gh{opacity:1;visibility:visible}.item>.plpan{position:absolute;left:0;right:0;top:100%;box-sizing:border-box;padding:6px 12px 12px;border-radius:16px;background:rgba(255,255,255,0.95);color:#14181F;box-shadow:0 8px 30px rgba(20,33,61,0.14);opacity:0;visibility:hidden;transition:opacity .25s;z-index:3;overscroll-behavior:contain;touch-action:pan-y}.item>.plpan.up{top:auto;bottom:0}'
     + '.item.plb>.plpan .mgbar{--mk:1!important}.item.plb>.plpan .mgs.mgs{background:transparent;color:#14181F;margin:0;padding:0}.item.plb>.plpan .mgs.mgs .mgp{color:#2F4BB8}.item.plb.plon,.item.phb.plon{z-index:4}.item.plb.plon>.gh,.item.plon>.plpan{opacity:1;visibility:visible}.item.plb.plon>.gh button{background:rgba(255,255,255,0.94)}#page.darkpaper .item.plb.plon>.gh{color:#EEF1F5}.item.plb.plon>.gh button{color:#14181F}body.present .item.plb>.gh,body.present .item>.plpan,body.showscr .item.plb>.gh,body.showscr .item>.plpan{display:none}@media (prefers-reduced-motion:reduce){.item.plb>.gh,.item>.plpan{transition:none}}'
     /* on a phone (phz): one panel with all that is pressed, each at least 44 points, what is used most on top */
@@ -16291,17 +16294,41 @@ function ipSegD(p, a, b) { const ex = b[0] - a[0], ey = b[1] - a[1], L2 = ex * e
 /* ----- one button plays or stops every moving thing on the page at once: drawings brought to life, scenes and simulations.
    Each one keeps its own play button too. Drawings brought to life play by themselves when the page opens unless the teacher stopped them all last time ----- */
 const animOn = () => store_ls.get('tp-anim') !== 'off';
+/* a drawing whose parts are marked data-mv moves by itself (owner, 26 Dec 2026: asked for a stream of air that moves it gave a still
+   picture; switch "svgmv"). The marks are plain data in the svg, the app does the moving with its own css: flow (dashes run along the
+   line), spin, sway, beat, go (data-by="dx dy"). A copy sent out in a file, and an app that does not know the marks, shows it still */
+const svOn = () => flagOn('svgmv'), svHas = (x) => /\sdata-mv="(?:flow|spin|sway|beat|go)"/.test(x || ''), svIs = (it) => !!it && it.type === 'svg' && !it.tp && svHas(it.svg) && svOn();
+function svGo(d) {
+  if (!d.querySelector('svg [data-mv]') || !svOn()) return false; d.classList.add('svmv'); plainCss(); for (const s of d.querySelectorAll('svg')) { /* a ground it was given for itself goes: it stands on the paper */ const v = (s.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number), q = Array.from(s.children).find((e) => !/^(?:defs|title|desc)$/.test(e.tagName)); if (q && q.tagName === 'rect' && v.length === 4 && !q.hasAttribute('data-mv')) { const n = (k) => { const x = q.getAttribute(k) || '0'; return /%$/.test(x) ? parseFloat(x) / 100 * v[k === 'width' ? 2 : 3] : parseFloat(x); }; if (n('width') >= v[2] * 0.92 && n('height') >= v[3] * 0.92) q.setAttribute('display', 'none'); } } document.body.classList.toggle('svoff', !animOn());
+  for (const e of d.querySelectorAll('svg [data-mv]')) { const g = /^\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*$/.exec(e.getAttribute('data-by') || ''), t = parseFloat(e.getAttribute('data-t')); if (g) { e.style.setProperty('--mx', clamp(+g[1], -900, 900) + 'px'); e.style.setProperty('--my', clamp(+g[2], -900, 900) + 'px'); } if (t > 0) e.style.setProperty('--mt', clamp(t, 0.5, 20) + 's'); }
+  return true;
+}
+/* the arrowheads of what runs, taken off or put on; those the drawing had come back as they were */
+function svHead(str, on) {
+  const v = new DOMParser().parseFromString(cleanSvg(str) || '', 'image/svg+xml').documentElement, NS = 'http://www.w3.org/2000/svg', L = Array.from(v.querySelectorAll('[data-mv="flow"]')).concat(...Array.from(v.querySelectorAll('g[data-mv="flow"] path,g[data-mv="flow"] line'))).filter((e) => e.tagName !== 'g'); if (!L.length) return null; let n = 0;
+  for (const e of L) { const g = e.parentNode, m = e.getAttribute('marker-end') || (g && g.getAttribute && g.getAttribute('marker-end')) || ''; if (!on) { if (m && m !== 'none') { e.setAttribute('data-mk', m); e.setAttribute('marker-end', 'none'); n++; } continue; }
+    if (m && m !== 'none') continue; let k = e.getAttribute('data-mk'); if (!k) { const c = e.getAttribute('stroke') || (g && g.getAttribute && g.getAttribute('stroke')) || '#2F4BB8', id = 'hd' + c.replace(/\W/g, ''); if (!Array.from(v.querySelectorAll('marker')).some((q) => q.id === id)) { const q = document.createElementNS(NS, 'marker'), p = document.createElementNS(NS, 'path'), d = document.createElementNS(NS, 'defs'); for (const [a, b] of [['id', id], ['viewBox', '0 0 10 10'], ['refX', '8'], ['refY', '5'], ['markerWidth', '6'], ['markerHeight', '6'], ['orient', 'auto']]) q.setAttribute(a, b); p.setAttribute('d', 'M0 0L10 5L0 10z'); p.setAttribute('fill', c); q.appendChild(p); d.appendChild(q); v.insertBefore(d, v.firstChild); } k = 'url(#' + id + ')'; } e.setAttribute('marker-end', k); e.removeAttribute('data-mk'); n++; }
+  return n ? new XMLSerializer().serializeToString(v) : null;
+}
+/* the streams of a still drawing begin to run: open lines without a fill that carry an arrowhead, or three and more alike. null: there are none */
+function svFlow(str) {
+  const c = cleanSvg(str); if (!c) return null; const v = new DOMParser().parseFromString(c, 'image/svg+xml').documentElement, up = (e, k) => { for (let q = e; q && q.getAttribute; q = q.parentNode) { const x = q.getAttribute(k); if (x) return x; } return ''; };
+  const L = Array.from(v.querySelectorAll('path,line,polyline')).filter((e) => !e.closest('defs,marker') && (e.tagName === 'line' || up(e, 'fill') === 'none') && !/z\s*$/i.test(e.getAttribute('d') || '') && up(e, 'stroke') && up(e, 'stroke') !== 'none' && !up(e, 'stroke-dasharray')), by = new Map();
+  for (const e of L) { const k = up(e, 'stroke') + '|' + up(e, 'stroke-width'); if (!by.has(k)) by.set(k, []); by.get(k).push(e); }
+  const tip = (e) => !!(up(e, 'marker-end') || up(e, 'marker-mid')), G = [...by.values()].filter((g) => g.length >= 3).sort((a, b) => b.filter(tip).length - a.filter(tip).length || b.length - a.length)[0]; if (!G) return null;
+  for (const e of G) e.setAttribute('data-mv', 'flow'); return new XMLSerializer().serializeToString(v);
+}
 const ANIM_TYPES = ['life', 'scene', 'sim'];
 /* task 8.14: only typed words are selected, so เคลื่อนที่ได้ goes by what they say (app/moving.js); a drawing or a picture keeps its sheet of choices */
 function movText() { return !!S.sel && flagOn('moving') && !S.sel.strokes.some((r) => !(S.sel.ride && S.sel.ride.has(r.id))) && !S.sel.items.some((id) => { const it = findItem(id); return it && it.type === 'img'; }); }
 /* typed words that say something: not a table, not a formula by itself */
 function movWords() { return flagOn('moving') && S.sel.items.some((id) => { const it = findItem(id), t = it && (!it.type || it.type === 'text') ? it.md || '' : ''; return !/\|\s*-{3}/.test(t) && /[ก-๙]{4}|[A-Za-z]{4}/.test(t.replace(/\$[^$]*\$/g, ' ')); }); }
 function movIs(it) { return !!it && it.type === 'svg' && !!it.mov && flagOn('moving'); }
-function animOnPage() { return ((S.page && S.page.items) || []).filter((it) => ANIM_TYPES.includes(it.type) || movIs(it) || llIs(it) || (it.fluid && FLU.play) || (it.mag && flagOn('magnet') && !/^(bar|mc)$/.test(it.mag.k)) || (it.circ && flagOn('circuit'))); }
+function animOnPage() { return ((S.page && S.page.items) || []).filter((it) => ANIM_TYPES.includes(it.type) || movIs(it) || llIs(it) || svIs(it) || (it.fluid && FLU.play) || (it.mag && flagOn('magnet') && !/^(bar|mc)$/.test(it.mag.k)) || (it.circ && flagOn('circuit'))); }
 function animAny() {
   if (mnAll && mnAll()) return true; if (LLH.any && LLH.any()) return true;
   for (const it of animOnPage()) {
-    if (llIs(it)) continue;
+    if (llIs(it)) continue; if (svIs(it)) { if (animOn()) return true; continue; }
     if (it.fluid) { if (FLU.playing(it.id)) return true; continue; }
     if (it.mov) { if (MODOK.moving && mgIs(it.id)) return true; continue; }
     const r = it.circ ? { playing: animOn() } : it.type === 'life' ? (LIFE && LIFE.get(it.id)) : it.type === 'scene' ? (SCN && SCN.get(it.id)) : SIMRT.get(it.id);
@@ -16310,9 +16337,9 @@ function animAny() {
   return false;
 }
 function animSet(on, quiet) {
-  store_ls.set('tp-anim', on ? 'on' : 'off'); if (mnAll) mnAll(on); if (LLH.all) LLH.all(on);
+  store_ls.set('tp-anim', on ? 'on' : 'off'); document.body.classList.toggle('svoff', !on); if (mnAll) mnAll(on); if (LLH.all) LLH.all(on);
   for (const it of animOnPage()) {
-    if (llIs(it)) continue;
+    if (llIs(it) || svIs(it)) continue;
     if (it.mov) { if (MODOK.moving) mgSet(it.id, on); continue; }
     if (it.fluid) { FLU.play(it.id, on); continue; }
     const el = itemsEl.querySelector('.item[data-id="' + it.id + '"]'), pb = el && el.querySelector('[data-s="play"]');
@@ -28519,7 +28546,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798260655';
+const BUILD = '1798269796';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28545,7 +28572,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261226-c956cc36';
+const VERSION = '20261226-d92687dd';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 112;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }

@@ -183,7 +183,7 @@ function fdBoot() {
      PowerPoint and shown by older versions like any other. A slide has one picture: another one takes its place. One undo each.
    - med keeps the layout the slide had, and lets the layouts that show no picture show this one (slideHtml).
    - Never while the slides fill the screen: that is what the audience is looking at (fsOn). Nor for participants (fdOn) */
-const FS = { list: [[], []], at: 0, undo: [], pre: new Map(), deck: null, i: -1, b: null, u: null, seen: {}, tm: 0 };
+const FS = { list: [[], []], at: 0, pre: new Map(), deck: null, i: -1, b: null, u: null, seen: {}, tm: 0 };
 const fsView = () => document.getElementById('deckView');
 function fsOn() { const v = fsView(); return !!(v && !v.hidden && !v.classList.contains('full') && DK.deck && flagOn('deckmedia')); }
 const fsAt = () => clamp(DK.i + FS.at, 0, DK.deck.slides.length - 1), fsNext = () => DK.i + 1 < DK.deck.slides.length;
@@ -193,7 +193,7 @@ const fsKey = () => (FS.list[0].length ? DK.i + '|' + FS.list[0][0].th : '');
 /* showDeck calls this each time a slide is shown */
 function fdDeck() {
   if (!fdOn() || !flagOn('deckmedia')) return; const v = fsView(), d = DK.deck; if (!v || !d) return;
-  if (!FS.b) fsBar(v); if (FS.deck !== d) { FS.deck = d; FS.undo = []; FS.pre.clear(); FS.seen = {}; FS.i = -1; }
+  if (!FS.b) fsBar(v); if (FS.deck !== d) { FS.deck = d; FS.pre.clear(); FS.seen = {}; FS.i = -1; }
   if (FD.el && (!FD.el.classList.contains('fddk') || !fsOn())) fdOff(); if (!fsOn()) return;
   const turned = FS.i !== DK.i; FS.i = DK.i; fsBtns(); clearTimeout(FS.tm); FS.tm = setTimeout(() => fsLook(turned), 40);
 }
@@ -214,13 +214,13 @@ async function fsAhead() {
 function fsBar(v) {
   const s = fdE('style'); s.textContent = '#dkFind{position:relative}#dkFind.fdnew::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:#E07A1F;box-shadow:0 0 0 2px var(--surface)}#dkFind[hidden],#dkUndo[hidden]{display:none}#fdPanel.fddk{z-index:36;bottom:calc(64px + env(safe-area-inset-bottom));max-height:calc(100 * var(--vh, 1vh) - 150px)}#fdPanel .fdw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 14px 8px}#fdPanel .fdw .chip,#fdPanel .fdw .btn{min-height:44px}#fdPanel .fdw .btn{font-size:14px;padding:0 12px;margin-left:auto}#fdPanel .fdw .note{width:100%}#fdPanel .fdw .note:empty{display:none}'
     + '@media (min-width:601px){.deckview.fdside .dkwrap{margin-right:396px}}@media (max-width:600px){#fdPanel.fddk{bottom:0;max-height:calc(46 * var(--vh, 1vh))}.deckview.fdside{padding-bottom:calc(46 * var(--vh, 1vh))}}@media (max-width:900px){.dkbar .btn{padding-left:9px;padding-right:9px}.dkbar #dkTheme{max-width:120px}}@media (min-width:601px) and (max-height:500px){.deckview.fdside .dknav{margin-right:396px}}@media (max-height:500px){#fdPanel.fddk{bottom:8px;max-height:calc(100 * var(--vh, 1vh) - 72px)}}@media (min-width:601px) and (max-aspect-ratio:1/1){.deckview.fdside .dkwrap{margin-right:12px}.deckview.fdside{padding-bottom:calc(46 * var(--vh, 1vh))}#fdPanel.fddk{left:12px;width:auto;bottom:12px;max-height:calc(46 * var(--vh, 1vh) - 24px)}#fdPanel.fddk .fdg{grid-template-columns:repeat(6,1fr)}}'; document.head.appendChild(s); fdStyle();
-  const b = (FS.b = fdE('button', 'btn', 'หาสื่อ')), u = (FS.u = fdE('button', 'btn', 'ย้อนกลับ')); b.id = 'dkFind'; u.id = 'dkUndo'; b.type = u.type = 'button'; u.hidden = true; b.onclick = () => { if (!FD.el) { FS.at = 0; clearTimeout(FS.tm); fsLook(false); } fdOpen(); }; u.onclick = fsUndo; const e = $('#dkEdit'); e.before(u); e.before(b);
-  document.addEventListener('keydown', (e2) => { if (!fsOn() || DK.edit || !(e2.metaKey || e2.ctrlKey) || e2.shiftKey || e2.altKey || (e2.code || '') !== 'KeyZ' || !FS.undo.length || /^(INPUT|TEXTAREA)$/.test((e2.target || {}).tagName || '')) return; e2.preventDefault(); fsUndo(); });
+  const b = (FS.b = fdE('button', 'btn', 'หาสื่อ')), u = (FS.u = document.getElementById('dkUndo') || fdE('button', 'btn', 'ย้อนกลับ')) /* made by decklook.js when that came first */; b.id = 'dkFind'; u.id = 'dkUndo'; b.type = u.type = 'button'; u.hidden = true; b.onclick = () => { if (!FD.el) { FS.at = 0; clearTimeout(FS.tm); fsLook(false); } fdOpen(); }; u.onclick = fsUndo; const e = $('#dkEdit'); e.before(u); e.before(b);
+  document.addEventListener('keydown', (e2) => { if (!fsOn() || DK.edit || !(e2.metaKey || e2.ctrlKey) || e2.shiftKey || e2.altKey || (e2.code || '') !== 'KeyZ' || !dlUd().length || /^(INPUT|TEXTAREA)$/.test((e2.target || {}).tagName || '')) return; e2.preventDefault(); fsUndo(); });
   /* closed or filling the screen: nothing of the finder stays */
   if (window.MutationObserver) new MutationObserver(() => { if (FD.el && FD.el.classList.contains('fddk') && !fsOn()) fdOff(); }).observe(v, { attributes: true, attributeFilter: ['hidden', 'class'] });
 }
 function fsBtns() {
-  if (!FS.b) return; const on = fdOn() && planOn('finder'), L = FS.list[0]; FS.b.hidden = !on; FS.u.hidden = !on || !FS.undo.length;
+  if (!FS.b) return; const on = fdOn() && planOn('finder'), L = FS.list[0]; FS.b.hidden = !on; FS.u.hidden = !dlUd().length;
   const dot = on && fdAuto() && !!L.own && !FS.seen[fsKey()]; FS.b.classList.toggle('fdnew', dot); FS.b.title = dot ? 'มีสื่อเรื่อง ' + L[0].th + ' แตะเพื่อเลือก' : 'หาสื่อของสไลด์นี้';
 }
 function fsSeen() { FS.seen[fsKey()] = 1; fsBtns(); }
@@ -238,16 +238,14 @@ async function fsLater(T, Q) { if (webBlocked()) return; Q.note(''); const n = F
 
 /* ----- on the slide ----- */
 function fsPut(i, im) {
-  const d = DK.deck, s = d && d.slides[i]; if (!s) return null; FS.undo.push({ d, s, was: { img: s.img, layout: s.layout, med: s.med }, n: (d.imgs || []).length }); if (FS.undo.length > 40) FS.undo.shift();
-  if (im) { if (!s.med) s.med = s.layout || 'bullets'; if (/^(bullets|summary)$/.test(s.layout || 'bullets')) s.layout = 'split'; d.imgs = d.imgs || []; s.img = d.imgs.push(im) - 1; } else { s.img = null; if (s.med) { s.layout = s.med; delete s.med; } }
-  fsSave(); if (im) for (const x of document.querySelectorAll('#fdPanel .fdi.put')) x.classList.remove('put'); showDeck(DK.i); fsWhoShow(); FS.said = i;
+  const d = DK.deck, s = d && d.slides[i]; if (!s) return null;
+  dlDo(() => { dlImg(s, d, im); }); { const u = dlUd()[dlUd().length - 1]; if (u) u.pic = 1; } /* one step back, together with the other changes of the deck (decklook.js) */
+  if (im) for (const x of document.querySelectorAll('#fdPanel .fdi.put')) x.classList.remove('put'); showDeck(DK.i); fsWhoShow(); FS.said = i;
   if (im && i !== DK.i && FD.el) { const n = FD.el.querySelector('.fdw .note'); if (n) n.textContent = tr('วางบนสไลด์ที่ ' + (i + 1) + ' แล้ว', 'Put on slide ' + (i + 1)); } return true;
 }
 function fsUndo() {
-  const u = FS.undo.pop(); if (!u || u.d !== DK.deck) { fsBtns(); return; } for (const k of ['img', 'layout', 'med']) if (u.was[k] === undefined) delete u.s[k]; else u.s[k] = u.was[k];
-  if (u.d.imgs && u.d.imgs.length > u.n) u.d.imgs.length = u.n; fsSave(); const i = u.d.slides.indexOf(u.s); if (i >= 0 && i !== DK.i && i !== DK.i + 1) showDeck(i); else showDeck(DK.i); for (const x of document.querySelectorAll('#fdPanel .fdi.put')) x.classList.remove('put'); if (FD.el) fsWhoShow();
+  if (!dlUndo()) { fsBtns(); return; } for (const x of document.querySelectorAll('#fdPanel .fdi.put')) x.classList.remove('put'); if (FD.el) fsWhoShow();
 }
-function fsSave() { deckSaveLater(); deckSaveLater.flush(); }
 /* the place is the one of the moment of the tap, however long the picture takes; the deck may have been closed since */
 async function fsWith(make) { const d = DK.deck, i = fsAt(), im = await make(); if (!im || !im.asset) return false; if (DK.deck !== d) return null; return fsPut(i, im); }
 const fsPutWeb = (m) => fsWith(async () => { const g = await fdGet(m); return { asset: g.asset, what: m.name, credit: m.credit || '', src: m.page || '' }; });

@@ -525,6 +525,7 @@ async function rdQ(q) {
   if (!skMay()) return; ++SK.run; const p = q.parentNode, U = []; const add = (el, pre) => { const d = skDom(el); if (d.t.trim()) U.push({ k: 'dom', el, t: d.t, map: d.map, pre }); };
   add(q); const op = p.querySelector('.exopts');
   if (op) for (const b of op.querySelectorAll('.exopt')) { const l = b.querySelector('b'), s = b.querySelector('span'); if (s) { const d = skDom(b); U.push({ k: 'dom', el: b, t: d.t.replace(/^([ก-ฮ])\s*/, '$1 '), map: skShift(d, l) }); } }
+  else if (p.querySelector('.siyn')) for (const x of p.querySelectorAll('.siyn .siyt')) add(x); /* statements answered yes or no (situ.js) */
   else { const n = q.nextElementSibling && Array.from(p.querySelectorAll('.note')).find((x) => /^\s*ก\./.test(x.textContent)); if (n) add(n); }
   if (U.length) await skStart(U, 'q', p, null, q);
 }
@@ -584,6 +585,17 @@ function skUtter(g, P0, n) {
     try { if (s.paused) s.resume(); s.speak(u); } catch (e) { end(false); return; } SK.wd = setTimeout(look, 400);
   });
 }
+/* a few words said for the companion that presents (palshow.js), at a pace of their own, without a mark or a control. Gives ok, stop,
+   none (no voice for it here), net (made on a server: it has to be agreed to first) or fail */
+async function skSpeak(text, rate, live) {
+  const s = skSyn(); if (!s) return 'none'; if (!s.getVoices().length || !SK.got) { const l = await skVoices(); if (!live()) return 'stop'; SK.got = l.length > 0; SK.th = skPick(l, /^th/i); SK.en = skPick(l, /^en/i); }
+  const say = skSay(text), thai = say.some((x) => !x.en && /[ก-๙]/.test(x.s)), v = thai ? SK.th : SK.th || SK.en; if (!v) return 'none'; if (v.localService === false && store_ls.get('tp-rd-net') !== '1') return 'net';
+  const segs = []; for (const p of say) { const en = !!(p.en && SK.en) || !SK.th, l = segs[segs.length - 1], t = en ? p.s : String(p.s || '').replace(/\s+/g, ' '); if (!t) continue; if (l && (l.en === en || !/[A-Za-zก-๙0-9]/.test(t))) l.t += t; else segs.push({ t, en, p: [] }); }
+  const n = ++SK.turn, P0 = { a: 0, b: 0, u: { k: 'box' } }; clearTimeout(SK.wd);
+  for (const g of segs) { if (!/[A-Za-zก-๙0-9]/.test(g.t)) continue; const keep = SK.rate; SK.rate = rate; const q = skUtter(g, P0, n); SK.rate = keep; const ok = await q; if (n !== SK.turn || !live()) return 'stop'; if (!ok) return 'fail'; }
+  return 'ok';
+}
+function skHush() { SK.turn++; clearTimeout(SK.wd); try { const s = skSyn(); if (s && (s.speaking || s.pending)) s.cancel(); } catch (e) { /* none */ } }
 function skWordAt(t, o) { const m = /^[^\sก-๙]+/.exec(t.slice(o)); if (m) return m[0].length; const w = skWordsOf(t.slice(o, o + 40)); return w.length ? w[0].length : 1; }
 /* it would not begin: once more after a pause, then said plainly */
 async function skFail(i) { const n = SK.turn; SK.fails++; try { skSyn().cancel(); } catch (e) { /* none */ } await skWait(300); if (n !== SK.turn || !RD.on) return; if (SK.fails < 2) { skPhrase(i); return; } rdStop(); toast('เครื่องนี้ยังไม่ยอมอ่านออกเสียง ลองแตะอีกครั้ง', 4000); }

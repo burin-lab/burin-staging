@@ -473,7 +473,7 @@ function ptStep(sp, st, dt) {
 }
 function ptDraw(c, w, h, sp, st, rt) {
   const W = sp.box.w, H = sp.box.h, graphH = rt.showGraph ? Math.round(h * 0.32) : 0, ah = h - graphH - 8, sc = Math.min((w - 16) / W, (ah - 8) / H), ox = (w - W * sc) / 2, oy = 6;
-  c.fillStyle = sp.domain === 'bio' ? '#F3F8EE' : '#F6F8FC'; c.fillRect(ox, oy, W * sc, H * sc); c.strokeStyle = '#3B4350'; c.lineWidth = 2; c.strokeRect(ox, oy, W * sc, H * sc);
+  if (!SC_BARE) { c.fillStyle = sp.domain === 'bio' ? '#F3F8EE' : '#F6F8FC'; c.fillRect(ox, oy, W * sc, H * sc); } c.strokeStyle = '#3B4350'; c.lineWidth = 2; c.strokeRect(ox, oy, W * sc, H * sc);
   if (sp.membrane) { const mx = ox + (st.mx || sp.membrane.x) * W * sc; c.strokeStyle = '#B8860B'; c.lineWidth = 3; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(mx, oy); c.lineTo(mx, oy + H * sc); c.stroke(); c.setLineDash([]); c.fillStyle = '#8A5A0C'; c.font = '12px Sarabun, sans-serif'; c.fillText('เยื่อเลือกผ่าน', mx + 4, oy + 14); }
   for (const p of st.P) {
     const s = sp.species[p.s], px = ox + p.x * sc, py = oy + (H - p.y) * sc, r = Math.max(2, s.r * sc);
@@ -535,8 +535,9 @@ function scSpring(c, x1, y1, x2, y2) { const L = Math.hypot(x2 - x1, y2 - y1), n
 function scPin(c, x, y) { c.fillStyle = '#3B4350'; c.beginPath(); c.arc(x, y, 4, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(59,67,80,0.4)'; c.lineWidth = 1; c.beginPath(); for (let i = -2; i <= 2; i++) { c.moveTo(x + i * 5 - 4, y - 8); c.lineTo(x + i * 5 + 4, y - 14); } c.stroke(); c.beginPath(); c.moveTo(x - 14, y - 8); c.lineTo(x + 14, y - 8); c.strokeStyle = '#3B4350'; c.lineWidth = 2; c.stroke(); }
 function scRound(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function scTint(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; } return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')'; }
+let SC_BARE = false; /* it stands on the paper without a frame: no ground of its own */
 function scGraph(c, x, y, w, h, hist, cols, names, xn, yn) {
-  c.fillStyle = '#FFFFFF'; c.fillRect(x, y, w, h); c.strokeStyle = '#D6DCE4'; c.lineWidth = 1; c.strokeRect(x, y, w, h);
+  if (!SC_BARE) { c.fillStyle = '#FFFFFF'; c.fillRect(x, y, w, h); } c.strokeStyle = '#D6DCE4'; c.lineWidth = 1; c.strokeRect(x, y, w, h);
   c.fillStyle = '#5A6472'; c.font = '11px Sarabun, sans-serif'; c.fillText(yn, x + 4, y + 12); c.fillText(xn, x + w - 30, y + h - 4);
   if (hist.length < 2) return; let mx = 1e-9, mn = 0; for (const r of hist) for (let k = 1; k < r.length; k++) { if (isFinite(r[k])) { mx = Math.max(mx, r[k]); mn = Math.min(mn, r[k]); } }
   const t0 = hist[0][0], t1 = hist[hist.length - 1][0] || 1, pad = 16, X = (t) => x + 6 + (t - t0) / Math.max(t1 - t0, 1e-9) * (w - 12), Y = (v) => y + h - pad - (v - mn) / (mx - mn || 1) * (h - pad - 18);
@@ -629,8 +630,9 @@ function scRender(it, r) {
   else if (sp.bare && cv._pwb) { cv._pwb = null; cv.style.marginTop = ''; cv.style.removeProperty('height'); }
   if (sp.bare) { const cap = Math.min(dpr, Math.sqrt(9e6 / Math.max(1, w * h))); if (cv.width !== Math.round(w * cap) || cv.height !== Math.round(h * cap)) { cv.width = Math.round(w * cap); cv.height = Math.round(h * cap); } c.setTransform(cap, 0, 0, cap, 0, 0); c.clearRect(0, 0, w, h); if (pwTop) { c.translate(0, pwTop); h -= pwTop; } }
   else if (sp.clean) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(dpr, 0, 0, dpr, 0, 0); }
-  else if (r.pageOut) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); } /* frameless out on the paper: the page shows through */
+  else if (r.pageOut || plainIt(it)) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); } /* frameless out on the paper: the page shows through */
   else { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, w, h); }
+  SC_BARE = !!(r.pageOut || plainIt(it));
   if (sp.dim === 3) { if (sc3Render(c, w, h, sp, r) === false) loadLib('math').then(() => scRender(it, r)).catch(() => {}); if (r.ro) r.ro.innerHTML = (r.read || []).map(([k, v]) => '<span><b>' + esc(String(k)) + '</b> ' + esc(String(v)) + '</span>').join(''); return; }
   if (sp.domain === 'phys') {
     const gh = sp.show.graph !== 'none' && r.showGraph && !sp.bare ? Math.round(h * 0.28) : 0, ah = h - gh;
@@ -675,6 +677,12 @@ function anRender(it, r) {
   if (r.ro) r.ro.innerHTML = (r.read || []).map(([k, v]) => '<span><b>' + esc(String(k)) + '</b> ' + esc(String(v)) + '</span>').join('');
 }
 /* ---------- the box on the page ---------- */
+/* the row of buttons of a drawing without a box, on a phone: under the picture or over it, whole inside the page */
+function scPill(d, hb, pill) {
+  const st = pill.style; if (pill.hidden || !d.isConnected) return; if (!itemsEl.classList.contains('phz')) { if (st.width) { st.width = ''; st.left = pill.classList.contains('cleanpill') ? '' : hb.style.left; st.top = pill.classList.contains('cleanpill') ? '' : hb.offsetTop + 34 + 'px'; } return; }
+  const it = findItem(d.dataset.id); if (!it) return; const z = (S.base || 1) * (S.zoom || 1), x = d.offsetLeft, y = d.offsetTop, dh = d.offsetHeight; st.left = '0px'; st.width = 'max-content'; const pw = Math.min(330, pill.offsetWidth + 1); st.width = pw + 'px'; const w = pw / z, h = pill.offsetHeight / z;
+  st.left = Math.round(clamp(x + (d.offsetWidth - w) / 2, 8, Math.max(8, W - 8 - w)) - x) + 'px'; const low = hb.offsetTop + hb.offsetHeight + 6; st.top = Math.round(y + dh + 6 + h < H ? dh + 6 : y - h - 6 > 0 ? -h - 6 : low) + 'px';
+}
 function buildScene(d, it, forExport) {
   it.spec = scClean(it.spec);
   const sp = it.spec, r = scRuntime(it);
@@ -755,7 +763,7 @@ function buildScene(d, it, forExport) {
     hb.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="10" r="1.6" fill="currentColor"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/><circle cx="15" cy="10" r="1.6" fill="currentColor"/></svg>';
     hb.addEventListener('pointerdown', (e) => e.stopPropagation());
     const pill = document.createElement('div'); pill.className = 'scnpill cleanpill no-ink'; pill.hidden = !r.open; pill.addEventListener('pointerdown', (e) => e.stopPropagation());
-    hb.onclick = (e) => { e.stopPropagation(); r.open = !r.open; pill.hidden = !r.open; hb.setAttribute('aria-expanded', r.open ? 'true' : 'false'); };
+    hb.onclick = (e) => { e.stopPropagation(); r.open = !r.open; pill.hidden = !r.open; hb.setAttribute('aria-expanded', r.open ? 'true' : 'false'); scPill(d, hb, pill); };
     const sb2 = head.querySelector('.sbtns');
     sb2.querySelectorAll('[data-s="play"],[data-s="reset"],[data-s="slow"]').forEach((x) => { if (!sp.animal && (!sp.t || !sp.t.speed)) x.hidden = true; });
     const pen = document.createElement('button'); pen.type = 'button'; pen.textContent = sp.pen ? 'สีเรียบ' : 'สีไม้'; pen.onclick = () => { const before = clone(S.page.items || []), items = clone(before), x = items.find((t) => t.id === it.id); if (!x) return; x.spec.pen = !x.spec.pen; setItems(items, before); };
@@ -793,7 +801,7 @@ function buildScene(d, it, forExport) {
       }
     }
     [...d.children].filter((x) => x !== cv && x !== r.box).forEach((x) => pill.appendChild(x));
-    d.appendChild(hb); d.appendChild(pill);
+    d.appendChild(hb); d.appendChild(pill); if (r.open) requestAnimationFrame(() => scPill(d, hb, pill));
   }
   if (sp.bare) {
     /* a small floating bar beside the drawing instead of a box */
@@ -804,17 +812,17 @@ function buildScene(d, it, forExport) {
     hb.style.left = hx + 'px'; hb.style.top = hy + 'px'; hb.addEventListener('pointerdown', (e) => e.stopPropagation());
     const pill = document.createElement('div'); pill.className = 'scnpill no-ink'; pill.hidden = !r.open; pill.style.left = Math.min(hx, Math.max(0, (it.w || W) - 450)) + 'px'; pill.style.top = (hy + 34) + 'px';
     pill.addEventListener('pointerdown', (e) => e.stopPropagation());
-    hb.onclick = (e) => { e.stopPropagation(); r.open = !r.open; pill.hidden = !r.open; hb.setAttribute('aria-expanded', r.open ? 'true' : 'false'); };
+    hb.onclick = (e) => { e.stopPropagation(); r.open = !r.open; pill.hidden = !r.open; hb.setAttribute('aria-expanded', r.open ? 'true' : 'false'); scPill(d, hb, pill); };
     if (r.auto == null) { r.auto = 1; if (animOn()) { r.playing = true; if (!scnRaf) scnRaf = requestAnimationFrame(scTick); pb.textContent = 'หยุด'; } }
     const sb2 = head.querySelector('.sbtns');
     const fb = document.createElement('button'); fb.type = 'button'; fb.textContent = 'แรง'; fb.setAttribute('aria-pressed', sp.show.fbd ? 'true' : 'false'); fb.onclick = () => { const live = findItem(it.id) || it; live.spec.show.fbd = !live.spec.show.fbd; fb.setAttribute('aria-pressed', live.spec.show.fbd ? 'true' : 'false'); scRender(live, r); savePage(); };
-    const mb = document.createElement('button'); mb.type = 'button'; mb.textContent = 'ปรับค่า'; mb.setAttribute('aria-pressed', 'false'); mb.onclick = () => { const o = pill.classList.toggle('open'); mb.setAttribute('aria-pressed', o ? 'true' : 'false'); };
+    const mb = document.createElement('button'); mb.type = 'button'; mb.textContent = 'ปรับค่า'; mb.setAttribute('aria-pressed', 'false'); mb.onclick = () => { const o = pill.classList.toggle('open'); mb.setAttribute('aria-pressed', o ? 'true' : 'false'); scPill(d, hb, pill); };
     sb2.insertBefore(fb, bk || null); sb2.insertBefore(mb, bk || null);
     const fold = document.createElement('button'); fold.type = 'button'; fold.textContent = 'ย่อ'; fold.title = 'ย่อแถบนี้ เหลือปุ่มเล็กที่มุมภาพ'; fold.onclick = () => { r.open = false; pill.hidden = true; hb.setAttribute('aria-expanded', 'false'); };
     const del = document.createElement('button'); del.type = 'button'; del.textContent = 'ลบ'; del.onclick = () => { const live = findItem(it.id); if (!live) return; const before = clone(S.page.items || []); setItems(before.filter((t) => t.id !== it.id), before); SCN.delete(it.id); }; sb2.appendChild(del);
     sb2.appendChild(fold);
     [...d.children].filter((x) => x !== cv && x !== r.box).forEach((x) => pill.appendChild(x));
-    d.appendChild(hb); d.appendChild(pill);
+    d.appendChild(hb); d.appendChild(pill); if (r.open) requestAnimationFrame(() => scPill(d, hb, pill));
   }
 }
 /* a model of bodies starts without a frame, out on the paper (owner 22 พ.ย. 2569: no frame by default, only what moves;
@@ -1355,12 +1363,14 @@ function mvStopped(sp, removed, touched) {
   return true;
 }
 async function openMotionPick() {
-  const sp = await spriteFromSel(); if (!sp) { toast('วงรอบภาพที่วาดหรือรูปที่แทรกก่อน'); return; }
+  const all = S.sel ? S.sel.strokes.slice() : [], sp = await spriteFromSel(); if (sp) sp.all = all; if (!sp) { toast('วงรอบภาพที่วาดหรือรูปที่แทรกก่อน'); return; }
   let sh = $('#motionSheet');
   if (!sh) { sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'motionSheet'; sh.innerHTML = '<div class="panel wide mvpanel" role="dialog" aria-label="เลือกการเคลื่อนที่"><div class="mvhead"><h2>ให้ภาพนี้เคลื่อนที่แบบไหน</h2><button class="btn" type="button" data-a="x">ยกเลิก</button></div><div class="mvbody"></div></div>'; document.body.appendChild(sh); sh.querySelector('[data-a="x"]').onclick = () => { sh.hidden = true; }; }
   const body = sh.querySelector('.mvbody'); body.innerHTML = '';
-  const url = URL.createObjectURL(sp.blob), pieces = motionPieces(sp);
-  const done = () => { sh.hidden = true; URL.revokeObjectURL(url); if (typeof selQuiet === 'function') selQuiet(); };
+  const url = URL.createObjectURL(sp.blob), pieces = motionPieces(sp), la = flagOn('lassomodel') && !S.present && !S.show ? {} : null;
+  /* the sheet may wait a moment before it shows: it does not come up any more when a choice was made, another one was asked for, or the page or the selection changed meanwhile */
+  let over = false; const run = sh._run = (sh._run || 0) + 1, pid0 = S.pid, sel0 = S.sel, wanted = () => !over && sh._run === run && S.pid === pid0 && S.sel === sel0;
+  const done = () => { over = true; sh.hidden = true; URL.revokeObjectURL(url); if (typeof selQuiet === 'function') selQuiet(); };
   const go = async (make, person) => { done(); const w = make === 'ai' ? mvWait(sp, true, 'AI กำลังดูภาพ', ['อ่านภาพ', 'สร้างสถานการณ์ตามหลักวิชา', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังสร้างกล่องแบบจำลอง', ['เตรียมภาพ', 'วางลงหน้า']); try { await placeMotion(sp, make, person, w); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนที่ไม่สำเร็จ ' + (e && e.code ? assetErr(e) : ''), 3500); } };
   let edge = 'bounce'; try { edge = store_ls.get('tp-edge') || 'bounce'; } catch (e) { /* default */ }
   const goHere = async (kind, act) => { done(); const w = mvWait(sp, false, 'กำลังทำให้ภาพเคลื่อนที่ได้', ['อ่านภาพที่วาด', 'วางลงหน้า']); try { await placeInPlace(sp, kind, act, edge); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนที่ไม่สำเร็จ', 3000); } };
@@ -1378,8 +1388,8 @@ async function openMotionPick() {
   const ta = say.querySelector('textarea'); ta.placeholder = pieces.length > 1 ? 'เช่น ชิ้นที่ 1 รถวิ่งไปทางขวาเร็ว ๆ ชิ้นที่ 2 ต้นไม้ไหวตามลม' : 'เช่น วิ่งไปทางซ้ายช้า ๆ แล้วหันกลับที่ขอบ หรือ กระโดดข้ามสิ่งที่ขวาง';
   say.querySelector('.mvrow small').textContent = AI.ready('read') ? 'AI จะอ่านคำบอกและดูภาพให้' : 'ใช้คำง่าย ๆ เช่น เดิน วิ่ง บิน ว่าย กระโดด หมุน ไหว ลอย ซ้าย ขวา เร็ว ช้า ชน';
   ta.value = ''; /* a fresh request every time: the words written for the last picture never carry over */
-  say.querySelector('.btn').onclick = async () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } if (canFlow && /(ลม|อากาศ|น้ำ|ของไหล).{0,12}ผ่าน/.test(t) && t.length < 40) { flow(/น้ำ|ของไหล/.test(t) ? 'water' : 'air'); return; } try { store_ls.set('tp-mv-say', t); } catch (e) { /* fine */ } done(); const w = AI.ready('read') ? mvWait(sp, true, 'AI กำลังอ่านคำบอก', ['อ่านคำบอกและดูภาพ', 'ทำให้แต่ละชิ้นเคลื่อนที่', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังทำให้ภาพเคลื่อนที่ตามที่บอก', ['อ่านคำบอก', 'วางลงหน้า']); try { await motionDo(t, sp, pieces, w); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนไหวไม่สำเร็จ', 3000); } };
-  top.append(fig, say); body.appendChild(top);
+  say.querySelector('.btn').onclick = async () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } if (canFlow && /(ลม|อากาศ|น้ำ|ของไหล).{0,12}ผ่าน/.test(t) && t.length < 40) { flow(/น้ำ|ของไหล/.test(t) ? 'water' : 'air'); return; } if (la && t.length < 60) { try { await need('lassomodel'); if (await laWords(t, sp, la)) return; } catch (e) { /* the other ways */ } } try { store_ls.set('tp-mv-say', t); } catch (e) { /* fine */ } done(); const w = AI.ready('read') ? mvWait(sp, true, 'AI กำลังอ่านคำบอก', ['อ่านคำบอกและดูภาพ', 'ทำให้แต่ละชิ้นเคลื่อนที่', 'วางลงหน้า']) : mvWait(sp, false, 'กำลังทำให้ภาพเคลื่อนที่ตามที่บอก', ['อ่านคำบอก', 'วางลงหน้า']); try { await motionDo(t, sp, pieces, w); w.close(); } catch (e) { w.close(); toast('ทำให้ภาพเคลื่อนไหวไม่สำเร็จ', 3000); } };
+  top.append(fig, say); body.appendChild(top); if (la && flagOn('names') && all.length) need('naming').then(() => { if (top.isConnected) NM.field(say, all, sp.box, () => { if (sp.la) { sp.la.nm = undefined; laFirst(sp, la); } }); }).catch(() => {}); body.classList.remove('laon'); body.scrollTop = 0;
   /* or pick from ready-made choices, one group at a time */
   const tabs = document.createElement('div'); tabs.className = 'seg mvtabs'; tabs.setAttribute('role', 'tablist');
   const panes = {};
@@ -1387,7 +1397,7 @@ async function openMotionPick() {
   for (const [k, n] of T) { const b = document.createElement('button'); b.type = 'button'; b.dataset.t = k; b.textContent = n; b.setAttribute('role', 'tab'); tabs.appendChild(b); panes[k] = document.createElement('div'); panes[k].className = 'mvpane'; }
   body.append(tabs, ...Object.values(panes));
   /* task 8.14: words among what is selected can be made into a picture of what they say; the choices here stay */
-  if (flagOn('moving')) need('moving').then(() => { if (!sh.hidden && top.isConnected) mgOffer(top, done); }).catch(() => {});
+  if (flagOn('moving')) need('moving').then(() => { if ((la ? wanted() : !sh.hidden) && top.isConnected) mgOffer(top, done); }).catch(() => {});
   const show = (k) => { for (const b of tabs.children) b.setAttribute('aria-selected', b.dataset.t === k ? 'true' : 'false'); for (const [kk, el] of Object.entries(panes)) el.hidden = kk !== k; try { store_ls.set('tp-mv-tab', k); } catch (e) { /* fine */ } };
   for (const b of tabs.children) b.onclick = () => show(b.dataset.t);
   const card = (name, hint, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mvopt'; b.innerHTML = '<b></b><span></span>'; b.querySelector('b').textContent = name; b.querySelector('span').textContent = hint; b.onclick = fn; return b; };
@@ -1410,13 +1420,17 @@ async function openMotionPick() {
   }
   const grid = document.createElement('div'); grid.className = 'mvgrid';
   /* what was drawn, in moving air or water (task 9.11): the lines are what the stream goes round */
-  const flow = (fl) => { done(); if (typeof planSimOk === 'function' && !planSimOk(null)) return; need('fluid').then(() => FLU.around(sp.refs, sp.box, fl)).catch((e) => { if (!e || !e.off) toast('โหลดส่วนนี้ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 3000); }); }, canFlow = typeof flOn === 'function' && flOn() && sp.refs.length > 0;
-  if (canFlow) grid.append(card('ให้ลมพัดผ่าน', 'ดูลมอ้อมสิ่งที่วาดและวนด้านหลัง', () => flow('air')), card('ให้น้ำไหลผ่าน', 'ดูน้ำอ้อมสิ่งที่วาดและวนด้านหลัง', () => flow('water')));
+  const flow = (fl) => { done(); if (typeof planSimOk === 'function' && !planSimOk(null)) return; Promise.all([need('fluid'), nmSpeed(sp.refs, sp.box)]).then(([, U]) => FLU.around(sp.refs, sp.box, fl, U)).catch((e) => { if (!e || !e.off) toast('โหลดส่วนนี้ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 3000); }); }, canFlow = typeof flOn === 'function' && flOn() && sp.refs.length > 0;
+  const wind = canFlow ? card('ให้ลมพัดผ่าน', 'ดูลมอ้อมสิ่งที่วาดและวนด้านหลัง', () => flow('air')) : null, water = canFlow ? card('ให้น้ำไหลผ่าน', 'ดูน้ำอ้อมสิ่งที่วาดและวนด้านหลัง', () => flow('water')) : null;
+  if (canFlow) grid.append(wind, water);
   for (const [k, name, hint, make] of MOTIONS) grid.appendChild(card(name, hint, () => go(make)));
   panes.sim.appendChild(exEl('p', 'mvnote', 'แยกออกเป็นกล่องแบบจำลอง มีกราฟและแผนภาพแรงครบ'));
   panes.sim.appendChild(grid);
   if (AI.ready('draw')) { const ai = document.createElement('button'); ai.type = 'button'; ai.className = 'btn mvai'; ai.textContent = 'ให้ AI ดูภาพแล้วสร้างสถานการณ์ให้เอง'; ai.onclick = () => go('ai'); panes.sim.appendChild(ai); }
   let t0 = 'life'; try { t0 = store_ls.get('tp-mv-tab') || 'life'; } catch (e) { /* default */ } show(panes[t0] ? t0 : 'life');
+  /* what fits the drawing comes first (app/lasso.js, switch "lassomodel"); the sheet waits a moment for it, so nothing jumps */
+  if (la) { Object.assign(la, { body, tabs, panes, card, done, wind, water, tell: (t) => { say.querySelector('.mvrow small').textContent = t; } }); try { await Promise.race([need('lassomodel').then(() => laOffer(sp, la)).then(() => { body.dataset.la = '1'; }), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* the choices as before */ } }
+  if (la && !wanted()) return;
   sh.hidden = false;
 }
 async function placeMotion(sp, make, person, W8) {
@@ -1795,7 +1809,7 @@ function renderScenePicker(box, dom, q) {
   const tabs = document.createElement('div'); tabs.className = 'chips'; box.appendChild(tabs);
   /* the notebook's own subject first */
   const order = SCENE_SUBJ.slice().sort((a, b) => (a[0] === own ? -1 : b[0] === own ? 1 : 0));
-  for (const [k, n] of order) { const cnt = (SCENE_TPL[k] || []).length + (k === 'phys' ? Object.keys(SIMS).length + (MODOK.circuit && flagOn('circuit') ? CK_COUNT : 0) + (flagOn('magnet') ? MAG_LIST.length : 0) + (flagOn('maker') ? MAKER_LIST.length : 0) : k === 'math' && flagOn('solid') ? SOL_LIST.length : 0); const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n + ' ' + cnt; b.dataset.d = k; b.setAttribute('aria-pressed', !q && k === dom ? 'true' : 'false'); b.onclick = () => renderScenePicker(box, k); tabs.appendChild(b); }
+  for (const [k, n] of order) { const cnt = (SCENE_TPL[k] || []).length + (k === 'phys' ? Object.keys(SIMS).length + (MODOK.circuit && flagOn('circuit') ? CK_COUNT : 0) + (flagOn('magnet') ? MAG_LIST.length : 0) + (flagOn('maker') ? MAKER_LIST.length : 0) : k === 'math' && flagOn('solid') ? SOL_LIST.length : k === 'bio' && flagOn('body') ? BODY_LIST.length : 0); const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n + ' ' + cnt; b.dataset.d = k; b.setAttribute('aria-pressed', !q && k === dom ? 'true' : 'false'); b.onclick = () => renderScenePicker(box, k); tabs.appendChild(b); }
   const ai = document.createElement('div'); ai.className = 'scnai';
   ai.innerHTML = '<label class="field"><span>ไม่มีแบบที่ต้องการ อธิบายสิ่งที่อยากให้เคลื่อนที่ แล้วให้ AI สร้าง</span><textarea rows="2" placeholder="เช่น กล่อง 2 kg ถูกดึงด้วยแรง 10 N ทำมุม 30 องศา บนพื้นที่มีแรงเสียดทาน 0.2"></textarea></label><button class="btn solid" type="button">สร้างแบบจำลอง</button><div class="note small">หรือวาดภาพบนหน้า วงรอบด้วยบ่วงเลือก แล้วกด "เคลื่อนที่ได้"</div>';
   ai.querySelector('button').onclick = async () => {
@@ -1840,6 +1854,7 @@ function renderScenePicker(box, dom, q) {
     /* solids and coordinates in space (task 9.1, m/solid.js) */
     if (d === 'math' && flagOn('solid')) { const sh = document.createElement('div'); box.appendChild(sh); if (slSheet) shown += slSheet(sh, q); else { if (SOL_LIST.some((x) => !q || (x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q))) shown++; need('solid').then(() => sh.isConnected && slSheet(sh, q)).catch(() => {}); } }
     /* magnetism (task 8.23, m/magnet.js): its own pictures, put in when the part is there */
+    if (d === 'bio' && flagOn('body')) { const hh = document.createElement('div'); box.appendChild(hh); if (hbPick) shown += hbPick(hh, q); else { if (BODY_LIST.some((x) => !q || (x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q))) shown++; need('body').then(() => hh.isConnected && hbPick(hh, q)).catch(() => {}); } }
     if (d === 'phys' && flagOn('magnet')) { const mh = document.createElement('div'); box.appendChild(mh); if (mnPick) shown += mnPick(mh, q); else { const n = MAG_LIST.some((x) => !q || (x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q)); if (n) shown++; need('magnet').then(() => mh.isConnected && mnPick(mh, q)).catch(() => {}); } }
     /* a board that is programmed (task 9.15, m/maker.js) */
     if (d === 'phys' && flagOn('maker')) { const bh = document.createElement('div'); box.appendChild(bh); if (bvPick) shown += bvPick(bh, q); else { if (MAKER_LIST.some((x) => !q || ('บอร์ด โค้ด arduino micro:bit ' + x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().includes(q))) shown++; need('maker').then(() => bh.isConnected && !bh.firstChild && bvPick(bh, q)).catch(() => {}); } }

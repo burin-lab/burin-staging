@@ -15,6 +15,9 @@ const mgR = (j, k) => { const x = Math.sin(j * 127.1 + (k || 0) * 311.7 + 1.3) *
 
 /* ----- the pen: the same calls draw on a canvas or write SVG. A path is a flat list of commands: M L (x y), Q (cx cy x y),
    C (six), O (x y rx ry turn) an oval, R (x y w h r) a box with round corners, Z ----- */
+/* on a dark board the colours stay what they are (a yellow sun, red blood); only what is dark is made light: words, lines, arrowheads */
+let MG_NIGHT = ''; const MG_LIT = new Map();
+function mgLit(h, a) { if (!MG_NIGHT || !/^#[0-9a-f]{6}$/i.test(h || '')) return h; const k = h + a; let r = MG_LIT.get(k); if (r) return r; const v = [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)), y = (v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11) / 255, t = y < a ? Math.min(0.86, (a + 0.1 - y) / (1 - y)) : 0; r = '#' + v.map((x) => Math.round(x + (255 - x) * t).toString(16).padStart(2, '0')).join(''); MG_LIT.set(k, r); return r; }
 function mgPen(c, out) {
   const n = (v) => String(Math.round(v * 10) / 10), g = {}, esc1 = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   g.p = (d, o) => {
@@ -30,8 +33,8 @@ function mgPen(c, out) {
         case 'R': { const x = d[i + 1], y = d[i + 2], w = d[i + 3], h = d[i + 4], r = Math.max(0, Math.min(d[i + 5], w / 2, h / 2)); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); i += 6; break; }
         default: c.closePath(); i++;
       }
-      c.globalAlpha = o.o == null ? 1 : o.o; if (o.f) { c.fillStyle = o.f; c.fill(); }
-      if (o.s) { c.strokeStyle = o.s; c.lineWidth = o.w || 2; c.setLineDash(o.d || []); c.stroke(); } c.globalAlpha = 1; return;
+      c.globalAlpha = o.o == null ? 1 : o.o; if (o.f) { c.fillStyle = mgLit(o.f, 0.3); c.fill(); }
+      if (o.s) { c.strokeStyle = mgLit(o.s, 0.5); c.lineWidth = o.w || 2; c.setLineDash(o.d || []); c.stroke(); } c.globalAlpha = 1; return;
     }
     let q = ''; for (let i = 0; i < d.length;) {
       const k = d[i]; if (k === 'M' || k === 'L') { q += k + n(d[i + 1]) + ' ' + n(d[i + 2]); i += 3; } else if (k === 'Q') { q += 'Q' + d.slice(i + 1, i + 5).map(n).join(' '); i += 5; } else if (k === 'C') { q += 'C' + d.slice(i + 1, i + 7).map(n).join(' '); i += 7; }
@@ -44,7 +47,7 @@ function mgPen(c, out) {
   /* words: c colour, a anchor (start middle end), b bold, i italic serif (a quantity), h a pale edge so a line behind does not cross them */
   g.t = (t, x, y, z, o) => {
     o = o || {}; if (o.o != null && o.o <= 0.01) return; const a = o.a || 'start', col = o.c || MC.ink, w = o.b ? 700 : 500, fam = o.i ? 'Times New Roman, serif' : MG_FONT;
-    if (c) { c.font = (o.i ? 'italic ' : '') + w + ' ' + z + 'px ' + (o.i ? '"Times New Roman", serif' : MG_FONT); c.textAlign = a === 'middle' ? 'center' : a; c.globalAlpha = o.o == null ? 1 : o.o; if (o.h !== 0) { c.strokeStyle = o.h || MC.paper; c.lineWidth = 4; c.setLineDash([]); c.strokeText(t, x, y); } c.fillStyle = col; c.fillText(t, x, y); c.globalAlpha = 1; return; }
+    if (c) { c.font = (o.i ? 'italic ' : '') + w + ' ' + z + 'px ' + (o.i ? '"Times New Roman", serif' : MG_FONT); c.textAlign = a === 'middle' ? 'center' : a; c.globalAlpha = o.o == null ? 1 : o.o; if (o.h !== 0) { c.strokeStyle = MG_NIGHT || o.h || MC.paper; c.lineWidth = 4; c.setLineDash([]); c.strokeText(t, x, y); } c.fillStyle = o.h === 0 ? mgLit(col, 0.2) : mgLit(col, 0.68); c.fillText(t, x, y); c.globalAlpha = 1; return; }
     out.push('<text x="' + n(x) + '" y="' + n(y) + '" font-family="' + fam + '" font-size="' + n(z) + '" font-weight="' + w + '"' + (o.i ? ' font-style="italic"' : '') + ' text-anchor="' + a + '" fill="' + col + '"' + (o.h !== 0 ? ' stroke="' + (o.h || MC.paper) + '" stroke-width="4" stroke-linejoin="round" paint-order="stroke"' : '') + (o.o != null && o.o < 1 ? ' opacity="' + Math.round(o.o * 100) / 100 + '"' : '') + '>' + esc1(t) + '</text>');
   };
   g.dot = (x, y, r, f, o) => g.p(['O', x, y, r, r, 0], Object.assign({ f }, o || {}));
@@ -175,7 +178,7 @@ const MG_T = {
     read: (m) => [[tr('ไอน้ำที่อากาศรับได้มากที่สุด', 'most vapour the air can hold'), mgU(mgN(mgxVapour(m.p.T)), 'hPa')]],
     draw(g, m, s) {
       const { i, u, k } = s, wet = mgxVapour(m.p.T) / mgxVapour(40), rain = i === 2 ? mgE(u, 0.2, 0.4) * (1 - 0.6 * mgE(u, 0.92, 1)) : 0, flow = i === 3 ? 1 : i === 2 ? mgE(u, 0.6, 1) * 0.7 : 0.25;
-      g.p(['R', 14, 78, 692, 324, 10], { f: MC.sky });
+      if (!MG_BARE) g.p(['R', 14, 78, 692, 324, 10], { f: MC.sky });
       /* sun */ for (let j = 0; j < 12; j++) { const a = j / 12 * 6.2832 + k * 0.12; g.p(['M', 82 + Math.cos(a) * 36, 134 + Math.sin(a) * 36, 'L', 82 + Math.cos(a) * 46, 134 + Math.sin(a) * 46], { s: MC.sun, w: 3.5 }); } g.dot(82, 134, 28, MC.sun, { s: '#C98E1E', w: 2 });
       /* the land over its water-holding layer */
       g.p(['M', 300, 402, 'L', 330, 326, 'Q', 430, 306, 500, 254, 'Q', 566, 196, 612, 192, 'Q', 652, 196, 706, 246, 'L', 706, 402, 'Z'], { f: '#BFD0A2' }); g.p(['M', 330, 326, 'Q', 430, 306, 500, 254, 'Q', 566, 196, 612, 192, 'Q', 652, 196, 706, 246], { s: '#5E7B4A', w: 3 });
@@ -305,7 +308,7 @@ const MG_T = {
     read(m, s) { const d = mgxSunLat(this.lon(s)); return [[tr('ดวงอาทิตย์ตอนเที่ยงสูง', 'noon sun height'), mgN(mgxNoon(m.p.lat, d)) + '°'], [tr('กลางวันยาว', 'daylight'), mgU(mgN(mgxDay(m.p.lat, d)), tr('ชั่วโมง', 'hours'))]]; },
     draw(g, m, s) {
       const L = this.lon(s), dec = mgxSunLat(L), th = (90 + L) * Math.PI / 180, cx = 226, cy = 244, rx = 164, ry = 92, rad = Math.PI / 180, pos = (a) => [cx + rx * Math.cos(a), cy - ry * Math.sin(a)];
-      g.p(['R', 14, 78, 430, 324, 12], { f: '#EEF2F8' }); g.p(['O', cx, cy, rx, ry, 0], { s: '#9AA6B5', w: 2, d: [6, 7] });
+      if (!MG_BARE) g.p(['R', 14, 78, 430, 324, 12], { f: '#EEF2F8' }); g.p(['O', cx, cy, rx, ry, 0], { s: '#9AA6B5', w: 2, d: [6, 7] });
       const globe = (x, y, r, o) => { const to = Math.atan2(cy - y, cx - x); g.dot(x, y, r, '#8FBDDD', { o }); const P = []; for (let j = 0; j <= 14; j++) { const q = to + Math.PI / 2 + j / 14 * Math.PI; P.push([x + r * Math.cos(q), y + r * Math.sin(q)]); } g.p(['M', P[0][0], P[0][1]].concat(...P.slice(1).map((q) => ['L', q[0], q[1]]), ['Z']), { f: '#37506E', o: 0.8 * o }); const ax = Math.sin(MG_TILT * rad), ay = -Math.cos(MG_TILT * rad); g.p(['M', x - ax * r * 1.55, y - ay * r * 1.55, 'L', x + ax * r * 1.55, y + ay * r * 1.55], { s: MC.red, w: 2.6, o }); g.dot(x, y, r, null, { s: MC.ink, w: 1.8, o }); };
       const names = [tr('มี.ค.', 'Mar'), tr('มิ.ย.', 'Jun'), tr('ก.ย.', 'Sep'), tr('ธ.ค.', 'Dec')], E = pos(th), far = Math.sin(th) > 0;
       const sun = () => { for (let j = 0; j < 12; j++) { const a = j / 12 * 6.2832 + s.k * 0.15; g.p(['M', cx + 29 * Math.cos(a), cy + 29 * Math.sin(a), 'L', cx + 38 * Math.cos(a), cy + 38 * Math.sin(a)], { s: MC.sun, w: 3 }); } g.dot(cx, cy, 23, MC.sun, { s: '#C98E1E', w: 2 }); };
@@ -492,22 +495,24 @@ const mgTitle = (m) => m.t || MG_T[m.k].ti();
 function mgSteps(m) { return MG_T[m.k].steps(m).map(([n, c], i) => { const cap = (m.c && m.c[i]) || c; return { n, c: cap, d: mgClamp(3.4 + cap.length * 0.05, 5, 10.5) }; }); }
 
 /* ---------- one frame: the same for the canvas and the still ---------- */
-function mgDraw(g, m, i, u, k) {
+let MG_BARE = false; /* no card and no sky behind it: the paper of the notebook shows through (owner, 26 Dec 2026) */
+function mgDraw(g, m, i, u, k, bare) {
+  MG_BARE = !!bare;
   const T = MG_T[m.k], St = mgSteps(m), n = St.length, s = { i, u, k, d: St[i].d };
-  g.p(['R', 1, 1, MGW - 2, MGH - 2, 18], { f: MC.paper, s: MC.line, w: 2 });
+  if (!bare) g.p(['R', 1, 1, MGW - 2, MGH - 2, 18], { f: MC.paper, s: MC.line, w: 2 });
   /* the numbers, then the picture under the words */
   T.draw(g, m, s);
   const F = mgFit(mgTitle(m), 500, 1, 23, 15, 1); g.t(F.L[0], 22, 34, F.z, { b: 1 });
   let x = 22; for (const [a, b] of T.read(m, s)) { const wa = mgWide(a, 15.5), wb = mgWide(String(b), 17, 1); if (x + wa + wb > 704) break; g.t(a, x, 62, 15.5, { c: MC.mut }); g.t(String(b), x + wa + 7, 62, 17, { b: 1, c: '#1F5688' }); x += wa + wb + 28; }
   const w = Math.min(22, 170 / n); for (let j = 0; j < n; j++) { const a = MGW - 20 - (n - j) * w; g.p(['R', a, 24, w - 5, 7, 3.5], { f: '#DCE2EA' }); if (j < i || (j === i && u > 0.02)) g.p(['R', a, 24, (w - 5) * (j < i ? 1 : Math.max(0.35, u)), 7, 3.5], { f: MC.orange }); }
   /* the caption, in time with the picture */
-  g.p(['R', 12, 408, MGW - 24, 80, 14], { f: '#F3EFE6' }); g.dot(42, 448, 17, MC.orange); g.t(String(i + 1), 42, 455, 20, { a: 'middle', b: 1, c: '#FFFFFF', h: 0 });
-  const C = mgFit(St[i].c, 622, 2, 22, 14), lh = C.z * 1.45, y0 = 448 + C.z * 0.34 - (C.L.length - 1) * lh / 2; C.L.forEach((t, j) => g.t(t, 72, y0 + j * lh, C.z, { h: 0 }));
+  if (!bare) g.p(['R', 12, 408, MGW - 24, 80, 14], { f: '#F3EFE6' }); g.dot(42, 448, 17, MC.orange); g.t(String(i + 1), 42, 455, 20, { a: 'middle', b: 1, c: '#FFFFFF', h: 0 });
+  const C = mgFit(St[i].c, 622, 2, 22, 14), lh = C.z * 1.45, y0 = 448 + C.z * 0.34 - (C.L.length - 1) * lh / 2; C.L.forEach((t, j) => g.t(t, 72, y0 + j * lh, C.z, bare ? {} : { h: 0 }));
 }
 /* the clock at a moment of the timeline, so a still is always the same picture */
 const mgClock = (m, i, u) => { const St = mgSteps(m); let t = 0; for (let j = 0; j < i; j++) t += St[j].d; return t + u * St[i].d; };
-function mgSvg(m) {
-  const T = MG_T[m.k], at = m.hold != null ? [m.hold, m.hu == null ? 1 : m.hu] : T.still, out = []; mgDraw(mgPen(null, out), m, at[0], at[1], mgClock(m, at[0], at[1]));
+function mgSvg(m, bare) {
+  const T = MG_T[m.k], at = m.hold != null ? [m.hold, m.hu == null ? 1 : m.hu] : T.still, out = []; mgDraw(mgPen(null, out), m, at[0], at[1], mgClock(m, at[0], at[1]), bare);
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + MGW + ' ' + MGH + '" role="img">' + out.join('') + '</svg>';
 }
 
@@ -529,7 +534,7 @@ function mgPaint(it, r) {
   const cv = r.cv; if (!cv) return; const w = cv.clientWidth || it.w || 560; if (!w) return;
   /* as sharp as the screen, at most 1.5 million points */
   const k = Math.min(w / MGW * (window.devicePixelRatio || 1) * Math.max(0.3, (S.base || 1) * (S.zoom || 1)), 2.05), W2 = Math.round(MGW * k), H2 = Math.round(MGH * k); if (cv.width !== W2 || cv.height !== H2) { cv.width = W2; cv.height = H2; }
-  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, H2); c.setTransform(W2 / MGW, 0, 0, H2 / MGH, 0, 0); c.lineCap = c.lineJoin = 'round'; mgDraw(mgPen(c), it.mov, r.i, r.u, r.k);
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, H2); c.setTransform(W2 / MGW, 0, 0, H2 / MGH, 0, 0); c.lineCap = c.lineJoin = 'round'; const pl = plainIt(it); MG_NIGHT = pl && !plainBare(it) ? ((S.page && S.page.paper) === 'board' && !darkBg(curBg()) ? '#22382F' : bgHex(curBg())) : ''; try { mgDraw(mgPen(c), it.mov, r.i, r.u, r.k, pl); } finally { MG_NIGHT = ''; } /* the still picture keeps its card on dark paper */
 }
 function mgTick(ts) {
   MG.raf = 0; const dt = MG.last ? Math.min(0.1, (ts - MG.last) / 1000) : 0.016; if (MG.last && dt < 0.0135) { MG.raf = requestAnimationFrame(mgTick); return; } MG.last = ts; let any = false;
@@ -541,9 +546,10 @@ function mgBtn(r) { const b = r.pb; if (!b) return; const t = r.playing ? tr('�
 /* the button of the page that plays or stops everything */
 const mgIs = (id) => { const r = MG.rt.get(id); return !!(r && r.playing); };
 function mgSet(id, on) { const r = MG.rt.get(id), it = findItem(id); if (!r || !it) return; if (on && mgStill()) return; r.playing = on; r.stop = null; if (on) mgKick(); mgBtn(r); }
+const mgRe = (it) => { it.svg = mgSvg(it.mov, plainBare(it)); };
 /* what the presenter does goes with the page, quietly: the same element stays, nothing is drawn anew here */
 function mgKeep(it, f) {
-  if (!mgMay(it)) return; f(it.mov); it.svg = mgSvg(it.mov); const r = MG.rt.get(it.id); if (r) r.key = it.mov.hold == null ? '' : it.mov.hold + ':' + it.mov.hu;
+  if (!mgMay(it)) return; f(it.mov); mgRe(it); const r = MG.rt.get(it.id); if (r) r.key = it.mov.hold == null ? '' : it.mov.hold + ':' + it.mov.hu;
   const el = itemElOf(it.id); if (el) { el._sig = JSON.stringify(Object.assign({}, it, { x: 0, y: 0, w: 0 })); const o = el.querySelector('svg.mgstill'); if (o) mgStillIn(o.parentNode, it); } savePage();
 }
 function mgStillIn(d, it) { const o = d.querySelector('svg.mgstill'), t = document.createElement('div'); t.innerHTML = cleanSvg(it.svg) || ''; const s = t.querySelector('svg'); if (!s) return; s.setAttribute('class', 'mgstill'); if (o) o.replaceWith(s); else d.insertBefore(s, d.firstChild); }
@@ -559,7 +565,7 @@ function mgPlay(it) {
 /* ---------- the box ---------- */
 function mgStyle() {
   if ($('#mgStyle')) return; const s = document.createElement('style'); s.id = 'mgStyle';
-  s.textContent = '.item.mgbox .mgpic{position:relative}.item.mgbox .mgpic svg{border-radius:18px}.item.mgbox .mgpic canvas{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:18px;pointer-events:none}.item.mgbox .mgpic.on svg{visibility:hidden}'
+  s.textContent = '.item.mgbox .mgpic,.item.mgbox .mgbar{pointer-events:auto}/* else no finger reaches the buttons nor the picture; the pen still writes on it, a finger still moves the page */.item.mgbox .mgpic{position:relative}.item.mgbox .mgpic svg{border-radius:18px}.item.mgbox .mgpic canvas{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:18px;pointer-events:none}.item.mgbox .mgpic.on svg{visibility:hidden}'
     + '.item.mgbox .mgbar{display:flex;flex-wrap:wrap;align-items:center;gap:calc(6px*var(--mk,1)) calc(8px*var(--mk,1));margin-top:calc(6px*var(--mk,1));padding:calc(5px*var(--mk,1)) calc(8px*var(--mk,1));border-radius:calc(14px*var(--mk,1));background:#FFFEFA;border:1.5px solid #D8DDE4;color:#2B3440;font:600 calc(15px*var(--mk,1))/1.3 var(--ui)}'
     + '.item.mgbox .mgbar button{min-width:calc(44px*var(--mk,1));min-height:calc(44px*var(--mk,1));padding:0 calc(12px*var(--mk,1));border-radius:calc(12px*var(--mk,1));border:1px solid #D6DCE4;background:#FFFFFF;color:#2B3440;font:inherit;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center}'
     + '.item.mgbox .mgbar .mgmain{background:#EAF1F9;border-color:#A9C3DF;color:#1F5688;min-width:calc(76px*var(--mk,1))}.item.mgbox .mgbar button svg{width:calc(20px*var(--mk,1));height:calc(20px*var(--mk,1));display:block}.item.mgbox .mgbar button:focus-visible{outline:3px solid #2F6FB0;outline-offset:1px}'
@@ -599,7 +605,7 @@ function mgEdit(id) {
   const it = findItem(id); if (!it || !it.mov || !mgMay(it)) return; mgStyle(); let sh = $('#mgSheet'); if (!sh) { sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'mgSheet'; sh.hidden = true; sh.innerHTML = '<div class="panel" role="dialog" aria-label="แก้คำบรรยาย"><div class="histtop"><h2>แก้คำบรรยาย</h2><button class="btn" type="button" data-x="off">ปิด</button></div><div class="mgw"></div><div class="mgf"><button class="btn" type="button" data-x="own">ใช้คำของแอป</button><button class="btn solid" type="button" data-x="ok">บันทึก</button></div></div>'; document.body.appendChild(sh); sh.addEventListener('click', (e) => { if (e.target === sh) sh.hidden = true; }); }
   const m = it.mov, w = sh.querySelector('.mgw'), St = mgSteps(m), own = !m.e; w.textContent = ''; const t = document.createElement('input'); t.className = 'mgt'; t.maxLength = 70; t.value = mgTitle(m); t.setAttribute('aria-label', 'ชื่อเรื่อง'); w.appendChild(t);
   const rows = St.map((s, i) => { const r = document.createElement('div'), b = document.createElement('b'), c = document.createElement('div'), a = document.createElement('textarea'); r.className = 'mgr'; b.textContent = i + 1; a.rows = 2; a.maxLength = 220; a.value = s.c; a.setAttribute('aria-label', 'คำบรรยายขั้นที่ ' + (i + 1)); let n = null; if (m.e) { n = document.createElement('input'); n.maxLength = 70; n.value = s.n; n.setAttribute('aria-label', 'ชื่อขั้นที่ ' + (i + 1)); c.appendChild(n); } c.appendChild(a); r.append(b, c); w.appendChild(r); return { a, n, was: s.c }; });
-  sh.querySelector('[data-x="own"]').hidden = !own || !(m.c || m.t); const save = (reset) => { const items = clone(S.page.items || []), x = items.find((q) => q.id === id); if (!x) { sh.hidden = true; return; } const q = x.mov; if (reset) { delete q.c; delete q.t; } else { q.t = t.value.trim() === MG_T[q.k].ti() ? '' : t.value; if (q.e) rows.forEach((r, i) => { q.e[i].n = r.n.value.trim() || q.e[i].n; q.e[i].c = r.a.value; }); else { const base = MG_T[q.k].steps(q); q.c = rows.map((r, i) => (r.a.value.trim() && r.a.value.trim() !== base[i][1] ? r.a.value : null)); } } x.mov = mgClean(q); x.svg = mgSvg(x.mov); x.alt = 'ภาพเคลื่อนไหว ' + mgTitle(x.mov); setItems(items, clone(S.page.items || [])); sh.hidden = true; };
+  sh.querySelector('[data-x="own"]').hidden = !own || !(m.c || m.t); const save = (reset) => { const items = clone(S.page.items || []), x = items.find((q) => q.id === id); if (!x) { sh.hidden = true; return; } const q = x.mov; if (reset) { delete q.c; delete q.t; } else { q.t = t.value.trim() === MG_T[q.k].ti() ? '' : t.value; if (q.e) rows.forEach((r, i) => { q.e[i].n = r.n.value.trim() || q.e[i].n; q.e[i].c = r.a.value; }); else { const base = MG_T[q.k].steps(q); q.c = rows.map((r, i) => (r.a.value.trim() && r.a.value.trim() !== base[i][1] ? r.a.value : null)); } } x.mov = mgClean(q); mgRe(x); x.alt = 'ภาพเคลื่อนไหว ' + mgTitle(x.mov); setItems(items, clone(S.page.items || [])); sh.hidden = true; };
   sh.querySelector('[data-x="ok"]').onclick = () => save(false); sh.querySelector('[data-x="own"]').onclick = () => save(true); sh.querySelector('[data-x="off"]').onclick = () => { sh.hidden = true; }; closeSheets(); sh.hidden = false;
 }
 
