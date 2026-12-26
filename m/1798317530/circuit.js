@@ -737,11 +737,12 @@ function ckTell(c, W, T) {
 }
 function ckBarRead() { const B = CKR.bar, rt = B && CKRT.get(B.id); if (!rt) return; const o = rt.s.at[B.p], p = rt.C.p.find((x) => x.i === B.p); if (!o || !p || ckUnk(rt.C)) { B.rd.textContent = ''; return; } const z = (x, m) => (Math.abs(x) < m ? 0 : Math.abs(x)); const t = p.k === 'gnd' ? '' : ckNum(z(o.ri, 1e-8), 'A') + (CK_COND[p.k] ? '' : '  ' + ckNum(z(o.rv, 1e-6), 'V') + (['cap', 'ind'].includes(p.k) ? '' : '  ' + ckNum(z(o.rp, 1e-9), 'W'))); if (B.rd.textContent !== t) B.rd.textContent = t; }
 function ckBarPlace() {
-  const B = CKR.bar, rt = CKRT.get(B.id), p = rt.C.p.find((x) => x.i === B.p), m = p.k === 'gnd' ? p.a : ckGeo(p).m, r = rt.host.getBoundingClientRect(), k = r.width / rt.V.b[2], x = r.left + (m[0] - rt.V.b[0]) * k, y = r.top + (m[1] - rt.V.b[1]) * k, w = B.d.offsetWidth, h = B.d.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, gap = 34 * k + 12, top = 60;
+  const B = CKR.bar, rt = CKRT.get(B.id), p = rt.C.p.find((x) => x.i === B.p), m = p.k === 'gnd' ? p.a : ckGeo(p).m, r = rt.host.getBoundingClientRect(), k = r.width / rt.V.b[2], x = r.left + (m[0] - rt.V.b[0]) * k, y = r.top + (m[1] - rt.V.b[1]) * k, w = B.d.offsetWidth, h = B.d.offsetHeight, vw = window.innerWidth, T = document.getElementById('palTalk'), ty = T && T.offsetHeight ? T.getBoundingClientRect().top : 0, vh = ty > window.innerHeight * 0.6 ? ty : window.innerHeight /* over the strip one talks to the companion in */, gap = 34 * k + 12, top = 60;
   /* beside the whole circuit when there is room (nothing of it covered), else over or under the part */
   const side = r.right + 10 + w < vw - 8 ? r.right + 10 : r.left - 10 - w > 8 ? r.left - 10 - w : 0; if (side && r.bottom + 8 + h >= vh - 8) { B.d.style.left = Math.round(side) + 'px'; B.d.style.top = Math.round(Math.max(130, Math.min(vh - h - 8, y - h / 2))) + 'px'; return; }
   let Y = r.bottom + 8 + h < vh - 8 ? r.bottom + 8 : r.top - h - 8 > top ? r.top - h - 8 : y - gap - h > top ? y - gap - h : Math.min(vh - h - 8, y + gap); B.d.style.left = Math.round(Math.max(8, Math.min(vw - w - 8, x - w / 2))) + 'px'; B.d.style.top = Math.round(Math.max(8, Y)) + 'px';
 }
+document.addEventListener('burin-talk', () => { if (CKR.bar && CKR.bar.d.isConnected && CKRT.get(CKR.bar.id)) ckBarPlace(); });
 const ckJoined = (rt, p) => { const k = [ckKey(p.a), ckKey(p.b)]; return rt.C.p.some((q) => q !== p && ((q.k === 'wire' && (ipSegD(p.a, q.a, q.b) < 1 || ipSegD(p.b, q.a, q.b) < 1)) || k.includes(ckKey(q.a)) || k.includes(ckKey(q.b)))); };
 
 /* ---------- making circuits (task 8.23): drawn part by part with the shape tool, ready ones for the sheet of models, and from words
