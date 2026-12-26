@@ -241,7 +241,8 @@ const MG_W = 640, MG_LOW = () => !!(window.matchMedia && matchMedia('(prefers-re
 function mnNeedle(r, th, dt) { if (r.th == null) { r.th = th; r.tw = 0; } const e = Math.sin(th - r.th) || (Math.cos(th - r.th) < 0 ? 0.05 : 0); for (let i = 0; i < 4; i++) { r.tw += (120 * Math.sin(th - r.th) + (Math.cos(th - r.th) < -0.99 ? 6 : 0) - 11 * r.tw) * dt / 4; r.th += r.tw * dt / 4; } return Math.abs(e) > 0.01 || Math.abs(r.tw) > 0.03; }
 function mnNote(c, t, x, y, C, o) { mnT(c, t, x, y, 17, C.ink, Object.assign({ halo: C.card }, o || {})); }
 /* a value card of the picture: small name, big number */
-function mnVal(c, L, x, y, C, al) { for (const [n, v, col] of L) { const wd = Math.max(n.length * 7.4, String(v).length * 11.4) + 12; c.globalAlpha = 0.82; mnR(c, al === 'right' ? x - wd + 6 : x - 6, y - 12, wd, 47, 6, C.card); c.globalAlpha = 1; mnT(c, n, x, y, 15.5, C.soft, { al, halo: C.card }); mnT(c, v, x, y + 21, 21, col || C.ink, { b: 1, al, halo: C.card }); y += 49; } return y; }
+let mnMute = false; /* the box being painted has a number nobody has read */
+function mnVal(c, L, x, y, C, al) { if (mnMute) return y; for (const [n, v, col] of L) { const wd = Math.max(n.length * 7.4, String(v).length * 11.4) + 12; c.globalAlpha = 0.82; mnR(c, al === 'right' ? x - wd + 6 : x - 6, y - 12, wd, 47, 6, C.card); c.globalAlpha = 1; mnT(c, n, x, y, 15.5, C.soft, { al, halo: C.card }); mnT(c, v, x, y + 21, 21, col || C.ink, { b: 1, al, halo: C.card }); y += 49; } return y; }
 const mnFar = (x, y, a, b) => Math.hypot(x - a, y - b);
 /* fluxes and emfs against time, the same under two of the pictures */
 function mnFluxScope(c, r, C, y, h, T) {
@@ -601,13 +602,15 @@ const MGR = new Map(); let mnRaf = 0, mnLast = 0;
 function mnClean(m) {
   const k = m && MGK[m.k] ? m.k : null; if (!k) return null; const K = MGK[k], p = {}, q = (m && m.p) || {};
   for (const i in K.p) { const d = K.p[i]; let v = Number(q[i]); if (q[i] == null || !isFinite(v)) v = d[0]; if (K.tog[i] || (d[1] === 0 && d[2] === 1 && !d[4])) v = v ? 1 : 0; else if (d[4]) v = mnClamp(v, d[1] < 0 ? -1e4 * d[2] : d[1] === 0 ? 0 : d[1] / 1e4, d[2] * 1e4); else v = mnClamp(v, d[1], d[2]); p[i] = Number(v.toPrecision(6)); }
-  if (k === 'sol') p.N = Math.round(p.N); const o = { v: 1, k, p }; if (m.run === 0 || m.run === 1) o.run = m.run; return o;
+  if (k === 'sol') p.N = Math.round(p.N); const o = { v: 1, k, p }; if (m.run === 0 || m.run === 1) o.run = m.run;
+  /* u: written by the drawing and read by nobody (task 9.20): no number for it, nor any that follows from it */
+  const u = (Array.isArray(m.u) ? m.u : []).filter((i, z, A) => typeof i === 'string' && Object.prototype.hasOwnProperty.call(K.p, i) && K.p[i][4] && A.indexOf(i) === z).slice(0, 6); if (u.length) o.u = u; return o;
 }
 const mnPaper = () => { const pg = S.page && S.page.paper, dk = pg === 'board' || darkBg(curBg()); return mnCol(!!dk, pg === 'board' ? '#24352E' : pg === 'art' ? '#FBF8F1' : (PAPER_BG.find((x) => x[0] === curBg()) || PAPER_BG[0])[1]); };
-function mnPaint(c, r, C, card) { const K = MGK[r.k]; if (card) { c.globalAlpha = 0.93; mnR(c, 0, 0, MG_W, K.h, 14, C.card); c.globalAlpha = 1; } K.draw(c, MG_W, K.h, r, C); }
+function mnPaint(c, r, C, card) { const K = MGK[r.k]; if (card) { c.globalAlpha = 0.93; mnR(c, 0, 0, MG_W, K.h, 14, C.card); c.globalAlpha = 1; } mnMute = !!(r.u && r.u.length); try { K.draw(c, MG_W, K.h, r, C); } finally { mnMute = false; } }
 /* the still picture kept with the item: what older versions, other screens, thumbnails and files show */
 function mnStill(m, C, r0, card) {
-  const r = Object.assign({ k: m.k, p: Object.assign({}, m.p), run: false }, r0 ? { th: r0.th, x: r0.x, a: r0.a, t: r0.t } : {}), K = MGK[m.k];
+  const r = Object.assign({ k: m.k, p: Object.assign({}, m.p), u: m.u, run: false }, r0 ? { th: r0.th, x: r0.x, a: r0.a, t: r0.t } : {}), K = MGK[m.k];
   if (!r0 || !r0.still) mnPose(r, m); const c = new MgSvg(); mnPaint(c, r, C, card !== false); return cleanSvg(c.svg(MG_W, K.h));
 }
 /* a telling moment of a kind that moves, for a picture that does not */
@@ -617,13 +620,13 @@ function mnPose(r) {
 }
 const mnMine = (it) => !S.present && !S.show && !(typeof pageLock === 'function' && pageLock()) && !(it.by === 'teacher' && isStudentSide()) && !(typeof zoPin === 'function' && zoPin(it));
 const mnRe = (it) => { it.svg = mnStill(mnClean(it.mag), mnPaper(), null, it.fr !== 0); };
-function mnItem(m, C, r, card) { const K = MGK[m.k], t = MG_LIST_NAME(m), L = []; for (const i of K.main.concat(K.more)) if (K.p[i][4]) L.push(K.p[i][4] + ' ' + fmtNum(m.p[i]) + ' ' + K.p[i][5]); return { mag: m, svg: mnStill(m, C, r, card), ar: Math.round(K.h / MG_W * 1000) / 1000, tfit: 1, alt: t + ': ' + L.join(', ') }; }
+function mnItem(m, C, r, card) { const K = MGK[m.k], t = MG_LIST_NAME(m), L = []; for (const i of K.main.concat(K.more)) if (K.p[i][4] && !(m.u && m.u.includes(i))) L.push(K.p[i][4] + ' ' + fmtNum(m.p[i]) + ' ' + K.p[i][5]); return { mag: m, svg: mnStill(m, C, r, card), ar: Math.round(K.h / MG_W * 1000) / 1000, tfit: 1, alt: t + ': ' + L.join(', ') }; }
 function MG_LIST_NAME(m) { const L = MAG_LIST.filter((x) => (x[4] ? x[4].k : x[0]) === m.k), one = m.k === 'sol' && Math.round(m.p.N) === 1; return ((L.length > 1 ? L.find((x) => !!x[4] === one) : L[0]) || ['', 'แม่เหล็ก'])[1]; }
 /* a change is kept as one step of undo; the element on the page stays (its slider keeps the focus) */
 function mnKeep(r, quiet) {
-  const it = findItem(r.id); if (!it || !mnMine(it)) return; const m = mnClean({ k: r.k, p: r.p, run: r.run ? 1 : MGK[r.k].runs ? 0 : undefined });
+  const it = findItem(r.id); if (!it || !mnMine(it)) return; const m = mnClean({ k: r.k, p: r.p, u: r.u, run: r.run ? 1 : MGK[r.k].runs ? 0 : undefined });
   if (quiet) { it.mag = m; r.saved = JSON.stringify(m.p); mnSig(it); savePage(); return; }
-  if (JSON.stringify(m.p) === r.saved) return; const before = clone(S.page.items || []), items = clone(before), x = items.find((t) => t.id === r.id); Object.assign(x, mnItem(m, mnPaper(), null, x.fr !== 0)); r.saved = JSON.stringify(m.p); mnSig(x); setItems(items, before);
+  if (JSON.stringify(m.p) === r.saved && JSON.stringify(m.u) === JSON.stringify(mnClean(it.mag).u)) return; const before = clone(S.page.items || []), items = clone(before), x = items.find((t) => t.id === r.id); Object.assign(x, mnItem(m, mnPaper(), null, x.fr !== 0)); r.saved = JSON.stringify(m.p); mnSig(x); setItems(items, before);
 }
 function mnSig(it) { const d = itemsEl.querySelector('.item[data-id="' + it.id + '"]'); if (d) d._sig = JSON.stringify(Object.assign({}, it, { x: 0, y: 0, w: 0 })); }
 function mnDraw(r) {
@@ -669,7 +672,7 @@ function mnBuild(d, it) {
   else if (r.saved !== js) { /* undone, or changed on the presenter's device: it moves there, it does not jump */
     const from = Object.assign({}, r.p), to = {}; let again = false; for (const i in m.p) { if (from[i] === m.p[i]) continue; if ((K.fresh || []).includes(i)) again = true; if (i === 'x') { r.go = m.p.x; r.p.x = m.p.x; } else if (K.tog[i] || !K.p[i][2] || (K.fresh || []).includes(i)) r.p[i] = m.p[i]; else to[i] = m.p[i]; } if (Object.keys(to).length) r.ease = { t: 0, from, to }; if (again) mnAgain(r); r.saved = js; if (K.runs && m.run != null && !MG_LOW()) r.run = !!m.run;
   }
-  r.el = d; r.bw = it.w || 600; r.card = it.fr !== 0; r.bare = !r.card; r.mk = null; r.held = null; const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', it.alt || MG_LIST_NAME(m)); d.appendChild(cv); r.cv = cv;
+  r.u = m.u; r.el = d; r.bw = it.w || 600; r.card = it.fr !== 0; r.bare = !r.card; r.mk = null; r.held = null; const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', it.alt || MG_LIST_NAME(m)); d.appendChild(cv); r.cv = cv;
   if (!S.present && !S.show) mnStrip(d, it, r, K); mnBind(d, cv, it, r, K); if (it.still) r.run = false; mnDraw(r); if (r.first && r.run && r.pb) mnPlay(r, true); r.first = 0; if (!it.still) mnGo(r);
 }
 function mnAgain(r) { const K = MGK[r.k]; if (!K.init) return; const x = r.x, th = r.th, s = r.s; K.init(r); if (x != null) { r.x = x; if (K.phi) r.f = K.phi(r.p, x); } if (th != null) r.th = th; r.s = s; }
@@ -678,10 +681,10 @@ function mnStrip(d, it, r, K) {
   if (K.runs) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mgp'; r.pb = b; b.onclick = () => { mnPlay(r, !r.run); mnKeep(r, true); }; s.appendChild(b); const go = r.on; mnPlay(r, r.run); r.on = go; } else r.pb = null;
   const put = (host, i) => {
     const D = K.p[i]; if (K.tog[i]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = i; b.textContent = K.tog[i]; b.setAttribute('aria-pressed', r.p[i] ? 'true' : 'false'); b.onclick = () => { r.p[i] = r.p[i] ? 0 : 1; b.setAttribute('aria-pressed', r.p[i] ? 'true' : 'false'); if ((K.fresh || []).includes(i)) mnAgain(r); mnGo(r); mnDraw(r); mnKeep(r); }; host.appendChild(b); return; }
-    const l = document.createElement('label'), n = document.createElement('span'), g = document.createElement('input'), o = document.createElement('output'), v = r.ease && r.ease.to[i] != null ? r.ease.to[i] : r.p[i], num = (z) => fmtNum(Number(Number(z).toPrecision(4))) + '\u00A0' + D[5]; n.textContent = host === s && D[6] ? D[6] : D[4]; g.type = 'range'; g.dataset.k = i; g.min = v < D[1] ? v : D[1]; g.max = v > D[2] ? Number((v * 1.5).toPrecision(2)) : D[2]; g.step = v !== Math.round(v / D[3]) * D[3] && Math.abs(v / D[3] - Math.round(v / D[3])) > 1e-6 ? 'any' : D[3]; g.value = v; g.setAttribute('aria-label', D[4]); o.textContent = num(v); r.out[i] = () => { g.value = r.p[i]; o.textContent = num(r.p[i]); };
-    g.oninput = () => { r.ease = null; r.p[i] = +g.value; o.textContent = num(r.p[i]); if ((K.fresh || []).includes(i)) mnAgain(r); mnGo(r); }; g.onchange = () => mnKeep(r); l.append(n, g, o); host.appendChild(l);
+    const l = document.createElement('label'), n = document.createElement('span'), g = document.createElement('input'), o = document.createElement('output'), v = r.ease && r.ease.to[i] != null ? r.ease.to[i] : r.p[i], num = (z) => fmtNum(Number(Number(z).toPrecision(4))) + '\u00A0' + D[5]; n.textContent = host === s && D[6] ? D[6] : D[4]; g.type = 'range'; g.dataset.k = i; g.min = v < D[1] ? v : D[1]; g.max = v > D[2] ? Number((v * 1.5).toPrecision(2)) : D[2]; g.step = v !== Math.round(v / D[3]) * D[3] && Math.abs(v / D[3] - Math.round(v / D[3])) > 1e-6 ? 'any' : D[3]; g.value = v; g.setAttribute('aria-label', D[4]); const no = () => !!(r.u && r.u.includes(i)); o.textContent = no() ? '?' : num(v); r.out[i] = () => { g.value = r.p[i]; o.textContent = no() ? '?' : num(r.p[i]); };
+    g.oninput = () => { r.ease = null; if (no()) { r.u = r.u.filter((x) => x !== i); if (!r.u.length) { r.u = undefined; const q = s.querySelector('.mgn'); if (q) q.remove(); } } r.p[i] = +g.value; o.textContent = num(r.p[i]); if ((K.fresh || []).includes(i)) mnAgain(r); mnGo(r); }; g.onchange = () => mnKeep(r); l.append(n, g, o); host.appendChild(l);
   };
-  K.main.forEach((i) => put(s, i)); const x = document.createElement('div'); x.className = 'mgx'; x.hidden = !r.open; const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'mgm'; mb.setAttribute('aria-expanded', r.open ? 'true' : 'false'); mb.setAttribute('aria-label', 'ปรับค่าอื่น'); mb.title = 'ปรับค่าอื่น'; mb.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.7" fill="currentColor"/><circle cx="10" cy="10" r="1.7" fill="currentColor"/><circle cx="15.5" cy="10" r="1.7" fill="currentColor"/></svg>'; mb.onclick = () => { r.open = !r.open; x.hidden = !r.open; s.classList.toggle('mgo', !!r.open); mb.setAttribute('aria-expanded', r.open ? 'true' : 'false'); }; s.appendChild(mb); K.more.forEach((i) => put(x, i)); s.appendChild(x); d.appendChild(s);
+  K.main.forEach((i) => put(s, i)); const x = document.createElement('div'); x.className = 'mgx'; x.hidden = !r.open; const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'mgm'; mb.setAttribute('aria-expanded', r.open ? 'true' : 'false'); mb.setAttribute('aria-label', 'ปรับค่าอื่น'); mb.title = 'ปรับค่าอื่น'; mb.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.7" fill="currentColor"/><circle cx="10" cy="10" r="1.7" fill="currentColor"/><circle cx="15.5" cy="10" r="1.7" fill="currentColor"/></svg>'; mb.onclick = () => { r.open = !r.open; x.hidden = !r.open; s.classList.toggle('mgo', !!r.open); mb.setAttribute('aria-expanded', r.open ? 'true' : 'false'); }; s.appendChild(mb); K.more.forEach((i) => put(x, i)); if (r.u && r.u.length) { const q = document.createElement('small'); q.className = 'mgn'; q.style.cssText = 'flex:1 1 100%'; q.textContent = 'มีค่าเขียนไว้แต่ยังไม่ได้อ่าน เลื่อนตั้งเองได้'; s.appendChild(q); } s.appendChild(x); d.appendChild(s);
 }
 /* the things in the picture are moved by touching them; beside them the page does what it always does */
 function mnBind(d, cv, it, r, K) {
@@ -713,7 +716,7 @@ function mnFrom(o) {
     const dx = (o.at[0] - x) / k, dy = (o.at[1] - y) / k, mx = (dx - 320) / 22, my = (215 - dy) / 22, sc = 1 / 22 / k; p.x1 = mnClamp(mx + (o.d1 ? o.d1[0] * sc : 0), -13, 13); p.y1 = mnClamp(my - (o.d1 ? o.d1[1] * sc : 0), -8.6, 8.6); if (p.two) { p.x2 = mnClamp(mx + o.d2[0] * sc, -13, 13); p.y2 = mnClamp(my - o.d2[1] * sc, -8.6, 8.6); }
     p.cx = mnClamp(mx + (mx > 4 ? -7 : 7), -12.4, 12.4); p.cy = mnClamp(my + (my > 2 ? -6 : 6), -7.8, 7.8);
   }
-  const m = mnClean({ k: o.k, p }); return Object.assign({ type: 'svg', x, y, w, fr: 0 }, mnItem(m, mnPaper(), null, false));
+  const m = mnClean({ k: o.k, p, u: o.u }); return Object.assign({ type: 'svg', x, y, w, fr: 0 }, mnItem(m, mnPaper(), null, false));
 }
 /* its part of the sheet of models; found by its name, its line and other words. The number shown */
 function mnPick(host, q) {

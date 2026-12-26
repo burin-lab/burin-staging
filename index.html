@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-cLqsnI5nSbdKuIZ7VSNIYLHG2vn/VXpJifhBoij67/g=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-r7EXHEvTLDWLzZ1ojeiJ027dOqeUFpbzmKck0EN2Y8o=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -16,7 +16,7 @@
 <title>Burin</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:ital,wght@0,400;0,600;0,700;1,400&family=Mali:wght@400;500&family=Sriracha&family=Charm:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:ital,wght@0,400;0,600;0,700;1,400&family=Mali:wght@400;500;700&family=Sriracha&family=Charm:wght@400;700&display=swap">
 <script>
 window.MathJax = {
   /* a vector is written with a half arrow (harpoon) over the letter, as Thai teachers write it by hand */
@@ -2059,7 +2059,7 @@ body.lang-en .item.teacher::before { content: "Answer"; }
 .exmini button.main { background: rgba(255, 255, 255, 0.16); font-weight: 600; }
 body.present .exmini, body.role-student .exmini { display: none !important; }
 
-#page.darkpaper .item:not(.teacher):not(.hand) { color: #EEF1F5; }
+#page.darkpaper .item:not(.teacher):not(.hand), .xdark .item:not(.teacher):not(.hand) { color: #EEF1F5; }
 .pbg { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
 .pbg button { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line); cursor: pointer; }
 .pbg button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
@@ -13003,6 +13003,7 @@ function expRangeText() {
   return out.join(', ');
 }
 function openExport() {
+  EXP.force = null;
   $('#pdfOutMsg').innerHTML = ''; $('#exportSheet').hidden = false; expFmtSync();
   const pages = (S.nb && S.nb.pages) || [], g = $('#expPages'); g.innerHTML = '';
   EXP.sel = new Set(expScope === 'page' ? [S.pid] : pages);
@@ -13054,6 +13055,7 @@ async function exportPdf() {
     saveMine.flush(); savePage.flush();
     const pids = (S.nb.pages || []).filter((p) => EXP.sel.has(p));
     if (!pids.length) { say('เลือกหน้าที่จะส่งออกก่อน', 'err'); EXP.work = null; go.disabled = false; expSync(); return; }
+    if (fmt === 'poster' && pids.length > EXP_POMAX) { say('โปสเตอร์ทำได้ครั้งละไม่เกิน ' + EXP_POMAX + ' หน้า เลือกช่วงหน้าก่อน', 'err'); EXP.work = null; go.disabled = false; expSync(); return; }
     const pdf = fmt === 'pdf' ? new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true, orientation: 'p' }) : null; let pdfFirst = true;
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-30000px;top:0;width:1000px;height:1414px;pointer-events:none';
@@ -13069,6 +13071,7 @@ async function exportPdf() {
       const [pw, ph] = pageDims(page), keep = [W, H];
       const pg = document.createElement('div');
       pg.style.cssText = 'position:relative;width:' + pw + 'px;height:' + ph + 'px;background:#FFFFFF;overflow:hidden';
+      if ((page && page.paper) === 'board' || darkBg(curBg())) pg.className = 'xdark'; /* words are light on dark paper, as on the page */
       const cv = document.createElement('canvas'); cv.width = Math.round(pw * 1.6); cv.height = Math.round(ph * 1.6);
       cv.style.cssText = 'position:absolute;left:0;top:0;width:' + pw + 'px;height:' + ph + 'px';
       const c = cv.getContext('2d'); c.setTransform(1.6, 0, 0, 1.6, 0, 0);
@@ -13089,9 +13092,10 @@ async function exportPdf() {
       await typeset(its);
       { const zc = zoTopCanvas(page && page.items, under, pw, ph, 1.6, its); if (zc) { const tcv = pg.lastChild && pg.lastChild.tagName === 'CANVAS' && pg.lastChild !== cv ? pg.lastChild : null; pg.insertBefore(zc, tcv); } } /* task 2.31: ink over the boxes that have it on top, under the lines written on boxes */
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      if (its.querySelector('canvas')) for (let k = 0; k < 2; k++) await new Promise((r) => { let t = setTimeout(r, 250); requestAnimationFrame(() => { clearTimeout(t); r(); }); }); /* models draw themselves at the next frame */
       const shot = await window.html2canvas(pg, { scale: 1.6, backgroundColor: '#FFFFFF', logging: false, useCORS: true });
       const land = pw > ph;
-      if (!pdf) outs.push({ no: (S.nb.pages || []).indexOf(pid) + 1, pw, ph, blob: fmt === 'png' ? await new Promise((r) => shot.toBlob(r, 'image/png')) : null, url: fmt === 'png' ? '' : shot.toDataURL('image/jpeg', 0.9) });
+      if (!pdf) outs.push({ page: fmt === 'poster' ? page : null, no: (S.nb.pages || []).indexOf(pid) + 1, pw, ph, blob: fmt === 'png' ? await new Promise((r) => shot.toBlob(r, 'image/png')) : null, url: fmt === 'png' ? '' : shot.toDataURL('image/jpeg', 0.9) });
       else {
       if (pdfFirst) { if (land) { pdf.deletePage(1); pdf.addPage('a4', 'l'); } pdfFirst = false; } else pdf.addPage('a4', land ? 'l' : 'p');
       const jp = shot.toDataURL('image/jpeg', 0.9);
@@ -13193,9 +13197,10 @@ async function expPick(name, type) {
    read and print; a picture of each page (PNG sharp, JPEG smaller) to send in LINE or put in other work; PowerPoint with
    a page on each slide to go on teaching from (no AI: the page as written); the notebook itself (.burin, the backup
    format of keep.js) for another person to open and go on in BURIN */
-const EXP_FMTS = [['pdf', 'PDF'], ['png', 'รูปภาพ PNG'], ['jpg', 'รูปภาพ JPEG'], ['pptx', 'PowerPoint'], ['burin', 'ไฟล์สมุด BURIN']];
-const EXP_GO = { pdf: 'สร้างไฟล์ PDF', png: 'สร้างรูปภาพ PNG', jpg: 'สร้างรูปภาพ JPEG', pptx: 'สร้างไฟล์ PowerPoint', burin: 'สร้างไฟล์สมุด BURIN' };
+const EXP_FMTS = [['pdf', 'PDF'], ['png', 'รูปภาพ PNG'], ['jpg', 'รูปภาพ JPEG'], ['poster', 'โปสเตอร์หรือสไลด์แบบ BURIN'], ['pptx', 'PowerPoint'], ['burin', 'ไฟล์สมุด BURIN']];
+const EXP_GO = { pdf: 'สร้างไฟล์ PDF', png: 'สร้างรูปภาพ PNG', jpg: 'สร้างรูปภาพ JPEG', poster: 'จัดเป็นโปสเตอร์', pptx: 'สร้างไฟล์ PowerPoint', burin: 'สร้างไฟล์สมุด BURIN' };
 const EXP_NOTE = {
+  poster: 'แอปจัดหน้าที่เลือกให้สวยพร้อมหัวเรื่อง สีพื้น และเพื่อน เลือกได้ทั้งโปสเตอร์และสไลด์แนวนอน แก้ต่อได้ก่อนสร้างไฟล์',
   pdf: 'หนึ่งไฟล์รวมทุกหน้า เปิดอ่านและพิมพ์ได้ทุกเครื่อง',
   png: 'หนึ่งรูปต่อหน้า คมชัด ส่งเข้า LINE หรือใส่ในงานอื่นได้ทันที',
   jpg: 'หนึ่งรูปต่อหน้า ไฟล์เล็กกว่า PNG เหมาะกับหน้าที่มีรูปถ่าย',
@@ -13203,14 +13208,16 @@ const EXP_NOTE = {
   burin: 'สมุดเฉพาะหน้าที่เลือก พร้อมลายมือ กล่อง และรูป ให้คนอื่นเปิดต่อและแก้ไขใน BURIN ได้'
 };
 const PPTX_LIB = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js', PPTX_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-function expFmt() { if (!expToOn()) return 'pdf'; const v = store_ls.get('tp-exp-fmt'); return EXP_FMTS.some((f) => f[0] === v) ? v : 'pdf'; }
+const EXP_POMAX = 20; /* posters at a time */
+function expFmt() { if (!expToOn()) return 'pdf'; const v = EXP.force || store_ls.get('tp-exp-fmt'); return EXP_FMTS.some((f) => f[0] === v) && (v !== 'poster' || flagOn('poster')) ? v : 'pdf'; }
 function expFmtSync() {
   const on = expToOn(), fm = expFmt(), box = $('#expFmt');
   $('#expTitle').textContent = on ? 'ส่งออกไฟล์' : 'ส่งออก PDF';
   $('#expFmtLbl').hidden = box.hidden = $('#expFmtNote').hidden = !on; $('#exportSheet').classList.toggle('exptoon', on);
   if (on && !box.firstChild) for (const [v, t] of EXP_FMTS) {
+    if (v === 'poster' && !flagOn('poster')) continue;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.v = v; b.textContent = t;
-    b.onclick = () => { if (EXP.work) return; store_ls.set('tp-exp-fmt', v); $('#pdfOutMsg').innerHTML = ''; expFmtSync(); expSync(); };
+    b.onclick = () => { if (EXP.work) return; EXP.force = null; store_ls.set('tp-exp-fmt', v); $('#pdfOutMsg').innerHTML = ''; expFmtSync(); expSync(); };
     box.appendChild(b);
   }
   box.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === fm ? 'true' : 'false'));
@@ -13227,6 +13234,7 @@ function expBase(title, alt) {
 async function expOut(fmt, pdf, outs, n) {
   const base = expBase();
   /* the pictures of the pages, for printing: the PDF's own, or the pictures of the other kinds */
+  if (fmt === 'poster') { await need('poster'); const ask = EXP.poAsk; EXP.poAsk = EXP.force = null; $('#pdfOutMsg').innerHTML = ''; $('#exportSheet').hidden = true; await MODEV.poster('poOpen')(outs, ask || {}); return; }
   const prints = outs.map((o) => ({ src: o.url || (o.blob ? URL.createObjectURL(o.blob) : ''), land: o.pw > o.ph })).filter((p) => p.src);
   if (fmt === 'pdf') { expTo([{ name: base + '.pdf', blob: pdf.output('blob') }], { what: 'ไฟล์ PDF', pages: n, prints }); return; }
   if (fmt === 'png' || fmt === 'jpg') {
@@ -15902,7 +15910,7 @@ function researchTemplate() {
 /* parts that are not needed to open a notebook and write are loaded the first time they are used (moving models,
    the equation solver, drawing from a reference, statistics), so the app opens fast and stays fast however much is added.
    Each part is kept for offline use by the service worker */
-const MODS = { naming: 'm/naming.js', named: 'm/named.js', livelay: 'm/livelay.js', maker: 'm/maker.js', lassomodel: 'm/lassomodel.js', solid: 'm/solid.js', sketch3: 'm/sketch3.js', solidout: 'm/solidout.js', magnet: 'm/magnet.js', body: 'm/body.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
+const MODS = { naming: 'm/naming.js', named: 'm/named.js', livelay: 'm/livelay.js', maker: 'm/maker.js', lassomodel: 'm/lassomodel.js', solid: 'm/solid.js', sketch3: 'm/sketch3.js', solidout: 'm/solidout.js', magnet: 'm/magnet.js', body: 'm/body.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', poster: 'm/poster.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
 /* switches to turn a part of the app off without putting a new release up: flags.json next to index.html,
    for example {"off": ["video"]}. Read once when the app opens; when it cannot be read, everything stays on */
 const FLAGS = { off: {}, told: {} };
@@ -16173,7 +16181,7 @@ const MAG_LIST = [
 const MOD_EXPORTS = {
   moving: ['mgBuild', 'mgFromSel', 'mgFromPage', 'mgIs', 'mgSet', 'mgOffer', 'mgList', 'mgSay', 'mgRe'],
   speak: ['rdPage', 'rdSel', 'rdQ', 'rdStop', 'rdSet', 'rdBig'],
-  tpl: ['tplOpen', 'tplUndo'], mindmap: ['mmOpen', 'mmEdit', 'mmUndo'],
+  tpl: ['tplOpen', 'tplUndo', 'tplPut'], poster: ['poOpen', 'poSlide', 'poSay'], mindmap: ['mmOpen', 'mmEdit', 'mmUndo'],
   aicheck: ['acCards', 'acKeep', 'acLater', 'acRow', 'acBankHost', 'acSift', 'acSetLater', 'acSetRow', 'acNow', 'acText', 'acWhyG', 'acSol', 'acProofCard', 'acDeck', 'acDeckMark', 'acHwMark', 'acHwMissing', 'acWork'],
   recipe: ['rcCheck', 'rcView', 'rcOpen', 'rcPrompt', 'rcSize'],
   voice: ['vxOpen'],
@@ -28309,6 +28317,7 @@ const AUDIENCES = [
   ['custom', 'กำหนดเอง', '']
 ];
 const THEMES = [
+  ['burin', 'แบบ BURIN', { bg: '#FBF6EA', fg: '#22304F', ac: '#2F4BB8', soft: '#FFF1C9', head: 'Mali', art: 1 }],
   ['clean', 'สะอาดตา', { bg: '#FFFFFF', fg: '#1A2230', ac: '#2F4BB8', soft: '#EEF2FB', head: 'Sarabun' }],
   ['exec', 'ผู้บริหาร', { bg: '#0F1B33', fg: '#F2F4F8', ac: '#E0B44C', soft: '#1B2A4A', head: 'Sarabun' }],
   ['warm', 'อบอุ่น', { bg: '#FBF6EE', fg: '#3A2A1C', ac: '#C2571A', soft: '#F3E6D3', head: 'Sarabun' }],
@@ -28316,8 +28325,14 @@ const THEMES = [
   ['fresh', 'สดใส', { bg: '#F4FBF8', fg: '#14302A', ac: '#1D9A74', soft: '#DFF3EA', head: 'Sarabun' }]
 ];
 const DK = { audience: store_ls.get('tp-dk-aud') || 'class', theme: store_ls.get('tp-dk-theme') || 'clean', n: 8, pids: [], extra: '', deck: null, i: 0, notes: false, edit: false };
-function themeOf(k) { return (THEMES.find((t) => t[0] === k) || THEMES[0])[2]; }
-function openDeckMaker() {
+function themeOf(k) { return (THEMES.find((t) => t[0] === k && (k !== 'burin' || flagOn('poster'))) || THEMES.find((t) => t[0] === 'clean'))[2]; }
+/* the grounds of the theme of the app, drawn once (app/poster.js poSlide); until then its plain colour */
+let DKART = null; function dkArt() {
+  const d = DK.deck || {}, text = (d.slides || []).map((x) => (x.title || '') + ' ' + (x.points || []).join(' ')).join('\n'), key = ((S.nb && S.nb.subject) || '') + (d.title || '') + '|' + text; /* its colours and marks are those of what the slides are about */
+  return DKART && DKART.key === key ? DKART.p : (DKART = { key, L: [], p: (async () => { await need('poster'); const f = MODEV.poster('poSlide'), L = []; for (let i = 0; i < 6; i++) L.push(await f(i, 0, 0, text, d.title)); if (!DKART || DKART.key !== key) return L; DKART.L = L; if (DK.deck && !$('#deckView').hidden && !DK.edit) showDeck(DK.i); return L; })().catch(() => { DKART = null; return []; }) }).p;
+}
+function openDeckMaker(look) {
+  if (typeof look === 'string') DK.theme = look; else if (flagOn('poster') && !store_ls.get('tp-dk-theme')) DK.theme = 'burin'; /* nothing chosen: the look of the app; told which one: that, this once */
   closeSheets(); $('#deckSheet').hidden = false;
   if (!DK.pids.length || !DK.pids.every((p) => ((S.nb && S.nb.pages) || []).includes(p))) { const P = (S.nb && S.nb.pages) || []; DK.pick = false; DK.pids = !deckPagesOn() ? P.slice(0, 12) : P.length <= (planOn('deckbook') ? 25 : 4) || !S.pid ? P.slice() : [S.pid]; }
   renderDeckMaker();
@@ -28341,7 +28356,7 @@ async function renderDeckMaker() {
   const lf = exEl('label', 'field', '<span>ภาษาของสไลด์</span>'); const ls = langSelect('dkLang', DK.lang || contentLang(), false); ls.onchange = () => { DK.lang = ls.value; }; lf.appendChild(ls); b.appendChild(lf);
   b.appendChild(exEl('span', 'label', 'ธีมและจำนวนสไลด์'));
   const tg = exEl('div', 'themegrid');
-  for (const [k, n, t] of THEMES) { const c = exEl('button', 'themecard', '<span style="background:' + t.bg + ';color:' + t.fg + '"><i style="background:' + t.ac + '"></i>Aa</span><b>' + n + '</b>'); c.type = 'button'; c.setAttribute('aria-pressed', k === DK.theme ? 'true' : 'false'); c.onclick = () => { DK.theme = k; store_ls.set('tp-dk-theme', k); renderDeckMaker(); }; tg.appendChild(c); }
+  for (const [k, n, t] of THEMES) { if (k === 'burin' && !flagOn('poster')) continue; const c = exEl('button', 'themecard', '<span style="background:' + t.bg + ';color:' + t.fg + '"><i style="background:' + t.ac + '"></i>Aa</span><b>' + n + '</b>'); c.type = 'button'; c.setAttribute('aria-pressed', k === DK.theme ? 'true' : 'false'); c.onclick = () => { DK.theme = k; store_ls.set('tp-dk-theme', k); renderDeckMaker(); }; tg.appendChild(c); }
   b.appendChild(tg);
   exChips(b, [[6, '6 สไลด์'], [8, '8 สไลด์'], [10, '10 สไลด์'], [14, '14 สไลด์']], (v) => v === DK.n, (v) => { DK.n = v; renderDeckMaker(); });
   const msg = exEl('div', ''); msg.id = 'dkMsg'; b.appendChild(msg);
@@ -28459,9 +28474,13 @@ function slideHtml(s, d, i, n, forFile) {
   else if (lay === 'split') inner = '<h2>' + mdToHtml(s.title) + '</h2><div class="st-split' + (side && !pts ? ' one' : '') + '">' + (side && !pts ? '' : '<ul>' + pts + '</ul>') + '<div class="st-img' + (by ? ' by' : '') + (side && !pts ? ' mid' : '') + '">' + imgTag + by + '</div></div>';
   else inner = '<h2>' + mdToHtml(s.title) + '</h2><ul class="' + (lay === 'summary' ? 'st-sum' : '') + '">' + pts + '</ul>' + (imgTag ? '<div class="st-img small">' + imgTag + '</div>' : '');
   if (side && /^(title|section|stat|quote)$/.test(lay)) inner += '<div class="st-img side' + (by ? ' by' : '') + '">' + imgTag + by + '</div>';
-  return '<div class="slide lay-' + lay + look[0] + '"' + look[1] + '>' + inner + '<div class="st-foot"><span>' + esc(d.title) + '</span><span>' + (i + 1) + ' / ' + n + '</span></div></div>';
+  return '<div class="slide lay-' + lay + (themeOf(d.theme).art ? ' art' + (i % 6) : '') + look[0] + '"' + look[1] + '>' + inner + '<div class="st-foot"><span>' + esc(d.title) + '</span><span>' + (i + 1) + ' / ' + n + '</span></div></div>';
 }
-function deckCss(t) {
+function deckCss(t) { return deckCss0(t) + (t.art ? dkArtCss(t) : ''); }
+function dkArtCss(t) {
+  dkArt(); return ((DKART && DKART.L) || []).map((u, i) => '.slide.art' + i + ':not(.dl){background-image:url(' + u + ');background-size:100% 100%}').join('') + '.slide[class*=" art"]:before{display:none}.slide[class*=" art"] h1,.slide[class*=" art"] h2{font-family:Mali,Sarabun,Thonburi,sans-serif;background:linear-gradient(transparent 66%,#FFE28A 66%,#FFE28A 90%,transparent 90%);align-self:flex-start;-webkit-box-decoration-break:clone;box-decoration-break:clone}.slide[class*=" art"] .st-title{border-left:0;padding-left:0}';
+}
+function deckCss0(t) {
   return '.slide{position:relative;width:1280px;height:720px;box-sizing:border-box;padding:64px 80px 70px;background:' + t.bg + ';color:' + t.fg + ';font-family:Sarabun,Thonburi,sans-serif;overflow:hidden;display:flex;flex-direction:column;gap:22px}'
     + '.slide:before{content:"";position:absolute;left:0;top:0;width:100%;height:10px;background:' + t.ac + '}'
     + '.slide h2{font-size:46px;line-height:1.25;margin:0;font-weight:700}.slide h1{font-size:64px;line-height:1.2;margin:0}'
@@ -28506,9 +28525,9 @@ async function assetDataUrl(asset) {
 async function deckExportHtml() {
   const d = DK.deck; toast('กำลังเตรียมไฟล์', 3000);
   const imgs = []; for (const im of d.imgs || []) imgs.push(Object.assign({}, im, { data: await assetDataUrl(im.asset) }));
-  const dd = Object.assign({}, d, { imgs }), t = themeOf(d.theme), n = d.slides.length;
+  const dd = Object.assign({}, d, { imgs }), t = themeOf(d.theme), n = d.slides.length; if (t.art) await dkArt();
   const html = '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(d.title) + '</title>'
-    + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap"><script>window.MathJax={tex:{inlineMath:[["$","$"]],macros:{vec:["\\\\overset{\\\\rightharpoonup}{#1}",1]}}};<\/script><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" async><\/script>'
+    + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700' + (t.art ? '&family=Mali:wght@700' : '') + '&display=swap"><script>window.MathJax={tex:{inlineMath:[["$","$"]],macros:{vec:["\\\\overset{\\\\rightharpoonup}{#1}",1]}}};<\/script><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" async><\/script>'
     + '<style>html,body{margin:0;background:#111;height:100%}#w{position:fixed;inset:0}.s{position:absolute;left:0;top:0;transform-origin:0 0;display:none}.s.on{display:block}' + deckCss(t) + dlCss(d, '') + '@media print{@page{size:1280px 720px;margin:0}#w{position:static}.s{display:block!important;position:static;transform:none!important;page-break-after:always}body{background:none}}</style></head><body><div id="w">'
     + d.slides.map((s, i) => '<div class="s' + (i ? '' : ' on') + '">' + slideHtml(s, dd, i, n, true) + '</div>').join('')
     + '</div><script>let i=0;const S=[...document.querySelectorAll(".s")];function f(){const k=Math.min(innerWidth/1280,innerHeight/720);S.forEach(s=>{s.style.transform="scale("+k+")";s.style.left=(innerWidth-1280*k)/2+"px";s.style.top=(innerHeight-720*k)/2+"px"})}function g(n){S[i].classList.remove("on");i=Math.max(0,Math.min(S.length-1,n));S[i].classList.add("on")}addEventListener("resize",f);f();addEventListener("keydown",e=>{if(["ArrowRight","PageDown"," "].includes(e.key))g(i+1);if(["ArrowLeft","PageUp"].includes(e.key))g(i-1)});addEventListener("click",e=>g(e.clientX>innerWidth/3?i+1:i-1));<\/script></body></html>';
@@ -28523,10 +28542,10 @@ async function deckExportPptx() {
   try { await loadScript(PPTX_LIB); } catch (e) { toast('โหลดตัวสร้าง PowerPoint ไม่ได้ ใช้ไฟล์ HTML แทน', 3000); return; }
   const P = new window.PptxGenJS(); P.layout = 'LAYOUT_WIDE';
   const imgs = []; for (const im of d.imgs || []) imgs.push(await assetDataUrl(im.asset));
-  const font = 'Sarabun';
+  const font = 'Sarabun', art = t.art ? await dkArt() : [];
   for (let i = 0; i < d.slides.length; i++) {
-    const s = d.slides[i], sl = P.addSlide(); if (await dlPptx(P, sl, s, d, i, imgs)) continue; sl.background = { color: hex(t.bg) };
-    sl.addShape(P.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.12, fill: { color: hex(t.ac) }, line: { color: hex(t.ac) } });
+    const s = d.slides[i], sl = P.addSlide(); if (await dlPptx(P, sl, s, d, i, imgs)) continue; if (t.art && art[i % 6]) sl.background = { data: art[i % 6] }; else sl.background = { color: hex(t.bg) };
+    if (!t.art) sl.addShape(P.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.12, fill: { color: hex(t.ac) }, line: { color: hex(t.ac) } });
     const lay = s.layout, pts = (s.points || []).map(latexPlain), med = s.med && s.img != null && imgs[s.img], im0 = s.img != null && (d.imgs || [])[s.img], by = im0 && im0.credit ? (x, w) => sl.addText(im0.credit, { x, y: 6.35, w, h: 0.45, fontFace: font, fontSize: 10, color: hex(t.fg), align: 'center' }) : () => {};
     if (lay === 'title') { sl.addText(latexPlain(s.title || d.title), { x: 0.9, y: 2.3, w: med ? 7 : 11.5, h: 1.6, fontFace: font, fontSize: 44, bold: true, color: hex(t.fg) }); sl.addText(pts[0] || d.sub || '', { x: 0.9, y: 3.9, w: med ? 7 : 11.5, h: 0.8, fontFace: font, fontSize: 22, color: hex(t.fg) }); }
     else if (lay === 'stat' && s.stat) { sl.addText(latexPlain(s.title), { x: 0.8, y: 0.5, w: 11.7, h: 1, fontFace: font, fontSize: 32, bold: true, color: hex(t.fg) }); sl.addText(latexPlain(s.stat.value), { x: 0.8, y: 1.8, w: 6, h: 2, fontFace: font, fontSize: 96, bold: true, color: hex(t.ac) }); sl.addText(latexPlain(s.stat.label), { x: 0.8, y: 3.9, w: med ? 7 : 11, h: 0.8, fontFace: font, fontSize: 24, color: hex(t.fg) }); }
@@ -28546,7 +28565,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798269796';
+const BUILD = '1798279388';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28572,9 +28591,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261226-d92687dd';
+const VERSION = '20261226-9f2d713b';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
-const WN_ID = 112;
+const WN_ID = 159;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
 /* after an update (switch "whatsnew"): nothing is loaded unless this device has been told less than this release has */
 function newsCheck() {
@@ -29581,11 +29600,11 @@ function syncToggles() {
 }
 function hideLoading() { $('#loading').hidden = true; }
 function togglePages(v) { const el = $('#pages'); el.hidden = v === undefined ? !el.hidden : !v; $('#bPages').setAttribute('aria-pressed', el.hidden ? 'false' : 'true'); setTimeout(fit, 0); if (!el.hidden && PTAB.v === 'toc') pagesTabSync(); }
-function closeSheets() { $('#acctSheet').hidden = true; $('#acctPop').hidden = true; $('#shareSheet').hidden = true; $('#startSheet').hidden = true; $('#deckSheet').hidden = true; $('#hwSheet').hidden = true; $('#hoSheet').hidden = true; $('#pdfSheet').hidden = true; $('#qmSheet').hidden = true; $('#liveSheet').hidden = true; $('#sqSheet').hidden = true; $('#handSheet').hidden = true; $('#examSheet').hidden = true; $('#aiSetup').hidden = true; $('#labSheet').hidden = true; $('#simSheet').hidden = true; $('#mediaSheet').hidden = true; $('#menu').hidden = true; $('#exportSheet').hidden = true; $('#insSheet').hidden = true; if ($('#stkSheet')) $('#stkSheet').hidden = true; if ($('#newsSheet')) $('#newsSheet').hidden = true; if ($('#histSheet')) $('#histSheet').hidden = true; if ($('#sbSheet')) $('#sbSheet').hidden = true; if ($('#adSheet')) $('#adSheet').hidden = true; }
+function closeSheets() { { const p = document.getElementById('poSheet'); if (p) p.hidden = true; } $('#acctSheet').hidden = true; $('#acctPop').hidden = true; $('#shareSheet').hidden = true; $('#startSheet').hidden = true; $('#deckSheet').hidden = true; $('#hwSheet').hidden = true; $('#hoSheet').hidden = true; $('#pdfSheet').hidden = true; $('#qmSheet').hidden = true; $('#liveSheet').hidden = true; $('#sqSheet').hidden = true; $('#handSheet').hidden = true; $('#examSheet').hidden = true; $('#aiSetup').hidden = true; $('#labSheet').hidden = true; $('#simSheet').hidden = true; $('#mediaSheet').hidden = true; $('#menu').hidden = true; $('#exportSheet').hidden = true; $('#insSheet').hidden = true; if ($('#stkSheet')) $('#stkSheet').hidden = true; if ($('#newsSheet')) $('#newsSheet').hidden = true; if ($('#histSheet')) $('#histSheet').hidden = true; if ($('#sbSheet')) $('#sbSheet').hidden = true; if ($('#adSheet')) $('#adSheet').hidden = true; }
 
 /* task 2.25 (switch sheethead): a sheet's title row with its close button stays at the top of the sheet while it scrolls,
    so nobody scrolls back up to close it; tapping outside the sheet closes the sheets that hold nothing typed */
-const SHEAD = { ro: null, out: { examSheet: 'exClose', simSheet: 'bSimClose', labSheet: 'bLabClose', mediaSheet: 'mClose', acctSheet: 'bAcctX', showSheet: 'bShowX', liveSheet: 'liveClose', qmSheet: 'qmClose', deckSheet: 'dkClose' } };
+const SHEAD = { ro: null, out: { examSheet: 'exClose', simSheet: 'bSimClose', labSheet: 'bLabClose', mediaSheet: 'mClose', acctSheet: 'bAcctX', showSheet: 'bShowX', liveSheet: 'liveClose', qmSheet: 'qmClose', deckSheet: 'dkClose', poSheet: 'bPoClose' } };
 function sheadOn() { return flagOn('sheethead'); }
 function sheadPanel(sh) { const p = sh.firstElementChild; if (!p || p.scrollHeight === undefined) return null; const o = getComputedStyle(p).overflowY; return o === 'auto' || o === 'scroll' ? p : null; }
 function sheadSize(p, hd) { p.style.setProperty('--shh', hd.offsetHeight + 'px'); }

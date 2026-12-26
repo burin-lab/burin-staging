@@ -139,7 +139,7 @@ function tyTidy(refs) {
    answers point to, from the scores alone */
 function tyAdvice(R, t, ch) {
   const xs = R.items.filter((x) => x.q.t === t && x.q.ch === ch && x.pick !== x.key); if (!xs.length) return '';
-  const kn = { analyze: 'ข้ออ่านกราฟหรือรูป', apply: 'ข้อคำนวณ' }, kinds = {}, mis = [];
+  const kn = { situ: 'ข้อวิเคราะห์สถานการณ์', analyze: 'ข้ออ่านกราฟหรือรูป', apply: 'ข้อคำนวณ' }, kinds = {}, mis = [];
   for (const x of xs) {
     const k = kn[qKind(x.q)] || 'ข้อหลักการ'; kinds[k] = (kinds[k] || 0) + 1;
     const w = misOf(x.q, x.pick >= 0 ? x.order[x.pick] : -1); if (w && !mis.includes(w)) mis.push(w);
