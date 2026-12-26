@@ -1,4 +1,118 @@
 /* BURIN part: fluid (loaded when first used) */
+/* ---------- which lines are writing and which are a drawing (switch "inkwords"): for every model that takes what was drawn on the page.
+   A small helper with nothing from outside it, so more than one part can hold it. No AI, no waiting: shapes and places only.
+
+   inkWords(strokes, o): strokes [{ id, p: [x, y, pressure, ...] }] in tenths of the units of the page, as the page keeps them.
+     o.mark { w: [ids], d: [ids] } what somebody said it is: goes before everything; o.read: a Set of ids that were already read as text
+     -> { words: Set of ids, sure: false when something was a guess, groups: [{ k: 'w' | 'd', ids, b: [x0, y0, x1, y1], sure, lead: an arrow, a leader or an underline }], plain: Set of
+        ids that are a drawing whatever comes beside them (large, or a closed shape) }
+   Lines that touch are one piece. Writing is: several small pieces in a row with their marks above and below; one line that goes up and
+   down like joined letters; a small open mark beside a drawing; the arrow, the leader line and the underline that belong to it.
+   When in doubt it is a drawing: a closed shape alone, equal closed shapes or straight lines in a row, a long line, what is as large as
+   the drawing, and all of it when nothing else is there ---------- */
+function inkWords(strokes, o) {
+  o = o || {}; const words = new Set(), plain = new Set(), groups = [], M = new Map(), T = 5; for (const i of (o.mark && o.mark.w) || []) M.set(i, 'w'); for (const i of (o.mark && o.mark.d) || []) M.set(i, 'd');
+  const X = []; for (const s of strokes || []) { if (!s || !s.p || s.p.length < 3) continue; X.push(iwLine(s)); } const res = { words, plain, groups, sure: true }; if (!X.length) return res;
+  const join = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], gapX = (a, b) => Math.max(a[0], b[0]) - Math.min(a[2], b[2]), gapY = (a, b) => Math.max(a[1], b[1]) - Math.min(a[3], b[3]);
+  /* a leader or an arrow is one straight open line: looked at by itself, after the rest is known */
+  const N = X.length, up = X.map((_, i) => i), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, near = (a, b, m) => gapX(a.b, b.b) <= m && gapY(a.b, b.b) <= m && iwDist(a.P, b.P, m) <= m;
+  const lone = X.map((x) => x.straight && x.len > 24), lock = X.map(() => false);
+  /* arrows first: they often touch what they point at, and are no part of it */
+  for (let i = 0; i < N; i++) { const x = X[i]; if (x.len < 24 || x.ring || lock[i]) continue; if (iwArrow({ m: [x], size: x.size })) { lock[i] = true; continue; } if (x.bow > 0.3) continue; for (const e of [x.P[0], x.P[x.P.length - 1]]) { const J = []; X.forEach((y, j) => { if (j !== i && !lock[j] && !y.ring && y.size < 0.5 * x.len && iwDist([e], y.P, 7) <= 0.12 * x.len + 5) J.push(j); }); if (J.length && J.length < 4 && iwArrow({ m: [x].concat(J.map((j) => X[j])), size: x.size })) { lock[i] = true; for (const j of J) { lock[j] = true; up[find(j)] = find(i); } break; } } }
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) if (!lone[i] && !lone[j] && !lock[i] && !lock[j] && find(i) !== find(j) && near(X[i], X[j], T)) up[find(i)] = find(j);
+  /* straight lines that meet at their ends make a drawing (a house, a box) or a letter (A, H): together, unless one end is free */
+  const free = X.map((x, i) => { if (!lone[i]) return null; const E = [x.P[0], x.P[x.P.length - 1]]; return E.map((e) => !X.some((y, j) => j !== i && iwDist([e], y.P, 7) <= 7)); });
+  for (let i = 0; i < N; i++) if (lone[i] && !lock[i]) for (let j = 0; j < N; j++) if (i !== j && !lock[j] && find(i) !== find(j) && near(X[i], X[j], T) && ((X[i].len < 48 && X[j].size < 48) || (!free[i][0] && !free[i][1] && (!lone[j] || (!free[j][0] && !free[j][1]))))) up[find(i)] = find(j);
+  const by = new Map(); X.forEach((x, i) => { const g = find(i); if (!by.has(g)) by.set(g, []); by.get(g).push(x); });
+  const C = [...by.values()].map((m) => { const b = m.reduce((a, x) => join(a, x.b), [1e9, 1e9, -1e9, -1e9]), w = b[2] - b[0], h = b[3] - b[1], c = { m, b, w, h, size: Math.max(w, h), k: '', part: Math.max(...m.map((x) => Math.hypot(x.w, x.h))) / Math.max(1, Math.hypot(w, h)) }; c.line = m.every((x) => x.straight); c.ring = m.length === 1 ? m[0].ring : c.size > 24 && (m.some((x) => x.ring && x.size > 0.7 * c.size) || (m.length < 9 && iwSolid(m, b) > (c.size > 60 ? 0.4 : 0.55))); c.arrow = iwArrow(c); c.hand = m.length === 1 && iwHand(m[0]); return c; });
+  /* what holds something inside it is a drawing, and small things inside are part of it (windows, an eye) */
+  for (const c of C) if (c.ring || c.size > 60) for (const d of C) if (d !== c && d.size < 0.62 * c.size && d.b[0] >= c.b[0] - 1 && d.b[2] <= c.b[2] + 1 && d.b[1] >= c.b[1] - 1 && d.b[3] <= c.b[3] + 1 && !(c.hand && c.h < 80)) { if (!d.into || d.into.size > c.size) d.into = c; }
+  const lined = (c) => c.w > 1.4 * c.h && c.h < 84 && ((c.m.length > 2 && c.part < 0.62) || c.hand) && !c.ring; /* joined-up writing, one piece */
+  for (const c of C) c.big = !c.into && !c.arrow && !lined(c) && (c.size > 112 || (c.ring && c.size >= 45)); let D = Math.max(0, ...C.filter((c) => c.big).map((c) => c.size));
+  /* a line that touches the drawing is a part of it or leads to it, no letter */
+  for (const c of C) c.on = c.line && c.m.length === 1 && c.size > 24 && C.some((q) => q.big && q !== c && iwMin(c.m, q.m) < 9);
+  /* two straight lines alike side by side (legs, a trunk, the walls of a tube) are a drawing, not a leader or an underline */
+  for (const c of C) c.twin = c.line && c.m.length === 1 && c.size > 24 && C.some((q) => { if (q === c || !q.line || q.m.length > 1 || q.size < 0.72 * c.size || c.size < 0.72 * q.size || q.arrow || c.arrow) return false; const a = Math.min(Math.max(Math.abs(c.b[0] - q.b[0]), Math.abs(c.b[2] - q.b[2])), 1e9), b = Math.max(Math.abs(c.b[1] - q.b[1]), Math.abs(c.b[3] - q.b[3])); return Math.min(a, b) < 0.25 * c.size && Math.max(a, b) > 12 && Math.max(a, b) < 1.6 * c.size; });
+  /* ----- rows ----- */
+  const G = C.filter((c) => !c.big && !c.arrow && !c.on && !(c.twin && c.size > 48) && c.h < 100 && c.size <= (lined(c) ? 900 : 112)), main = G.filter((c) => c.h > 11 || c.w > 8), hs = main.map((c) => c.h).sort((a, b) => a - b), H = hs.length ? hs[Math.floor(hs.length * 0.6)] : 0, R = [];
+  for (const c of main.slice().sort((a, b) => a.b[0] - b.b[0])) {
+    let best = null, d = 1e9; for (const r of R) { if (r.into !== c.into || (r.h > 44 && c.h < 0.45 * r.h)) continue; const t = r.tail, g = c.b[0] - r.b[2], hh = Math.max(16, r.h), over = Math.min(c.b[3], Math.max(t.b[3], r.y1)) - Math.max(c.b[1], Math.min(t.b[1], r.y0)); if (g > 1.25 * hh || c.h > 2.6 * r.h || (over < 0.3 * Math.min(c.h, r.h) && !(c.h < 0.5 * r.h && over > -0.25 * r.h))) continue; const q = Math.max(0, g) + Math.max(0, -over); if (q < d) { d = q; best = r; } }
+    if (!best) { R.push({ into: c.into, c: [c], b: c.b.slice(), tail: c, h: c.h, y0: c.b[1], y1: c.b[3] }); continue; } best.c.push(c); best.b = join(best.b, c.b); if (c.h > 0.6 * best.h) { best.tail = c; const n = best.c.map((q) => q.h).sort((a, b) => a - b); best.h = n[Math.floor(n.length * 0.6)]; best.y0 = c.b[1]; best.y1 = c.b[3]; }
+  }
+  /* what stands under and over: small rows close to a longer one belong to it (vowels, tone marks, the parts of a fraction) */
+  const put = (c, k, sure) => { c.k = k; if (!sure) c.guess = true; };
+  for (const r of R) {
+    const n = r.c.length, open = r.c.filter((c) => !c.ring && !c.line), rings = r.c.filter((c) => c.ring), lines = r.c.filter((c) => c.line), big = D && r.h > 0.8 * D; r.open = open.length;
+    if (r.into && !lined(r.into) && !(n > 2 && open.length > 1) && !open.some(lined)) continue;
+    if (open.some(lined)) { r.k = 'w'; r.sure = true; continue; }
+    if (n > 1 && open.length && (n > 2 || open.length > 1 || !big)) { /* a ring much larger than the letters beside it is no letter */ const h0 = open.map((c) => c.h).sort((a, b) => a - b)[open.length >> 1]; for (const c of rings) if (c.h > 1.5 * h0 && c.h > 26) c.out = true; r.k = 'w'; r.sure = n > 2; if (n === 2 && rings.length === 1 && !D && !(rings[0].h < 1.35 * open[0].h && gapX(rings[0].b, open[0].b) < 0.9 * open[0].h) && !C.some((c) => c !== rings[0] && c.ring && !c.into)) rings[0].out = true; continue; }
+    if (n > 1 && rings.length && lines.length && (r.h < 60 && (D || n > 2) || (r.h < 50 && r.c.every((c) => c.h > 0.7 * r.h) && r.b[2] - r.b[0] < 1.4 * n * r.h))) { r.k = 'w'; r.sure = false; continue; } /* 10, 100 */
+    if (n > 1 && !rings.length && lines.length === n && D && r.b[2] - r.b[0] < 0.3 * D && r.h < 40) { r.k = 'w'; r.sure = false; }
+  }
+  const W = () => R.filter((r) => r.k === 'w'); for (const r of W()) for (const c of r.c) if (!c.out) put(c, 'w', r.sure);
+  const marks = (c) => W().some((r) => { const h = Math.max(14, r.h); return c.size < 0.95 * h && c.b[0] > r.b[0] - 0.6 * h && c.b[2] < r.b[2] + 0.7 * h && gapY(c.b, r.b) < 1.15 * h; });
+  for (const c of C) if (!c.k && !c.big && !(c.ring && c.size > 26) && marks(c)) put(c, 'w', true);
+  /* ----- one mark by itself ----- */
+  const word = () => C.filter((c) => c.k === 'w'); const thing = () => C.filter((c) => c.k !== 'w' && !c.arrow && !c.into && (c.big || c.ring || c.size > 60)); let things = thing(); D = Math.max(D, ...things.map((c) => c.size), 0);
+  for (const c of C) if (!c.k && !c.into && !c.big && !c.arrow && !c.line && c.size < 75) {
+    const t = things.filter((q) => q !== c); if (!t.length) continue; const d = Math.min(...t.map((q) => Math.max(gapX(c.b, q.b), gapY(c.b, q.b), iwMin(c.m, q.m)))); const simple = c.ring; if (simple || c.size > 0.42 * D) continue; if (d < Math.max(11, Math.min(20, 0.08 * D)) && c.size > 0.13 * D) continue; /* a wheel, a fin, a handle a little apart from the rest */ put(c, 'w', false); }
+  for (const c of C) if (!c.k && !c.big && c.size < 26 && !c.into && (marks(c) || (c.size < 9 && word().some((q) => Math.max(gapX(c.b, q.b), gapY(c.b, q.b)) < 24)))) put(c, 'w', true);
+  /* ----- arrows, leader lines, underlines, the line of a fraction ----- */
+  things = thing(); for (const c of C) {
+    if (c.k || c.into) continue; if (c.arrow) { put(c, 'w', c.m.length < 4); continue; } if (c.twin || c.m.length > 1 || (!c.m[0].straight && c.m[0].bow > 0.3) || c.m[0].ring || c.size < 14) continue; const x = c.m[0], E = [x.P[0], x.P[x.P.length - 1]], Ws = W().map((r) => ({ b: r.b, h: r.h, w: r.b[2] - r.b[0] })).concat(word().map((q) => ({ b: q.b, h: Math.min(60, q.h), w: q.w })));
+    const at = (e, b) => Math.hypot(Math.max(0, b[0] - e[0], e[0] - b[2]), Math.max(0, b[1] - e[1], e[1] - b[3]));
+    if (x.h < 0.22 * x.w && Ws.some((r) => { const o2 = Math.min(r.b[2], x.b[2]) - Math.max(r.b[0], x.b[0]), g = Math.min(Math.abs(x.b[1] - r.b[3]), Math.abs(r.b[1] - x.b[3]), x.b[1] > r.b[1] && x.b[3] < r.b[3] ? 0 : 1e9); return o2 > 0.6 * Math.min(r.w, x.w) && x.w < 1.6 * r.w + 14 && g < Math.max(14, 0.7 * r.h); })) { put(c, 'w', x.w < 1.3 * (D || 1e9)); continue; }
+    if (things.length && x.len < 1.3 * D + 60) for (const [a, z] of [[0, 1], [1, 0]]) { const r = Ws.filter((r) => at(E[a], r.b) < Math.max(20, 0.75 * r.h)), hit = things.some((q) => q !== c && iwDist([E[z]], [].concat(...q.m.map((m) => m.P)), 22) <= 22 || (q !== c && !q.line && E[z][0] > q.b[0] && E[z][0] < q.b[2] && E[z][1] > q.b[1] && E[z][1] < q.b[3])); if (r.length && hit && !C.some((q) => q !== c && q.k !== 'w' && iwDist([E[a]], [].concat(...q.m.map((m) => m.P)), 8) <= 8)) { put(c, 'w', false); break; } }
+    if (!c.k && c.size < 0.16 * D && c.size < 34 && Math.min(...things.filter((q) => q !== c).map((q) => iwMin(c.m, q.m))) > 11) put(c, 'w', false);
+  }
+  /* read as text once: good evidence for what is not plainly a shape */
+  if (o.read) for (const c of C) if (!c.k && !c.big && !c.ring && !c.line && c.m.every((x) => o.read.has(x.id))) put(c, 'w', true);
+  /* nothing left to be the drawing, and only a weak case: it is what was drawn */
+  if (!C.some((c) => c.k !== 'w') && !C.some(lined) && !o.read && (C.length < 2 || (C.length === 2 && (C.every((c) => c.ring) || Math.max(...C.map((c) => c.h)) > 62)))) for (const c of C) { c.k = ''; c.guess = true; }
+  for (const c of C) if (c.into) { const t = c.into; if (c.k !== 'w') c.k = t.k; }
+  const row = new Set(); for (const r of W()) if (r.c.length > 1) for (const c of r.c) if (!c.arrow) row.add(c);
+  /* groups: a row with all that belongs to it; each drawing */
+  for (const c of C) { for (const x of c.m) { const k = M.get(x.id) || (c.k === 'w' ? 'w' : 'd'); x.k = k; if (k === 'w') words.add(x.id); else if (!M.has(x.id) && (c.big || c.into || c.size >= 60)) plain.add(x.id); if (M.get(x.id) === 'd') plain.add(x.id); } if (c.guess && !c.m.every((x) => M.has(x.id))) res.sure = false; }
+  for (const c of C) for (const k of ['w', 'd']) { const ids = c.m.filter((x) => x.k === k).map((x) => x.id); if (!ids.length) continue; const g = Math.max(12, 0.9 * Math.min(60, c.h)); const n = { k, ids, b: c.b.slice(), g, sure: !c.guess, lead: k === 'w' && (c.arrow || c.line) && c.size > 24 && c.m.every((x) => x.k === 'w') && !row.has(c) }; const t = n.lead ? [] : groups.filter((q) => q.k === k && !q.lead && (k === 'w' ? gapX(q.b, c.b) < Math.max(g, q.g) && gapY(q.b, c.b) < 0.6 * Math.max(g, q.g) : gapX(q.b, c.b) < 6 && gapY(q.b, c.b) < 6)); for (const q of t) { n.ids = q.ids.concat(n.ids); n.b = join(n.b, q.b); n.g = Math.max(n.g, q.g); n.sure = n.sure && q.sure; groups.splice(groups.indexOf(q), 1); } groups.push(n); }
+  return res;
+}
+/* one line: its points without the pressure, thinned; box, length, straight, bow (how far from the line of its ends), and ring: a plain closed shape,
+   which comes back to its start, goes round once and holds most of its box */
+function iwLine(s) {
+  const P = []; let len = 0, b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i + 1 < s.p.length; i += 3) { const x = s.p[i] / 10, y = s.p[i + 1] / 10, q = P[P.length - 1]; if (q && Math.hypot(x - q[0], y - q[1]) < 1.6 && i + 3 < s.p.length) continue; if (q) len += Math.hypot(x - q[0], y - q[1]); P.push([x, y]); b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; }
+  const a = P[0], z = P[P.length - 1], w = b[2] - b[0], h = b[3] - b[1], size = Math.max(w, h), end = Math.hypot(a[0] - z[0], a[1] - z[1]); let off = 0; for (const q of P) off = Math.max(off, end > 1 ? Math.abs((q[0] - a[0]) * (z[1] - a[1]) - (q[1] - a[1]) * (z[0] - a[0])) / end : Math.hypot(q[0] - a[0], q[1] - a[1]));
+  const straight = end > 5 && len < 1.13 * end + 3 && off < 0.09 * end + 1.5; let ring = false;
+  if (!straight && size > 9 && end < 0.3 * size + 2 && len > 1.7 * size) { let A = 0, turn = 0, L = null; const Q = iwEven(P, Math.max(2.5, len / 28)); for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; A += p[0] * q[1] - q[0] * p[1]; if (i === Q.length - 1) break; const d = Math.atan2(q[1] - p[1], q[0] - p[0]); if (L != null) { let t = d - L; while (t > Math.PI) t -= 2 * Math.PI; while (t < -Math.PI) t += 2 * Math.PI; turn += t; } L = d; } const T = Math.abs(turn); ring = Math.abs(A) / 2 > 0.3 * w * h && T > 3.7 && T < 8.4; }
+  return { id: s.id, P, b, w, h, len, size, straight, bow: off / Math.max(1, end), ring };
+}
+/* the least distance between the ends of two lines */
+const iwEnds = (x, y) => { let d = 1e9; for (const a of [x.P[0], x.P[x.P.length - 1]]) for (const b of [y.P[0], y.P[y.P.length - 1]]) d = Math.min(d, Math.hypot(a[0] - b[0], a[1] - b[1])); return d; };
+/* points at even steps */
+function iwEven(P, d) { const Q = [P[0]]; let r = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let t = d - r; while (t <= L) { Q.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L]); t += d; } r = (r + L) % d; } return Q; }
+/* the least distance from the points of A to the line B; stops as soon as it is m or less */
+function iwDist(A, B, m) {
+  let d = 1e9; for (const p of A) for (let i = B.length > 1 ? 1 : 0; i < B.length; i++) { const a = B[Math.max(0, i - 1)], b = B[i], x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))), e = Math.hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t); if (e < d) { d = e; if (d <= (m || 0) * 0.5) return d; } } return d;
+}
+const iwMin = (M, N) => { let d = 1e9; for (const a of M) for (const b of N) d = Math.min(d, iwDist(a.P, b.P, 2), iwDist(b.P, a.P, 2)); return d; };
+/* the share of its box that lines put together shut in: painted on a small grid, filled from outside */
+function iwSolid(m, b) {
+  const n = 26, g = new Uint8Array(n * n), k = (n - 5) / Math.max(1, b[2] - b[0], b[3] - b[1]), put = (x, y) => { const i = Math.round((x - b[0]) * k) + 2, j = Math.round((y - b[1]) * k) + 2; for (const [u, v] of [[0, 0], [1, 0], [0, 1]]) g[(j + v) * n + i + u] = 1; }; for (const x of m) for (const q of iwEven(x.P, 0.6 / k)) put(q[0], q[1]);
+  const q = [0]; g[0] = 2; while (q.length) { const o = q.pop(), x = o % n; for (const v of [x ? o - 1 : -1, x < n - 1 ? o + 1 : -1, o - n, o + n]) if (v >= 0 && v < n * n && !g[v]) { g[v] = 2; q.push(v); } } let c = 0; for (const v of g) if (!v) c++; return c / Math.max(1, (b[2] - b[0]) * k * (b[3] - b[1]) * k);
+}
+/* a line that goes up and down again and again and back a little each time: joined letters */
+function iwHand(x) {
+  if (x.ring || x.straight || x.w < 1.3 * x.h || x.h > 80 || x.h < 8 || x.len < 2.6 * x.w) return false; const Q = iwEven(x.P, Math.max(1.5, x.h / 9)); let ups = 0, back = 0, dir = 0, y0 = Q[0][1], bx = 0; for (let i = 1; i < Q.length; i++) { const y = Q[i][1]; if (!dir) dir = Math.sign(y - y0); if ((y - y0) * dir > 0) y0 = y; else if (Math.abs(y - y0) > 0.3 * x.h) { ups++; dir = -dir; y0 = y; } const d = Q[i][0] - Q[i - 1][0]; if (d < -0.3) bx -= d; else { if (bx > 0.1 * x.h) back++; bx = 0; } } return ups >= 4 && back >= 2;
+}
+/* a straight or gently bent line with a small head at one end: drawn in one go or in up to four lines */
+function iwArrow(c) {
+  if (c.m.length > 4 || c.ring || c.size < 22) return false; const x = c.m.reduce((a, q) => (q.len > a.len ? q : a), c.m[0]);
+  if (c.m.length > 1) { const r = c.m.filter((q) => q !== x); if (x.bow > 0.3 || !r.every((q) => q.len < 0.75 * x.len && q.len > 0.08 * x.len)) return false; const E = [x.P[0], x.P[x.P.length - 1]]; for (const [e, o] of [[E[0], E[1]], [E[1], E[0]]]) { const L = Math.hypot(e[0] - o[0], e[1] - o[1]) || 1, u = [(e[0] - o[0]) / L, (e[1] - o[1]) / L]; let l = 0, t = 0; const ok = r.every((q) => { if (iwDist([e], q.P, 0) > 0.12 * x.len + 5) return false; let any = false; for (const p of [q.P[0], q.P[q.P.length - 1]]) { const a = (p[0] - e[0]) * u[0] + (p[1] - e[1]) * u[1], s = (p[0] - e[0]) * -u[1] + (p[1] - e[1]) * u[0]; if (a < -0.05 * L && Math.abs(s) > 0.3 * Math.abs(a)) { any = true; if (s > 0) l++; else t++; } } return any; }); if (ok && l && t) return true; } return false; }
+  /* in one go: along, back a little, forward, and to the other side */
+  const Q = iwEven(x.P, Math.max(1.5, x.len / 60)), n = Q.length; if (n < 20) return false; let tip = 0, far = 0; for (let i = 0; i < n; i++) { const d = Math.hypot(Q[i][0] - Q[0][0], Q[i][1] - Q[0][1]); if (d > far) { far = d; tip = i; } } const rest = n - 1 - tip; let first = -1; for (let i = 8; i < n; i++) if (Math.hypot(Q[i][0] - Q[0][0], Q[i][1] - Q[0][1]) > 0.94 * far) { first = i; break; } if (first < 0) return false; let L = 0; for (let i = 1; i <= first; i++) L += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); if (L > 1.12 * far || n - first < 0.18 * n || n - first > 0.62 * n) return false;
+  const u = [(Q[first][0] - Q[0][0]) / far, (Q[first][1] - Q[0][1]) / far]; let lo = 0, hi = 0, low = 1e9; for (let i = first; i < n; i++) { const a = (Q[i][0] - Q[0][0]) * u[0] + (Q[i][1] - Q[0][1]) * u[1], s = -(Q[i][0] - Q[0][0]) * u[1] + (Q[i][1] - Q[0][1]) * u[0]; lo = Math.min(lo, s); hi = Math.max(hi, s); low = Math.min(low, a); } return rest >= 0 && low > 0.45 * far && lo < -0.05 * far && hi > 0.05 * far;
+}
+if (typeof module === 'object' && module && module.exports) module.exports = { inkWords };
+
 /* ---------- moving fluids, the computation (task 9.11): time-dependent flow in two dimensions on a grid. flCore() is one
    self-contained function on purpose: fluid.js starts it in a worker of its own (from its text), so the page never waits for it;
    without workers it runs a slice at a time in the page, and tests/t_fluid.js runs it alone, stepping the time itself.
@@ -36,7 +150,7 @@ function flCore() {
     const f = [], g = []; for (let i = 0; i < 9; i++) f.push(arr(N).fill(WT[i])); for (let i = 0; i < 9; i++) g.push(arr(N).fill(WT[i]));
     const s = { nx, ny, S, N, wall: o.wall || 'open', par: !!o.par, u: o.u || 0.08, nu: o.nu || 0.01, t: 0, ramp: 0, ri: 1, uo: 0,
       F: f, G: g, ex, solid: new Uint8Array(N), rho: arr(N).fill(1), ux: arr(N), uy: arr(N), tau: arr(S), dye: null, dy: [arr(dn), arr(dn), arr(dn)], rows: arr(nx * 8 + 16), dead: new Int32Array(0),
-      mask: null, links: null, fx: 0, fy: 0, uin: new Float32Array(ny + 2), hist: [], open: 1, bad: 0 };
+      mask: null, links: null, fx: 0, fy: 0, uin: new Float32Array(ny + 2), hist: [], open: 1, bad: 0, cf: null };
     setMask(s, null); return s;
   }
   /* shapes in units of the box width: { p: [[x, y], ...] } filled, { p, w } a line of that width. Painted at 4 x 4 a cell */
@@ -88,7 +202,7 @@ function flCore() {
     s.solid = now; s.links = Int32Array.from(L); s.q = Float32Array.from(Q); s.uw = uw;
     /* the least open share of the height: how much faster the fluid must go there (keeps the grid speed low enough) */
     let op = 1; if (mask) for (let x = 1; x <= nx; x++) { let c = 0; for (let y = 1; y <= ny; y++) c += now[y * S + x] ? 0 : 1; op = Math.min(op, c / ny); }
-    s.open = op; inlet(s);
+    s.open = op; inlet(s); if (s.cf) prof(s);
   }
   /* the inlet: even, or the profile of a developed pipe flow. Where a wall reaches the inlet it lets nothing in */
   function inlet(s) {
@@ -96,6 +210,92 @@ function flCore() {
     for (let y = 1; y <= ny; y++) if (!s.solid[y * S + 1]) { if (!a) a = y; b = y; }
     for (let y = 1; y <= ny; y++) { let v = 0; if (a && !s.solid[y * S + 1]) { const h = b - a + 1, e = (y - a + 0.5) / h; v = s.par ? 6 * e * (1 - e) : 1; } s.uin[y] = v; sum += v; }
     if (s.par && sum > 0) { const k = (b - a + 1) / sum; for (let y = 1; y <= ny; y++) s.uin[y] *= k; }
+  }
+  /* ---------- sources and outlets put anywhere (switch flowsrc). s.cf null: the ordinary wind from the left, all as in step() below ----------
+     cf: { e: [left, right, above, below] winds that come in over a whole edge, s: [[x, y, cos, sin, strength, width], ...] nozzles,
+     d: [[x, y, strength, width], ...] outlets }; places in shares of the box width, strengths in shares of the speed s.u.
+     A nozzle lets fluid in through its mouth, a strip about two cells thick: each step the mass U w and the momentum U U w, and nothing
+     else, so mass is kept to the rounding of the numbers and no wall is needed behind it. An outlet takes the same share out of every
+     population in its disc: fluid leaves with the speed it has, nothing is pushed. What is no wall and no wind is open to a still
+     surrounding: its pressure, and what it takes to come in from there (Bernoulli) */
+  const SIDE = [[1, 0, 1, 5, 8], [-1, 0, 3, 6, 7], [0, 1, 2, 5, 6], [0, -1, 4, 7, 8]];
+  /* parts of the picture that hang together, on the fine grid of the shapes: which, and which sides they touch */
+  function rooms(m, nx, ny) {
+    const w = nx * SUB, h = ny * SUB, L = new Uint8Array(w * h), q = new Int32Array(w * h), T = [0]; let c = 0;
+    for (let i = 0; i < m.length; i++) if (!m[i] && !L[i]) {
+      if (c > 250) { m[i] = 1; continue; } c++; let a = 0, b = 0, t = 0; L[i] = c; q[b++] = i;
+      while (a < b) { const o = q[a++], x = o % w; if (x > 0) { if (!m[o - 1] && !L[o - 1]) { L[o - 1] = c; q[b++] = o - 1; } } else t |= 1; if (x < w - 1) { if (!m[o + 1] && !L[o + 1]) { L[o + 1] = c; q[b++] = o + 1; } } else t |= 2; if (o >= w) { if (!m[o - w] && !L[o - w]) { L[o - w] = c; q[b++] = o - w; } } else t |= 4; if (o < w * (h - 1)) { if (!m[o + w] && !L[o + w]) { L[o + w] = c; q[b++] = o + w; } } else t |= 8; }
+      T.push(t);
+    }
+    return { L, T, w, nx, ny };
+  }
+  /* what each side is with these sources: 'in' a wind, 'wall', 'slip', 'open'. In a pipe the outlets put in it are the only way out */
+  function sides(wall, cf) {
+    const p = wall === 'pipe', end = p && cf.d.length ? 'wall' : 'open';
+    return [cf.e[0] ? 'in' : end, cf.e[1] ? 'in' : end, p ? 'wall' : wall === 'slip' ? 'slip' : cf.e[2] ? 'in' : 'open', p || wall === 'ground' ? 'wall' : wall === 'slip' ? 'slip' : cf.e[3] ? 'in' : 'open'];
+  }
+  /* the cells of one nozzle or outlet, each with its share; only those in one room (the one most of it is in) */
+  function cells(s, o, R, strip) {
+    const { nx, ny, S } = s, x0 = o[0] * nx, y0 = o[1] * nx, n = [], w = [], room = {}; const hw = o[strip ? 5 : 3] * nx / 2, r = hw + 2;
+    const at = (x, y) => (R ? R.L[Math.min(ny * SUB - 1, Math.floor((y - 0.5) * SUB)) * R.w + Math.min(nx * SUB - 1, Math.floor((x - 0.5) * SUB))] : 1);
+    for (let y = Math.max(1, Math.floor(y0 - r)); y <= Math.min(ny, Math.ceil(y0 + r + 1)); y++) for (let x = Math.max(1, Math.floor(x0 - r)); x <= Math.min(nx, Math.ceil(x0 + r + 1)); x++) {
+      const a = x - 0.5 - x0, b = y - 0.5 - y0, g = strip ? Math.max(0, 1 - Math.abs(a * o[2] + b * o[3])) * Math.max(0, Math.min(1, hw + 0.5 - Math.abs(b * o[2] - a * o[3]))) : Math.max(0, Math.min(1, hw + 0.5 - Math.hypot(a, b)));
+      if (g < 0.01) continue; const c = at(x, y); if (!c) continue; n.push(y * S + x); w.push(g); room[c] = (room[c] || 0) + g; }
+    let c = 0, m = 0; for (const k in room) if (room[k] > m) { m = room[k]; c = +k; } const N = [], G = []; let sum = 0; n.forEach((v, i) => { if (at(v % S, (v / S) | 0) === c) { N.push(v); G.push(w[i]); sum += w[i]; } });
+    return { n: Int32Array.from(N), w: Float32Array.from(G), sum, c, a: 0, on: N.length > 0 };
+  }
+  /* sets them. R: the rooms (null: nothing stands in the stream). What has no way out is shut off and told: cf.no, a bit for each
+     nozzle, 16 for a wind. Gives the rooms that stay open */
+  function source(s, cf, R) {
+    const old = s.cf; if (!cf) { if (old) { s.ramp = old.e[0] ? old.a[0] : 0; s.cf = null; } return null; }
+    const { nx, ny, S } = s, K = sides(s.wall, cf), z = [0, 0, 0, 0], T = R ? R.T : [0, 15], live = T.map(() => false), C = { e: cf.e, K, no: 0, a: old ? old.a : [s.ramp || 0, 0, 0, 0], ad: old ? old.ad : [s.ramp || 0, 0, 0, 0], as: old ? old.as : [1, 1, 1, 1], p: z.map(() => null), room: [], fl: 0 };
+    C.s = cf.s.map((o, i) => { const q = cells(s, o, R, true); q.o = o; if (old && old.s[i]) q.a = old.s[i].a; return q; }); C.d = cf.d.map((o, i) => { const q = cells(s, o, R, false); q.o = o; if (old && old.d[i]) q.a = old.d[i].a; return q; });
+    let ways = 0; K.forEach((k, j) => { if (k === 'open') ways |= 1 << j; });
+    for (let c = 1; c < T.length; c++) {
+      const S2 = C.s.filter((q) => q.c === c), D2 = C.d.filter((q) => q.c === c), win = [0, 1, 2, 3].filter((j) => K[j] === 'in' && (T[c] & (1 << j)));
+      if (T[c] & ways) { live[c] = true; continue; } if (D2.length && (S2.length || win.length)) { live[c] = true; const n = []; for (let y = 1; y <= ny; y += 3) for (let x = 1 + (y % 5); x <= nx; x += 5) if (!R || R.L[((y - 1) * SUB + 2) * R.w + (x - 1) * SUB + 2] === c) n.push(y * S + x); C.room.push({ s: S2, d: D2, win, c, n: Int32Array.from(n), m: 1, N: n.length * 15 }); }
+      else { S2.forEach((q) => { q.on = false; C.no |= 1 << C.s.indexOf(q); }); D2.forEach((q) => { q.on = false; }); }
+    }
+    for (let j = 0; j < 4; j++) if (K[j] === 'in' && !T.some((t, c) => live[c] && (t & (1 << j)))) C.no |= 16;
+    s.cf = C; prof(s); return live;
+  }
+  /* the winds over an edge: even, or as in a long pipe; where a wall reaches the edge nothing comes in */
+  function prof(s) {
+    const { nx, ny, S, solid } = s, C = s.cf; for (let j = 0; j < 4; j++) { if (C.K[j] !== 'in') { C.p[j] = null; continue; } const n = j < 2 ? ny : nx, P = new Float32Array(n + 2), at = (t) => (j < 2 ? t * S + (j ? nx : 1) : (j === 2 ? S : ny * S) + t); let a = 0, b = 0, sum = 0; for (let t = 1; t <= n; t++) if (!solid[at(t)]) { if (!a) a = t; b = t; }
+      for (let t = 1; t <= n; t++) { if (!a || solid[at(t)]) continue; const h = b - a + 1, e = (t - a + 0.5) / h; P[t] = s.par ? 6 * e * (1 - e) : 1; sum += P[t]; } if (s.par && sum > 0) for (let t = 1; t <= n; t++) P[t] *= (b - a + 1) / sum; C.p[j] = P; C.sum = C.sum || []; C.sum[j] = P.reduce((x, y) => x + y, 0); }
+  }
+  const FE = new Float64Array(9);
+  function around(s) {
+    const { nx, ny, S, F, solid } = s, R = s.rho, U = s.ux, V = s.uy, C = s.cf, u0 = s.u, g = 1 / (0.4 * nx); s.ramp = 1;
+    /* every source speeds up over a moment, also when it is added or its strength changes: no bang of sound */
+    for (let j = 0; j < 4; j++) { C.ad[j] += (C.e[j] - C.ad[j]) * g * 2; C.a[j] += (C.ad[j] - C.a[j]) * g * 2; } for (const q of C.s) q.a += (q.o[4] - q.a) * g; for (const q of C.d) q.a += (q.o[2] - q.a) * g;
+    const kick = s.wall !== 'pipe' && s.t < 3 * nx ? 0.25 * Math.sin(Math.PI * s.t / (3 * nx)) : 0, bx = (C.a[0] - C.a[1]) * u0, by = (C.a[2] - C.a[3]) * u0;
+    for (let j = 0; j < 4; j++) {
+      const [ax, ay, i0, i1, i2] = SIDE[j], D = [i0, i1, i2], k = C.K[j], up = j < 2, n = up ? ny : nx, dm = up ? S : 1, m0 = up ? (j ? nx : 1) : (j === 2 ? S : ny * S), go = -(ax + ay * S), t0 = up ? 1 : 0, t1 = up ? ny : nx + 1;
+      if (k === 'wall') { for (const i of D) { const f = F[i], o = F[OP[i]], d = CX[i] + CY[i] * S; for (let t = t0; t <= t1; t++) { const x = up ? 1 : t + CX[i]; if (x < 0 || x > nx + 1) continue; const e = m0 + t * dm + go; f[e] = o[e + d]; } } continue; }
+      if (k === 'slip') { for (const i of D) { const f = F[i], o = F[[0, 0, 4, 0, 2, 8, 7, 6, 5][i]]; for (let t = t0; t <= t1; t++) f[m0 + t * dm + go] = o[m0 + t * dm]; } continue; }
+      if (k === 'in') {
+        let r = 0, c = 0; for (let t = 1; t <= n; t++) { const m = m0 + t * dm; if (!solid[m]) { r += R[m]; c++; } } r = c ? r / c : 1; C.as[j] += (r - C.as[j]) / (2 * nx); const v0 = C.a[j] * u0 - 0.577 * (r - C.as[j]);
+        for (let t = t0; t <= t1; t++) { const q = Math.min(n, Math.max(1, t)), m = m0 + q * dm, e = m0 + t * dm + go, v = C.p[j][q] * v0 * (1 + kick * (q / n - 0.5)), a = ax * v, b = ay * v; for (const i of D) F[i][e] = feq(i, R[m], a, b); } continue;
+      }
+      /* open: out, at the pressure outside, the rest carried along; in, from a surrounding that rests or goes with the wind */
+      const amb = up ? by : bx;
+      for (let t = t0; t <= t1; t++) {
+        const q = Math.min(n, Math.max(1, t)), m = m0 + q * dm, e = m0 + t * dm + go; if (solid[m]) continue; const a = U[m], b = V[m]; let vn = a * ax + b * ay, vt = up ? b : a; const h = Math.min(1, Math.max(0, vn * 200)); if (vn > 0.2) vn = 0.2; vt += (amb - vt) * h;
+        const r = 1 - 1.5 * vn * vn * h, x = up ? vn * ax : vt, y = up ? vt : vn * ay, z = 0.9 * (1 - h); for (const i of D) F[i][e] = feq(i, r, x, y) + (z ? z * (F[i][m] - feq(i, R[m], a, b)) : 0);
+      }
+    }
+    /* a room without an open side: the outlets take what the sources give, and a little more or less until the mean density is right */
+    for (const Q of C.room) {
+      if (s.t % 8 === 0) { let r = 0, c = 0; for (const n of Q.n) if (!solid[n]) { r += R[n]; c++; } Q.m = c ? r / c : 1; }
+      let inn = 0, out = 0, cap = 0; for (const j of Q.win) inn += C.a[j] * u0 * C.sum[j]; for (const q of Q.s) inn += q.sum * q.a * u0; for (const q of Q.d) { out += q.o[2] * q.o[3]; cap += 0.2 * q.sum; }
+      const want = Math.max(0, inn + (Q.m - 1) * Q.N * 0.5 * g); Q.k = want > cap && want > 0 ? cap / want : 1; for (const q of Q.d) q.want = want * Q.k * q.o[2] * q.o[3] / out; for (const q of Q.s) q.k = Q.k;
+    }
+    for (const q of C.s) { if (!q.on) continue; const v = q.a * u0, w = kick * 0.12, a = v * (q.o[2] - w * q.o[3]), b = v * (q.o[3] + w * q.o[2]), M = v * (q.k == null ? 1 : q.k); if (M < 1e-9) continue; for (let i = 0; i < 9; i++) FE[i] = M * feq(i, 1, a, b); for (let i = 0; i < 9; i++) { const f = F[i], e = FE[i]; for (let k = 0; k < q.n.length; k++) f[q.n[k]] += e * q.w[k]; } }
+    for (const q of C.d) { if (!q.on) { q.q = 0; continue; } let r = 0; for (let k = 0; k < q.n.length; k++) r += R[q.n[k]] * q.w[k]; const Q = q.want == null ? 2 * q.a * u0 * q.o[3] * nx : q.want, c = r > 0 ? Math.min(0.25, Q / r) : 0; q.q = c * r; for (let i = 0; i < 9; i++) { const f = F[i]; for (let k = 0; k < q.n.length; k++) f[q.n[k]] *= 1 - c * q.w[k]; }
+      /* the whirl over a drain of thin fluid grows without end in two dimensions: the grating holds it back, well above any speed asked for */
+      for (const n of q.n) { const a = U[n], b = V[n], v = Math.hypot(a, b); if (v < 0.16) continue; const k = 1 - Math.min(0.5, (v - 0.16) * 3); for (let i = 0; i < 9; i++) F[i][n] += feq(i, R[n], a * k, b * k) - feq(i, R[n], a, b); }
+    }
   }
   function collide(s) {
     const { nx, ny, S, F, G, solid } = s, R = s.rho, U = s.ux, V = s.uy, tq = s.tau;
@@ -128,6 +328,7 @@ function flCore() {
     const { nx, ny, S, F, G, solid, links, q, uw, uin } = s;
     const f0 = F[0], f1 = F[1], f2 = F[2], f3 = F[3], f4 = F[4], f5 = F[5], f6 = F[6], f7 = F[7], f8 = F[8];
     const g0 = G[0], R = s.rho, U = s.ux, V = s.uy;
+    if (s.cf) around(s); else {
     /* from rest: the inlet speeds up over the first moments, without a bang of sound */
     if (s.ramp < 1) s.ramp = Math.min(1, s.ramp + 1 / (1.2 * nx)); const rp = s.ramp * s.ramp * (3 - 2 * s.ramp) * s.u;
     /* left: the wanted speed, the density from inside. right: the pressure let go to the outside, the rest carried out */
@@ -154,6 +355,7 @@ function flCore() {
     if (s.wall === 'pipe' || s.wall === 'ground') for (let x = 0; x <= nx + 1; x++) { f4[B0 + x] = f2[B + x]; if (x <= nx) f8[B0 + x] = f6[B + x + 1]; if (x) f7[B0 + x] = f5[B + x - 1]; }
     else if (s.wall === 'slip') for (let x = 0; x <= nx + 1; x++) { f4[B0 + x] = f2[B + x]; f8[B0 + x] = f5[B + x]; f7[B0 + x] = f6[B + x]; }
     else for (let x = 0; x <= nx + 1; x++) { const n = B + Math.min(nx, Math.max(1, x)), v = V[n], m = Math.min(1, Math.max(0, -v * 200)), u = U[n] + (rp - U[n]) * m, r = 1 - 1.5 * v * v * m; f4[B0 + x] = feq(4, r, u, v); f8[B0 + x] = feq(8, r, u, v); f7[B0 + x] = feq(7, r, u, v); }
+    }
     /* the surface of the shape: what hits it comes back, from where the surface is; the push on it is added up */
     let fx = 0, fy = 0;
     for (let k = 0, j = 0; k < links.length; k += 2, j++) {
@@ -162,7 +364,7 @@ function flCore() {
       F[i][n - d] = v; const m = out + v - 2 * WT[i]; fx -= CX[i] * m; fy -= CY[i] * m;
     }
     s.fx = fx; s.fy = fy;
-    const tau0 = 3 * s.nu + 0.5, sponge = Math.floor(nx * 0.92), tq = s.tau; for (let x = 0; x < S; x++) tq[x] = tau0 + (x > sponge ? 0.25 * (x - sponge) / (nx - sponge) : 0);
+    const tau0 = 3 * s.nu + 0.5, sponge = Math.floor(nx * 0.92), tq = s.tau, wR = !s.cf || s.cf.K[1] === 'open', wL = s.cf && s.cf.K[0] === 'open'; for (let x = 0; x < S; x++) { const y = wR && x > sponge ? x : wL && nx + 1 - x > sponge ? Math.min(nx, nx + 1 - x) : 0; tq[x] = tau0 + (y ? 0.25 * (y - sponge) / (nx - sponge) : 0); }
     if (s.ex) { s.ex.collide(f0.byteOffset, g0.byteOffset, R.byteOffset, U.byteOffset, V.byteOffset, tq.byteOffset, nx, ny, S, s.N, UMAX, 25.4558 * CS2); for (const n of s.dead) { R[n] = 1; U[n] = V[n] = 0; } }
     else collide(s);
     s.F = G; s.G = F; s.t++;
@@ -173,7 +375,7 @@ function flCore() {
     let q = 0; for (let k = s.S + 1; k < s.N; k += 97) q += s.ux[k] + s.rho[k];
     if (!isFinite(q)) { s.bad++; s.nu *= 2; rest(s); }
   }
-  function rest(s) { for (let i = 0; i < 9; i++) { s.F[i].fill(WT[i]); s.G[i].fill(WT[i]); } s.rho.fill(1); s.ux.fill(0); s.uy.fill(0); s.ramp = 0; s.t = 0; s.ri = 1; s.uo = 0; s.hist = []; }
+  function rest(s) { for (let i = 0; i < 9; i++) { s.F[i].fill(WT[i]); s.G[i].fill(WT[i]); } s.rho.fill(1); s.ux.fill(0); s.uy.fill(0); s.ramp = 0; if (s.cf) { s.cf.a = [0, 0, 0, 0]; s.cf.ad = [0, 0, 0, 0]; s.cf.as = [1, 1, 1, 1]; for (const q of s.cf.s.concat(s.cf.d)) q.a = 0; } s.t = 0; s.ri = 1; s.uo = 0; s.hist = []; }
   /* the speed or the thickness changed. Within the grid's limits the flow simply meets a new inlet; past them the step of time
      changes instead, and the flow now in the box is carried over in the new units (k: old speed in new units) */
   function speed(s, u, nu, k) {
@@ -185,7 +387,7 @@ function flCore() {
   function regrid(s, nx, ny, mask, nu) {
     const o = make({ nx, ny, wall: s.wall, par: s.par, u: s.u, nu }); setMask(o, mask); const kx = s.nx / nx, ky = s.ny / ny;
     for (let y = 1; y <= ny; y++) for (let x = 1; x <= nx; x++) { const n = y * o.S + x; if (o.solid[n]) continue; const X = Math.max(1, Math.min(s.nx, Math.round((x - 0.5) * kx + 0.5))), Y = Math.max(1, Math.min(s.ny, Math.round((y - 0.5) * ky + 0.5))), m = Y * s.S + X, r = s.rho[m], a = sample(s.ux, s, (x - 0.5) * kx, (y - 0.5) * ky), b = sample(s.uy, s, (x - 0.5) * kx, (y - 0.5) * ky); o.rho[n] = r; o.ux[n] = a; o.uy[n] = b; for (let i = 0; i < 9; i++) o.F[i][n] = feq(i, r, a, b); }
-    o.ramp = s.ramp; o.t = s.t; o.ri = s.ri; o.uo = s.uo; return o;
+    o.ramp = s.ramp; o.t = s.t; o.ri = s.ri; o.uo = s.uo; o.cf = s.cf; return o;
   }
   function sample(A, s, x, y) { const fx = Math.max(1, Math.min(s.nx - 0.001, x + 0.5)), fy = Math.max(1, Math.min(s.ny - 0.001, y + 0.5)), i = fx | 0, j = fy | 0, a = fx - i, b = fy - j, n = j * s.S + i; return (A[n] * (1 - a) + A[n + 1] * a) * (1 - b) + (A[n + s.S] * (1 - a) + A[n + s.S + 1] * a) * b; }
 
@@ -215,9 +417,16 @@ function flCore() {
       const v = m + 0.5 * (a[o] - c[o]), l = b[o - 1], r = b[o + 1], t = b[o - w], d = b[o + w]; let lo = l < r ? l : r, hi = l < r ? r : l; if (t < lo) lo = t; if (t > hi) hi = t; if (d < lo) lo = d; if (d > hi) hi = d; if (m < lo) lo = m; if (m > hi) hi = m;
       c[o] = v < lo ? lo : v > hi ? hi : v;
     }
-    for (let y = 0; y < h; y++) { const z = ((y + 0.5) / h * bands) % 1, on = Math.max(0, Math.min(1, (0.25 - Math.abs(z - 0.5)) * h / bands + 0.5)); for (let x = 0; x < 3; x++) c[y * w + x] = on; }
+    if (s.cf) smoke(s, c, w, h, bands); else for (let y = 0; y < h; y++) { const z = ((y + 0.5) / h * bands) % 1, on = Math.max(0, Math.min(1, (0.25 - Math.abs(z - 0.5)) * h / bands + 0.5)); for (let x = 0; x < 3; x++) c[y * w + x] = on; }
     for (const n of s.dead) { const o = (((n / S) | 0) - 1) * 2 * w + (n % S - 1) * 2; c[o] = c[o + 1] = c[o + w] = c[o + w + 1] = 0; }
     D.a = c; D.c = a;
+  }
+
+  /* dye with sources put anywhere: in bands with a wind, the whole mouth of a nozzle; what comes in from outside is clean, what is in an outlet is gone */
+  function smoke(s, c, w, h, bands) {
+    const C = s.cf, { nx, ny, S, ux, uy } = s, on = (t, n, b) => { const z = ((t + 0.5) / n * b) % 1; return Math.max(0, Math.min(1, (0.25 - Math.abs(z - 0.5)) * n / b + 0.5)); };
+    for (let j = 0; j < 4; j++) { const up = j < 2, n = up ? h : w, k = C.K[j]; if (k !== 'in' && k !== 'open') continue; for (let t = 0; t < n; t++) { const e = Math.min(up ? ny : nx, (t >> 1) + 1), m = up ? e * S + (j ? nx : 1) : (j === 2 ? S : ny * S) + e; let v; if (k === 'in') v = C.e[j] && !(C.no & 16) ? on(t, n, up ? bands : bands * 2) : 0; else { if (ux[m] * SIDE[j][0] + uy[m] * SIDE[j][1] <= 0) continue; v = 0; } for (let d = 0; d < 3; d++) c[up ? t * w + (j ? w - 1 - d : d) : (j === 2 ? d : h - 1 - d) * w + t] = v; } }
+    const put = (q, v) => { for (let k = 0; k < q.n.length; k++) { const m = q.n[k], o = (((m / S) | 0) - 1) * 2 * w + (m % S - 1) * 2, g = Math.min(1, q.w[k] * 1.5); for (const i of [o, o + 1, o + w, o + w + 1]) c[i] = v ? Math.max(c[i], g) : c[i] * (1 - g); } }; for (const q of C.s) if (q.on) put(q, 1); for (const q of C.d) put(q, 0);
   }
 
   /* ---------- numbers ---------- */
@@ -245,6 +454,11 @@ function flCore() {
 
   /* ---------- the same answers in a worker or in the page: one message in, one out ---------- */
   const ALL = new Map();
+  /* sources and outlets put anywhere: the shapes painted when they change, the rooms found once for them; rooms that nothing can leave are filled */
+  function place(r, s, m, fresh) {
+    if (fresh || !r.cf) { r.k = paint(m.nx, m.ny, r.sh); r.R = r.k.indexOf(1) < 0 ? null : rooms(r.k, m.nx, m.ny); r.lv = ''; }
+    const live = source(s, m.cf, r.R), v = live.join(), R = r.R; if (r.lv !== v) { r.lv = v; const k = r.k.slice(); if (R) { for (let i = 0; i < k.length; i++) if (!live[R.L[i]]) k[i] = 1; } setMask(s, k, m.vel); r.sent = false; } r.cf = 1; r.through = true;
+  }
   function serve(m) {
     let r = ALL.get(m.id);
     if (m.op === 'free') { ALL.delete(m.id); return null; }
@@ -253,7 +467,8 @@ function flCore() {
       if (!old || m.fresh || old.wall !== m.wall || old.par !== !!m.par) s = null; else if (old.nx !== m.nx) s = regrid(old, m.nx, m.ny, null, m.nu);
       const made = !s; if (!s) s = make({ nx: m.nx, ny: m.ny, wall: m.wall, par: m.par, u: m.u, nu: m.nu });
       if (!r) ALL.set(m.id, r = {}); if (s !== old) { r.dye = null; r.sent = false; } r.s = s;
-      if (m.sh) { r.sh = m.sh; } if (m.sh || s !== old) { const k = paint(m.nx, m.ny, r.sh); r.through = fill(k, m.nx, m.ny); setMask(s, k, m.vel); r.sent = false; }
+      if (m.sh) { r.sh = m.sh; }
+      if (m.cf) place(r, s, m, m.sh || s !== old); else { if (m.sh || s !== old || r.cf) { const k = paint(m.nx, m.ny, r.sh); r.through = fill(k, m.nx, m.ny); if (r.cf) source(s, null); setMask(s, k, m.vel); r.sent = false; } r.cf = 0; }
       if (m.vel) s.uw = m.vel;
       speed(s, r.through ? m.u : 0, m.nu, made ? 1 : m.k); s.L = m.L || 12; r.ev = Math.max(1, Math.round(s.L / (24 * Math.max(m.u, 0.005)))); r.bands = m.bands || 7; return null;
     }
@@ -264,11 +479,11 @@ function flCore() {
     if (m.dye) { if (!r.dye) r.dye = dyeMake(s); dyeStep(s, r.dye, n, r.bands); const a = r.dye.a; D = m.b2 && m.b2.byteLength === a.length ? new Uint8Array(m.b2) : new Uint8Array(a.length); for (let i = 0; i < a.length; i++) D[i] = a[i] * 255; }
     const f = m.b1 && m.b1.byteLength === N * 12 ? new Float32Array(m.b1) : new Float32Array(N * 3);
     for (let y = 0; y < ny; y++) { const a = (y + 1) * S + 1; f.set(s.ux.subarray(a, a + nx), y * nx); f.set(s.uy.subarray(a, a + nx), N + y * nx); f.set(s.rho.subarray(a, a + nx), 2 * N + y * nx); }
-    const x1 = Math.round(nx * 0.08), x2 = Math.round(nx * 0.88), out = { id: m.id, nx, ny, n, t: s.t, u: s.u, nu: s.nu, f: f.buffer, d: D && D.buffer, fx: ax / c, fy: ay / c, beat: beat(s), q: flux(s, Math.round(nx * 0.5)), p1: press(s, x1), p2: press(s, x2), pm: press(s, Math.round(nx * 0.5)), px: (x2 - x1) / nx, open: s.open, through: r.through, bad: s.bad, kind };
+    const x1 = Math.round(nx * 0.08), x2 = Math.round(nx * 0.88), out = { id: m.id, nx, ny, n, t: s.t, u: s.u, nu: s.nu, f: f.buffer, d: D && D.buffer, fx: ax / c, fy: ay / c, beat: beat(s), q: flux(s, Math.round(nx * 0.5)), p1: press(s, x1), p2: press(s, x2), pm: press(s, Math.round(nx * 0.5)), px: (x2 - x1) / nx, open: s.open, through: r.through, bad: s.bad, kind, no: s.cf ? s.cf.no : 0, inn: s.cf ? s.cf.s.reduce((a, q) => a + (q.on ? q.sum * q.a * s.u * (q.k == null ? 1 : q.k) : 0), 0) : 0, out: s.cf ? s.cf.d.reduce((a, q) => a + (q.q || 0), 0) : 0 };
     if (!r.sent) { r.sent = true; out.mask = s.mask ? s.mask.slice().buffer : null; out.hasMask = 1; }
     out.ms = performance.now() - t0; return out;
   }
-  return { SUB, serve, fill, use, kind: () => kind, make, paint, setMask, step, run, rest, speed, regrid, dyeMake, dyeStep, flux, press, beat, sample };
+  return { SUB, serve, fill, use, kind: () => kind, make, paint, setMask, rooms, source, step, run, rest, speed, regrid, dyeMake, dyeStep, flux, press, beat, sample };
 }
 if (typeof module === 'object' && module && module.exports) module.exports = { flCore };
 
@@ -297,8 +512,8 @@ function flClean(f) {
     o.sc = ['ven', 'step', 'pipe'].includes(f.sc) ? f.sc : ''; o.wall = o.sc ? 'pipe' : ['ground', 'pipe'].includes(f.wall) ? f.wall : 'open';
     o.o = (Array.isArray(f.o) ? f.o : []).slice(0, 5).filter((q) => Array.isArray(q) && ['cyl', 'sq', 'wing', 'bld', 'car'].includes(q[0])).map((q) => [q[0], flNum(q[1], 0.3, 0, 1), flNum(q[2], 0.25, 0, 0.5), flNum(q[3], 0.08, 0.02, 0.5), flNum(q[4], 0, -180, 180)]);
     o.U = flNum(f.U, 0.01, 1e-6, 300); o.Um = flNum(f.Um, o.U, 1e-5, 100); o.w = flNum(f.w, 0.4, 1e-3, 1e4);
-    o.c = ['v', 'p', 'w'].includes(f.c) ? f.c : ''; o.par = f.par ? 1 : 0; o.str = f.str ? 1 : 0; o.dye = f.dye ? 1 : 0; o.mesh = f.mesh ? 1 : 0;
-    o.g = ['lift', 'drag', 'dp'].includes(f.g) ? f.g : ''; o.cut = f.cut == null ? null : flNum(f.cut, 0.5, 0.05, 0.9);
+    o.c = ['v', 'p', 'w'].includes(f.c) ? f.c : ''; o.par = f.par ? 1 : 0; o.str = f.str ? 1 : 0; o.dye = f.dye ? 1 : 0; o.mesh = f.mesh ? 1 : 0; if (f.un) o.un = 1; /* a speed is written by the drawing and nobody has read it: none is shown (task 9.20) */
+    o.g = ['lift', 'drag', 'dp'].includes(f.g) ? f.g : ''; o.cut = f.cut == null ? null : flNum(f.cut, 0.5, 0.05, 0.9); fsClean(f, o); fiClean(f, o); /* flowsrc.js */
   } else if (k === 'depth') { o.h = flNum(f.h, 1.2, 0, 10); o.air = f.air ? 1 : 0; }
   else if (k === 'buoy') { o.rb = flNum(f.rb, 700, 1, 2e4); o.s = flNum(f.s, 0.3, 0.05, 0.4); }
   else if (k === 'bern') { o.v = flNum(f.v, 1, 0.05, 6); o.r = flNum(f.r, 0.5, 0.35, 1); }
@@ -336,9 +551,9 @@ function flWalls(sc) {
 }
 /* the lines written in the box (never the highlighter), in shares of its width: [{ p, w }], a line that comes back to its start is filled */
 function flInk(it, r) {
-  const g = flBox(it, r), out = []; if (!g) return out;
+  const g = flBox(it, r), out = []; if (!g) return out; const no = fiOut(it); /* writing: flowink.js */
   for (const q of allStrokes()) {
-    const s = q.s; if (s.on !== it.id || s.k === 'h' || !s.p || s.p.length < 6) continue; const P = [], n = s.p.length; let L = 0;
+    const s = q.s; if (s.on !== it.id || s.k === 'h' || !s.p || s.p.length < 6 || (no && no.has(s.id))) continue; const P = [], n = s.p.length; let L = 0;
     for (let i = 0; i < n; i += 3) { const a = [(s.p[i] / 10 - g.x) / g.w, (s.p[i + 1] / 10 - g.y) / g.w], b = P[P.length - 1]; if (b) { const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d < 0.0025) continue; L += d; } P.push(a); }
     if (P.length < 2) continue; const gap = Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]);
     if (P.length > 4 && L > 0.06 && gap < Math.max(0.03, L * 0.12)) out.push({ p: P }); out.push({ p: P, w: Math.min(0.03, (s.w || 3) / g.w) });
@@ -371,23 +586,23 @@ function flRt(it) {
 /* tells the computation what stands in the stream and how fast it is; only what changed. All lengths in cells here */
 function flSend(it, r) {
   const f = r.f, nx = FL_LV[r.lv], ny = nx / 2, ink = flInk(it, r), drag = r.dragV; r.inkN = ink.length;
-  const sh = flWalls(f.sc).map((p) => ({ p })).concat(f.o.map((o) => ({ p: flPoly(o) })), ink), key = JSON.stringify([f.wall, f.sc, nx, f.o]) + ink.map((s) => s.p.length + ':' + s.p[0].map((v) => v.toFixed(4)) + s.p[s.p.length - 1].map((v) => v.toFixed(4)) + (s.w || 0)).join();
+  const cf = fsCf(f), ck = cf ? JSON.stringify(cf) : '', pk = fsPeak(f), sh = flWalls(f.sc).map((p) => ({ p })).concat(f.o.map((o) => ({ p: flPoly(o) })), ink), key = JSON.stringify([f.wall, f.sc, nx, f.o]) + ink.map((s) => s.p.length + ':' + s.p[0].map((v) => v.toFixed(4)) + s.p[s.p.length - 1].map((v) => v.toFixed(4)) + (s.w || 0)).join();
   /* the height of what stands in the stream, for the Reynolds number, the coefficients and the beat */
-  if (key !== r.key || !r.L) {
+  if (key !== r.key || !r.L || ck !== r.ck) {
     let y0 = 9, y1 = -9, open = 1; const B = new Uint8Array(200 * 100);
     for (const s of f.o.map(flPoly).concat(ink.map((q) => q.p))) for (const q of s) { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     r.Lp = f.sc === 'pipe' ? 0.26 : f.sc === 'ven' ? 0.34 : f.sc === 'step' ? 0.25 : y1 > y0 ? Math.min(0.5, Math.max(0.01, y1 - Math.max(0, y0))) : 0; r.has = f.o.length + ink.length;
-    r.L = f.o.length === 1 && !ink.length && f.o[0][0] === 'wing' ? f.o[0][3] : r.Lp || 0.1; r.lab = f.sc ? 'ความสูงของท่อ' : f.o.length === 1 && !ink.length && f.o[0][0] === 'wing' ? 'ความยาวปีก' : r.has ? 'ความสูงของสิ่งกีดขวาง' : 'หนึ่งในสิบของกล่อง';
-    open = f.sc === 'ven' ? 0.5 : f.sc === 'pipe' ? 1 : f.sc === 'step' ? 1 : Math.max(0.3, 1 - 2 * r.Lp); r.u0 = Math.min(0.085, Math.max(0.03, 0.1 * open)); void B;
+    r.L = f.o.length === 1 && !ink.length && f.o[0][0] === 'wing' ? f.o[0][3] : r.Lp || 0.1; r.lab = f.sc ? 'ความสูงของท่อ' : f.o.length === 1 && !ink.length && f.o[0][0] === 'wing' ? 'ความยาวปีก' : r.has ? 'ความสูงของสิ่งกีดขวาง' : 'หนึ่งในสิบของกล่อง'; if (cf && !r.has && !f.sc && cf.s.length && !cf.e.some((v) => v)) r.L = cf.s[0][5];
+    open = f.sc === 'ven' ? 0.5 : f.sc === 'pipe' ? 1 : f.sc === 'step' ? 1 : Math.max(0.3, 1 - 2 * r.Lp); r.u0 = Math.min(0.085, Math.max(0.03, 0.1 * open)) / pk; void B;
   }
   /* a wing alone is seen as in a wind tunnel with smooth walls: with open sides the stream bends away from it and half the lift is gone */
-  const wall = f.wall === 'open' && f.o.length && !ink.length && f.o.every((o) => o[0] === 'wing') ? 'slip' : f.wall, dx = f.w / nx, nu = flNu(f), fresh = !r.nx || r.wallK !== wall + f.sc; let u = r.u || r.u0, k = 1;
-  if (fresh) u = r.u0; else if (r.Uw && r.Uw !== f.U) { const want = u * f.U / r.Uw; u = Math.min(1.35 * r.u0, Math.max(0.4 * r.u0, want)); k = u / want; } else if (u > 1.35 * r.u0) { k = 1.35 * r.u0 / u; u = 1.35 * r.u0; }
+  const wall = f.wall === 'open' && f.o.length && !ink.length && f.o.every((o) => o[0] === 'wing') && fsPlain(f) ? 'slip' : f.wall, dx = f.w / nx, nu = flNu(f), fresh = !r.nx || r.wallK !== wall + f.sc; let u = r.u || r.u0, k = 1;
+  if (fresh) u = r.u0; else if ((r.pk || 1) !== pk) { k = r.u0 / u; u = r.u0; if (r.Uw) k *= r.Uw / f.U; } else if (r.Uw && r.Uw !== f.U) { const want = u * f.U / r.Uw; u = Math.min(1.35 * r.u0, Math.max(0.4 * r.u0, want)); k = u / want; } else if (u > 1.35 * r.u0) { k = 1.35 * r.u0 / u; u = 1.35 * r.u0; }
   const cap = 0.6 * f.U * dx / nu; if (u > cap) { const v = Math.max(0.0015, cap); k *= v / u; u = v; }
-  const nl = Math.min(0.9, nu * u / (f.U * dx)), S = [key, u.toFixed(6), nl.toExponential(4), drag ? 1 : 0].join('|');
+  const nl = Math.min(0.9, nu * u / (f.U * dx)), S = [key, u.toFixed(6), nl.toExponential(4), drag ? 1 : 0, ck].join('|');
   if (S === r.sentK && !drag && !fresh) return;
-  r.sentK = S; r.dt = dx * u / f.U; r.dx = dx; r.u = u; r.Uw = f.U; r.wallK = wall + f.sc;
-  flAsk({ op: 'set', id: r.id, nx, ny, wall, par: f.sc === 'pipe' || f.sc === 'ven', u, nu: nl, k, L: r.L * nx, fresh, bands: f.sc ? 9 : 7, vel: drag ? drag.map((v) => Math.max(-0.045, Math.min(0.045, v * nx)) /* faster than this and the wall sends out sound */) : r.hadV ? [0, 0] : null, sh: key !== r.key ? sh : null });
+  r.sentK = S; r.dt = dx * u / f.U; r.dx = dx; r.u = u; r.Uw = f.U; r.wallK = wall + f.sc; r.ck = ck; r.pk = pk;
+  flAsk({ op: 'set', id: r.id, nx, ny, wall, par: f.sc === 'pipe' || f.sc === 'ven', u, nu: nl, k, L: r.L * nx, fresh, bands: f.sc ? 9 : 7, vel: drag ? drag.map((v) => Math.max(-0.045, Math.min(0.045, v * nx)) /* faster than this and the wall sends out sound */) : r.hadV ? [0, 0] : null, sh: key !== r.key ? sh : null, cf });
   r.hadV = !!drag; if (fresh) { r.P = null; r.hist = []; r.avg = null; r.t = 0; r.live = null;} r.key = key; r.nx = nx;
 }
 const flOne = () => { let a = null; for (const r of FLR.values()) if (r.el && r.el.isConnected && r.playing && (!a || r.touch > a.touch)) a = r; return a; };
@@ -418,7 +633,7 @@ function flGo(it, r, n) {
 function flGot(m) {
   const r = FLR.get(m.id); if (!r) return; r.busy = false; if (m.lost) { r.key = ''; r.nx = 0; r.sentK = ''; r.lost = (r.lost || 0) + 1; return; } r.lost = 0;
   if (r.live && r.live.f && r.live.f.byteLength) r.bufs.push({ f: r.live.f, d: r.live.d }); if (r.bufs.length > 2) r.bufs.shift();
-  if (m.hasMask) { r.mask = m.mask ? new Uint8Array(m.mask) : null; r.maskN = [m.nx, m.ny]; r.maskNew = true; } m.F = new Float32Array(m.f); r.live = m; r.new = true; r.bad = m.bad; r.nsum = (r.nsum || 0) + m.n; r.tot = (r.tot || 0) + m.n;
+  if (m.hasMask) { r.mask = m.mask ? new Uint8Array(m.mask) : null; r.maskN = [m.nx, m.ny]; r.maskNew = true; } m.F = new Float32Array(m.f); r.live = m; r.new = true; r.bad = m.bad; r.no = m.no; r.nsum = (r.nsum || 0) + m.n; r.tot = (r.tot || 0) + m.n;
   const dt = r.dt; r.t += m.n * dt; flMeasure(r, m);
   /* the grid follows what this device can do: the time of a slice, over half a second */
   r.ms += m.ms; r.cnt++; if (r.cnt >= 30) { const a = r.ms / r.cnt; r.msA = a; r.ms = r.cnt = 0; const top = FLS.dead ? 1 : 4, hi = FLS.dead ? 5 : 12, lo = FLS.dead ? 1.2 : 4.5; if (!FLS.sync && !r.rush) { if (a > hi && r.lv > 0) { r.lv--; r.up = 9; r.dirty = true; } else if (a < lo && r.lv < top && !(r.up > 0 && r.up--)) { r.lv++; r.up = 2; r.dirty = true; } } }
@@ -437,6 +652,7 @@ function flGot(m) {
            the drag of a building came out twice too high even in a box three times as high: only how many times more than before */
 const FL_BOX = 1.12;
 function flSure(r) {
+  if (fsOwn(r.f)) return ''; /* sources moved: no published values to hold it against */
   const f = r.f, n = f.o.length, Re = f.U * r.L * f.w / flNu(f); if (r.inkN) return ''; if (f.sc) return n ? '' : f.sc === 'pipe' && Re <= 1400 ? 'pipe' : f.sc === 'ven' && Re >= 2000 ? 'ven' : ''; if (!n) return f.wall === 'open' ? 'free' : '';
   const [k, x, y, s, a] = f.o[0]; return n === 1 && f.wall === 'open' && (k === 'cyl' || (k === 'sq' && !a)) && s >= 0.045 && s <= 0.105 && x >= 0.235 && x <= 0.365 && y >= 0.2 && y <= 0.3 && Re >= 10 && Re <= 190 ? 'lab' : '';
 }
@@ -446,7 +662,7 @@ function flSure(r) {
    coefficient that stays the same: Re from 1000, and for what is round or drawn below 2 x 10^5, where it drops; not for a wing, nor from one shape or
    place to another (that starts a new comparison). Compared with the state the box was placed in, or one the person has chosen; it goes
    into the data of the box with the first change, the same after opening again and on other screens */
-function flRange(r) { const f = r.f, Re = f.U * r.L * f.w / flNu(f), round = r.inkN || f.o.some((q) => q[0] === 'cyl'); return r.has && !f.sc && !f.o.some((q) => q[0] === 'wing') && Re >= 1000 && !(round && Re > 2e5); }
+function flRange(r) { const f = r.f, Re = f.U * r.L * f.w / flNu(f), round = r.inkN || f.o.some((q) => q[0] === 'cyl'); return r.has && !fsOwn(f) && !f.sc && !f.o.some((q) => q[0] === 'wing') && Re >= 1000 && !(round && Re > 2e5); }
 const flRefKey = (r) => { let h = 7; const t = [r.f.wall].join() + JSON.stringify(r.f.o) + (r.inkN ? String(r.key).split(']]').pop() : ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
 const flPush = (f) => flRho(f) * f.U * f.U * f.w;
 function flCompare(r) {
@@ -456,11 +672,11 @@ function flCompare(r) {
 const flTimes = (r) => (r.ref && r.ref.q > 0 && flRange(r) ? flPush(r.f) / r.ref.q : null);
 /* the lift of a wing alone: the law of a thin wing, C_L = 2 pi sin(angle), while a real one follows it (to about a sixth): no more than
    8 degrees, Re from 50 000, well below the speed of sound */
-function flThin(r) { const f = r.f, o = f.o[0]; return f.o.length === 1 && o[0] === 'wing' && !r.inkN && !f.sc && Math.abs(o[4]) <= 8 && f.U <= 100 && f.U * o[3] * f.w / flNu(f) >= 5e4 ? 0.5 * flRho(f) * f.U * f.U * o[3] * f.w * 2 * Math.PI * Math.sin(o[4] * Math.PI / 180) : null; }
+function flThin(r) { const f = r.f, o = f.o[0]; return f.o.length === 1 && o[0] === 'wing' && !fsOwn(f) && !r.inkN && !f.sc && Math.abs(o[4]) <= 8 && f.U <= 100 && f.U * o[3] * f.w / flNu(f) >= 5e4 ? 0.5 * flRho(f) * f.U * f.U * o[3] * f.w * 2 * Math.PI * Math.sin(o[4] * Math.PI / 180) : null; }
 const flX = (v) => { const a = Math.abs(v); return String(+v.toPrecision(a >= 0.095 ? 2 : 1)) + FL_NB + 'เท่า'; };
 function flMeasure(r, m) {
   const f = r.f, ro = flRho(f), dx = r.dx, dt = r.dt, kF = ro * dx * dx * dx / (dt * dt), kP = ro * dx * dx / (dt * dt), D = r.L, q = 0.5 * ro * f.U * f.U * D * f.w || 1;
-  const v = { drag: m.fx * kF, lift: -m.fy * kF, dp: (m.p1 - (f.sc === 'ven' ? m.pm : m.p2)) * kP, Q: m.q * dx * dx / dt }, a = r.avg || (r.avg = Object.assign({}, v)), c = Math.min(1, m.n * m.u / (3 * D * r.nx + 1)); for (const k in v) a[k] += (v[k] - a[k]) * c;
+  const [ex, ey] = fsDir(f), v = { fx: m.fx * kF, fy: m.fy * kF, drag: (m.fx * ex + m.fy * ey) * kF, lift: (m.fx * ey - m.fy * ex) * kF, dp: (m.p1 - (f.sc === 'ven' ? m.pm : m.p2)) * kP, Q: m.q * dx * dx / dt }, a = r.avg || (r.avg = Object.assign({}, v)), c = Math.min(1, m.n * m.u / (3 * D * r.nx + 1)); for (const k in v) a[k] += (v[k] - a[k]) * c;
   r.num = { Re: f.U * D * f.w / flNu(f), Cd: a.drag / q, Cl: a.lift / q, f: m.beat.f / dt, amp: m.beat.f ? m.beat.amp * kF / FL_BOX : 0, kP }; r.sure = flSure(r); flCompare(r);
   if (r.dragV || performance.now() - (r.dragT || -1e9) < 700) return; /* pushed by hand: that is not the stream */
   if (!r.hl || r.t < r.hl || r.t - r.hl > D * f.w / f.U / 16) { r.hl = r.t; r.hist.push([r.t, v.drag, v.lift, v.dp]); if (r.hist.length > 420) r.hist.shift(); }
@@ -488,10 +704,15 @@ const flAt = (F, nx, ny, x, y, o) => { x = Math.max(0, Math.min(nx - 1.001, x * 
 const flSolid = (r, x, y) => { if (!r.mask) return 0; const w = r.maskN[0] * 4, i = Math.floor(x * w), j = Math.floor(y * w); return i >= 0 && j >= 0 && i < w && j < r.maskN[1] * 4 ? r.mask[j * w + i] : 0; };
 
 function flPaint(it, r) {
-  if (!r.cv || !r.cv.isConnected) return; const t0 = performance.now(), [c, w, H] = flFit(r), f = r.f; c.clearRect(0, 0, w, H); c.fillStyle = '#FDFDFB'; c.fillRect(0, 0, w, H);
+  if (!r.cv || !r.cv.isConnected) return; const t0 = performance.now(), [c, w, H] = flFit(r), f = r.f; c.clearRect(0, 0, w, H); r.paper = it.fr === 0; if (!r.paper) { c.fillStyle = '#FDFDFB'; c.fillRect(0, 0, w, H); }
   if (f.k !== 'flow') { flStatDraw(c, w, H, it, r); flRead(r); return; }
   const h = w / 2; if (r.live) flFlow(c, w, h, r); else flStand(c, w, h, r);
-  if (f.g) flGraph(c, w, h, H - h, r); flRead(r); r.draw = (r.draw || 0) * 0.9 + (performance.now() - t0) * 0.1;
+  if (r.paper) { flFade(c, w, h, f.sc || f.wall === 'pipe', f.wall === 'ground'); if (r.on && f.c && r.live) flKey(c, w, h, r); } fsDraw(c, w, h, r); fiDraw(c, w, r); if (f.g) flGraph(c, w, h, H - h, r); flRead(r); r.draw = (r.draw || 0) * 0.9 + (performance.now() - t0) * 0.1;
+}
+/* on the paper itself (no frame, it.fr 0): the picture runs out into the page on its sides; a wall or a ground keeps its edge */
+function flFade(c, w, h, wall, ground) {
+  const side = (x0, y0, x1, y1, a, b, d, e) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.35, 'rgba(0,0,0,0.72)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(a, b, d, e); }, m = w * 0.13, n = h * 0.24;
+  c.save(); c.globalCompositeOperation = 'destination-out'; side(0, 0, m, 0, 0, 0, m, h); side(w, 0, w - m, 0, w - m, 0, m, h); if (!wall) { side(0, 0, 0, n, 0, 0, w, n); if (!ground) side(0, h, 0, h - n, 0, h - n, w, n); } c.restore();
 }
 /* the scale of the colours: near the largest value there is, changing slowly so the picture does not flicker */
 function flScale(r, m, kind) {
@@ -501,11 +722,14 @@ function flScale(r, m, kind) {
 function flFlow(c, w, h, r) {
   const f = r.f, m = r.live, { nx, ny, F } = m, N = nx * ny, k = f.c;
   if (k) {
-    if (k === 'p') { let a = 0, b = 0; for (let y = 0; y < ny; y += 3) { a += F[2 * N + y * nx + Math.round(nx * 0.88)]; b++; } r.pm = f.sc ? 0 : a / b - 1; }
+    if (k === 'p') { let a = 0, b = 0; for (let y = 0; y < ny; y += 3) { a += F[2 * N + y * nx + Math.round(nx * 0.88)]; b++; } r.pm = f.sc || fsOwn(f) ? 0 : a / b - 1; }
     if (!(r.sn = (r.sn || 0) + 1) || r.sn % 6 === 1 || r.sk !== k) flScale(r, m, k); const L = FL_LUT[k], cc = flCanvas(r, 'C', nx, ny), u = r.uC, z = r.sv;
     if (k === 'v') { const q = 255 / z; for (let n = 0; n < N; n++) { const v = Math.sqrt(F[n] * F[n] + F[N + n] * F[N + n]) * q; u[n] = L[v > 255 ? 255 : v | 0]; } }
     else if (k === 'p') { const q = 127 / z, p0 = 1 + r.pm; for (let n = 0; n < N; n++) { const v = 128 + (F[2 * N + n] - p0) * q; u[n] = L[v > 255 ? 255 : v < 0 ? 0 : v | 0]; } }
     else { const q = 127 / z; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const n = y * nx + x, v = x && y && x < nx - 1 && y < ny - 1 ? 128 + (F[N + n + 1] - F[N + n - 1] - F[n + nx] + F[n - nx]) * q : 128; u[n] = L[v > 255 ? 255 : v < 0 ? 0 : v | 0]; } }
+    if (r.paper) { /* colour only where the stream differs from the one far away, so the page shows through the rest */
+      const full = f.sc || f.wall === 'pipe', far = fsOwn(f) ? fsFar(f) : 1, q1 = m.u || r.u || r.u0 || 0.08, q0 = far ? q1 * far : q1 * 1.8, off = far ? q0 : 0, z1 = 127 / z; for (let n = 0; n < N; n++) { let a = 0.72; if (!full) { a = k === 'v' ? Math.abs(Math.sqrt(F[n] * F[n] + F[N + n] * F[N + n]) - off) / q0 * 2.2 : k === 'p' ? Math.abs(F[2 * N + n] - 1 - r.pm) * z1 / 60 : Math.abs((n % nx) && (n % nx) < nx - 1 && n >= nx && n < N - nx ? F[N + n + 1] - F[N + n - 1] - F[n + nx] + F[n - nx] : 0) * z1 / 60; a = a > 1 ? 0.8 : a * a * (3 - 2 * a) * 0.8; } u[n] = (u[n] & 0xFFFFFF) | ((a * 255) << 24); }
+    }
     cc.getContext('2d').putImageData(r.iC, 0, 0); c.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in c) c.imageSmoothingQuality = 'medium'; c.drawImage(cc, 0, 0, w, h);
   }
   if (f.dye && m.d) { const D = new Uint8Array(m.d), cc = flCanvas(r, 'D', nx * 2, ny * 2), u = r.uD, col = f.fl === 'air' ? 0x5A4636 : 0xB0481E; for (let n = 0; n < D.length; n++) u[n] = ((D[n] * (k ? 0.55 : 0.86)) << 24) | col; cc.getContext('2d').putImageData(r.iD, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(cc, 0, 0, w, h); }
@@ -515,22 +739,22 @@ function flFlow(c, w, h, r) {
   flStand(c, w, h, r);
   if (f.cut != null) flCut(c, w, h, r, m);
   if (r.has && !f.sc) flForces(c, w, h, r);
-  if (k) flKey(c, w, h, r);
+  if (k && !r.paper) flKey(c, w, h, r);
   if (!m.through) flText(c, 'ทางไหลถูกปิดหมด เว้นช่องให้ของไหลผ่าน', w / 2, h / 2, { a: 'center', z: 17, b: 1, c: FL_W });
 }
 /* lines along the flow of this moment, from the inlet and from behind the shape */
 function flLines(c, w, r, m) {
-  const { nx, ny, F } = m, N = nx * ny, hh = ny / nx; c.strokeStyle = r.f.c ? 'rgba(20,33,61,0.55)' : 'rgba(47,107,184,0.85)'; c.lineWidth = 1.4; c.lineJoin = 'round'; c.beginPath();
-  for (let i = 0; i < 21; i++) { let x = 0.004, y = (i + 0.5) / 21 * hh, st = 0; c.moveTo(x * w, y * w); while (x < 1 && x >= 0 && y > 0 && y < hh && st++ < 260) { const a = flAt(F, nx, ny, x, y, 0), b = flAt(F, nx, ny, x, y, N), s = Math.hypot(a, b); if (s < 1e-5 || flSolid(r, x, y)) break; const d = 0.006 / s, u = flAt(F, nx, ny, x + a * d / 2, y + b * d / 2, 0), v = flAt(F, nx, ny, x + a * d / 2, y + b * d / 2, N), z = Math.hypot(u, v) || 1; x += u / z * 0.006; y += v / z * 0.006; c.lineTo(x * w, y * w); } } c.stroke();
+  const { nx, ny, F } = m, N = nx * ny, hh = ny / nx, own = fsOwn(r.f) ? fsStarts(r.f) : null; c.strokeStyle = r.f.c ? 'rgba(20,33,61,0.55)' : 'rgba(47,107,184,0.85)'; c.lineWidth = 1.4; c.lineJoin = 'round'; c.beginPath();
+  for (let i = 0; i < (own ? own.length : 21); i++) { let x = own ? own[i][0] : 0.004, y = own ? own[i][1] : (i + 0.5) / 21 * hh, st = 0; const g = own ? 0.006 * own[i][2] : 0.006; c.moveTo(x * w, y * w); while (x < 1 && x >= 0 && y > 0 && y < hh && st++ < 260) { const a = flAt(F, nx, ny, x, y, 0), b = flAt(F, nx, ny, x, y, N), s = Math.hypot(a, b); if (s < (own ? 0.004 * (r.u || r.u0 || 0.08) : 1e-5) || flSolid(r, x, y) || (own && g > 0 && fsGone(r.f, x, y))) break; const d = g / s, u = flAt(F, nx, ny, x + a * d / 2, y + b * d / 2, 0), v = flAt(F, nx, ny, x + a * d / 2, y + b * d / 2, N), z = Math.hypot(u, v) || 1; x += u / z * g; y += v / z * g; c.lineTo(x * w, y * w); } } c.stroke();
 }
 /* particles carried along: a short streak each, longer where it is faster */
 function flDots(c, w, r, m) {
   const { nx, ny, F } = m, N = nx * ny, hh = ny / nx, K = 420; let Q = r.P; const rn = () => { r.sd = ((r.sd || 7) * 16807) % 2147483647; return r.sd / 2147483647; };
   if (!Q) { Q = r.P = new Float32Array(K * 3); for (let i = 0; i < K; i++) { Q[3 * i] = rn(); Q[3 * i + 1] = rn() * hh; Q[3 * i + 2] = rn() * 400; } }
-  const st = r.nsum || 0, q = st / nx, L = 5.5 / nx / (r.u0 || 0.08); r.nsum = 0; c.strokeStyle = r.f.c ? 'rgba(14,24,48,0.62)' : 'rgba(30,78,160,0.75)'; c.lineWidth = 1.7; c.lineCap = 'round'; c.beginPath();
+  const own = fsOwn(r.f), far = own && r.nsum > 150, st = far ? 0 : r.nsum || 0, q = st / nx, L = 5.5 / nx / (r.u0 || 0.08); r.nsum = 0; if (far) fsScatter(r, Q, K, rn, F, nx, ny); c.strokeStyle = r.f.c ? 'rgba(14,24,48,0.62)' : 'rgba(30,78,160,0.75)'; c.lineWidth = 1.7; c.lineCap = 'round'; c.beginPath();
   for (let i = 0; i < K; i++) {
     let x = Q[3 * i], y = Q[3 * i + 1], a = flAt(F, nx, ny, x, y, 0), b = flAt(F, nx, ny, x, y, N); const xa = x + a * q / 2, ya = y + b * q / 2; if (q) { a = flAt(F, nx, ny, xa, ya, 0); b = flAt(F, nx, ny, xa, ya, N); x += a * q; y += b * q; Q[3 * i + 2] -= 1; }
-    if (x > 1 || x < 0 || y < 0 || y > hh || Q[3 * i + 2] < 0 || flSolid(r, x, y)) { const back = x > 1 || rn() < 0.5; x = back ? rn() * 0.02 : rn(); y = rn() * hh; Q[3 * i + 2] = 200 + rn() * 500; Q[3 * i] = x; Q[3 * i + 1] = y; continue; }
+    if (x > 1 || x < 0 || y < 0 || y > hh || Q[3 * i + 2] < 0 || flSolid(r, x, y) || (own && fsGone(r.f, x, y))) { if (own) { const p = fsSeed(r, rn); Q[3 * i] = p[0]; Q[3 * i + 1] = p[1]; Q[3 * i + 2] = 120 + rn() * 300; continue; } const back = x > 1 || rn() < 0.5; x = back ? rn() * 0.02 : rn(); y = rn() * hh; Q[3 * i + 2] = 200 + rn() * 500; Q[3 * i] = x; Q[3 * i + 1] = y; continue; }
     Q[3 * i] = x; Q[3 * i + 1] = y; c.moveTo(x * w, y * w); c.lineTo((x - a * L) * w + 0.01, (y - b * L) * w);
   }
   c.stroke();
@@ -547,7 +771,7 @@ function flStand(c, w, h, r) {
 /* lift up and drag along the stream, from the middle of the shape */
 function flForces(c, w, h, r) {
   const a = r.avg; if (!a || r.t < 0.6 * r.f.w / r.f.U || r.hist.length < 5) return; const n = r.num, f = r.f; let x = 0, y = 0, q = 0; for (const o of f.o) { x += o[1]; y += o[0] === 'bld' || o[0] === 'car' ? o[2] - o[3] * (o[0] === 'car' ? 0.17 : 0.55) : o[2]; q++; }
-  if (!q || r.inkN) { if (r.maskC !== r.key) { let sx = 0, sy = 0, m = 0; const W4 = r.maskN ? r.maskN[0] * 4 : 1; if (r.mask) for (let i = 0; i < r.mask.length; i += 7) if (r.mask[i]) { sx += i % W4; sy += (i / W4) | 0; m++; } r.mc = m ? [sx / m / W4, sy / m / W4] : [0.5, 0.25]; r.maskC = r.key; } [x, y] = r.mc; q = 1; } x = x / q * w; y = y / q * w;
+  if (!q || r.inkN) { if (r.maskC !== r.key) { let sx = 0, sy = 0, m = 0; const W4 = r.maskN ? r.maskN[0] * 4 : 1; if (r.mask) for (let i = 0; i < r.mask.length; i += 7) if (r.mask[i]) { sx += i % W4; sy += (i / W4) | 0; m++; } r.mc = m ? [sx / m / W4, sy / m / W4] : [0.5, 0.25]; r.maskC = r.key; } [x, y] = r.mc; q = 1; } x = x / q * w; y = y / q * w; if (fsOwn(f)) { fsForce(c, x, y, w, h, r); return; }
   const h1 = r.hist[r.hist.length - 1], s = 0.17 * w, len = (v) => Math.sign(v) * Math.min(1.35, Math.sqrt(Math.abs(v)) * 0.85) * s, L = len((h1[2] * 0.6 + a.lift * 0.4) / (a.lift / (n.Cl || 1e-9) || 1)), D = len(n.Cd); r.lx = (r.lx || 0) + (L - (r.lx || 0)) * 0.15;
   if (Math.abs(D) > 8) { flArrow(c, x, y, x + D, y, FL_W, 4); flVecName(c, 'F', 'D', Math.min(w - 40, x + D + 8), y + 7, FL_W, 20); } if (Math.abs(r.lx) > 10) { flArrow(c, x, y, x, y - r.lx, FL_B, 4); const yy = y - r.lx; flVecName(c, 'F', 'L', x + 9, Math.max(26, Math.min(h - 8, r.lx > 0 ? yy + 4 : yy + 6)), FL_B, 20); }
 }
@@ -579,12 +803,13 @@ function flRead(r) {
     const f = r.f, n = r.num, a = r.avg; L.push(['Re', n.Re >= 1e4 ? flSci(n.Re) : String(+n.Re.toPrecision(3))]); const warm = r.t > 0.8 * f.w / f.U;
 const S = r.sure, open = !r.live || r.live.through;
     if (S === 'pipe') L.push(['ความดันลดลงตลอดท่อ', open ? flU(flPois(f), 'Pa') : '-']); else if (S === 'ven') L.push(['ความดันที่คอลดลง', warm && open ? flU(a.dp, 'Pa') : '-'], ['แบร์นูลลีทำนาย', flU(0.5 * flRho(f) * f.U * f.U * (1 / (FL_THR * FL_THR) - 1), 'Pa')]);
-    if (f.sc) L.push(['อัตราการไหล', open ? flQ(f.U * r.Lp * f.w) : '0']); /* continuity: what comes in goes through */
+    if (fsOwn(f)) { L.push(['ไหลเข้ารวม', r.no ? '-' : flQ(fsIn(f) * f.U * f.w)]); if (f.ou && r.live) L.push(['ออกทางช่องออก', r.no ? '-' : flQ(r.live.out * r.dx * r.dx / r.dt)]); } else if (f.sc) L.push(['อัตราการไหล', open ? flQ(f.U * r.Lp * f.w) : '0']); /* continuity: what comes in goes through */
     if (r.has && S === 'lab') { /* settled: the vortices leave in rhythm, or below Re 47, where there are none, after three passes */ const ok = n.f > 0 || (n.Re < 47 && r.t > 3 * f.w / f.U); L.push(['แรงต้าน', ok ? flU(a.drag / FL_BOX, 'N/m') : '-'], ['C_D', ok ? (n.Cd / FL_BOX).toFixed(1) : '-']); if (n.f > 0) L.push(['แรงยกแกว่ง', '±' + flU(n.amp, 'N/m')], ['กระแสวน', n.f >= 1 ? flU(n.f, 'Hz', 1) : 'ทุก ' + flTime(1 / n.f)], ['St', (n.f * r.L * f.w / f.U).toFixed(2)]); }
     else if (r.has && !S) { const of = r.ref && r.ref.own ? 'ของค่าที่ตั้งไว้' : 'ของตอนแรก', d = flTimes(r), l = flThin(r); if (d != null) L.push(['แรงต้าน', flX(d) + of]); if (l != null) L.push(['แรงยกตามทฤษฎีปีกบาง', flU(l, 'N/m')]); }
   }
+  if (r.f.un) L = [['ความเร็วที่เขียนไว้ยังไม่ได้อ่าน', 'เลื่อนตั้งเองได้']];
   const s = L.map(([k, v]) => '<span><i>' + (k === 'C_D' ? 'C<sub>D</sub>' : esc(k)) + '</i> <b>' + esc(v) + '</b></span>').join(''); if (r.roS !== s) { r.roS = s; r.ro.innerHTML = s; }
-  if (r.why && (r.why.dataset.s !== String(r.sure) || r.why.dataset.w !== (r.f.o.some((o) => o[0] === 'wing') ? '1' : '0'))) { r.why.dataset.s = String(r.sure); r.why.textContent = { lab: 'แรง C_D และ St เทียบกับค่าที่ตีพิมพ์แล้ว คลาดเคลื่อนราว 10%', pipe: 'ความดันคิดจากกฎของปัวซอยซึ่งใช้ได้เมื่อไหลราบเรียบ', ven: 'ความดันที่คอเทียบกับสมการแบร์นูลลีแล้ว ต่างกันไม่เกินหนึ่งในห้า', free: '' }[r.sure] || (r.f.sc ? 'ไม่บอกความดันเป็นตัวเลข เพราะการไหลแบบนี้ยังเทียบกับค่าจริงไม่ได้' : r.f.o.some((o) => o[0] === 'wing') ? 'แรงยกคิดจากทฤษฎีปีกบาง ใช้ได้เมื่อมุมปะทะไม่เกิน 8 องศา มุมมากกว่านั้นปีกเริ่มสูญเสียแรงยก จึงไม่บอกตัวเลข' : 'กระแสปั่นป่วนจริงเป็นสามมิติและละเอียดกว่าตารางนี้ จึงบอกแรงต้านเป็นเท่าตามกฎกำลังสองของความเร็ว'); if (r.refB) r.why.dataset.w = r.f.o.some((o) => o[0] === 'wing') ? 1 : 0; } if (r.refB) r.refB.hidden = flTimes(r) == null;
+  if (r.why && (r.why.dataset.s !== String(r.sure) + (fsOwn(r.f) ? 'x' : '') || r.why.dataset.w !== (r.f.o.some((o) => o[0] === 'wing') ? '1' : '0'))) { r.why.dataset.s = String(r.sure) + (fsOwn(r.f) ? 'x' : ''); r.why.textContent = fsOwn(r.f) ? 'ย้ายต้นทางหรือช่องออกแล้ว จึงไม่บอกแรงเป็นตัวเลข เพราะยังไม่มีค่าจริงให้เทียบ' : { lab: 'แรง C_D และ St เทียบกับค่าที่ตีพิมพ์แล้ว คลาดเคลื่อนราว 10%', pipe: 'ความดันคิดจากกฎของปัวซอยซึ่งใช้ได้เมื่อไหลราบเรียบ', ven: 'ความดันที่คอเทียบกับสมการแบร์นูลลีแล้ว ต่างกันไม่เกินหนึ่งในห้า', free: '' }[r.sure] || (r.f.sc ? 'ไม่บอกความดันเป็นตัวเลข เพราะการไหลแบบนี้ยังเทียบกับค่าจริงไม่ได้' : r.f.o.some((o) => o[0] === 'wing') ? 'แรงยกคิดจากทฤษฎีปีกบาง ใช้ได้เมื่อมุมปะทะไม่เกิน 8 องศา มุมมากกว่านั้นปีกเริ่มสูญเสียแรงยก จึงไม่บอกตัวเลข' : 'กระแสปั่นป่วนจริงเป็นสามมิติและละเอียดกว่าตารางนี้ จึงบอกแรงต้านเป็นเท่าตามกฎกำลังสองของความเร็ว'); if (r.refB) r.why.dataset.w = r.f.o.some((o) => o[0] === 'wing') ? 1 : 0; } if (r.refB) r.refB.hidden = flTimes(r) == null;
   if (r.inf && r.inf.offsetParent) { const m = r.live; r.inf.textContent = m ? 'ตาราง ' + m.nx + ' x ' + m.ny + ' จุด คำนวณ ' + (r.msA ? r.msA.toFixed(1) : '-') + ' ms ต่อภาพ วาด ' + (r.draw || 0).toFixed(1) + ' ms' + ' 1 วินาทีบนจอเท่ากับ ' + flTime(m.n * r.dt * 60) + ' จริง' : ''; }
 }
 const flSci = (v) => { const e = Math.floor(Math.log10(v)), sup = '⁰¹²³⁴⁵⁶⁷⁸⁹'; return (v / Math.pow(10, e)).toFixed(1) + ' × 10' + String(e).split('').map((d) => sup[+d]).join(''); };
@@ -675,7 +900,7 @@ function flSvgCtx() {
 }
 /* a small quick run (64 by 32) for the picture of a box that has not run yet */
 function flQuick(f, r) {
-  const C = FLS.core || (FLS.core = flCore()), nx = 64, u = f.sc ? 0.05 : 0.08; r.L = r.L || 0.1; r.u0 = u; r.dx = f.w / nx; r.dt = r.dx * u / f.U; const m = { id: '__q', nx, ny: 32, wall: f.wall, par: f.sc === 'pipe' || f.sc === 'ven', u, nu: Math.min(0.6, Math.max(0.002, flNu(f) * u / (f.U * r.dx))), L: 8, sh: flWalls(f.sc).map((p) => ({ p })).concat(f.o.map((o) => ({ p: flPoly(o) }))), op: 'set', fresh: true };
+  const C = FLS.core || (FLS.core = flCore()), nx = 64, u = f.sc ? 0.05 : 0.08; r.L = r.L || 0.1; r.u0 = u; r.dx = f.w / nx; r.dt = r.dx * u / f.U; const m = { id: '__q', nx, ny: 32, wall: f.wall, par: f.sc === 'pipe' || f.sc === 'ven', u, nu: Math.min(0.6, Math.max(0.002, flNu(f) * u / (f.U * r.dx))), L: 8, sh: flWalls(f.sc).map((p) => ({ p })).concat(f.o.map((o) => ({ p: flPoly(o) }))), op: 'set', fresh: true, cf: fsCf(f) }; if (m.cf) { const k = fsPeak(f); m.u /= k; m.nu = Math.max(0.002, m.nu / k); r.u0 = r.u = m.u; r.dt /= k; }
   C.serve(m); let g = null; C.serve({ op: 'step', id: '__q', n: 700 }); g = C.serve({ op: 'step', id: '__q', n: 60 }); C.serve({ op: 'free', id: '__q' }); g.F = new Float32Array(g.f); return g;
 }
 const FL_HEAD = 53, FL_SIDE = 13;
@@ -683,9 +908,9 @@ const flTall = (f) => 0.5 + (f.g && f.k === 'flow' ? 0.13 : 0);
 function flStill(it) {
   const f = flClean(it.fluid), w0 = Math.max(240, it.w || 620), w = w0 - 2 * FL_SIDE, h = w * flTall(f), c = flSvgCtx(), live = FLR.get(it.id); let r = { f, st: null, hist: [], inkN: 0 };
   if (live) r = Object.assign({}, live, { f, ro: null, inf: null, mask: live.mask, maskNew: false, inkN: 0, st: live.st && Object.assign({}, live.st) });
-  try { if (f.k === 'flow') { if (!r.live || !r.live.F) { r.live = flQuick(f, r); r.num = null; } f.str = 1; flLines(c, w, r, r.live); flStand(c, w, w / 2, r); if (r.num) { if (f.cut != null) flCut(c, w, w / 2, r, r.live); if (r.has && !f.sc) flForces(c, w, w / 2, r); if (f.g) flGraph(c, w, w / 2, h - w / 2, r); } } else flStatDraw(c, w, h, it, r); } catch (e) { /* the frame and what stands in it are enough */ }
-  const L = []; if (r.num) L.push('Re ' + (r.num.Re >= 1e4 ? flSci(r.num.Re) : +r.num.Re.toPrecision(3))); L.push(FL_FL[f.fl][0]); if (f.k === 'flow') L.push('ความเร็ว ' + flSpeed(f.U)); else if (r.read) L.push(...r.read.map(([a, b]) => a + ' ' + b)); const H = Math.round(FL_HEAD + h + 40), xs = (s) => esc(String(s));
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w0 + ' ' + H + '"><rect x="0.5" y="0.5" width="' + (w0 - 1) + '" height="' + (H - 1) + '" rx="12" fill="#FFFFFF" stroke="#D6DCE4"/><text x="' + FL_SIDE + '" y="33" font-size="16" font-weight="bold" font-family="Sarabun, sans-serif" fill="#14181F">' + xs(flTitle(it.fluid)) + '</text><g transform="translate(' + FL_SIDE + ' ' + FL_HEAD + ')"><rect x="0" y="0" width="' + w + '" height="' + Math.round(h) + '" fill="#FDFDFB"/>' + c.out.join('') + '</g><text x="' + FL_SIDE + '" y="' + (H - 14) + '" font-size="14" font-family="Sarabun, sans-serif" fill="#39424F">' + xs(L.join('   ')) + '</text></svg>';
+  try { if (f.k === 'flow') { if (!r.live || !r.live.F) { r.live = flQuick(f, r); r.num = null; } f.str = 1; flLines(c, w, r, r.live); flStand(c, w, w / 2, r); if (r.num) { if (f.cut != null) flCut(c, w, w / 2, r, r.live); if (r.has && !f.sc) flForces(c, w, w / 2, r); if (f.g) flGraph(c, w, w / 2, h - w / 2, r); } fsDraw(c, w, w / 2, r, true); } else flStatDraw(c, w, h, it, r); } catch (e) { /* the frame and what stands in it are enough */ }
+  const L = []; if (r.num && !f.un) L.push('Re ' + (r.num.Re >= 1e4 ? flSci(r.num.Re) : +r.num.Re.toPrecision(3))); L.push(FL_FL[f.fl][0]); if (f.un) { /* not read yet */ } else if (f.k === 'flow') L.push('ความเร็ว ' + flSpeed(f.U)); else if (r.read) L.push(...r.read.map(([a, b]) => a + ' ' + b)); const H = Math.round(FL_HEAD + h + 40), xs = (s) => esc(String(s));
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w0 + ' ' + H + '"><rect x="0.5" y="0.5" width="' + (w0 - 1) + '" height="' + (H - 1) + '" rx="12" fill="' + (it.fr === 0 ? 'none' : '#FFFFFF" stroke="#D6DCE4') + '"/><text x="' + FL_SIDE + '" y="33" font-size="16" font-weight="bold" font-family="Sarabun, sans-serif" fill="#14181F">' + xs(flTitle(it.fluid)) + '</text><g transform="translate(' + FL_SIDE + ' ' + FL_HEAD + ')"><rect x="0" y="0" width="' + w + '" height="' + Math.round(h) + '" fill="' + (it.fr === 0 ? 'none' : '#FDFDFB') + '"/>' + c.out.join('') + '</g><text x="' + FL_SIDE + '" y="' + (H - 14) + '" font-size="14" font-family="Sarabun, sans-serif" fill="#39424F">' + xs(L.join('   ')) + '</text></svg>';
 }
 const flTitle = (f) => String((f && f.t) || { depth: 'ความดันกับความลึก', buoy: 'แรงลอยตัว', bern: 'สมการความต่อเนื่องและแบร์นูลลี', jets: 'น้ำพุ่งจากรูถัง' }[f && f.k] || 'การไหลของของไหล').replace(/[<>]/g, '').slice(0, 60);
 
@@ -701,7 +926,10 @@ function flCss() {
     + '.item.flbox .flmore{border-top:1px solid #E1E6EC;margin-top:8px;padding-top:2px}.item.flbox .flmore[hidden],.item.flbox .flrow [hidden],.item.flbox .flrow[hidden]{display:none}.item.flbox .flcap{font-size:calc(13px*var(--k,1));color:#5A6472;flex:0 0 auto;white-space:nowrap}.item.flbox select{max-width:100%;min-height:calc(44px*var(--k,1));border-radius:10px;border:1px solid #D6DCE4;background:#FFFFFF;color:#14181F;font:inherit;font-size:calc(14px*var(--k,1));padding:0 8px;width:auto}'
     + '.item.flbox .flnote{font-size:calc(13px*var(--k,1));line-height:1.5;color:#5A6472;margin-top:8px}.item.flbox .flinf{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 0 0;font:inherit;font-size:calc(12px*var(--k,1));color:#7A8699;cursor:pointer;min-height:30px}'
     + 'body.present .item.flbox .flrow,body.present .item.flbox .flmore,body.present .item.flbox .gh .sbtns,.item.flbox.look .flrow,.item.flbox.look .flmore,.item.flbox.look .gh .sbtns{display:none}'
-    + '.item.flbox.froff{background:transparent;border-color:transparent;box-shadow:none}';
+    /* on the paper itself: no card, no title, no buttons until the picture is tapped; what comes then floats and takes no room */
+    + '.item.flbox.froff{background:transparent!important;border-color:transparent!important;box-shadow:none!important}.item.flbox.froff .flcv{background:transparent;border-radius:0}#page.darkpaper .item.flbox.froff .flcv{filter:invert(1) hue-rotate(180deg)}.item.flbox.froff .gh{opacity:0;visibility:hidden;transition:opacity .25s}.item.flbox.froff .gh span:first-child{visibility:hidden}'
+    + '.item.flbox .flpan{color:#14181F}.item.flbox.froff .flpan{position:absolute;left:0;right:0;top:100%;padding:2px 12px 12px;border-radius:16px;background:rgba(255,255,255,0.94);box-shadow:0 8px 30px rgba(20,33,61,0.14);opacity:0;visibility:hidden;transition:opacity .25s;z-index:3;overscroll-behavior:contain;touch-action:pan-y}.item.flbox.froff .flpan.up{top:auto}.item.flbox.froff.flon{z-index:4}.item.flbox.froff.flon .gh,.item.flbox.froff.flon .flpan{opacity:1;visibility:visible}.item.flbox.froff.flon .gh button{background:rgba(255,255,255,0.94)}'
+    + '.item.flbox.froff.look .flpan{display:none}@media (prefers-reduced-motion:reduce){.item.flbox.froff .gh,.item.flbox.froff .flpan{transition:none}}';
   document.head.appendChild(s);
 }
 /* one change, one step of undo; the box takes a new still picture with it */
@@ -730,8 +958,8 @@ function flBuild(d, it) {
   /* a page shown small (a phone): what is under the picture is made larger; the head and the picture keep their size so that what is
      written on the picture lies at the same place on every device */
   { const pg = $('#page'), z = pg ? pg.getBoundingClientRect().width / W : 1; d.style.setProperty('--k', String(z > 0.05 ? Math.max(1, Math.min(2.8, 0.92 / z)) : 1)); }
-  for (const f of r.sync) f(); r.dirty = true; r.off = false;
-  requestAnimationFrame(() => { const x = findItem(it.id); if (!x || !r.el || !r.el.isConnected) return; if (r.playing) { flPaint(x, r); flKick(); } else flWake(r); });
+  for (const f of r.sync) f(); d.classList.toggle('flon', !!r.on); r.dirty = true; r.off = false;
+  requestAnimationFrame(() => { const x = findItem(it.id); if (!x || !r.el || !r.el.isConnected) return; if (r.on && r.pan && r.el.classList.contains('froff')) plainSpot(r.el, r.pan, 1); if (r.playing) { flPaint(x, r); flKick(); } else flWake(r); });
 }
 function flPlay(r, on) { r.playing = on; r.touch = performance.now(); if (on) { r.once = 0; r.rush = false; } if (r.pb) r.pb.textContent = on ? 'หยุด' : 'เล่น'; if (on) flKick(); }
 function flMake(r) {
@@ -741,8 +969,10 @@ function flMake(r) {
   const fluids = Object.keys(FL_FL).filter((k) => k !== 'own').map((k) => [k, FL_FL[k][0]]), liquids = fluids.filter((k) => k[0] !== 'air'), setFl = (g, v) => { g.fl = v; if (v !== 'own') { delete g.rho; delete g.nu; } else { g.rho = g.rho || 1000; g.nu = g.nu || 1e-6; } }, line = (...a) => { const l = flEl('div', 'flrow'); l.append(...a); more.appendChild(l); return l; }, cap = (t) => flEl('span', 'flcap', t);
   if (f.k === 'flow') {
     const col = (k, n) => flChip(r, n, (g) => g.c === k, (g) => { g.c = g.c === k ? '' : k; }), dye = flChip(r, 'หมึก', (g) => g.dye, (g) => { g.dye = g.dye ? 0 : 1; }); r.sync.push(() => { dye.textContent = r.f.fl === 'air' ? 'ควัน' : 'หมึก'; });
-    const spd = flSlide(r, 'ความเร็วเข้า', { log: 1, lo: (g) => g.Um / 25, hi: (g) => g.Um * 25, get: (g) => g.U, set: (g, v) => { g.U = v; }, show: (v) => flSpeed(v) }), wing = (g) => g.o.find((o) => o[0] === 'wing'), ang = flSlide(r, 'มุมปะทะ', { lo: -20, hi: 30, d: 1, get: (g) => (wing(g) ? wing(g)[4] : 0), set: (g, v) => { if (wing(g)) wing(g)[4] = v; }, show: (v) => v + '°', no: (g) => !wing(g) });
-    row.append(col('v', 'สีความเร็ว'), col('p', 'สีความดัน'), dye, spd, ang);
+    const spd = flSlide(r, 'ความเร็วเข้า', { log: 1, lo: (g) => g.Um / 25, hi: (g) => g.Um * 25, get: (g) => g.U, set: (g, v) => { g.U = v; delete g.un; }, show: (v, g) => (g && g.un ? '?' : flSpeed(v)) }), wing = (g) => g.o.find((o) => o[0] === 'wing'), ang = flSlide(r, 'มุมปะทะ', { lo: -20, hi: 30, d: 1, get: (g) => (wing(g) ? wing(g)[4] : 0), set: (g, v) => { if (wing(g)) wing(g)[4] = v; }, show: (v) => v + '°', no: (g) => !wing(g) });
+    const out = flEl('button', 'chip', 'เอาออก'); out.onclick = () => { if (!findItem(r.id)) return; const s = { strokes: [], items: [r.id], box: null }; selAddRide(s); S.sel = s; deleteSel(); }; r.sync.push(() => { const it = findItem(r.id); out.hidden = !(it && it.fr === 0); });
+    row.append(fiChip(r), col('v', 'สีความเร็ว'), col('p', 'สีความดัน'), dye, spd, ang, out);
+    fsRows(r, line, cap);
     line(flPickSel(r, 'ของไหล', fluids.concat([['own', FL_FL.own[0]]]), (g) => g.fl, (g, v) => { if (v === 'own') { g.rho = flRho(g); g.nu = flNu(g); } setFl(g, v); }), flSlide(r, 'ความหนืด', { log: 1, lo: 1e-7, hi: 0.02, get: (g) => flNu(g), set: (g, v) => { g.rho = flRho(g); g.nu = v; g.fl = 'own'; }, show: (v, g) => flU(v * flRho(g), 'Pa·s') }));
     line(flSlide(r, 'ความกว้างกล่อง', { log: 1, lo: 0.01, hi: 200, get: (g) => g.w, set: (g, v) => { g.w = v; }, show: (v) => flLen(v) }), ...(f.sc ? [] : [flPickSel(r, 'ขอบบนล่าง', [['open', 'เปิดโล่ง'], ['ground', 'มีพื้น'], ['pipe', 'ผนังสองด้าน']], (g) => g.wall, (g, v) => { g.wall = v; })]));
     line(cap('แสดง'), flChip(r, 'อนุภาค', (g) => g.par, (g) => { g.par = g.par ? 0 : 1; }), flChip(r, 'เส้นกระแส', (g) => g.str, (g) => { g.str = g.str ? 0 : 1; }), col('w', 'สีการหมุนวน'), flChip(r, 'ความเร็วที่หน้าตัด', (g) => g.cut != null, (g) => { g.cut = g.cut == null ? 0.6 : null; }), flChip(r, 'ตารางคำนวณ', (g) => g.mesh, (g) => { g.mesh = g.mesh ? 0 : 1; }));
@@ -758,15 +988,25 @@ function flMake(r) {
     else row.append(flSlide(r, 'ความสูงน้ำ', { lo: 0.2, hi: 5, d: 0.1, get: (g) => g.H, set: (g, v) => { g.H = +v.toFixed(1); }, show: (v) => flLen(v) }), flChip(r, 'เติมน้ำให้เต็มตลอด', (g) => g.keep, (g) => { g.keep = g.keep ? 0 : 1; }));
     more.append(flEl('div', 'flnote', { depth: 'ความดันขึ้นกับความลึกและความหนาแน่น ไม่ขึ้นกับทิศและรูปร่างของภาชนะ ฟองอากาศโตขึ้นเมื่อลอยขึ้นตามกฎของบอยล์', buoy: 'ลากวัตถุแล้วปล่อยได้ แรงลอยตัวเท่ากับน้ำหนักของของเหลวส่วนที่ถูกแทนที่', bern: 'แถบสีแต่ละแถบมีปริมาตรเท่ากัน ในท่อแคบแถบยาวขึ้นและเคลื่อนที่เร็วขึ้น คิดว่าของไหลไม่มีความหนืด', jets: 'คิดว่ารูเล็กมากและไม่มีแรงต้านอากาศ น้ำจริงพุ่งช้ากว่านี้เล็กน้อย' }[f.k]));
   }
-  r.host = [head, cv, row, ro, more]; flHands(cv, r);
+  r.pan = flEl('div', 'flpan'); r.pan.append(row, ro, more); r.host = [head, cv, r.pan]; flHands(cv, r); flTaps(cv, r);
   if (window.ResizeObserver) new ResizeObserver(() => { const it = findItem(r.id); if (it && !r.playing && !r.once && r.el && r.el.isConnected && (r.live || r.st)) flPaint(it, r); }).observe(cv);
 }
+/* on the paper: the buttons come with a tap of a finger or the mouse on the picture and go by themselves, at a tap elsewhere or when the pen writes */
+function flShow(r, on) { clearTimeout(r.onT); if (!on && r.inkP) fiPick(r, null); if (r.on !== !!on) { r.on = !!on; r.dirty = true; if (r.el) { r.el.classList.toggle('flon', r.on); if (r.on && r.pan && r.el.classList.contains('froff')) document.dispatchEvent(new Event('burin-model')), plainSpot(r.el, r.pan, 1); } const it = findItem(r.id); if (it && !r.playing && r.cv && r.cv.isConnected) flPaint(it, r); } if (r.on) { const wait = () => { r.onT = setTimeout(() => { if (performance.now() - (r.touch || 0) < 5500 || (r.pan && r.pan.contains(document.activeElement) && document.activeElement.matches('select'))) return wait(); flShow(r, false); }, 1500); }; r.touch = performance.now(); wait(); } }
+function flTaps(cv, r) {
+  let d = null; cv.addEventListener('pointerdown', (e) => { d = e.pointerType === 'pen' ? null : [e.pointerId, e.clientX, e.clientY, e.timeStamp]; }, true);
+  window.addEventListener('pointerup', (e) => { const q = d; if (!q || e.pointerId !== q[0]) return; d = null; const it = findItem(r.id); if (it && it.fr === 0 && !S.present && !S.show && e.timeStamp - q[3] < 350 && Math.hypot(e.clientX - q[1], e.clientY - q[2]) < 10) { const src = r.srcTap, g = src ? null : fiHit(r, e), was = r.inkP; r.srcTap = false; if (g && !(was && was.ids.some((i) => g.ids.includes(i)))) { flShow(r, true); fiPick(r, g); } else flShow(r, src ? true : !r.on); if (!src) setTimeout(() => { /* a finger that writes: the tap was for the buttons, not a dot in the stream */ const o = S.undo[S.undo.length - 1], k = o && o.t === 'add' && o.stroke; if (k && k.on === r.id && k.p.length <= 9 && S.mine.length && S.mine[S.mine.length - 1].id === k.id) { undo(); S.redo.pop(); updUndo(); } }, 0); } }, true);
+}
+window.addEventListener('pointerdown', (e) => { for (const r of FLR.values()) if (r.on) { if (r.el && r.el.contains(e.target) && e.target !== r.cv) r.touch = performance.now(); else if (e.target !== r.cv || e.pointerType === 'pen') flShow(r, false); } }, true);
 /* a finger or the mouse on the picture: the shape, the cut line, the gauge or the block goes with it; elsewhere the page moves as
    always, and a mouse or finger that writes draws an obstacle (the pen comes in by the app's own way, boxink) */
 function flHands(cv, r) {
   cv.addEventListener('pointerdown', (e) => {
+    r.srcTap = false; if (r.grab && e.pointerType === 'touch') { fsTwist(cv, r, e); return; }
     const it = findItem(r.id); if (!it || S.present || S.show || e.button > 0 || S.tool === 'lasso' || S.tool === 'laser') return; const rc = cv.getBoundingClientRect(), at = (v) => [(v.clientX - rc.left) / rc.width, (v.clientY - rc.top) / rc.width], [x, y] = at(e), f = r.f, big = e.pointerType === 'touch' ? 0.025 : 0.008; r.touch = performance.now(); let mv = null, end = null;
-    if (f.k === 'flow') {
+    const sh = S.tool === 'eraser' ? null : fsHit(r, x, y, e.pointerType === 'touch');
+    if (sh) { const g = fsGrab(r, sh, x, y); mv = g.mv; end = g.end; }
+    else if (f.k === 'flow') {
       const i = f.o.map((o, j) => [j, flHit(flPoly(o), x, y, big)]).filter((q) => q[1]).map((q) => q[0]).pop();
       if (S.tool === 'eraser' && i == null) { /* the eraser rubs out what is written */ }
       else if (i != null) { const o = f.o[i], dx = x - o[1], dy = y - o[2]; let px = x, py = y, t = performance.now(), out = false; r.pick = i; mv = (u, v) => { const T = performance.now(); o[1] = Math.max(-0.1, Math.min(1.1, u - dx)); o[2] = o[0] === 'bld' || (o[0] === 'car' && f.wall === 'ground') ? 0.5 : Math.max(-0.05, Math.min(0.55, v - dy)); out = u < 0 || u > 1 || v < 0 || v > 0.5; const g = Math.max(8, T - t), n = r.playing ? 1000 / 60 / Math.max(1, (r.live ? r.live.n : 12)) : 0; { const o = r.dragV || [0, 0]; r.dragV = [o[0] * 0.7 + (u - px) / g * n * 0.3, o[1] * 0.7 + (v - py) / g * n * 0.3]; } px = u; py = v; t = T; r.dragT = T; r.dirty = true; }; end = () => { r.pick = null; r.dragV = null; if (out) f.o.splice(i, 1); flSave(r); }; }
@@ -794,10 +1034,248 @@ Object.assign(FLU, {
   step(id, dt, n) { const r = FLR.get(id), it = findItem(id); if (r && it && r.f.k !== 'flow') { for (let i = 0; i < (n || 1); i++) flStat(it, r, dt); flPaint(it, r); } }, /* the exact ones, by hand (tests) */
   noWorker: () => flLost(),
   playing: (id) => { const r = FLR.get(id); return !!(r && r.playing); }, play(id, on) { const r = FLR.get(id); if (r) flPlay(r, on); },
+  /* what was drawn anywhere on the page and circled: the stream comes to it where it is (it.inp; taking the stream away leaves the
+     drawing). A drawing too large or too near an edge for that: a copy of its lines in a stream beside it. One undo either way */
+  /* U: a speed written beside it (m/s), null: written and not read, nothing: none is written */
+  around(refs, box, fl, U) {
+    const st = refs.map(findStroke).filter((q) => q && q.p && q.p.length >= 6 && q.k !== 'h'); if (!S.page || !st.length) return null;
+    const sp = fiSplit(st); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of sp ? sp.d : st) for (let i = 0; i < q.p.length; i += 3) { a = Math.min(a, q.p[i]); c = Math.max(c, q.p[i]); b = Math.min(b, q.p[i + 1]); d = Math.max(d, q.p[i + 1]); }
+    const base = fl === 'water' ? { k: 'flow', o: [], fl: 'water', U: 0.01, w: 0.4, c: 'v', par: 1 } : { k: 'flow', o: [], fl: 'air', U: 6, w: 0.8, c: 'v', par: 1 }; if (U > 0) base.U = U; else if (U === null) base.un = 1; const g = flClean(Object.assign({ Um: base.U }, base)), pg = $('#page'), small = pg && pg.getBoundingClientRect().width / W < 0.6, room = 12; g.t = flTitle(base);
+    { const mx = (a + c) / 20, my = (b + d) / 20, dw = (c - a) / 10, dh = (d - b) / 10;
+      for (const e of [1, 0.85, 0.72]) {
+        const cw = Math.round(clamp(Math.max(dw / 0.34, dh / 0.17, 420) * e, 300, W - 2 * FL_SIDE)); if (dw > 0.5 * cw || dh > 0.26 * cw) continue; const x = Math.round(clamp(mx - 0.33 * cw - FL_SIDE, 0, W - cw - 2 * FL_SIDE)), y = Math.round(clamp(my - 0.25 * cw - FL_HEAD, 0, H - FL_HEAD - cw * flTall(g) - 4)), fx = (mx - x - FL_SIDE) / cw, fy = (my - y - FL_HEAD) / cw, hx = dw / cw / 2, hy = dh / cw / 2;
+        if (fx - hx < 0.1 || fx + hx > 0.72 || fy - hy < 0.09 || fy + hy > 0.41 || refs.some((q) => q.layer === 'teacher')) continue;
+        const it = { id: 'i' + uid(), type: 'svg', tfit: 1, fr: 0, inp: 1, w: cw + 2 * FL_SIDE, fluid: g, x, y, by: DEV }, lay = [...new Set(refs.map((q) => q.layer))], snap = () => Object.fromEntries(lay.map((l) => [l, clone(layerArr(l))])), was = snap(), items = clone(S.page.items || []); it.svg = flStill(it);
+        if (sp) g.iw = { w: sp.w.map((q) => q.id).slice(-FI_MAX), d: sp.d.map((q) => q.id).slice(-FI_MAX) }; for (const q of st) q.on = it.id; const after = items.concat([it]), box2 = it.id; clearSel(); saveLayers(new Set(lay)); S.page = Object.assign({}, S.page, { items: after }); savePage(); renderItems(); drawInk(); pushUndo({ t: 'combo', ops: [{ t: 'items', before: items, after: clone(after) }, { t: 'layers', before: was, after: snap() }] }); if (S.tool === 'lasso') setTool('pen');
+        const r = FLR.get(box2); if (r) flShow(r, true); return box2;
+      } }
+    let w = small ? W - 24 : Math.min(640, W - 24), at = null; if (!small) for (const x of [w, 560, 480]) { const q = placeNear(box, x, x * flTall(g) + room, { side: true }); if (q && (q[0] >= box[2] - 4 || q[0] + x <= box[0] + 4 || q[1] >= box[3] - 4 || q[1] + x * flTall(g) + room <= box[1] + 4)) { at = q; w = x; break; } }
+    const h = w * flTall(g) + room; if (!at) at = freeSpot(w, h, [box[0], box[3] + 8], true) || [clamp(box[0], 12, Math.max(12, W - w - 12)), H - box[3] >= box[1] ? clamp(box[3] + 16, 0, Math.max(0, H - h)) : 0]; /* no room for all of it: the larger side of the drawing */
+    const it = { id: 'i' + uid(), type: 'svg', tfit: 1, fr: 0, w, fluid: g, x: Math.round(at[0]), y: Math.round(at[1]), by: DEV }; it.svg = flStill(it);
+    /* a third of the stream at most, so it can go round; the middle a little before the middle, so the wake has room */
+    const cw = w - 2 * FL_SIDE, k = Math.min(0.34 * cw * 10 / Math.max(1, c - a), 0.17 * cw * 10 / Math.max(1, d - b)), ox = (it.x + FL_SIDE + 0.33 * cw) * 10, oy = (it.y + FL_HEAD + 0.25 * cw) * 10, before = clone(S.page.items || []), after = before.concat([it]), ops = [{ t: 'items', before, after: null }], at2 = sp ? fiPlaces(sp, k, [(a + c) / 20, (b + d) / 20], [ox / 10, oy / 10], [it.x + FL_SIDE + 4, it.y + FL_HEAD + 4, it.x + FL_SIDE + cw - 4, it.y + FL_HEAD + cw * flTall(g) - 4]) : new Map(); if (sp) g.iw = { w: [], d: [] };
+    for (const q of st) { const n = clone(q); n.id = 's' + uid(); n.on = it.id; const wp = at2.get(q.id); if (sp) g.iw[wp ? 'w' : 'd'].push(n.id); delete n.g; delete n.ca; delete n.qyo; n.w = clamp((q.w || 3) * k, 2.4, 6); if (wp) { n.w = clamp((q.w || 3) * wp(0, 0)[2], 1.6, 5); for (let i = 0; i < n.p.length; i += 3) { const u = wp(q.p[i] / 10, q.p[i + 1] / 10); n.p[i] = Math.round(u[0] * 10); n.p[i + 1] = Math.round(u[1] * 10); } } else for (let i = 0; i < n.p.length; i += 3) { n.p[i] = Math.round(ox + (q.p[i] - (a + c) / 2) * k); n.p[i + 1] = Math.round(oy + (q.p[i + 1] - (b + d) / 2) * k); } S.mine.push(n); ops.push({ t: 'add', stroke: clone(n) }); }
+    ops[0].after = clone(after); clearSel(); saveMine(); S.page = Object.assign({}, S.page, { items: after }); savePage(); renderItems(); drawInk(); pushUndo({ t: 'combo', ops }); if (S.tool === 'lasso') setTool('pen');
+    const z = S.base * S.zoom, vh = vp.clientHeight, y0 = S.ty + it.y * z, y1 = y0 + (FL_HEAD + cw * 0.5) * z, go = y0 < 80 ? 80 - y0 : y1 > vh - 60 ? -Math.min(y1 - vh + 60, y0 - 80) : 0; if (go) { S.ty += go; clampT(); applyT(); }
+    { const r = FLR.get(it.id); if (r) flShow(r, true); } return it.id;
+  },
   insert(f, at) {
-    if (!S.page) return; const pg = $('#page'), small = pg && pg.getBoundingClientRect().width / W < 0.6, w = small ? W - 24 : Math.min(640, W - 24), /* on a phone as wide as the page */ t = flTitle(f), g = Object.assign(flClean(Object.assign({ Um: f.U }, f)), { t }), it = { type: 'svg', tfit: 1, w, fluid: g }, [x, y] = at || viewSpot(w, w * flTall(g) + (small ? 560 : 190)); it.x = x; it.y = y; it.svg = flStill(it); addItem(it);
+    if (!S.page) return; const pg = $('#page'), small = pg && pg.getBoundingClientRect().width / W < 0.6, w = small ? W - 24 : Math.min(640, W - 24), /* on a phone as wide as the page */ t = flTitle(f), g = Object.assign(flClean(Object.assign({ Um: f.U }, f)), { t }), it = Object.assign({ type: 'svg', tfit: 1, w, fluid: g }, f.framed ? {} : { fr: 0 }), [x, y] = at || viewSpot(w, w * flTall(g) + (small ? 560 : 190)); it.x = x; it.y = y; it.svg = flStill(it); addItem(it);
   }
 });
+
+/* ---------- moving fluids: sources and outlets anywhere in the picture (part "fluid", switch "flowsrc"). it.fluid gets two lists
+   more; without them, and in a version of the app that does not know them, it is the ordinary wind from the left:
+     so  up to 4 sources [x, y, angle, strength, width, edge]: places and width in shares of the box width (y down), the angle in degrees
+         (0 to the right, 90 down), the strength in shares of the speed U; edge 1 left 2 right 3 above 4 below: a wind over that whole
+         edge, 0 a nozzle at x, y. An empty list, with an outlet: nothing blows, the outlet draws
+     ou  up to 4 outlets [x, y, strength, width]
+   What they do to the stream: source() in fluidcore.js. Here: the data, the symbols, what a finger does with them, their controls ---------- */
+const FS_MAX = 4, FS_AT = [null, [0.035, 0.25, 0], [0.965, 0.25, 180], [0.5, 0.035, 90], [0.5, 0.465, -90]];
+const fsOn = () => flagOn('flowsrc');
+/* a wind can come over an edge that is no wall */
+const fsFree = (wall, e) => e < 3 ? true : e === 3 ? wall !== 'pipe' : wall !== 'pipe' && wall !== 'ground';
+const fsWrap = (a) => { a = a % 360; return a > 180 ? a - 360 : a <= -180 ? a + 360 : a; };
+function fsClean(f, o) {
+  if (!fsOn() || (!Array.isArray(f.so) && !Array.isArray(f.ou))) return; const R = (v, d) => +v.toFixed(d), L = (A, n) => (Array.isArray(A) ? A.slice(0, 40) : []).filter((q) => Array.isArray(q) && q.length >= n && q.slice(0, n).every((v) => typeof v === 'number' && isFinite(v))).slice(0, FS_MAX), used = [];
+  const ou = L(f.ou, 4).map((q) => [R(flNum(q[0], 0.7, 0, 1), 4), R(flNum(q[1], 0.25, 0, 0.5), 4), R(flNum(q[2], 1, 0.2, 2.5), 2), R(flNum(q[3], 0.07, 0.03, 0.3), 3)]);
+  const so = Array.isArray(f.so) ? L(f.so, 6).map((q) => { let e = [1, 2, 3, 4].includes(q[5]) ? q[5] : 0; const k = R(flNum(q[3], 1, 0.2, 2.5), 2), w = R(flNum(q[4], 0.1, 0.04, 0.4), 3), was = e; if (e && (used[e] || !fsFree(o.wall, e))) e = 0; if (e) { used[e] = 1; return FS_AT[e].concat([k, 0.1, e]); } const p = was ? FS_AT[was] : q; return [R(flNum(p[0], 0.2, 0, 1), 4), R(flNum(p[1], 0.25, 0, 0.5), 4), R(fsWrap(flNum(p[2], 0, -3600, 3600)), 1), k, w, 0]; }) : [FS_AT[1].concat([1, 0.1, 1])];
+  if (!ou.length && (!so.length || (so.length === 1 && so[0][5] === 1 && so[0][3] === 1))) return; o.so = so; if (ou.length) o.ou = ou;
+}
+const fsOwn = (f) => !!(f.so || f.ou), fsSrc = (f) => f.so || [FS_AT[1].concat([1, 0.1, 1])], fsOut = (f) => f.ou || [];
+/* a wind from the left or the right and nothing else: seen as in a wind tunnel, like the ordinary one */
+const fsPlain = (f) => !fsOwn(f) || (!fsOut(f).length && f.so.length === 1 && (f.so[0][5] === 1 || f.so[0][5] === 2));
+function fsCf(f) {
+  if (!fsOwn(f)) return null; const e = [0, 0, 0, 0], s = []; for (const q of fsSrc(f)) { if (q[5]) e[q[5] - 1] = q[3]; else s.push([q[0], q[1], Math.cos(q[2] * Math.PI / 180), Math.sin(q[2] * Math.PI / 180), q[3], q[4]]); } return { e, s, d: fsOut(f).map((q) => q.slice()) };
+}
+/* all that comes in, in speeds U times widths of the box */
+const fsIn = (f) => fsSrc(f).reduce((a, q) => a + q[3] * (q[5] ? (q[5] < 3 ? { pipe: 0.26, ven: 0.34, step: q[5] === 1 ? 0.25 : 0.5 }[f.sc] || 0.5 : 1) : q[4]), 0);
+/* how much faster than U it gets somewhere: the grid speed is kept that much lower */
+function fsPeak(f) {
+  if (!fsOwn(f)) return 1; const S = fsSrc(f), D = fsOut(f), q = fsIn(f); let m = 1; for (const o of S) m = Math.max(m, o[3]); if (f.wall === 'pipe' && D.length) return Math.max(m, q / (Math.PI * D.reduce((a, o) => a + o[3], 0)) / 1.2); for (const o of D) m = Math.max(m, 0.7 * o[2]);
+  if (S.length > 1) { const E = [1, 2, 3, 4].filter((e) => fsFree(f.wall, e) && !S.some((o) => o[5] === e)); m = Math.max(m, q / Math.max(0.3, E.reduce((a, e) => a + (e < 3 ? 0.5 : 1), 0)) / 1.2); } return m;
+}
+/* the way the first source blows: the drag is counted along it, the lift across */
+function fsDir(f) { const o = fsOwn(f) && fsSrc(f)[0]; return o ? [Math.cos(o[2] * Math.PI / 180), Math.sin(o[2] * Math.PI / 180)] : [1, 0]; }
+const fsWord = (f) => (f.fl === 'air' ? 0 : f.fl === 'water' || f.fl === 'sea' ? 1 : 2);
+const FS_W = { src: ['ต้นลม', 'ต้นน้ำ', 'ต้นกระแส'], nth: ['ต้นลมที่', 'ต้นน้ำที่', 'ต้นกระแสที่'], add: ['เพิ่มต้นลม', 'เพิ่มต้นน้ำ', 'เพิ่มต้นกระแส'], back: ['กลับเป็นลมปกติ', 'กลับเป็นน้ำปกติ', 'กลับเป็นกระแสปกติ'] };
+
+/* ---------- in the picture ---------- */
+/* the speed of the stream far away, for the colours on paper: 0 where the surrounding rests */
+function fsFar(f) { const S = fsSrc(f), e = S.filter((q) => q[5]); return e.length === 1 ? e[0][3] : 0; }
+/* where a particle starts: mostly in a source, some anywhere, so what is drawn along is seen too */
+function fsSeed(r, rn) {
+  const S = fsSrc(r.f).filter((q, i) => !((r.no || 0) & (q[5] ? 16 : 1 << fsIdx(r.f, i)))), W = S.map((q) => q[3] * (q[5] ? (q[5] < 3 ? 0.5 : 1) : q[4] * 2)), sum = W.reduce((a, b) => a + b, 0); if (!sum || rn() < 0.22) return [rn(), rn() * 0.5];
+  let z = rn() * sum, i = 0; while (i < S.length - 1 && z > W[i]) z -= W[i++]; const o = S[i], a = rn(), b = rn() * 0.02; if (o[5]) return o[5] === 1 ? [b, a * 0.5] : o[5] === 2 ? [0.999 - b, a * 0.5] : o[5] === 3 ? [a, b] : [a, 0.499 - b];
+  const t = o[2] * Math.PI / 180, q = (a - 0.5) * o[4] * 0.94; return [o[0] + Math.cos(t) * (0.012 + b) - Math.sin(t) * q, o[1] + Math.sin(t) * (0.012 + b) + Math.cos(t) * q];
+}
+/* a picture that stands still, or one after a long pause: every particle somewhere on its way from its source */
+function fsScatter(r, Q, K, rn, F, nx, ny) {
+  const N = nx * ny, d = 0.012 / (r.u0 || 0.08); for (let i = 0; i < K; i++) { let [x, y] = fsSeed(r, rn); for (let j = Math.floor(rn() * 60); j > 0; j--) { const a = x + flAt(F, nx, ny, x, y, 0) * d, b = y + flAt(F, nx, ny, x, y, N) * d; if (a < 0 || a > 1 || b < 0 || b > 0.5 || flSolid(r, a, b) || fsGone(r.f, a, b)) break; x = a; y = b; } Q[3 * i] = x; Q[3 * i + 1] = y; Q[3 * i + 2] = 60 + rn() * 300; }
+}
+/* the number of a nozzle among the nozzles, as the computation counts them */
+const fsIdx = (f, i) => fsSrc(f).slice(0, i).filter((q) => !q[5]).length;
+const fsGone = (f, x, y) => fsOut(f).some((o) => { const a = x - o[0], b = y - o[1], q = Math.max(0.008, o[3] * 0.36); return a * a + b * b < q * q; });
+/* where lines along the flow begin; [x, y, way], way -1: followed back, into an outlet */
+function fsStarts(f) {
+  const L = [], n = fsSrc(f).length; for (const o of fsSrc(f)) { if (o[5]) { const k = n > 1 ? 13 : 21; for (let i = 0; i < k; i++) { const a = (i + 0.5) / k; L.push(o[5] === 1 ? [0.004, a * 0.5, 1] : o[5] === 2 ? [0.996, a * 0.5, 1] : o[5] === 3 ? [a, 0.004, 1] : [a, 0.496, 1]); } } else { const t = o[2] * Math.PI / 180, k = Math.max(5, Math.min(11, Math.round(o[4] * 60))); for (let i = 0; i < k; i++) { const q = ((i + 0.5) / k - 0.5) * o[4] * 0.96; L.push([o[0] + Math.cos(t) * 0.014 - Math.sin(t) * q, o[1] + Math.sin(t) * 0.014 + Math.cos(t) * q, 1]); } } }
+  for (const o of fsOut(f)) for (let i = 0; i < 10; i++) { const t = i * Math.PI / 5; L.push([o[0] + Math.cos(t) * (o[3] / 2 + 0.008), o[1] + Math.sin(t) * (o[3] / 2 + 0.008), -1]); } return L;
+}
+/* the push on what stands there, as one arrow: with sources all round there is no "along" and "across" */
+function fsForce(c, x, y, w, h, r) {
+  const a = r.avg, n = r.num, q = Math.abs(a.drag / (n.Cd || 1e-9)) || 1, F = Math.hypot(a.fx, a.fy) / q, L = Math.min(1.35, Math.sqrt(F) * 0.85) * 0.17 * w; if (L < 8) return; const u = a.fx / q / F, v = a.fy / q / F, X = Math.max(8, Math.min(w - 8, x + u * L)), Y = Math.max(8, Math.min(h - 8, y + v * L)); flArrow(c, x, y, X, Y, FL_W, 4); flVecName(c, 'F', '', Math.max(6, Math.min(w - 26, X + (u < -0.3 ? -26 : 9))), Math.max(24, Math.min(h - 8, Y + (Math.abs(u) < 0.5 ? (v < 0 ? 4 : 10) : 7))), FL_W, 20);
+}
+/* one share of the box width for each point on the glass */
+const fsPx = (r) => 1 / Math.max(40, (r.cv && r.cv.clientWidth || 600) * (S.base || 1) * (S.zoom || 1));
+const fsShown = (r) => r.on || !r.paper;
+const fsPick = (r) => { const f = r.f, p = r.sp || ['s', 0], A = p[0] === 's' ? fsSrc(f) : fsOut(f); if (A[p[1]]) return p; return fsSrc(f).length ? ['s', 0] : ['d', 0]; };
+/* the outlet of the ordinary wind: the open side it blows to. Drawn into the picture it becomes one of our own */
+function fsAway(f) { const S = fsSrc(f); return f.ou || S.length !== 1 || !S[0][5] ? null : S[0][5] === 1 ? [0.965, 0.25] : S[0][5] === 2 ? [0.035, 0.25] : S[0][5] === 3 ? [0.5, f.wall === 'ground' ? -1 : 0.465] : [0.5, 0.035]; }
+/* handles of the one last touched: [x, y] shares: t turns it and says how strong, w how wide */
+function fsKnob(r) {
+  const f = r.f, p = fsPick(r), z = fsPx(r); if (p[0] === 'd') { const o = fsOut(f)[p[1]]; if (!o) return []; const q = Math.max(o[3] / 2, 20 * z) * 0.7071; return [['w', o[0] + q, o[1] - q]]; }
+  const o = fsSrc(f)[p[1]]; if (!o) return []; const t = o[2] * Math.PI / 180, d = 26 * z + 0.02 + 0.05 * o[3], c = Math.cos(t), s = Math.sin(t), q = Math.max(o[4] / 2, 20 * z), K = [['t', o[0] + c * d, o[1] + s * d]]; if (!o[5]) K.push(['w', o[0] - s * q, o[1] + c * q]); return K;
+}
+/* the symbols: thin quiet ink over a light edge, as drawn by hand. For the still too, so colours carry their own strength */
+function fsInk(c, a, col, w, path) { for (const p of [1, 0]) { c.strokeStyle = p ? 'rgba(255,255,255,' + (0.75 * a).toFixed(2) + ')' : 'rgba(' + col + ',' + a.toFixed(2) + ')'; c.lineWidth = p ? w + 2.4 : w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); path(); c.stroke(); } }
+function fsCurve(c, P) { P.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); }
+const fsBend = (x0, y0, x1, y1, b) => { const L = Math.hypot(x1 - x0, y1 - y0) || 1, A = []; for (let i = 0; i <= 8; i++) { const t = i / 8, q = Math.sin(t * Math.PI) * b; A.push([x0 + (x1 - x0) * t - (y1 - y0) / L * q, y0 + (y1 - y0) * t + (x1 - x0) / L * q]); } return A; };
+function fsNozzle(c, w, o, air, spin, a, col, k) {
+  c.save(); c.translate(o[0] * w, o[1] * w); c.rotate(o[2] * Math.PI / 180); const m = Math.max(o[4] * w / 2, 7 * k), B = Math.max(15 * k, Math.min(m * 1.25, 30 * k)), l = 1.9 * k;
+  if (air) { /* a fan seen half from the side: its ring, the blades that turn in it, the motor behind */
+    const e = 0.3, ring = (q, dx) => { const A = []; for (let i = 0; i <= 36; i++) { const t = i * 0.1775, z = q * (1 + 0.012 * Math.sin(3 * t + 0.6)); A.push([dx + z * e * Math.cos(t), z * Math.sin(t)]); } return A; }, d = -m * e - 0.5 * k, hb = Math.min(m * 0.34, 8 * k);
+    fsInk(c, a, col, l * 0.9, () => fsCurve(c, fsBend(d - 1 * k, -hb, d - 9 * k, -hb * 0.62, -1.2 * k).concat(fsBend(d - 9 * k, hb * 0.62, d - 1 * k, hb, -1.2 * k))));
+    fsInk(c, a * 0.78, col, l * 0.75, () => { for (let i = 0; i < 3; i++) { const b = spin + i * 2.0944, A = []; for (let j = 0; j <= 10; j++) { const t = j / 10, q = m * 0.86 * Math.sin(t * Math.PI * 0.94 + 0.03), z = b + (t - 0.5) * 1.05; A.push([q * Math.cos(z) * e, q * Math.sin(z)]); } fsCurve(c, A); } });
+    fsInk(c, a, col, l, () => fsCurve(c, ring(m, 0))); c.fillStyle = 'rgba(' + col + ',' + a.toFixed(2) + ')'; c.beginPath(); c.arc(0, 0, 2.2 * k, 0, 6.3); c.fill();
+  } else { /* a spout: a pipe that opens to the mouth, with its lip */
+    const n = m * 0.62, T = o[5] ? Math.min(B, 0.026 * w) : B, f = -T * 0.42; fsInk(c, a, col, l, () => { for (const g of [-1, 1]) { fsCurve(c, [[-T, g * n], [f, g * n * 1.02]].concat(fsBend(f, g * n * 1.02, 0, g * m, -g * 0.8 * k))); fsCurve(c, [[0, g * m], [3.6 * k, g * (m + 0.8 * k)]]); } fsCurve(c, fsBend(-T, -n, -T, n, 1.6 * k)); fsCurve(c, fsBend(f, -n, f, n, 1.6 * k)); });
+    fsInk(c, a * 0.7, col, l * 0.7, () => { for (const y of [-0.42, 0, 0.42]) fsCurve(c, [[2 * k, y * m], [(6 + 2 * Math.cos(spin * 2 + y * 3)) * k, y * m]]); });
+  }
+  c.restore();
+}
+function fsDrain(c, w, o, spin, a, col, k) {
+  const x = o[0] * w, y = o[1] * w, m = Math.max(o[3] * w / 2, 8 * k); fsInk(c, a, col, 1.9 * k, () => { const A = []; for (let i = 0; i <= 40; i++) { const t = i * 0.1615, q = m * (1 + 0.018 * Math.sin(3 * t + 1)); A.push([x + q * Math.cos(t), y + q * Math.sin(t)]); } fsCurve(c, A); });
+  fsInk(c, a * 0.75, col, 1.4 * k, () => { for (let j = 0; j < 3; j++) { const A = []; for (let i = 0; i <= 12; i++) { const t = i / 12, q = m * (0.8 - 0.62 * t), b = spin + j * 2.094 + t * 1.9; A.push([x + q * Math.cos(b), y + q * Math.sin(b)]); } fsCurve(c, A); } }); c.fillStyle = 'rgba(' + col + ',' + a.toFixed(2) + ')'; c.beginPath(); c.arc(x, y, 1.9 * k, 0, 6.3); c.fill();
+}
+const FS_C = '74,86,104', FS_P = '47,75,184';
+/* still: in the picture other versions show; k: larger where the page is shown small */
+function fsDraw(c, w, h, r, still) {
+  if (!fsOn() || r.f.k !== 'flow') return; const f = r.f, own = fsOwn(f), look = still || S.present || S.show, on = !look && fsShown(r), k = still ? 1 : Math.min(2.2, Math.max(1, 0.72 * fsPx(r) * w)), spin = still ? 0.6 : (r.tot || 0) * 0.012, p = fsPick(r), air = f.fl === 'air'; if (look && !own) return;
+  const a0 = still ? 0.7 : on ? (r.paper ? 0.95 : 0.7) : own ? 0.5 : 0.26; if (r.kf !== fsWord(f)) r.kf = fsWord(f);
+  fsSrc(f).forEach((o, i) => { if (r.srcOut && p[0] === 's' && p[1] === i) return; const pick = on && own && p[0] === 's' && p[1] === i; fsNozzle(c, w, o[5] ? [o[0], o[1], o[2], o[3], 0.09, o[5]] : o, air, spin * (1 + 1.5 * o[3]), a0, pick ? FS_P : FS_C, k); });
+  fsOut(f).forEach((o, i) => { if (r.srcOut && p[0] === 'd' && p[1] === i) return; fsDrain(c, w, o, spin * o[2], a0, on && p[0] === 'd' && p[1] === i ? FS_P : FS_C, k); });
+  { const q = still ? null : fsAway(f); if (q && q[1] > 0 && !look) fsDrain(c, w, [q[0], q[1], 1, 0.034], 0.4, a0 * 0.8, FS_C, k); }
+  if (on && r.on && !r.srcOut) for (const [n, x, y] of fsKnob(r)) { const o = p[0] === 's' ? fsSrc(f)[p[1]] : fsOut(f)[p[1]]; if (n === 't') { c.setLineDash([4 * k, 4 * k]); fsInk(c, 0.7, FS_P, 1.4 * k, () => fsCurve(c, [[o[0] * w, o[1] * w], [x * w, y * w]])); c.setLineDash([]); } for (const [z, col] of [[7.5, '#FFFFFF'], [5.6, '#2F4BB8']]) { c.fillStyle = col; c.beginPath(); c.arc(x * w, y * w, z * k * (n === 'w' ? 0.8 : 1), 0, 6.3); c.fill(); } }
+  /* shut in: said where it is */
+  if (r.no && !still) { let i = 0, at = null; for (const o of fsSrc(f)) { if (o[5] ? r.no & 16 : r.no & (1 << i)) at = o; if (!o[5]) i++; } if (at) flText(c, 'ไม่มีทางออก เว้นช่องหรือเพิ่มช่องออก', Math.max(150 * k, Math.min(w - 150 * k, at[0] * w)), Math.max(24, Math.min(h - 12, at[1] * w + (at[1] < 0.35 ? 44 : -34) * k)), { a: 'center', z: 16 * Math.min(1.5, k), b: 1, c: FL_W }); }
+}
+
+/* ---------- a finger or the mouse on them ---------- */
+/* what is there: ['t' | 'w'] a handle, ['s' | 'd', number] a source or outlet, ['a'] the outlet of the ordinary wind */
+function fsHit(r, x, y, touch) {
+  if (!fsOn() || r.f.k !== 'flow') return null; const f = r.f, z = fsPx(r), m = (touch ? 22 : 11) * z; if (r.on) for (const [n, a, b] of fsKnob(r)) if (Math.hypot(x - a, y - b) < m) return [n]; let best = null, d = 1; const near = (q, a, b, s) => { const e = Math.hypot(x - a, y - b) - s; if (e < d) { d = e; best = q; } };
+  fsOut(f).forEach((o, i) => near(['d', i], o[0], o[1], Math.max(o[3] / 2, m * 0.8))); fsSrc(f).forEach((o, i) => { const t = o[2] * Math.PI / 180, q = Math.min(0.022, 18 * z); near(['s', i], o[0] - Math.cos(t) * q, o[1] - Math.sin(t) * q, Math.max(o[5] ? 0.03 : Math.min(o[4] / 2, 0.06), m * 0.9)); });
+  { const q = fsAway(f); if (q && q[1] > 0) near(['a'], q[0], q[1], m * 0.9); } return best && d < 0 ? best : null;
+}
+/* starts the drag: { mv, end } for flHands, one step of undo when let go */
+function fsGrab(r, hit, x, y) {
+  const f = r.f, z = fsPx(r); r.dirty = true; let out = false; const live = () => { r.dirty = true; r.dragT = performance.now(); if (r.fsSay) r.fsSay(); };
+  const end = () => { const p = r.sp; r.srcOut = false; r.grab = null; if (out && p) { const A = p[0] === 's' ? f.so : f.ou; if (A) { A.splice(p[1], 1); if (p[0] === 'd' && !A.length) delete f.ou; r.sp = null; } } r.srcTap = true; flSave(r); live(); flShow(r, true); };
+  if (hit[0] === 't') { const p = fsPick(r); r.sp = p; f.so = f.so || fsSrc(f); const o = f.so[p[1]]; return { mv(u, v) { const a = u - o[0], b = v - o[1], d = Math.hypot(a, b), t = o[2] * Math.PI / 180; if (!o[5] && d > 6 * z) { let q = Math.atan2(b, a) * 180 / Math.PI; const n = Math.round(q / 45) * 45; if (Math.abs(q - n) < 4) q = n; o[2] = fsWrap(+q.toFixed(1)); } const L = o[5] ? a * Math.cos(t) + b * Math.sin(t) : d; o[3] = +Math.max(0.2, Math.min(2.5, (L - 26 * z - 0.02) / 0.05)).toFixed(2); if (Math.abs(o[3] - 1) < 0.07) o[3] = 1; live(); }, end }; }
+  if (hit[0] === 'w') { const p = fsPick(r); r.sp = p; if (p[0] === 'd') { const o = f.ou[p[1]]; return { mv(u, v) { o[3] = +Math.max(0.03, Math.min(0.3, 2 * Math.hypot(u - o[0], v - o[1]))).toFixed(3); live(); }, end }; } f.so = f.so || fsSrc(f); const o = f.so[p[1]]; return { mv(u, v) { const t = o[2] * Math.PI / 180; o[4] = +Math.max(0.04, Math.min(0.4, 2 * Math.abs((v - o[1]) * Math.cos(t) - (u - o[0]) * Math.sin(t)))).toFixed(3); live(); }, end }; }
+  /* the outlet of the ordinary wind is ours once it is well inside; let go near the side it is as before */
+  if (hit[0] === 'a') { const q = fsAway(f), dx = x - q[0], dy = y - q[1], w = f.wall === 'pipe' ? 0.12 : 0.07; return { mv(u, v) { const a = u - dx, b = v - dy; if (Math.hypot(a - q[0], b - q[1]) < 0.035) { delete f.ou; r.sp = null; } else { f.ou = [[+Math.max(0, Math.min(1, a)).toFixed(4), +Math.max(0, Math.min(0.5, b)).toFixed(4), 1, w]]; r.sp = ['d', 0]; } out = a < -0.03 || a > 1.03 || b < -0.03 || b > 0.53; r.srcOut = out && !!f.ou; live(); }, end }; }
+  r.sp = hit.slice(); const A = hit[0] === 's' ? (f.so = f.so || fsSrc(f)) : f.ou, o = A[hit[1]], dx = x - o[0], dy = y - o[1]; let gone = false; r.grab = hit[0] === 's' ? { o, x, y } : null;
+  return { mv(u, v) {
+    if (r.grab) { r.grab.x = u; r.grab.y = v; if (r.grab.turn) r.grab.turn(); } if (!gone && Math.hypot(u - x, v - y) < 5 * z) return; gone = true; const a = u - dx, b = v - dy; out = a < -0.045 || a > 1.045 || b < -0.045 || b > 0.545; r.srcOut = out;
+    if (hit[0] === 's') {
+      /* brought to an edge the wind comes over all of it; it takes a little more to pull it off again */
+      const D = [9, a, 1 - a, b, 0.5 - b], ok = (e) => fsFree(f.wall, e) && !A.some((q) => q !== o && q[5] === e), e = [1, 2, 3, 4].filter((e) => ok(e) && D[e] < (o[5] === e ? 0.075 : 0.045)).sort((p, q) => D[p] - D[q])[0] || 0;
+      if (e) { o[5] = e; [o[0], o[1], o[2]] = FS_AT[e]; live(); return; } if (o[5]) { o[5] = 0; o[4] = 0.1; }
+    }
+    o[0] = +Math.max(0, Math.min(1, a)).toFixed(4); o[1] = +Math.max(0, Math.min(0.5, b)).toFixed(4); live();
+  }, end };
+}
+/* a second finger while a source is held: it turns with the two */
+function fsTwist(cv, r, e) {
+  const g = r.grab, rc = cv.getBoundingClientRect(), at = (v) => [(v.clientX - rc.left) / rc.width, (v.clientY - rc.top) / rc.width]; let p = at(e), a0 = Math.atan2(p[1] - g.y, p[0] - g.x) * 180 / Math.PI; const t0 = g.o[2], id = e.pointerId; e.preventDefault(); e.stopPropagation(); try { cv.setPointerCapture(id); } catch (err) { /* fine */ }
+  g.turn = () => { if (g.o[5]) return; g.o[2] = fsWrap(+(t0 + Math.atan2(p[1] - g.y, p[0] - g.x) * 180 / Math.PI - a0).toFixed(1)); r.dirty = true; if (r.fsSay) r.fsSay(); };
+  const go = (v) => { if (v.pointerId !== id) return; v.stopPropagation(); p = at(v); g.turn(); if (!r.playing) { const q = findItem(r.id); if (q) flPaint(q, r); } }, up = (v) => { if (v.pointerId !== id) return; v.stopPropagation(); g.turn = null; cv.removeEventListener('pointermove', go); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); }; cv.addEventListener('pointermove', go); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+}
+
+/* ---------- their controls, in the panel of the box ---------- */
+/* a place that is free, turned to the middle or to what stands there */
+function fsSpot(r, L) {
+  const f = r.f, B = f.o.map((o) => [o[1], o[2] - (o[0] === 'bld' || o[0] === 'car' ? o[3] * 0.4 : 0), o[3] * 0.6]).concat(fsSrc(f).filter((q) => !q[5]).map((q) => [q[0], q[1], 0.08]), fsOut(f).map((q) => [q[0], q[1], 0.08])); if (r.inkN && r.mc) B.push([r.mc[0], r.mc[1], 0.16]);
+  const free = (p) => Math.min(1, ...B.map((b) => Math.hypot(p[0] - b[0], p[1] - b[1]) - b[2])); return L.find((p) => free(p) > 0.06 && !(r.mask && flSolid(r, p[0], p[1]))) || L.slice().sort((p, q) => free(q) - free(p))[0];
+}
+function fsAdd(r, k) {
+  flSave(r, (g) => {
+    if (k === 's') { g.so = g.so || fsSrc(g); if (g.so.length >= FS_MAX) return; const p = fsSpot(r, [[0.62, 0.42], [0.62, 0.08], [0.85, 0.25], [0.36, 0.42], [0.36, 0.08], [0.85, 0.42], [0.15, 0.1]]), m = g.o[0] ? [g.o[0][1], g.o[0][2] - (g.o[0][0] === 'bld' ? g.o[0][3] * 0.5 : 0)] : r.inkN && r.mc ? r.mc : [0.5, 0.25]; g.so.push([p[0], p[1], Math.round(Math.atan2(m[1] - p[1], m[0] - p[0]) * 36 / Math.PI) * 5, 1, 0.1, 0]); r.sp = ['s', g.so.length - 1]; }
+    else { g.ou = g.ou || []; if (g.ou.length >= FS_MAX) return; const p = fsSpot(r, [[0.72, 0.25], [0.72, 0.4], [0.72, 0.1], [0.5, 0.4], [0.5, 0.1], [0.88, 0.25]]); g.ou.push([p[0], p[1], 1, g.wall === 'pipe' ? 0.12 : 0.07]); r.sp = ['d', g.ou.length - 1]; }
+  });
+}
+function fsRows(r, line, cap) {
+  if (!fsOn()) return; const word = (k) => FS_W[k][fsWord(r.f)], n1 = cap(''), n2 = cap(''), a1 = flEl('button', 'chip'), a2 = flEl('button', 'chip', 'เพิ่มช่องออก'), nm = cap(''), rm = flEl('button', 'chip', 'เอาอันนี้ออก'), bk = flEl('button', 'chip'), P = (g) => { const p = fsPick(r); return p[0] === 's' ? fsSrc(g)[p[1]] : fsOut(g)[p[1]]; }, S1 = () => fsPick(r)[0] === 's', edit = (g, fn) => { if (S1()) g.so = g.so || fsSrc(g); const o = P(g); if (o) fn(o); };
+  a1.dataset.fs = 'src'; a2.dataset.fs = 'out'; bk.dataset.fs = 'back'; const go = (b, fn) => { b.onclick = () => { r.touch = performance.now(); fn(); r.dirty = true; flKick(); }; }; go(a1, () => fsAdd(r, 's')); go(a2, () => fsAdd(r, 'd')); go(bk, () => { r.sp = null; flSave(r, (g) => { delete g.so; delete g.ou; }); });
+  go(rm, () => { const p = fsPick(r); flSave(r, (g) => { if (p[0] === 's') { g.so = g.so || fsSrc(g); g.so.splice(p[1], 1); } else { g.ou.splice(p[1], 1); if (!g.ou.length) delete g.ou; } }); r.sp = null; });
+  const st = flSlide(r, 'ความแรง', { lo: 0.2, hi: 2.5, d: 0.1, get: (g) => { const o = P(g); return o ? o[S1() ? 3 : 2] : 1; }, set: (g, v) => edit(g, (o) => { o[S1() ? 3 : 2] = +v.toFixed(2); }), show: (v, g) => (S1() ? flSpeed(v * g.U) : flX(v)) });
+  const wd = flSlide(r, 'กว้าง', { lo: 0.03, hi: 0.4, d: 0.01, get: (g) => { const o = P(g); return o ? o[S1() ? 4 : 3] : 0.1; }, set: (g, v) => edit(g, (o) => { o[S1() ? 4 : 3] = S1() ? Math.max(0.04, +v.toFixed(3)) : Math.min(0.3, +v.toFixed(3)); }), show: (v, g) => flLen(v * g.w), no: (g) => { const o = P(g); return !o || (S1() && o[5] > 0); } });
+  const an = flSlide(r, 'ทิศทาง', { lo: -180, hi: 180, d: 5, get: (g) => { const o = P(g); return o && S1() ? -o[2] : 0; }, set: (g, v) => edit(g, (o) => { if (!o[5]) o[2] = fsWrap(-v); }), show: (v) => Math.round(v) + '°', no: (g) => { const o = P(g); return !o || !S1() || o[5] > 0; } });
+  line(n1, a1, n2, a2); const l2 = line(nm, st, wd, an, rm, bk);
+  r.fsSay = () => { const f = r.f, s = fsSrc(f).length, d = fsOut(f).length, p = fsPick(r); n1.textContent = word('src') + FL_NB + s; n2.textContent = 'ช่องออก' + FL_NB + d; a1.textContent = word('add'); a1.disabled = s >= FS_MAX; a2.disabled = d >= FS_MAX; bk.textContent = word('back'); l2.hidden = !fsOwn(f); nm.textContent = (p[0] === 's' ? word('nth') : 'ช่องออกที่') + FL_NB + (p[1] + 1); };
+  r.sync.push(r.fsSay);
+}
+
+/* ---------- writing in a stream is not in its way (inkwords.js decides, switch "inkwords") ----------
+   it.fluid.iw = { w: [ids], d: [ids] } what somebody said a line is; versions before this drop it and take every line for an obstacle.
+   A line that has just come: a plain drawing (large, or closed) stands in the stream at once, as before. A small one waits until no
+   other line has come for 1.2 s and the pen is up, then it is judged together with what it belongs to: a letter never disturbs the stream */
+const FI_REST = 1200, FI_MAX = 400, fiOn = () => flagOn('inkwords');
+function fiClean(f, o) { const q = f.iw; if (!q || typeof q !== 'object') return; const ids = (a) => (Array.isArray(a) ? [...new Set(a.filter((x) => typeof x === 'string' && /^[\w-]{1,48}$/.test(x)))].slice(-FI_MAX) : []), d = ids(q.d), w = ids(q.w).filter((x) => !d.includes(x)); if (w.length || d.length) o.iw = { w, d }; }
+const fiLines = (it) => allStrokes().map((q) => q.s).filter((s) => s.on === it.id && s.k !== 'h' && s.p && s.p.length >= 3);
+const FI = new Map(), FIR = { pid: '', set: null, t: -1e9 };
+/* the lines of this box that are not in the stream */
+function fiOut(it) {
+  if (!fiOn()) return null; const L = fiLines(it), mk = it.fluid && it.fluid.iw, rd = FIR.pid === S.pid ? FIR.set : null, sig = L.map((s) => s.id + s.p.length + '.' + s.p[0] + '.' + s.p[1]).join() + (mk ? JSON.stringify(mk) : '') + (rd ? rd.size : ''), c = FI.get(it.id), t = Date.now();
+  if (c && c.sig === sig && !c.wait) return c.out; const known = c && c.known, fresh = known ? L.filter((s) => !known.has(s.id)) : [];
+  if (c && c.sig !== sig && fresh.some((s) => !c.seen.has(s.id))) c.t = t;
+  const busy = c && fresh.length && S.tool !== 'eraser' && (S.penDown > 0 || t - c.t < FI_REST); if (busy && c.sig === sig) return c.out;
+  const W = inkWords(L, { mark: mk, read: rd }); let out = W.words; if (!W.sure) fiRead();
+  if (busy) { out = new Set(L.filter((s) => (known.has(s.id) ? c.out.has(s.id) : !W.plain.has(s.id))).map((s) => s.id)); FI.set(it.id, { sig, out, wait: true, t: c.t, known, seen: new Set(L.map((s) => s.id)) }); return out; }
+  const all = new Set(L.map((s) => s.id)); if (FI.size > 60) FI.clear(); FI.set(it.id, { sig, out, wait: false, t: c ? c.t : 0, known: all, seen: all }); return out;
+}
+/* handwriting of this page that was read before (inkcache): evidence at hand, nothing is sent and nothing waits for it */
+async function fiRead() {
+  if (Date.now() - FIR.t < 15000 && FIR.pid === S.pid) return; FIR.t = Date.now(); if (FIR.pid !== S.pid) FIR.set = null; const pid = FIR.pid = S.pid;
+  try { if (!inkOn() || typeof ikIndex !== 'function') return; const set = new Set(); for (const k of ((await ikIndex()).get(pid) || []).filter((x) => x[0] === 'i').slice(0, 30)) { const m = await ikAt(pid, k); if (m) for (const i of m.ids) set.add(i); } if (set.size && FIR.pid === pid) { FIR.set = set; flKick(); } } catch (e) { /* nothing read */ }
+}
+/* ----- a wrong guess, put right: a tap on a line while the buttons are out ----- */
+function fiHit(r, e) {
+  const it = findItem(r.id); if (!it || r.f.k !== 'flow' || !fiOn()) return null; const p = toLogical(e.clientX, e.clientY), m = (e.pointerType === 'touch' ? 16 : 9) / Math.max(0.05, S.base * S.zoom); let b = null, d = m;
+  const L = fiLines(it); for (const s of L) { const P = []; for (let i = 0; i < s.p.length; i += 3) P.push([s.p[i] / 10, s.p[i + 1] / 10]); const q = iwDist([p], P, 0); if (q <= d) { d = q; b = s.id; } } if (!b) return null;
+  const g = inkWords(L, { mark: it.fluid.iw, read: FIR.pid === S.pid ? FIR.set : null }).groups.find((q) => q.ids.includes(b)); return g ? { ids: g.ids, k: g.k } : null;
+}
+function fiPick(r, g) { r.inkP = g; r.dirty = true; if (r.inkC) r.inkC(); const it = findItem(r.id); if (it && !r.playing && r.cv && r.cv.isConnected) flPaint(it, r); }
+function fiChip(r) {
+  const b = flEl('button', 'chip'); b.dataset.s = 'ink'; r.inkC = () => { const g = r.inkP; b.hidden = !g; if (g) b.textContent = g.k === 'w' ? 'ให้เส้นนี้กั้นกระแส' : 'เป็นตัวหนังสือ ไม่กั้นกระแส'; }; r.sync.push(r.inkC); r.inkC();
+  b.onclick = () => { const g = r.inkP; if (!g) return; r.touch = performance.now(); const to = g.k === 'w' ? 'd' : 'w'; flSave(r, (f) => { const q = f.iw || { w: [], d: [] }, no = (a) => a.filter((x) => !g.ids.includes(x)); f.iw = { w: no(q.w), d: no(q.d) }; f.iw[to] = f.iw[to].concat(g.ids); }); fiPick(r, { ids: g.ids, k: to }); flWake(r); }; return b;
+}
+/* the line the button speaks of */
+function fiDraw(c, w, r) {
+  const g = r.inkP, it = r.on && g && findItem(r.id), b = it && flBox(it, r); if (!b) return; const L = fiLines(it).filter((s) => g.ids.includes(s.id)); if (!L.length) return; let B = [1e9, 1e9, -1e9, -1e9]; for (const s of L) { const q = sbox(s); B = [Math.min(B[0], q[0]), Math.min(B[1], q[1]), Math.max(B[2], q[2]), Math.max(B[3], q[3])]; }
+  const k = w / b.w, x = (B[0] - b.x - 6) * k, y = (B[1] - b.y - 6) * k, u = (B[2] - B[0] + 12) * k, v = (B[3] - B[1] + 12) * k; c.save(); c.setLineDash([6 * k, 5 * k]); for (const [z, col] of [[4, 'rgba(255,255,255,0.9)'], [2, '#2F4BB8']]) { c.lineWidth = z * k; c.strokeStyle = col; c.strokeRect(x, y, u, v); } c.restore();
+}
+/* what was circled together: the drawing makes the size, the words come along beside it, never smaller than can be read */
+function fiSplit(st) { if (!fiOn()) return null; const W = inkWords(st, { read: FIR.pid === S.pid ? FIR.set : null }), d = st.filter((s) => !W.words.has(s.id)); return d.length && d.length < st.length ? { d, w: st.filter((s) => W.words.has(s.id)), groups: W.groups.filter((g) => g.k === 'w') } : null; }
+/* where each word goes when the drawing grows by k about its middle m to the middle o (all in page units): larger or smaller by its own
+   measure about the point of it nearest to the drawing, so it stays on its side; kept inside the picture B. A leader goes with the drawing */
+function fiPlaces(sp, k, m, o, B) {
+  const R = new Map(); for (const g of sp.groups) {
+    const [a, b, c, d] = g.b, hs = g.ids.map((i) => { const q = sbox(sp.w.find((s) => s.id === i)); return q[3] - q[1]; }).sort((x, y) => x - y), h = Math.max(6, hs[Math.floor(hs.length * 0.6)] || 6); let z = g.lead ? k : Math.max(Math.min(17 / h, 1.4), Math.min(k, Math.max(1, 34 / h))); z = Math.min(z, 0.5 * (B[2] - B[0]) / Math.max(1, c - a)); const n = [clamp(m[0], a, c), clamp(m[1], b, d)], t = [o[0] + (n[0] - m[0]) * k, o[1] + (n[1] - m[1]) * k]; let x = 0, y = 0;
+    if (!g.lead) { const l = t[0] + (a - n[0]) * z, r = t[0] + (c - n[0]) * z, u = t[1] + (b - n[1]) * z, v = t[1] + (d - n[1]) * z; x = l < B[0] ? B[0] - l : r > B[2] ? B[2] - r : 0; y = u < B[1] ? B[1] - u : v > B[3] ? B[3] - v : 0; } for (const i of g.ids) R.set(i, (px, py) => [t[0] + (px - n[0]) * z + x, t[1] + (py - n[1]) * z + y, z]);
+  } return R;
+}
 
 /* ---------- moving fluids in three dimensions, the computation (task 9.11, session 2). fl3Core() is one self-contained function on
    purpose, like flCore() of fluidcore.js: the view starts it in a worker of its own (from its text); without workers it runs a slice
@@ -874,7 +1352,7 @@ function fl3Core() {
     let off = HEAD; const arr = (n) => { const a = new Float32Array(buf, off, n); off += 4 * n; return a; };
     const s = { nx, ny, nz, S, P, N, M, C, bytes, kind, mem, ex, buf, u: o.u >= 0 ? o.u : 0.05, nu: o.nu || 0.01, floor: !!o.floor, tau: arr(S), v: arr(3 * C), p: arr(C), F: arr(Q * M), at: 0, solid: new Uint8Array(N), face: new Float64Array(4 * ny * nz), o: [],
       t: 0, ramp: 0, uc: 0, ri: 1, uo: 0, bad: 0, fx: 0, fy: 0, fz: 0 };
-    shape(s, []); rest(s); shape(s, o.o || []); return s;
+    shape(s, []); rest(s); if (!o.mask || !pour(s, o.mask)) shape(s, o.o || []); return s;
   }
   function rest(s) { for (let i = 0; i < Q; i++) s.F.fill(WT[i], i * s.M, (i + 1) * s.M); s.t = 0; s.ramp = 0; s.uc = s.u; s.ri = 1; s.uo = 0; }
   /* new shapes, also while it flows: nodes that come free start at rest with the density round them */
@@ -918,6 +1396,13 @@ function fl3Core() {
       let r = 0, c = 0; for (let i = 1; i < Q; i++) { const X = x + CX[i], Y = y + CY[i], Z = z + CZ[i], m = Z * P + Y * S + X; if (X >= 1 && X <= nx && Y >= 1 && Y <= ny && Z >= 1 && Z <= nz && !was[m]) { r += rho(m); c++; } }
       r = c ? r / c : 1; for (let i = 0; i < Q; i++) F[read + i * M + n] = WT[i] * r; }
     s.solid = now; s.links = Int32Array.from(L); s.q = Float32Array.from(Qs); s.back = new Float32Array(Qs.length); s.dead = Int32Array.from(dead); s.skin = Int32Array.from(skin); still(s);
+  }
+  /* any thing at all, worked out beforehand (mtMask of matcore.js): { nx, ny, nz, solid, links, q, dead, skin }. It stays when a broken
+     flow starts again; shapes given later take its place. Nodes that come free start at rest */
+  function pour(s, m) {
+    if (!m || m.nx !== s.nx || m.ny !== s.ny || m.nz !== s.nz || !m.solid || m.solid.length !== s.N || m.links.length !== 2 * m.q.length) return false;
+    for (const n of s.dead || []) if (!m.solid[n]) for (let i = 0; i < Q; i++) s.F[s.at + i * s.M + n] = WT[i];
+    s.o = []; s.solid = m.solid; s.links = m.links; s.q = m.q; s.back = new Float32Array(m.q.length); s.dead = m.dead; s.skin = m.skin; still(s); return true;
   }
   /* inside a shape nothing moves */
   function still(s) { for (const n of s.dead) for (let i = 0; i < Q; i++) s.F[s.at + i * s.M + n] = WT[i]; }
@@ -1020,7 +1505,7 @@ function fl3Core() {
     if (m.op === 'free') { ALL.delete(m.id); return null; }
     if (m.op === 'make') { const old = ALL.get(m.id); ALL.set(m.id, make(m, old)); return null; }
     const s = ALL.get(m.id); if (!s) return m.op === 'run' ? { id: m.id, lost: 1 } : null;
-    if (m.op === 'set') { if (m.u > 0) s.u = m.u; else if (m.u === 0) s.u = 0; if (m.nu > 0) s.nu = m.nu; if (m.o) shape(s, m.o); return null; }
+    if (m.op === 'set') { if (m.u > 0) s.u = m.u; else if (m.u === 0) s.u = 0; if (m.nu > 0) s.nu = m.nu; if (m.mask) pour(s, m.mask); else if (m.o) shape(s, m.o); return null; }
     /* in slices of one step for the clock: a step is a few milliseconds */
     const a = clock(), top = m.max > 0 ? m.max : m.ms > 0 ? 1e9 : 0; let n = 0, x = 0, y = 0, z = 0, bad = 0, t = 0;
     while (n < top) { step(s); n++; x += s.fx; y += s.fy; z += s.fz; if (n % 50 === 0) { still(s); if (check(s)) bad = 1; } t = clock() - a; if (m.ms > 0 && t + 0.5 * t / n >= m.ms) break; }
@@ -1028,7 +1513,7 @@ function fl3Core() {
     if (w.v || w.p) { read(s); if (w.v) out.v = s.v.slice(); if (w.p) out.p = s.p.slice(); }
     out.ms = clock() - a; return out;
   }
-  return { get kind() { return kind; }, serve, sdf, OUT, use, make, shape, step, run, rest, read, check };
+  return { get kind() { return kind; }, serve, sdf, OUT, use, make, pour, shape, step, run, rest, read, check };
 }
 /* the drag of a shape in this box over its drag in an endless stream: the walls near it speed the stream up. a: the diameter in shares of the length */
 function fl3Free(k, a) { return k === 'ball' ? 1 + 9 * a * a : 1; }
@@ -1062,7 +1547,7 @@ function fl3Clean(f) {
   o.fl = one(fl, FL3_FL, 'air'); o.floor = f.floor ? 1 : 0;
   o.o = (Array.isArray(f.o) ? f.o : []).slice(0, 8).filter((q) => q && ['ball', 'box', 'cyl', 'post', 'wing', 'house'].includes(q.k)).map((q) => { const a = flNum(q.a, 0.15, 0.03, 0.5); return { k: q.k, x: flNum(q.x, 0.3, 0.05, 0.95), y: flNum(q.y, 0.25, 0, 0.5), z: flNum(q.z, 0.25, 0, 0.5), a, b: flNum(q.b, a, 0.02, 0.5), c: flNum(q.c, a, 0.02, 0.5), r: flNum(q.r, 0, -30, 30) }; });
   if (!o.o.length) o.o.push({ k: 'ball', x: 0.3, y: 0.25, z: 0.25, a: 0.15, b: 0.15, c: 0.15, r: 0 });
-  o.U = flNum(f.U, 5, 1e-6, 300); o.Um = flNum(f.Um, o.U, 1e-5, 100); o.w = flNum(f.w, 1, 1e-3, 1e4);
+  o.U = flNum(f.U, 5, 1e-6, 300); o.Um = flNum(f.Um, o.U, 1e-5, 100); o.w = flNum(f.w, 1, 1e-3, 1e4); if (f.un) o.un = 1;
   o.cut = one(f.cut, ['len', 'cross', 'lev'], ''); o.at = flNum(f.at, 0.5, 0, 1); o.c = f.c === 'p' ? 'p' : 'v'; o.sp = f.sp ? 1 : 0;
   o.rk = one(f.rk, ['h', 'v', 'all', 'no'], 'h'); o.rp = flNum(f.rp, 0.5, 0.02, 0.98); o.frc = f.frc ? 1 : 0;
   return o;
@@ -1243,14 +1728,14 @@ a.xy+=vec2(-d.y,d.x)*aA.x*uR.z*2./uR.xy*a.w;vA=aA.yz;gl_Position=a;}`;
 const FL3_RF = `varying vec2 vA;uniform sampler2D uT;uniform float uD,uI;
 void main(){vec3 c=vA.x<-1.5?vec3(.68,.73,.8):(vA.x<-.5||uI>.5)?vec3(.1,.15,.27):texture2D(uT,vec2(vA.x,.25)).rgb;float a=vA.y*uD;gl_FragColor=vec4(c*a,a);}`;
 function fl3GL() {
-  if (FL3G.gl || FL3G.no) return FL3G.gl; const G = FL3G, cv = document.createElement('canvas'), o = { antialias: true, depth: true, stencil: true, alpha: false, preserveDrawingBuffer: true }; cv.width = cv.height = 16; let gl = null, g2 = false;
-  try { if (!window.__fl3NoGL && G.lost < 3) { gl = cv.getContext('webgl2', o); g2 = !!gl; gl = gl || cv.getContext('webgl', o); } } catch (e) { gl = null; } if (!gl) { G.no = true; return null; }
-  const pre = 'precision ' + (gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump') + ' float;\n';
+  if (FL3G.gl || FL3G.no) return FL3G.gl; const G = FL3G, cv = document.createElement('canvas'), o = { antialias: true, depth: true, stencil: true, alpha: true, preserveDrawingBuffer: true }; cv.width = cv.height = 16; let gl = null, g2 = false;
+  try { if (!window.__fl3NoGL && G.lost < 3) { gl = cv.getContext('webgl2', o); g2 = !!gl; gl = gl || cv.getContext('webgl', o); } } catch (e) { gl = null; } if (!gl) { G.no = true; return null; } if (gl.isContextLost()) { G.lost++; return null; } /* taken back at once: drawn without it this time, asked for again next time */
+  const pre = 'precision ' + (glHigh(gl) ? 'highp' : 'mediump') + ' float;\n';
   const mk = (v, f, at) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, pre + f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } at.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link'); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
   try {
     G.m = mk(FL3_MV, FL3_MF, ['aP', 'aN', 'aU', 'aV']); G.r = mk(FL3_RV, FL3_RF, ['aP', 'aT', 'aA']); G.lut = fl3Tex(gl); const b = new Uint32Array(512); b.set(FL3_LUT); b.set(FL_LUT.p, 256); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(b.buffer)); G.none = fl3Tex(gl); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     G.quad = gl.createBuffer(); G.lines = gl.createBuffer(); G.tr = gl.createBuffer(); const I = []; for (let i = 0; i < 80; i++) I.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 2, 4 * i + 1, 4 * i + 3); G.li = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.li); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
-  } catch (e) { G.no = true; G.why = String(e && e.message).slice(0, 200); return null; }
+  } catch (e) { if (gl.isContextLost()) { G.lost++; return null; } G.no = true; G.why = String(e && e.message).slice(0, 200); return null; }
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (G.cv !== cv) return; G.gl = G.cv = G.job = null; G.lost++; for (const r of FL3R.values()) { r.g = null; r.need = 1; } fl3Kick(); });
   G.g2 = g2; G.cv = cv; G.gen++; return (G.gl = gl);
 }
@@ -1283,7 +1768,7 @@ function fl3Lines(L, A) { let o = 0; for (const [a, b, k, w, al] of L) { const t
 function fl3Send(gl, r, w, h, full) {
   const G = FL3G, f = r.f, z = Math.min((window.devicePixelRatio || 1) * Math.max(1, (S.base || 1) * (S.zoom || 1)), Math.sqrt((full ? Math.max(G.px, 9e5) : G.px) / (w * h))), pw = Math.max(16, Math.round(w * z)), ph = Math.max(16, Math.round(h * z)), g = fl3Bufs(gl, r), cam = fl3Cam(r.cam, w, h);
   if (G.cv.width < pw || G.cv.height < ph) { G.cv.width = Math.max(G.cv.width, pw); G.cv.height = Math.max(G.cv.height, ph); }
-  gl.viewport(0, 0, pw, ph); gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); gl.clearColor(0.992, 0.992, 0.984, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.frontFace(gl.CCW);
+  gl.viewport(0, 0, pw, ph); gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); if (r.bare) gl.clearColor(0, 0, 0, 0); else gl.clearColor(0.992, 0.992, 0.984, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.frontFace(gl.CCW);
   const at = (L, st) => { let o = 0; for (let i = 0; i < 4; i++) { if (i < L.length) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, L[i], gl.FLOAT, false, st * 4, o * 4); o += L[i]; } else gl.disableVertexAttribArray(i); } };
   const m = G.m, q = G.r, mesh = () => { gl.useProgram(m.p); gl.uniformMatrix4fv(m.u.uM, false, cam.M); gl.uniform3fv(m.u.uE, cam.eye); gl.uniform1f(m.u.uSh, 0); gl.uniform1i(m.u.uT, 0); gl.uniform1i(m.u.uS, 1); }, body = () => { gl.bindBuffer(gl.ARRAY_BUFFER, g.v); at([3, 3, 2], 8); gl.bindBuffer(gl.ARRAY_BUFFER, g.s); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); };
   const quad = (P, uv) => { const a = []; P.forEach((p, i) => a.push(...p, 0, 1, 0, uv ? [0, 1, 1, 0][i] : 0, uv ? [0, 0, 1, 1][i] : 0)); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); at([3, 3, 2], 8); gl.vertexAttrib1f(3, 0); gl.drawArrays(gl.TRIANGLE_FAN, 0, 4); };
@@ -1291,7 +1776,7 @@ function fl3Send(gl, r, w, h, full) {
   const lines = (L) => { if (!L.length) return; const n = fl3Lines(L, FL3B.l); rib(1, 0); gl.bindBuffer(gl.ARRAY_BUFFER, G.lines); gl.bufferData(gl.ARRAY_BUFFER, FL3B.l.subarray(0, n), gl.STREAM_DRAW); at([3, 3, 3], 9); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.li); gl.drawElements(gl.TRIANGLES, 6 * L.length, gl.UNSIGNED_SHORT, 0); };
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.none); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.lut);
   /* the ground, only from above; the shadow of the things on it, each point once (stencil) */
-  mesh(); gl.uniform1f(m.u.uK, 3); if (cam.eye[1] > 0) { if (f.floor) gl.uniform4f(m.u.uC, 0.9, 0.918, 0.938, 1); else gl.uniform4f(m.u.uC, 0.965, 0.973, 0.98, 1); quad([[0, 0, 0.5], [1, 0, 0.5], [1, 0, 0], [0, 0, 0]]);
+  mesh(); gl.uniform1f(m.u.uK, 3); if (cam.eye[1] > 0) { if (f.floor) gl.uniform4f(m.u.uC, 0.9, 0.918, 0.938, 1); else gl.uniform4f(m.u.uC, 0.965, 0.973, 0.98, 1); if (f.floor || !r.bare) quad([[0, 0, 0.5], [1, 0, 0.5], [1, 0, 0], [0, 0, 0]]);
     gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); const a = f.floor ? 0.17 : 0.08; gl.uniform4f(m.u.uC, 0.08 * a, 0.13 * a, 0.24 * a, a); gl.uniform1f(m.u.uSh, 1); body(); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0); gl.disable(gl.STENCIL_TEST); }
   lines(fl3Edges(f));
   if (f.sp && r.Pr && (r.fresh || !r.pvN)) { fl3Skin(r); gl.bindBuffer(gl.ARRAY_BUFFER, g.s); gl.bufferData(gl.ARRAY_BUFFER, r.ms.v, gl.DYNAMIC_DRAW); }
@@ -1309,13 +1794,13 @@ function fl3Done() {
   if (J.s ? !late && gl.clientWaitSync(J.s, 0, 0) === gl.TIMEOUT_EXPIRED : n < 2) return false; if (J.s) gl.deleteSync(J.s); G.job = null; if (late) { G.no = true; G.gl = null; for (const r of FL3R.values()) r.need = 1; return true; }
   /* the size of the moving pictures follows how many frames the chip took */
   if (!J.full) { if (n > 2) { G.quick = 0; if (++G.slow >= 4) { G.slow = 0; G.px = Math.max(9e4, G.px * 0.75); } } else { G.slow = 0; if (n < 2 && ++G.quick > 90) { G.quick = 0; G.px = Math.min(9e5, G.px * 1.2); } } J.r.wait = J.r.wait ? J.r.wait * 0.95 + n * 0.05 : n; }
-  const r = J.r, cv = r.cv; if (!cv || !cv.isConnected) return true; if (cv.width !== J.pw || cv.height !== J.ph) { cv.width = J.pw; cv.height = J.ph; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(G.cv, 0, G.cv.height - J.ph, J.pw, J.ph, 0, 0, J.pw, J.ph); c.setTransform(J.pw / J.w, 0, 0, J.pw / J.w, 0, 0); fl3Over(c, J.w, J.h, r, J.cam); r.shown = (r.shown || 0) + 1; return true;
+  const r = J.r, cv = r.cv; if (!cv || !cv.isConnected) return true; if (cv.width !== J.pw || cv.height !== J.ph) { cv.width = J.pw; cv.height = J.ph; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); if (r.bare) c.clearRect(0, 0, J.pw, J.ph); c.drawImage(G.cv, 0, G.cv.height - J.ph, J.pw, J.ph, 0, 0, J.pw, J.ph); c.setTransform(J.pw / J.w, 0, 0, J.pw / J.w, 0, 0); fl3Over(c, J.w, J.h, r, J.cam); r.shown = (r.shown || 0) + 1; return true;
 }
 
 /* ---------- the same scene with the plain 2D canvas: far things first. Also writes the still picture (flSvgCtx) ---------- */
 function fl3Soft(c, w, h, r, o) {
   o = o || {}; const f = r.f, cam = fl3Cam(o.cam || r.cam, w, h), to = (p) => cam.to(p[0], p[1], p[2]), line = (P, close) => { c.beginPath(); P.forEach((p, i) => { const a = to(p); i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1]); }); if (close) c.closePath(); };
-  c.lineJoin = c.lineCap = 'round'; if (!o.svg) { c.fillStyle = '#FDFDFB'; c.fillRect(0, 0, w, h); } line([[0, 0, 0], [1, 0, 0], [1, 0, 0.5], [0, 0, 0.5]], true); c.fillStyle = f.floor ? '#E6EAEF' : '#F6F8FA'; c.fill();
+  c.lineJoin = c.lineCap = 'round'; if (!o.svg) { if (r.bare) c.clearRect(0, 0, w, h); else { c.fillStyle = '#FDFDFB'; c.fillRect(0, 0, w, h); } } if (f.floor || !r.bare) { line([[0, 0, 0], [1, 0, 0], [1, 0, 0.5], [0, 0, 0.5]], true); c.fillStyle = f.floor ? '#E6EAEF' : '#F6F8FA'; c.fill(); }
   c.strokeStyle = '#C3CCD8'; for (const [a, b, , t] of fl3Edges(f)) { c.lineWidth = 1.6 * t; line([a, b]); c.stroke(); }
   /* the lines of the stream, in short pieces: behind the things, or before them */
   const L = r.F ? (o.svg || !r.T ? fl3Stream(r) : fl3Tails(r)) : [], C = f.o.reduce((a, q) => [a[0] + q.x / f.o.length, a[1] + q.y / f.o.length, a[2] + q.z / f.o.length], [0, 0, 0]), dc = to(C)[2], cutF = f.cut ? { len: C[2] - 0.5 * f.at, cross: C[0] - f.at, lev: C[1] - 0.5 * f.at }[f.cut] * cam.d[{ len: 2, cross: 0, lev: 1 }[f.cut]] : 0;
@@ -1378,8 +1863,9 @@ function fl3Words(r) {
 /* Thai lines break only at the spaces */
 function fl3Say(e, t) { if (e.dataset.t === t) return; e.dataset.t = t; e.textContent = ''; if (UI_LANG !== 'th') { e.textContent = t; return; } t.split(' ').forEach((x, i) => { if (i) e.appendChild(document.createTextNode(' ')); const s = flEl('span', '', x); s.style.whiteSpace = 'nowrap'; e.appendChild(s); }); }
 function fl3Read(r) {
-  if (!r.ro) return; const f = r.f, Re = fl3Re(f), K = r.run ? fl3Known(r, r.run.nx) : 0, L = [['Re', Re >= 1e4 ? flSci(Re) : String(+Re.toPrecision(3))]];
+  if (!r.ro) return; const f = r.f, Re = fl3Re(f), K = r.run ? fl3Known(r, r.run.nx) : 0; let L = [['Re', Re >= 1e4 ? flSci(Re) : String(+Re.toPrecision(3))]];
   if (K && r.avg && (r.run.t - (r.run.chg || 0)) * r.run.u / r.run.nx > 3) { const c = r.avg[0] * K; L.push(['C_D', c.toFixed(c < 1 ? 2 : 1)], ['แรงต้าน', flU(c * 0.5 * FL_FL[f.fl][1] * f.U * f.U * fl3Area(f.o[0]) * f.w * f.w, 'N')]); }
+  if (f.un) L = [['ความเร็วที่เขียนไว้ยังไม่ได้อ่าน', 'เลื่อนตั้งเองได้']];
   const s = L.map(([k, v]) => '<span><i>' + (k === 'C_D' ? 'C<sub>D</sub>' : esc(k)) + '</i> <b>' + esc(v) + '</b></span>').join(''); if (r.roS !== s) { r.roS = s; r.ro.innerHTML = s; }
   fl3Say(r.say, fl3Words(r)); fl3Say(r.apx, K ? 'ผลคำนวณโดยประมาณ แรงต้านต่างจากค่าที่ตีพิมพ์ไม่เกินราว 10%' : 'ผลคำนวณโดยประมาณเพื่อการเรียนรู้');
   if (r.inf && r.inf.offsetParent) r.inf.textContent = r.F ? 'ตาราง ' + r.gx + ' x ' + r.gy + ' x ' + r.gz + ' จุด 1 วินาทีบนจอเท่ากับ ' + flTime(f.w / f.U * fl3Rate(f)) + ' จริง' : '';
@@ -1395,11 +1881,11 @@ function fl3Key2(r) {
 function fl3Quick(f) { const C = fl3Here(), c = fl3Set(f, 32); C.serve({ op: 'make', id: '__q3', nx: 32, u: c.u, nu: c.nu, o: fl3Shapes(f), floor: !!f.floor }); const m = C.serve({ op: 'run', id: '__q3', ms: 0, max: 260, want: { v: 1, p: 1 } }); C.serve({ op: 'free', id: '__q3' }); return { F: m.v, Pr: m.p, gx: m.nx, gy: m.ny, gz: m.nz, fu: c.u }; }
 const fl3Title = (f) => String((f && f.t) || 'การไหลสามมิติ').replace(/[<>]/g, '').slice(0, 60);
 function fl3Still(it) {
-  const f = fl3Clean(it.fluid), w0 = Math.max(240, it.w || 620), w = w0 - 2 * FL_SIDE, h = Math.round(w * FL3_H), c = flSvgCtx(), live = FL3R.get(it.id), p = f.sp || (f.cut && f.c === 'p'); let r = { f, cam: FL3_CAM, avg: null };
-  try { if (live && live.F && (live.age || 0) > 1 && (!p || live.Pr)) Object.assign(r, { F: live.F, Pr: live.Pr, p0: live.p0, gx: live.gx, gy: live.gy, gz: live.gz, fu: live.fu, avg: live.avg, age: live.age }); else { Object.assign(r, fl3Quick(f)); fl3Zero(r, { p: r.Pr, nx: r.gx, ny: r.gy, nz: r.gz }); } } catch (e) { r = { f, cam: FL3_CAM }; }
+  const f = fl3Clean(it.fluid), w0 = Math.max(240, it.w || 620), w = w0 - 2 * FL_SIDE, h = Math.round(w * FL3_H), c = flSvgCtx(), live = FL3R.get(it.id), p = f.sp || (f.cut && f.c === 'p'); const bare = plainIt(it); let r = { f, cam: FL3_CAM, avg: null, bare };
+  try { if (live && live.F && (live.age || 0) > 1 && (!p || live.Pr)) Object.assign(r, { F: live.F, Pr: live.Pr, p0: live.p0, gx: live.gx, gy: live.gy, gz: live.gz, fu: live.fu, avg: live.avg, age: live.age }); else { Object.assign(r, fl3Quick(f)); fl3Zero(r, { p: r.Pr, nx: r.gx, ny: r.gy, nz: r.gz }); } } catch (e) { r = { f, cam: FL3_CAM, bare }; }
   try { fl3Soft(c, w, h, r, { svg: 1, cam: FL3_CAM }); } catch (e) { /* the frame is enough */ }
-  const Re = fl3Re(f), L = ['Re ' + (Re >= 1e4 ? flSci(Re) : +Re.toPrecision(3)), FL_FL[f.fl][0], 'ความเร็ว ' + flSpeed(f.U)], H = FL_HEAD + h + 40;
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w0 + ' ' + H + '"><rect x="0.5" y="0.5" width="' + (w0 - 1) + '" height="' + (H - 1) + '" rx="12" fill="#FFFFFF" stroke="#D6DCE4"/><text x="' + FL_SIDE + '" y="33" font-size="16" font-weight="bold" font-family="Sarabun, sans-serif" fill="#14181F">' + esc(fl3Title(it.fluid)) + '</text><g transform="translate(' + FL_SIDE + ' ' + FL_HEAD + ')"><rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#FDFDFB"/>' + c.out.join('') + '</g><text x="' + FL_SIDE + '" y="' + (H - 14) + '" font-size="14" font-family="Sarabun, sans-serif" fill="#39424F">' + esc(L.join('   ')) + '</text></svg>';
+  const Re = fl3Re(f), L = f.un ? [FL_FL[f.fl][0]] : ['Re ' + (Re >= 1e4 ? flSci(Re) : +Re.toPrecision(3)), FL_FL[f.fl][0], 'ความเร็ว ' + flSpeed(f.U)], H = FL_HEAD + h + 40;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w0 + ' ' + H + '"><rect x="0.5" y="0.5" width="' + (w0 - 1) + '" height="' + (H - 1) + '" rx="12" ' + (bare ? 'fill="none"' : 'fill="#FFFFFF" stroke="#D6DCE4"') + '/><text x="' + FL_SIDE + '" y="33" font-size="16" font-weight="bold" font-family="Sarabun, sans-serif" fill="#14181F">' + esc(fl3Title(it.fluid)) + '</text><g transform="translate(' + FL_SIDE + ' ' + FL_HEAD + ')"><rect x="0" y="0" width="' + w + '" height="' + h + '" fill="' + (bare ? 'none' : '#FDFDFB') + '"/>' + c.out.join('') + '</g><text x="' + FL_SIDE + '" y="' + (H - 14) + '" font-size="14" font-family="Sarabun, sans-serif" fill="#39424F">' + esc(L.join('   ')) + '</text></svg>';
 }
 
 /* ---------- the box ---------- */
@@ -1419,7 +1905,7 @@ function fl3Css1() {
 function fl3Build(d, it) {
   flCss(); fl3Css1(); let r = FL3R.get(it.id); const f = fl3Clean(it.fluid);
   if (!r) { r = { id: it.id, f, cam: Object.assign({}, FL3_CAM), playing: animOn() && !matchMedia('(prefers-reduced-motion: reduce)').matches, touch: 0 }; r.once = !r.playing; r.save = (fn) => fl3Save(r, fn); r.wake = () => { const k = r.keep; r.keep = 0; fl3Wake(r, !k); }; FL3R.set(it.id, r); }
-  const anew = fl3FlowKey(f) !== fl3FlowKey(r.f) || (!r.Pr && r.F && (f.sp || (f.cut && f.c === 'p'))); r.f = f; if (anew) fl3Wake(r, true);
+  const anew = fl3FlowKey(f) !== fl3FlowKey(r.f) || (!r.Pr && r.F && (f.sp || (f.cut && f.c === 'p'))); r.f = f; r.bare = plainIt(it); if (anew) fl3Wake(r, true);
   d.classList.remove('svg'); d.classList.add('graph', 'sim', 'live', 'no-ink', 'flbox'); if (S.present || S.show) d.classList.add('look'); if (!r.host) fl3Make(r); r.host[0].firstChild.textContent = fl3Title(it.fluid);
   d.textContent = ''; for (const e of r.host) d.appendChild(e); r.el = d; if (!r.touch) r.touch = performance.now(); r.cv.style.aspectRatio = '1000 / ' + 1000 * FL3_H; if (!('aspectRatio' in r.cv.style)) r.cv.style.height = Math.round(((it.w || 620) - 2 * FL_SIDE) * FL3_H) + 'px';
   { const pg = $('#page'), z = pg ? pg.getBoundingClientRect().width / W : 1; d.style.setProperty('--k', String(z > 0.05 ? Math.max(1, Math.min(2.8, 0.92 / z)) : 1)); }
@@ -1431,7 +1917,7 @@ function fl3Make(r) {
   const cv = r.cv = flEl('canvas', 'flcv fl3cv'), row = flEl('div', 'flrow'), more = flEl('div', 'flmore'); r.key = flEl('div', 'fl3key'); r.ro = flEl('div', 'sro'); r.say = flEl('div', 'fl3say'); r.apx = flEl('div', 'fl3say s'); more.hidden = true; mb.setAttribute('aria-expanded', 'false'); cv.setAttribute('role', 'img'); r.sync.push(() => cv.setAttribute('aria-label', head.firstChild.textContent));
   pb.onclick = () => fl3Play(r, !r.playing); rb.onclick = () => { r.touch = performance.now(); fl3Quit(r.run); fl3Quit(r.up); r.run = r.up = r.F = r.Pr = r.T = r.avg = null; r.age = 0; r.shown1 = 0; r.pvN = 0; r.cam = Object.assign({}, FL3_CAM); fl3Wake(r, true); fl3Read(r); }; mb.onclick = () => { more.hidden = !more.hidden; mb.setAttribute('aria-expanded', more.hidden ? 'false' : 'true'); r.touch = performance.now(); fl3Read(r); };
   const line = (...a) => { const l = flEl('div', 'flrow'); l.append(...a); more.appendChild(l); };
-  const spd = flSlide(r, 'ความเร็วเข้า', { log: 1, lo: (g) => g.Um / 25, hi: (g) => g.Um * 25, get: (g) => g.U, set: (g, v) => { g.U = v; }, show: (v) => flSpeed(v) }), ang = flSlide(r, 'มุมปะทะ', { lo: -20, hi: 30, d: 1, get: (g) => (fl3Wing(g) ? fl3Wing(g).r : 0), set: (g, v) => { if (fl3Wing(g)) fl3Wing(g).r = v; }, show: (v) => v + '°', no: (g) => !fl3Wing(g) });
+  const spd = flSlide(r, 'ความเร็วเข้า', { log: 1, lo: (g) => g.Um / 25, hi: (g) => g.Um * 25, get: (g) => g.U, set: (g, v) => { g.U = v; delete g.un; }, show: (v, g) => (g && g.un ? '?' : flSpeed(v)) }), ang = flSlide(r, 'มุมปะทะ', { lo: -20, hi: 30, d: 1, get: (g) => (fl3Wing(g) ? fl3Wing(g).r : 0), set: (g, v) => { if (fl3Wing(g)) fl3Wing(g).r = v; }, show: (v) => v + '°', no: (g) => !fl3Wing(g) });
   const size = flSlide(r, fl3Lname(f), { log: 1, lo: (g) => fl3Lrange(g)[0], hi: (g) => fl3Lrange(g)[1], get: (g) => g.w * fl3L(g), set: (g, v) => { g.w = v / fl3L(g); }, show: (v) => flLen(v) });
   const cut = flPickSel(r, 'แผ่นตัด', [['', 'ไม่แสดง'], ['len', 'ตามยาว'], ['cross', 'ตามขวาง'], ['lev', 'แนวราบ']], (g) => g.cut, (g, v) => { g.cut = v; if (v === 'cross') g.at = Math.min(0.95, g.o[0].x + g.o[0].a / 2 + 0.08); else if (v) g.at = 2 * (v === 'len' ? g.o[0].z : g.o[0].y); }), cc = flPickSel(r, 'สีบนแผ่นตัด', [['v', 'ความเร็ว'], ['p', 'ความดัน']], (g) => g.c, (g, v) => { g.c = v; });
   /* moving the plane changes the picture, not the flow */
@@ -1470,7 +1956,7 @@ function fl3Hands(cv, r) {
     out(d, it) { if (!is(it)) return two.out(d, it); d.innerHTML = cleanSvg(it.svg) || ''; const r = rt(it.id); if (r && r.shown && r.cv.isConnected) { const c = document.createElement('canvas'); c.width = r.cv.width; c.height = r.cv.height; try { c.getContext('2d').drawImage(r.cv, 0, 0); } catch (e) { return; } c.style.cssText = 'position:absolute;left:' + FL_SIDE + 'px;top:' + FL_HEAD + 'px;width:' + ((it.w || 620) - 2 * FL_SIDE) + 'px;height:auto'; d.appendChild(c); } },
     noWorker: () => { two.noWorker(); fl3Lost(); }, playing: (id) => { const r = rt(id); return r ? r.playing : two.playing(id); }, play(id, on) { const r = rt(id); if (r) fl3Play(r, on); else two.play(id, on); },
     log() { const L = []; for (const r of FL3R.values()) if (r.run) L.push('fluid3 ' + (FL3.dead ? 'page' : 'worker') + ' ' + (r.kind || '') + ' ' + r.run.nx + (r.up ? '>' + r.up.nx : '') + ' step ' + (r.run.sm || 0).toFixed(2) + ' ms passes ' + fl3Cross(r.run).toFixed(1) + ' draw ' + (r.how || '') + ' ' + (r.draw || 0).toFixed(1) + ' ms wait ' + (r.wait || 0).toFixed(1) + ' frames size ' + r.cv.width + 'x' + r.cv.height + ' lost ' + FL3G.lost + ' broke ' + (r.bad || 0) + (FL3G.why ? ' ' + FL3G.why : '')); return two.log() + (L.length ? '; ' + L.join('; ') : ''); },
-    insert(f, at) { if (!f || f.d !== 3) return two.insert(f, at); if (!S.page || !fl3On()) return; const pg = $('#page'), small = pg && pg.getBoundingClientRect().width / W < 0.6, w = small ? W - 24 : Math.min(640, W - 24), g = fl3Pack(Object.assign({ Um: f.U }, f), fl3Title(f)), it = { type: 'svg', tfit: 1, w, fluid: g }, [x, y] = at || viewSpot(w, w * FL3_H + (small ? 790 : 230)); it.x = x; it.y = y; it.svg = fl3Still(it); addItem(it); }
+    insert(f, at) { if (!f || f.d !== 3) return two.insert(f, at); if (!S.page || !fl3On()) return; const pg = $('#page'), small = pg && pg.getBoundingClientRect().width / W < 0.6, w = small ? W - 24 : Math.min(640, W - 24), g = fl3Pack(Object.assign({ Um: f.U }, f), fl3Title(f)), it = Object.assign({ type: 'svg', tfit: 1, w, fluid: g }, plainOn() ? { fr: 0 } : {}), [x, y] = at || viewSpot(w, w * FL3_H + (small ? 790 : 230)); it.x = x; it.y = y; it.svg = fl3Still(it); addItem(it); }
   });
 }
 

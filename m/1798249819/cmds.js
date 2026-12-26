@@ -121,6 +121,8 @@ function cmdList() {
   if (flagOn('solid') && S.pid && !S.show && !S.present) for (const [k, n, d, wd] of SOL_LIST) { add('sol-' + k, n, d, 'รูปทรงสามมิติ', withMod('solid', () => slAdd(k))); out[out.length - 1].words = wd + ' 3d'; }
   /* task 9.15: a board with its parts and program, straight onto the page */
   if (flagOn('maker') && S.pid && !S.show && !S.present) for (const [k, n, d, wd] of MAKER_LIST) { add('bv-' + k, n, d, 'แบบจำลอง', withMod('maker', () => bvNew(k))); out[out.length - 1].words = wd; }
+  /* task 9.23: the human body in 3D, straight onto the page */
+  if (flagOn('body') && S.pid && !S.show && !S.present) for (const [k, n, d, wd] of BODY_LIST) { add('body-' + k, n, d, 'แบบจำลอง', withMod('body', () => hbAdd(k))); out[out.length - 1].words = wd; }
   /* task 8.23: magnets, coils, motors, transformers, straight onto the page */
   if (flagOn('magnet') && S.pid && !S.show && !S.present) for (const [k, n, d, wd] of MAG_LIST) { add('mag-' + k, n, d, 'แบบจำลอง', withMod('magnet', () => mnAdd(k))); out[out.length - 1].words = wd; }
   if (PALH.on && PALH.call) add('palCall', 'เรียกเพื่อน', 'เพื่อนมาหาทันที', 'เพื่อน', () => PALH.call());
