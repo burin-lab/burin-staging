@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-avr5V1nXiwTLAM4lq7cxyKB9zzISFruX5XFxQi1R4uY=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-xvxZjMe4AtAQbHw2YA95IUgkta82uXb5zx9iLPjTv2Y=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -4469,6 +4469,8 @@ function akIds(nid, out) {
       if (it.pdf && typeof it.pdf.a === 'string' && it.pdf.a[0] === 'S') { later.push(it.pdf.a); pdfSrcNote(it); }
       if (it.bd && typeof it.bd.raw === 'string' && it.bd.raw[0] === 'S') later.push(it.bd.raw);
       if (it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'S') later.push(it.pch.o);
+      if (it.rel && typeof it.rel.a === 'string' && it.rel.a[0] === 'S') later.push(it.rel.a);
+      if (it.rel && Array.isArray(it.rel.x)) for (const p of it.rel.x) if (p && typeof p.a === 'string' && p.a[0] === 'S') later.push(p.a); if (typeof it.lo === 'string' && it.lo[0] === 'S') later.push(it.lo);
     }
     /* exactly how an uploaded picture is named; with any case the ids of question sets (s...) were asked for as pictures */
     const j = JSON.stringify(pg.items || []), re = afOn() ? /"(S[a-z0-9]{11,40})"/g : /"(S[a-z0-9]{6,40})"/gi; let m; while ((m = re.exec(j))) later.push(m[1]);
@@ -4557,7 +4559,7 @@ async function migrateLocalToCloud() {
   try { docs = (await IDB.all('docs')).filter(([k]) => typeof k === 'string' && !k.startsWith('cloud:') && !k.startsWith('live/')); } catch (e) { docs = []; }
   if (!docs.length) { try { const o = JSON.parse(store_ls.get('tp-local') || '{}') || {}; docs = Object.entries(o).filter(([k]) => !k.startsWith('live/')); } catch (e) { docs = []; } }
   const assets = new Set();
-  for (const [k, v] of docs) if (/^pages\/[^/]+$/.test(k) && v && Array.isArray(v.items)) for (const it of v.items) { if (it && typeof it.asset === 'string' && it.asset[0] === 'L') assets.add(it.asset); if (it && it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'L') assets.add(it.pch.o); }
+  for (const [k, v] of docs) if (/^pages\/[^/]+$/.test(k) && v && Array.isArray(v.items)) for (const it of v.items) { if (it && typeof it.asset === 'string' && it.asset[0] === 'L') assets.add(it.asset); if (it && it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'L') assets.add(it.pch.o); if (it && it.rel && typeof it.rel.a === 'string' && it.rel.a[0] === 'L') assets.add(it.rel.a); if (it && it.rel && Array.isArray(it.rel.x)) for (const p of it.rel.x) if (p && typeof p.a === 'string' && p.a[0] === 'L') assets.add(p.a); if (it && typeof it.lo === 'string' && it.lo[0] === 'L') assets.add(it.lo); }
   for (const id of assets) {
     try { const b = await IDB.get('blobs', id); if (b) await CLOUD.client.storage.from('burin').upload(CLOUD.user.id + '/' + id, b, { contentType: b.type || 'application/octet-stream', upsert: true }); } catch (e) { /* skip that file */ }
   }
@@ -5432,7 +5434,9 @@ function llMirror(u, m, it) {
   const w = it.w || 600; m.hidden = zoHid(it); m.style.left = it.x + 'px'; m.style.top = it.y + 'px'; m.style.width = w + 'px'; m.style.height = w * (it.ar || 0.6) + 'px';
   if (LLH.show) { LLH.show(m, it); return; } if (m._s !== it.svg) { m._s = it.svg; m.innerHTML = cleanSvg(it.svg) || ''; } need('livelay').then(() => { if (!m._l) { m._l = 1; imgUnderSync(); } }).catch(() => {});
 }
-const isUnderImg = (it) => llIs(it) || !!(it && it.type === 'img' && !it.lock && !(it.zk != null && zoOn())), isUnderItem = (it) => isBgItem(it) || isUnderImg(it);
+/* a picture lifted into 3D (m/relief.js) turns under the finger, so it is a box of its own; off, or in the hands of others, its still */
+const relIs = (it) => !!(it && it.type === 'img' && it.rel && !it.still && flagOn('relief'));
+const isUnderImg = (it) => llIs(it) || !!(it && it.type === 'img' && !it.lock && !relIs(it) && !(it.zk != null && zoOn())), isUnderItem = (it) => isBgItem(it) || isUnderImg(it);
 function underImgEl(it) { return (isBgItem(it) && it.type === 'svg') || llIs(it) ? tpImg(it) : isBgItem(it) ? itemsBgEl.querySelector('[data-id="' + it.id + '"] img') : (document.getElementById('itemsUnder') || itemsBgEl).querySelector('[data-mirror="' + it.id + '"] img'); }
 function imgUnderSync() {
   let u = document.getElementById('itemsUnder');
@@ -6828,7 +6832,7 @@ const LIVE_TYPES = ['graph', 'video', 'sim', 'lab', 'scene', 'life'];
 function inkSplitItems(items, list) {
   qyNote(items);
   if (!boxInkOn()) return [list, []];
-  const m = new Map(); for (const it of items || []) if (!isUnderItem(it)) m.set(it.id, LIVE_TYPES.includes(it.type) || !!it.vec3 || !!it.circ || !!(it.mag && flagOn('magnet')) || !!(it.body && flagOn('body')) || !!(it.flo && flagOn('lassomodel')) || !!(it.nmd && flagOn('named')) || !!(it.solid && flagOn('solid')) || !!(it.maker && flagOn('maker')));
+  const m = new Map(); for (const it of items || []) if (!isUnderItem(it)) m.set(it.id, LIVE_TYPES.includes(it.type) || !!it.vec3 || !!it.circ || !!(it.mag && flagOn('magnet')) || !!(it.body && flagOn('body')) || !!(it.flo && flagOn('lassomodel')) || !!(it.nmd && flagOn('named')) || !!(it.solid && flagOn('solid')) || relIs(it) || !!(it.maker && flagOn('maker')));
   if (!m.size) return [list, []];
   const a = [], b = []; for (const r of list) (r.s.on && m.has(r.s.on) && (r.s.k !== 'h' || m.get(r.s.on)) ? b : a).push(r); return [a, b];
 }
@@ -7127,6 +7131,7 @@ function buildItemEl(it, forExport) {
     const bv = it.bd && flagOn('board') ? String(it.bd.v || '') : '', bsrc = bv === 'photo' && okAsset(it.bd.raw) ? it.bd.raw : null;
     if (bv === 'faint') d.classList.add('bdfaint'); else if (bv === 'off') d.classList.add('bdoff');
     const ta = tcopyAsset(it); if (okAsset(it.asset) || ta || okRemote(it.url)) { const im = document.createElement('img'); im.alt = it.bd ? 'ภาพกระดาน' : 'ภาพที่แทรก'; im.draggable = false; im.decoding = 'async'; d.appendChild(im); if (bsrc) setAssetSrc(im, bsrc); else if (okAsset(it.asset) || ta) setAssetSrc(im, it.asset || ta); else { im.crossOrigin = 'anonymous'; im.src = it.url; } }
+    if (!forExport && relIs(it)) need('relief').then(() => { const e = d.isConnected ? d : itemElOf(it.id); if (e && !e.querySelector('.rfcv')) rfShow(e, findItem(it.id) || it); }).catch(() => {});
   } else if (it.type === 'video') {
     if (forExport) { d.innerHTML = '<div style="aspect-ratio:16/9;background:#20262F;color:#FFFFFF;display:flex;align-items:center;justify-content:center;border-radius:6px;font-family:var(--ui)">วิดีโอ ดูได้ในแอป</div>'; }
     else if (okAsset(it.asset) || tcopyAsset(it) || okRemote(it.url)) { const bar = document.createElement('div'); bar.className = 'vbar'; bar.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12 M4 10h12 M4 13h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>วิดีโอ แตะแถบนี้เพื่อเลือก ย้าย หรือลบ</span>'; d.appendChild(bar); const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; d.appendChild(v); vidWatch(v); if (okAsset(it.asset) || tcopyAsset(it)) setAssetSrc(v, it.asset || tcopyAsset(it)); else { v.src = it.url; if (okRemote(it.poster)) v.poster = it.poster; } }
@@ -10496,7 +10501,7 @@ function showSelbar() {
   $('#sAnim').hidden = !(n || S.sel.items.some((id) => { const it = (S.page.items || []).find((t) => t.id === id); return it && it.type === 'img'; }));
   const textSel = S.sel.items.some((id) => { const it = (S.page.items || []).find((t) => t.id === id); return it && (!it.type || it.type === 'text'); });
   $('#sHand').hidden = !(n || textSel); $('#sSay').hidden = !((n || textSel) && rdCan());
-  $('#sGraph').hidden = !(n || textSel); $('#sGfit').hidden = !((n || (gfPic() && S.sel.gf === true)) && gfitOn()); gfLook(n); $('#sSol3').hidden = !(n && S.sel.s3); s3Look(n); /* task 9.2 */
+  $('#sGraph').hidden = !(n || textSel); $('#sGfit').hidden = !((n || (gfPic() && S.sel.gf === true)) && gfitOn()); gfLook(n); $('#sSol3').hidden = !((n && S.sel.s3) || liftSel(n)); s3Look(n); /* task 9.2 */
   $('#sSolve').hidden = !(n || textSel);
   { /* geometry proofs: always in a mathematics notebook; elsewhere when the selection carries geometry marks or proof words */
     const subj = (S.nb && S.nb.subject) || 'phys', marks = S.sel.strokes.some((r) => { const st = findStroke(r); return st && st.gm; });
@@ -12734,10 +12739,12 @@ function gfLook(n) {
    reads them, m/solid.js builds; switch sketch3). S.sel.s3: 2 it is surely such a drawing, 1 it can be read as one, 0 it is something
    else (no button). A graph goes first */
 const sk3On = () => flagOn('sketch3') && flagOn('solid') && !S.present && !S.show;
+/* a picture, or a drawing the reader makes nothing of: the same button has the AI build it (pmkLiftSel in m/pal.js; the owner, 27 Dec 2026) */
+function liftSel(n) { if (!sk3On() || !flagOn('palmake') || isStudentSide() && nbFromTeacher(S.nb)) return false; const L = (S.sel.items || []).map(findItem); return L.length ? L.length === 1 && !!L[0] && (L[0].type === 'img' || (L[0].type === 'svg' && (!L[0].solid || !!L[0].lo) && !L[0].tp)) : !!n && S.sel.lift === 1 && AI.ready('read'); }
 function s3Look(n) {
   const sel = S.sel; if (!sel || sel.s3 != null || !sk3On()) return; sel.s3 = 0; if (!n || n > 40 || sel.items.length) return; const st = sel.strokes.map(findStroke).filter(Boolean); if (st.some((s) => s.cm || s.k === 'h' || !s.p || s.p.length < 6)) return; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const s of st) for (let i = 0; i < s.p.length; i += 3) { a = Math.min(a, s.p[i]); c = Math.max(c, s.p[i]); b = Math.min(b, s.p[i + 1]); d = Math.max(d, s.p[i + 1]); } if (Math.max(c - a, d - b) < 620) return; /* as small as writing */
   if (flagOn('lassomodel')) need('lassomodel').catch(() => {}); /* so the sheet เคลื่อนที่ได้ need not wait for it */
-  need('sketch3').then(() => { if (S.sel !== sel || P.size) { if (S.sel === sel) sel.s3 = null; return; } const R = srRead(srBackL(srKeep(st.map((s) => strokePts(s.p))))); if (R) { sel.s3 = R.sure ? 2 : 1; showSelbar(); } }).catch(() => {});
+  need('sketch3').then(() => { if (S.sel !== sel || P.size) { if (S.sel === sel) sel.s3 = null; return; } const R = srRead(srBackL(srKeep(st.map((s) => strokePts(s.p))))); if (R) { sel.s3 = R.sure ? 2 : 1; showSelbar(); } else if (AI.ready('read')) { sel.lift = 1; showSelbar(); } }).catch(() => {});
 }
 async function graphFromSelection() {
   if (!S.sel) return;
@@ -15910,7 +15917,7 @@ function researchTemplate() {
 /* parts that are not needed to open a notebook and write are loaded the first time they are used (moving models,
    the equation solver, drawing from a reference, statistics), so the app opens fast and stays fast however much is added.
    Each part is kept for offline use by the service worker */
-const MODS = { naming: 'm/naming.js', named: 'm/named.js', livelay: 'm/livelay.js', maker: 'm/maker.js', lassomodel: 'm/lassomodel.js', solid: 'm/solid.js', sketch3: 'm/sketch3.js', solidout: 'm/solidout.js', magnet: 'm/magnet.js', body: 'm/body.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', poster: 'm/poster.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
+const MODS = { naming: 'm/naming.js', named: 'm/named.js', livelay: 'm/livelay.js', maker: 'm/maker.js', lassomodel: 'm/lassomodel.js', solid: 'm/solid.js', sketch3: 'm/sketch3.js', relief: 'm/relief.js', solidout: 'm/solidout.js', magnet: 'm/magnet.js', body: 'm/body.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', poster: 'm/poster.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
 /* switches to turn a part of the app off without putting a new release up: flags.json next to index.html,
    for example {"off": ["video"]}. Read once when the app opens; when it cannot be read, everything stays on */
 const FLAGS = { off: {}, told: {} };
@@ -16105,7 +16112,7 @@ let rcCheck, rcView, rcOpen, rcPrompt, rcSize;
 let vxOpen;
 let pbStart, pbSet;
 let mgBuild, mgFromSel, mgFromPage, mgIs, mgSet, mgOffer, mgList, mgSay, mgRe;
-let gtOpen, gtGot, gtClose, lpOpen, lpGot, trStart, trBoot, trShow, trHide, trFree, trGuide, trAddTips, wnCheck, wnSheet, wnTips, gfFromSel, gfSeen, gfOpen, gfPicSeen, slFromSel, srRead, srKeep, sxOpen, srBackL, fdDeck, fdBoot, rlOpen, rlCover, rlFromSel, rlForExam, rlShow, rlRate;
+let rfShow, gtOpen, gtGot, gtClose, lpOpen, lpGot, trStart, trBoot, trShow, trHide, trFree, trGuide, trAddTips, wnCheck, wnSheet, wnTips, gfFromSel, gfSeen, gfOpen, gfPicSeen, slFromSel, srRead, srKeep, sxOpen, srBackL, fdDeck, fdBoot, rlOpen, rlCover, rlFromSel, rlForExam, rlShow, rlRate;
 let paFromSel, paOpen, paWanted, pnFromBox, pmGot;
 let ckBuild, ckKick, ckPreview, ckCommit, ckShapes, ckPick, ckText, ckBeside, ckFromAI, CK_ASK, CK_ASK2, CK_COUNT;
 let lqPanel, lqGot, lqHear, lqRoom, lqHand, lqAsk, lqPill;
@@ -16198,7 +16205,7 @@ const MOD_EXPORTS = {
   tour: ['trStart', 'trBoot', 'trShow', 'trHide', 'trFree', 'trGuide', 'trAddTips'], whatsnew: ['wnCheck', 'wnSheet', 'wnTips'],
   finder: ['fdBoot', 'fdDeck'], livelay: ['LL'],
   recall: ['rlOpen', 'rlCover', 'rlFromSel', 'rlForExam', 'rlShow', 'rlRate'],
-  gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'], solidout: ['sxOpen'],
+  gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'], relief: ['rfShow', 'rfBuild', 'rfPlace', 'rfGhost', 'rfSheet', 'rfFill'], solidout: ['sxOpen'],
   zorder: ['zoOpen', 'zoRefresh', 'zoMark'],
   board: ['bdOpen', 'bdRead', 'bdView'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun', 'inDrop'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage'],
   scene: ['SCENE_TPL', 'SCN', 'LIFE', 'renderScenePicker', 'scClean', 'scRender', 'restoreInk', 'openMotionPick', 'insertScene', 'buildScene', 'buildLife', 'sceneDomainFor', 'lifeBox', 'animKick', 'scReset', 'orb3Mark', 'ipActors', 'pwTap'],
@@ -16220,6 +16227,7 @@ function modSet(name, x) {
   else if (name === 'aireport') { arpOpen = x.arpOpen; arpFlush = x.arpFlush; }
   else if (name === 'report') { rpOpen = x.rpOpen; rpFlush = x.rpFlush; ugOpen = x.ugOpen; }
   else if (name === 'solidout') { sxOpen = x.sxOpen; }
+  else if (name === 'relief') { rfShow = x.rfShow; }
   else if (name === 'sketch3') { srRead = x.srRead; srKeep = x.srKeep; srBackL = x.srBackL; }
   else if (name === 'gfit') { gfFromSel = x.gfFromSel; gfSeen = x.gfSeen; gfOpen = x.gfOpen; gfPicSeen = x.gfPicSeen; }
   else if (name === 'finder') { fdBoot = x.fdBoot; fdDeck = x.fdDeck; }
@@ -28565,7 +28573,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798339189';
+const BUILD = '1798355950';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28591,7 +28599,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261227-458d9698';
+const VERSION = '20261227-100c8348';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 159;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
@@ -29330,7 +29338,7 @@ async function acctSwitch(email) {
   if (email !== null) store_ls.set('tp-auth-next', email); location.reload();
 }
 /* models in this notebook: the free plan makes PLAN_FREE_SIMS (animals and orbitals are not counted), and five kinds of animal */
-const planIsSim = (it) => !!(it && ((it.fluid) || (it.type === 'svg' && (it.flo || it.nmd)) || (it.type === 'svg' && it.maker) || !!(it.type === 'svg' && it.solid && !it.solid.mark) /* drawn with the pen tool it is a drawing, as an orbital is */ || !!(it && it.circ && it.type === 'svg') || !!(it && it.type === 'svg' && (it.mov || it.liv)) || !!(it && it.type === 'scene' && it.spec && !it.spec.animal && it.spec.mark !== 'orb') || (it.type === 'svg' && it.mag) || (it.type === 'svg' && it.body)));
+const planIsSim = (it) => !!(it && ((it.type === 'img' && it.rel) || (it.fluid) || (it.type === 'svg' && (it.flo || it.nmd)) || (it.type === 'svg' && it.maker) || !!(it.type === 'svg' && it.solid && !it.solid.mark) /* drawn with the pen tool it is a drawing, as an orbital is */ || !!(it && it.circ && it.type === 'svg') || !!(it && it.type === 'svg' && (it.mov || it.liv)) || !!(it && it.type === 'scene' && it.spec && !it.spec.animal && it.spec.mark !== 'orb') || (it.type === 'svg' && it.mag) || (it.type === 'svg' && it.body)));
 function planSimCount() {
   const pages = (S.nb && S.nb.pages) || []; let n = 0;
   for (const pid of pages.includes(S.pid) ? pages : pages.concat(S.pid ? [S.pid] : [])) {
@@ -29947,7 +29955,7 @@ $('#bGClose').onclick = () => { $('#graphSheet').hidden = true; };
 $('#bGCheck').onclick = () => { if (!window.math) { loadLib('math').then(() => checkGraph(true)).catch(() => {}); return; } checkGraph(true); };
 $('#bGSave').onclick = () => { if (!window.math) { loadLib('math').then(saveGraph).catch(() => {}); return; } saveGraph(); };
 $('#sGraph').onclick = quietRun(graphFromSelection);
-$('#sGfit').onclick = quietRun(withMod('gfit', () => gfFromSel())); $('#sSol3').onclick = quietRun(withMod('solid', () => need('sketch3').then(() => slFromSel())));
+$('#sGfit').onclick = quietRun(withMod('gfit', () => gfFromSel())); $('#sSol3').onclick = quietRun(withMod('solid', () => (S.sel && S.sel.s3 ? need('sketch3').then(() => slFromSel()) : need('pal').then(() => MODEV.pal('pmkLiftSel')()))));
 /* remembering from the notebook (task 8.6, app/recall.js, switch recall). How many cards are due is looked up when the group is opened, a quiet number and nothing more */
 $('#bRecall').onclick = withMod('recall', () => rlOpen()); $('#sHide').onclick = quietRun(withMod('recall', () => rlFromSel()));
 /* a summary, a mind map or a flow chart from pages (task 8.11, app/mindmap.js, switch mindmap) */
