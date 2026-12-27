@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-xvxZjMe4AtAQbHw2YA95IUgkta82uXb5zx9iLPjTv2Y=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-WK+/MkXhak60AXem2wMG93A0JRzgpVOGHdkiXMnniYY=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -657,7 +657,7 @@ body.tv #pages { width: 300px; }
 #palTalk .ptm.me { --me: #CFE6FF; align-self: flex-end; padding: 7px 15px; margin: 2px 8px 4px 0; border-radius: 20px; background: var(--me); color: #14181F; font-size: 17px; line-height: 1.5; box-shadow: 0 1px 3px rgba(20, 24, 31, 0.18); transform-origin: 100% 0; animation-name: ptme; } #palTalk .ptm.me::after { content: ""; position: absolute; right: -7px; top: 5px; width: 17px; height: 15px; background: var(--me); clip-path: path('M0 0C6 3 11 2 17 0C15 8 9 13 2 15Z'); } @keyframes ptme { from { opacity: 0; transform: translateX(14px) scale(0.9); } }
 #palTalk .ptm.me.gone { transition-duration: 1.4s; } #palTalk .ptlog:not(.all) .ptm.old, #palTalk .ptm.ptskip { display: none; } .pyfold { visibility: hidden !important; pointer-events: none !important; } #palTalk .ptlog.all .ptm { animation: none; }
 .pyk { position: absolute; left: 0; top: 0; z-index: -1; overflow: visible; pointer-events: none; } .pyk path, .pyk circle { fill: var(--surface); stroke: var(--fg); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
-#palTalk .ptwait { position: relative; align-self: flex-start; flex: none; margin: 4px 3px 3px; padding: 6px 15px; border-radius: 20px; font-family: 'Mali', var(--ui); font-weight: 500; font-size: 18px; line-height: 1.6; isolation: isolate; animation: ptin 0.3s 1.1s ease-out both; }
+#palTalk .ptwait { box-sizing: border-box; text-align: center; position: relative; align-self: flex-start; flex: none; margin: 4px 3px 3px; padding: 6px 15px; border-radius: 20px; font-family: 'Mali', var(--ui); font-weight: 500; font-size: 18px; line-height: 1.6; isolation: isolate; animation: ptin 0.3s 1.1s ease-out both; }
 #palTalk .ptknow { max-height: 340px; padding: 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); } @media (prefers-reduced-motion: reduce) { #palTalk .ptm, #palTalk .ptwait { animation-duration: 0.01s; } }
 #palTalk .ptnote { margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border: 1.6px solid var(--fg); max-height: 220px; overflow: auto; font-size: 17px; font-weight: 400; } #palTalk .ptdo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } #palTalk .ptdo .btn { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
 .svmv svg { will-change: transform; } .svmv [data-mv] { animation: 0s linear infinite; animation-duration: var(--mt, 1.1s); } .svmv [data-mv="flow"] { stroke-dasharray: 18 10; animation-name: svflow; } .svmv [data-mv="spin"], .svmv [data-mv="sway"], .svmv [data-mv="beat"] { transform-box: fill-box; transform-origin: center; animation-name: svspin; animation-duration: var(--mt, 4s); } .svmv [data-mv="sway"] { animation-name: svsway; animation-timing-function: ease-in-out; animation-direction: alternate; animation-duration: var(--mt, 1.6s); } .svmv [data-mv="beat"] { animation-name: svbeat; animation-timing-function: ease-in-out; } .svmv [data-mv="go"] { animation-name: svgo; animation-duration: var(--mt, 4s); }
@@ -28573,7 +28573,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798355950';
+const BUILD = '1798362248';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28599,7 +28599,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261227-100c8348';
+const VERSION = '20261227-ba6f2802';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 159;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }

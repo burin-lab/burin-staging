@@ -46,7 +46,7 @@ function bgPose(q) {
 }
 /* every bone's move for a pose. Names: pel pelvis, lum loins, che chest, hed head, ua upper arm, fa forearm, ha hand, th thigh,
    sh shank, ft foot (with L or R); and the half way moves that keep skin and long muscles smooth over a joint:
-   lmh chh (trunk), sd (shoulder), eh (elbow), hp (hip), kh (knee), ah (ankle) */
+   lmh chh (trunk), sd and se (shoulder), eh (elbow), hp (hip), kh (knee), ah (ankle) */
 function bgBones(q) {
   const M = {}, J = BG_J; q = q || BG_POSE0;
   M.pel = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, q.ry || 0, 0];
@@ -57,7 +57,7 @@ function bgBones(q) {
   for (const S of ['L', 'R']) {
     const g = S === 'L' ? 1 : -1, m = (p) => [p[0] * g, p[1], p[2]];
     const sh = (k) => bgMul(M.che, bgMul(bgRot('z', g * q['sa' + S] * k, m(J.sh)), bgRot('x', -q['sf' + S] * k, m(J.sh))));
-    M['sd' + S] = sh(0.5); M['ua' + S] = sh(1);
+    M['sd' + S] = sh(0.5); M['se' + S] = sh(0.8); M['ua' + S] = sh(1);
     M['eh' + S] = bgMul(M['ua' + S], bgRot('x', -q['el' + S] / 2, m(J.el))); M['fa' + S] = bgMul(M['ua' + S], bgRot('x', -q['el' + S], m(J.el))); M['ha' + S] = M['fa' + S];
     const hp = (k) => bgMul(M.pel, bgMul(bgRot('z', g * q['ha' + S] * k, m(J.hip)), bgRot('x', -q['hf' + S] * k, m(J.hip))));
     M['hp' + S] = hp(0.5); M['th' + S] = hp(1);
@@ -128,7 +128,7 @@ function bgTone(pr, col, v, u, y) {
 /* a growing mesh: p positions, n normals, c colours, i triangles */
 function bgMeshNew() { return { p: [], c: [], i: [] }; }
 function bgMeshTube(G, R, pr, col, lod) {
-  const Q = (BG_Q[pr.q || 'bone'] || BG_Q.bone)[lod ? 1 : 0], S = pr.seg || Q[0], N = R.length, base = G.p.length / 3, e = pr.e || 2, half = pr.half ? 0.5 : 1, lobe = pr.st === 'lobe';
+  const Q = (BG_Q[pr.q || 'bone'] || BG_Q.bone)[lod ? 1 : 0], S = pr.segs ? pr.segs[lod ? 1 : 0] : pr.seg || Q[0], N = R.length, base = G.p.length / 3, e = pr.e || 2, half = pr.half ? 0.5 : 1, lobe = pr.st === 'lobe';
   for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const u0 = j / S * 6.2832 * half + (pr.u0 || 0), u = pr.flipU ? Math.PI - u0 : u0, p = bgOn(R[i], u, e), t = bgTone(pr, col, R[i][11], lobe ? Math.sin(u) : u, lobe ? R[i][12] : p[1]); G.p.push(p[0], p[1], p[2]); G.c.push(t[0], t[1], t[2]); }
   const wrap = pr.half ? S - 1 : S;
   for (let i = 0; i < N - 1; i++) for (let j = 0; j < wrap; j++) { const a = base + i * S + j, b = base + i * S + (j + 1) % S, c = a + S, d = b + S; G.i.push(a, b, c, b, d, c); }
@@ -149,10 +149,14 @@ function bgPatchGrid(pr, C, lod, mir) {
   const U = pr.ur, y0 = U[0][0], y1 = U[U.length - 1][0];
   for (let i = 0; i <= ny; i++) {
     const y = y0 + (y1 - y0) * i / ny; let k = 0; while (k < U.length - 2 && (y1 > y0 ? U[k + 1][0] < y : U[k + 1][0] > y)) k++;
-    const t = (y - U[k][0]) / ((U[k + 1][0] - U[k][0]) || 1), ua = U[k][1] + (U[k + 1][1] - U[k][1]) * t, ub = U[k][2] + (U[k + 1][2] - U[k][2]) * t, r = bgRingAt(T, y), row = [];
+    const t = (y - U[k][0]) / ((U[k + 1][0] - U[k][0]) || 1), ua = U[k][1] + (U[k + 1][1] - U[k][1]) * t, ub = U[k][2] + (U[k + 1][2] - U[k][2]) * t, r = bgRingAt(T, y), row = [], g0 = pr.to ? bgClamp((y - pr.to.y[0]) / (pr.to.y[1] - pr.to.y[0]), 0, 1) : 0, go = g0 * g0 * (3 - 2 * g0);
     for (let j = 0; j <= nu; j++) {
-      let u = ua + (ub - ua) * j / nu; const ed = Math.min(i, ny - i, j, nu - j) === 0 ? 1 : 0, dep = (pr.d || 0.6) + (ed ? (pr.t || 0.5) : 0), m = Math.min(r[9], r[10]);
+      let u = ua + (ub - ua) * j / nu; const ed = Math.min(i, ny - i, j) === 0 ? 1 : j === nu ? 1 - go : 0, dep = (pr.d || 0.6) + ed * (pr.t || 0.5), m = Math.min(r[9], r[10]);
       if (mir) u = Math.PI - u; const p = bgOn(r, u, e, 1 - dep / m); row.push([p[0], p[1], p[2], y, j / nu]);
+    }
+    if (pr.to) { /* the sheet goes on over the shoulder to where it holds the arm: one skin from the chest to the bone, no step */
+      const A = pr.to.p[0], B = pr.to.p[1], w = bgClamp((y - y0) / (y1 - y0), 0, 1), q = bgAt(C.M[bgBone(A[3], mir)], [0, 1, 2].map((c) => (A[c] + (B[c] - A[c]) * w) * (mir && !c ? -1 : 1))), a = row[nu], z = row[nu - 1], h = bgNorm([a[0] - z[0], a[1] - z[1], a[2] - z[2]]), l = go * Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]) * 0.36, e1 = [0, 1, 2].map((c) => a[c] + (q[c] - a[c]) * go), n = lod ? 6 : 4;
+      for (let j = 1; j <= n; j++) { const v = j / n, o = 1 - v; row.push([0, 1, 2].map((c) => o * o * o * a[c] + 3 * o * o * v * (a[c] + h[c] * l) + 3 * o * v * v * (e1[c] - (q[c] - a[c]) * go * 0.3) + v * v * v * e1[c]).concat([y, 1 + v * 0.8])); }
     }
     G.push(row);
   }
@@ -183,9 +187,42 @@ function bgCtx(pose, shape) {
 function bgBuild(part, C, lod, act) {
   const G = bgMeshNew(); let vk = null;
   if (part.line) { if (part.L0 == null) part.L0 = bgLen(part, BG_REST()); vk = Math.sqrt(part.L0 / (bgLen(part, C) || 1)); }
-  for (const pr of part.prims(C.P)) { const col = pr.col || part.col; if (pr.rows) bgMeshPatch(G, pr, C, col, lod, !!pr.mirU); else bgMeshTube(G, bgRings(pr, C, lod, false, act, vk), pr, col, lod); }
+  if (part.weld) G.at = [];
+  for (const pr of part.prims(C.P)) { const col = pr.col || part.col; if (pr.rows) bgMeshPatch(G, pr, C, col, lod, !!pr.mirU); else { const R = bgRings(pr, C, lod, false, act, vk), from = G.p.length / 3; bgMeshTube(G, R, pr, col, lod); if (G.at && pr.w) G.at.push({ from, to: G.p.length / 3, R, e: pr.e || 2, w: pr.w }); } }
   const p = new Float32Array(G.p), i = new Uint16Array(G.i), c = new Uint8Array(G.c.length); for (let k = 0; k < c.length; k++) c[k] = G.c[k];
-  return { p, c, i, n: bgNormals(p, i) };
+  const n = part.weld ? bgWeld(p, i, G.at) : bgNormals(p, i); return part.weld ? { p, c, i, n, at: G.at.map((q) => [q.w, q.from, q.to]) } : { p, c, i, n };
+}
+/* how far a point is from the skin of a tube (minus: inside), the way straight out of it there and the place along the tube; null when it is beside the tube */
+function bgFar(R, p, e) {
+  let best = null, da = null;
+  for (let i = 0; i < R.length; i++) {
+    const r = R[i], db = (p[0] - r[0]) * (r[7] * r[5] - r[8] * r[4]) + (p[1] - r[1]) * (r[8] * r[3] - r[6] * r[5]) + (p[2] - r[2]) * (r[6] * r[4] - r[7] * r[3]), d0 = da; da = db; if (d0 == null || d0 < -0.3 || db > 0.3) continue;
+    const a = R[i - 1], t = bgClamp(d0 / ((d0 - db) || 1e-9), 0, 1), m = (q) => a[q] + (r[q] - a[q]) * t, v = [p[0] - m(0), p[1] - m(1), p[2] - m(2)], x = v[0] * m(3) + v[1] * m(4) + v[2] * m(5), z = v[0] * m(6) + v[1] * m(7) + v[2] * m(8), A = m(9), B = m(10), w = Math.pow(Math.pow(Math.abs(x) / A, e) + Math.pow(Math.abs(z) / B, e), 1 / e) || 1e-6;
+    if (!best || w < best.w - 1e-5) best = { w, x, z, A, B, i: i - 1 + t, a, r, m };
+  }
+  if (!best) return null; const { w, x, z, A, B, a, r, m } = best, l = Math.hypot(x, z) || 1e-6, ro = (q) => l / (Math.pow(Math.pow(Math.abs(x) / q[9], e) + Math.pow(Math.abs(z) / q[10], e), 1 / e) || 1e-6), h = [r[0] - a[0], r[1] - a[1], r[2] - a[2]], L = Math.hypot(h[0], h[1], h[2]) || 1e-6, k = bgClamp((ro(r) - ro(a)) / L, -3, 3);
+  const gx = Math.sign(x) * Math.pow(Math.abs(x) / A, e - 1) / A, gz = Math.sign(z) * Math.pow(Math.abs(z) / B, e - 1) / B, g = Math.hypot(gx, gz) || 1e-6;
+  return { d: (l - l / w) / Math.sqrt(1 + k * k) * Math.min(1, (x * gx + z * gz) / (g * l) + 0.02), i: best.i, n: bgNorm([0, 1, 2].map((q) => (m(3 + q) * gx + m(6 + q) * gz) / g - h[q] / L * k)) };
+}
+/* the skin of the arms grows out of the skin of the trunk: near the line where two tubes meet the points of both go to one rounded skin over
+   them, and take its light, so there is no edge to be seen. at: [{ from, to (points), R, e, w: 1 the trunk or 2 an arm }] */
+const BG_WELD = 5.2;
+function bgWeld(P, I, at) {
+  const T = at.find((q) => q.w === 1), N0 = [];
+  for (const q of at) if (q.w === 2) {
+    /* only the first part of an arm: it hangs free of the flank below the armpit, and its hidden end adds nothing */
+    const Q = q.R, y0 = Q.map((r) => r[12]), top = Q.slice(0, y0.findIndex((y) => y < 122)), K = top.map((r, i) => BG_WELD * bgClamp(i / 3.5, 0, 1) * bgClamp((r[12] - 125.5) / 8, 0, 1)), bx = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const r of top) for (let k = 0; k < 3; k++) { bx[k] = Math.min(bx[k], r[k] - 11); bx[k + 3] = Math.max(bx[k + 3], r[k] + 11); }
+    const Tr = T.R.filter((r) => r[12] > 112);
+    for (const m of [T, q]) for (let v = m.from; v < m.to; v++) {
+      const p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]; if (p[0] < bx[0] || p[1] < bx[1] || p[2] < bx[2] || p[0] > bx[3] || p[1] > bx[4] || p[2] > bx[5]) continue; let n = null, wt = 0;
+      const s = p.slice(); for (let it = 0; it < 4; it++) {
+        const a = bgFar(Tr, s, T.e), b = bgFar(top, s, q.e); if (!a || !b) { if (!it) break; continue; } const j = Math.floor(b.i), k = K[j] + ((K[j + 1] == null ? K[j] : K[j + 1]) - K[j]) * (b.i - j), o = m === T ? b.d : a.d; if (!it) { if (k < 0.05 || o > k || o < -3.4) break; wt = o > 0 ? 1 : bgClamp((o + 3.4) / 2, 0, 1); }
+        const h = bgClamp(0.5 + 0.5 * (b.d - a.d) / k, 0, 1), f = b.d + (a.d - b.d) * h - k * h * (1 - h); n = bgNorm([0, 1, 2].map((c) => b.n[c] * (1 - h) + a.n[c] * h)); const go = bgClamp(f, -1.6, 1.6); for (let c = 0; c < 3; c++) s[c] -= n[c] * go;
+      }
+      if (n) { for (let c = 0; c < 3; c++) P[v * 3 + c] += (s[c] - p[c]) * wt; N0.push([v, n, wt]); }
+    }
+  }
+  const N = bgNormals(P, I); for (const [v, n, wt] of N0) { const g = N[v * 3] * n[0] + N[v * 3 + 1] * n[1] + N[v * 3 + 2] * n[2] < 0 ? -1 : 1, u = bgNorm([0, 1, 2].map((c) => N[v * 3 + c] * (1 - wt) + n[c] * g * wt)); for (let c = 0; c < 3; c++) N[v * 3 + c] = u[c]; } return N;
 }
 /* the length of a muscle in a pose: along its line of action when it has one, else along its first tube */
 function bgLen(part, C) {
@@ -288,12 +325,12 @@ function bgSpineZ(y) { const T = BG_SP; if (y <= T[0][0]) return T[0][1]; for (l
 const BG_ST = [[119.8, 7.8], [122.4, 8], [124, 7.9], [130, 7.2], [136, 6.3], [138, 5.8], [140.6, 5.1]];
 function bgSternZ(y) { const T = BG_ST; if (y <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (y <= T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (y - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[T.length - 1][1]; }
 /* the skin of the trunk: the patches of the sheet muscles lie on it */
-const BG_TORSO = { q: 'skin', e: 2.2, f: [0, 0, 1], pts: [[0, 76.8, 0, 2, 3.4, 'pel'], [0, 79.5, 0, 8, 7.8, 'pel'], [0, 82.5, -0.2, 13.6, 9.7, 'pel'], [0, 86, -0.7, 15.7, 10.7, 'pel'], [0, 89.5, -1, 16.2, 11, 'pel'], [0, 95, -0.6, 15.6, 10.6, 'pel'], [0, 101, 0.2, 14, 9.9, 'lmh'], [0, 106, 0.6, 13.2, 9.6, 'lum'], [0, 111, 0.6, 13.2, 9.8, 'lum'], [0, 116, 0.4, 13.9, 10.4, 'chh'], [0, 122, 0.2, 14.9, 11.2, 'che'], [0, 129, -0.2, 15.8, 11.6, 'che'], [0, 136, -0.6, 16.4, 11, 'che'], [0, 140, -0.9, 16.5, 9.9, 'che'], [0, 142.8, -1.1, 16, 8.6, 'che'], [0, 144.4, -1.2, 13.6, 7.5, 'che'], [0, 145.8, -1.2, 9.4, 6.7, 'che'], [0, 147.5, -0.8, 5.9, 6, 'che'], [0, 151.5, -0.3, 5.6, 5.9, 'hed']] };
+const BG_TORSO = { q: 'skin', w: 1, segs: [18, 36], e: 2.2, f: [0, 0, 1], pts: [[0, 76.8, 0, 2, 3.4, 'pel'], [0, 79.5, 0, 8, 7.8, 'pel'], [0, 82.5, -0.2, 13.6, 9.7, 'pel'], [0, 86, -0.7, 15.7, 10.7, 'pel'], [0, 89.5, -1, 16.2, 11, 'pel'], [0, 95, -0.6, 15.6, 10.6, 'pel'], [0, 101, 0.2, 14, 9.9, 'lmh'], [0, 106, 0.6, 13.2, 9.6, 'lum'], [0, 111, 0.6, 13.2, 9.8, 'lum'], [0, 116, 0.4, 13.9, 10.4, 'chh'], [0, 122, 0.2, 14.9, 11.2, 'che'], [0, 129, -0.2, 15.8, 11.6, 'che'], [0, 136, -0.6, 16.4, 11, 'che'], [0, 140, -0.9, 16.5, 9.9, 'che'], [0, 142.8, -1.1, 16, 8.6, 'che'], [0, 144.4, -1.2, 13.6, 7.5, 'che'], [0, 145.8, -1.2, 9.4, 6.7, 'che'], [0, 147.5, -0.8, 5.9, 6, 'che'], [0, 151.5, -0.3, 5.6, 5.9, 'hed']] };
 const BG_REST = () => { if (!BG_REST.c) BG_REST.c = bgCtx(BG_POSE0, {}); return BG_REST.c; };
 
 function bgSkin() {
   const S = { q: 'skin' }, t = (pts, o) => Object.assign({ pts }, S, o);
-  const arm = t([[12, 140.8, -1, 3.3, 3.6, 'che'], [15.4, 140.4, -1, 3.6, 4.6, 'che'], [18.3, 139.5, -1, 4, 5.1, 'sdL'], [20.3, 136.6, -1, 4.8, 5.4, 'uaL'], [20.5, 132.5, -1, 4.8, 5.2, 'uaL'], [20.6, 127, -1, 4.4, 4.7, 'uaL'], [21.2, 116, -1, 3.9, 3.9, 'uaL'], [21.4, 110.8, -1, 3.9, 3.7, 'ehL'], [21.9, 105, -0.9, 4.2, 3.6, 'faL'], [22.7, 95, -0.5, 3.4, 2.9, 'faL'], [23.4, 86.5, -0.1, 2.8, 2, 'faL'], [23.8, 81, 0, 4.1, 1.6, 'haL'], [24.1, 77, 0.2, 4, 1.4, 'haL'], [24.2, 75.2, 0.3, 3.6, 1.1, 'haL'], [24.2, 74.6, 0.3, 2.4, 0.7, 'haL']]);
+  const arm = t([[9.5, 138.6, -1, 2.4, 3, 'che'], [14.4, 139.6, -1, 3.7, 4.6, 'che'], [18.1, 139.4, -1, 4.6, 5.3, 'sdL'], [20.2, 136.4, -1, 4.8, 5.4, 'seL'], [20.5, 132.5, -1, 4.8, 5.2, 'uaL'], [20.6, 127, -1, 4.4, 4.7, 'uaL'], [21.2, 116, -1, 3.9, 3.9, 'uaL'], [21.4, 110.8, -1, 3.9, 3.7, 'ehL'], [21.9, 105, -0.9, 4.2, 3.6, 'faL'], [22.7, 95, -0.5, 3.4, 2.9, 'faL'], [23.4, 86.5, -0.1, 2.8, 2, 'faL'], [23.8, 81, 0, 4.1, 1.6, 'haL'], [24.1, 77, 0.2, 4, 1.4, 'haL'], [24.2, 75.2, 0.3, 3.6, 1.1, 'haL'], [24.2, 74.6, 0.3, 2.4, 0.7, 'haL']], { w: 2, segs: [14, 26] });
   const fing = [[21.4, 69.5, 0.86], [22.75, 67.3, 0.92], [24.1, 66.6, 0.94], [25.45, 67.7, 0.9]].map((q) => t([[q[0] + 0.05, 76.5, 0.15, q[2], q[2], 'haL'], [q[0] + 0.02, 73, 0.2, q[2], q[2] * 0.95, 'haL'], [q[0], q[1] + 1.2, 0.3, q[2] * 0.9, q[2] * 0.85, 'haL'], [q[0], q[1], 0.3, 0.3, 0.3, 'haL']], { seg: 6, sub: 1 }));
   const toes = [[4.6, 2.2, 18.6, 1.35], [6.6, 1.9, 19, 1], [8.2, 1.8, 18.5, 0.95], [9.6, 1.7, 17.6, 0.9], [10.8, 1.6, 16.3, 0.85]].map((q) => bgE([q[0], q[1], q[2]], [q[3], 1.7, q[3] * 0.85], 'ftL', { q: 'thin', seg: 6, A: [0, 0, 1], f: [0, 1, 0] }));
   const ankle = [bgE([8.75, 8.6, -1.6], [0.95, 1.5, 1.3], 'shL', { q: 'thin', seg: 6 }), bgE([4.3, 9.4, -1], [0.9, 1.4, 1.2], 'shL', { q: 'thin', seg: 6 })];
@@ -334,7 +371,7 @@ function bgParts() {
   const K = BG_COL, out = [], add = (o) => { const fn = typeof o.pr === 'function'; o.prims = fn ? o.pr : () => o.pr; o.g = o.g || o.id; out.push(o); },
     pair = (o) => { const fn = typeof o.pr === 'function'; add(Object.assign({}, o, { id: o.id + 'L', g: o.g || o.id, side: 'L' })); add(Object.assign({}, o, { id: o.id + 'R', g: o.g || o.id, side: 'R', pr: fn ? (P) => o.pr(P).map(bgFlip) : o.pr.map(bgFlip), line: o.line ? o.line.map((p) => [-p[0], p[1], p[2], bgBone(p[3], true)]) : undefined })); },
     B = (pts, o) => Object.assign({ pts, q: 'bone' }, o), M = (pts, o) => Object.assign({ pts, q: 'mus', m: 1, st: 'fib' }, o), PT = (rows, o) => Object.assign({ rows, st: 'fib', te: 0 }, o), O = (pts, o) => Object.assign({ pts, q: 'org' }, o), V = (pts, o) => Object.assign({ pts: pts.map((p) => [p[0], p[1], p[2], p[3], p[3], p[4]]), q: 'thin' }, o);
-  add({ id: 'skin', L: 0, col: K.skin, pr: bgSkin() });
+  add({ id: 'skin', L: 0, weld: 1, col: K.skin, pr: bgSkin() });
   /* ---- bones ---- */
   add({ id: 'skull', L: 2, col: K.bone, pr: [bgE([0, 161.4, -0.8], [6.8, 6.5, 8.5], 'hed', { q: 'big' }), bgE([0, 155.2, 3.2], [5.5, 5.4, 4.9], 'hed', { q: 'org' }), bgE([0, 159.6, 6.6], [5.2, 1, 1.5], 'hed'), bgE([5, 155.9, 4.6], [1.5, 1.2, 2.4], 'hed'), bgE([-5, 155.9, 4.6], [1.5, 1.2, 2.4], 'hed'),
     bgE([2.7, 157.7, 7.3], [1.55, 1.35, 0.8], 'hed', { col: K.dark }), bgE([-2.7, 157.7, 7.3], [1.55, 1.35, 0.8], 'hed', { col: K.dark }), bgE([0, 155, 7.9], [0.85, 1.35, 0.5], 'hed', { col: K.dark }), bgE([0, 152.2, 5.4], [3.3, 0.8, 3.1], 'hed', { col: K.tooth })] });
@@ -366,10 +403,11 @@ function bgParts() {
   const mus = (o) => pair(Object.assign({ L: 1, col: K.mus }, o));
   mus({ id: 'scm', pr: [M([[5, 153.6, -2.2, 0.6, 0.5, 'hed'], [3.6, 148.5, 1.6, 0.9, 0.6, 'che'], [1.6, 141.6, 4.9, 0.6, 0.4, 'che']], { f: [0.6, 0, 0.8] })] });
   mus({ id: 'trap', pr: [PT([[150.6, -100, -103], [147, -100, -105.2], [145, -100, -108.2], [143, -100, -113.6], [140.6, -100, -114.6], [137, -100, -109], [131, -100, -105.6], [124, -100, -102.8], [117.5, -100, -100.7]], { d: 0.45, t: 0.4, ny: 14, nu: 6 })] });
-  mus({ id: 'delt', pr: [M([[15.6, 143, -1, 3.4, 0.7, 'che'], [19.2, 141.6, -1, 4.3, 1.5, 'sdL'], [22.2, 138, -1, 4.4, 1.8, 'sdL'], [22.4, 133.5, -1, 3.4, 1.6, 'uaL'], [21.4, 127.5, -1, 1, 0.6, 'uaL']], { f: [1, 0, 0], te: 0.08 })] });
-  mus({ id: 'pec', line: [[2.5, 131, 8.4, 'che'], [19.6, 132.4, 1.6, 'uaL']], pr: [PT([[141.2, 102.4, 112], [138, 101.6, 114.8], [134, 101.6, 115], [130, 101.8, 113], [126.6, 102.6, 108.4], [124.6, 104, 106]], { d: 0.6, t: 0.5, ny: 8, nu: 7 }), M([[13.8, 135.4, 5, 3, 0.8, 'che'], [16.6, 134.8, 3.2, 2, 0.8, 'sdL'], [19.6, 132.4, 1.6, 1.2, 0.5, 'uaL']], { m: 0, te: 0 })] });
-  mus({ id: 'lat', line: [[2, 110, -8, 'lum'], [15, 134, -5.6, 'che'], [19.2, 134, 0.2, 'uaL']], pr: [PT([[101.5, -100, -105], [106, -100, -110.5], [112, -100, -0.18], [120, -100, -0.12], [128, -103, -0.22], [133, -107, -0.28], [136.4, -111, -0.38]], { d: 0.85, t: 0.4, ny: 12, nu: 7 }), M([[14.2, 134, -4.6, 2.6, 0.8, 'che'], [16.6, 135.4, -2.4, 1.9, 0.8, 'sdL'], [19.2, 134, 0.2, 1, 0.5, 'uaL']], { m: 0, te: 0, f: [0, 0, -1] })] });
-  mus({ id: 'infra', pr: [PT([[139, -108.5, -114.6], [135, -106.4, -115.2], [131, -107, -113.6]], { d: 0.75, t: 0.4, ny: 4, nu: 4 })] });
+  const dl = (pts, f) => M(pts, { f, te: 0.1 });
+  mus({ id: 'delt', pr: [dl([[16.8, 143, -1, 2.1, 0.6, 'che'], [20.7, 141.2, -1, 2.7, 1.3, 'sdL'], [22.9, 137, -1, 2.9, 1.6, 'seL'], [22.8, 132, -1, 2.2, 1.4, 'uaL'], [21.5, 126.4, -1, 0.8, 0.6, 'uaL']], [1, 0, 0]), dl([[12.8, 142, 2.2, 1.9, 0.6, 'che'], [17.2, 140.2, 2.8, 2.5, 1.2, 'sdL'], [20.8, 136.4, 2, 2.5, 1.5, 'seL'], [22, 131.6, 0.6, 1.8, 1.2, 'uaL'], [21.5, 126.8, -0.7, 0.6, 0.5, 'uaL']], [0.5, 0.2, 0.84]), dl([[12.4, 140.8, -5.6, 1.9, 0.6, 'che'], [17, 139.6, -5, 2.6, 1.2, 'sdL'], [20.8, 136, -4, 2.5, 1.5, 'seL'], [22, 131.4, -2.6, 1.8, 1.2, 'uaL'], [21.5, 126.8, -1.3, 0.6, 0.5, 'uaL']], [0.5, 0.2, -0.84])] });
+  mus({ id: 'pec', line: [[2.5, 131, 8.4, 'che'], [19.6, 132.4, 1.6, 'uaL']], pr: [PT([[141.2, 102.4, 112], [138, 101.6, 114.8], [134, 101.6, 115], [130, 101.8, 113], [126.6, 102.6, 108.4], [124.6, 104, 106]], { d: 0.6, t: 0.5, ny: 9, nu: 7, to: { y: [125.4, 129.5], p: [[20.6, 129.6, 0.8, 'uaL'], [20.4, 134.6, 1.2, 'uaL']] } }), M([[12, 133.4, 4, 1.6, 0.7, 'che'], [16.4, 133, 1.9, 2.2, 1, 'sdL'], [19.8, 131.8, 0.2, 1.7, 0.7, 'uaL']], { m: 0, te: 0 })] });
+  mus({ id: 'lat', line: [[2, 110, -8, 'lum'], [15, 134, -5.6, 'che'], [19.2, 134, 0.2, 'uaL']], pr: [PT([[101.5, -100, -105], [106, -100, -110.5], [112, -100, -0.18], [120, -100, -0.12], [128, -103, -0.22], [133, -107, -0.28], [136.4, -111, -0.38]], { d: 0.85, t: 0.4, ny: 16, nu: 7, to: { y: [117, 131], p: [[20, 128, -1.6, 'uaL'], [19.6, 134.6, -1.4, 'uaL']] } }), M([[11.4, 130, -4.6, 1.4, 0.7, 'che'], [15.8, 132.4, -2.8, 2.2, 1, 'sdL'], [19.6, 131.4, -1, 1.7, 0.7, 'uaL']], { m: 0, te: 0, f: [0, 0, -1] })] });
+  mus({ id: 'infra', pr: [PT([[139, -108.5, -114.6], [135, -106.4, -115.2], [131, -107, -113.6]], { d: 0.75, t: 0.4, ny: 4, nu: 4 }), M([[8.4, 134, -7.9, 0.9, 0.4, 'che'], [11.4, 135.4, -7.6, 2.9, 1, 'che'], [14.6, 137.4, -6.2, 2.9, 1.1, 'che'], [18.4, 139.2, -3.6, 1.8, 0.9, 'seL']], { m: 0, te: 0, f: [0, 0, -1] })] });
   mus({ id: 'serr', pr: [PT([[133, -0.2, 0.42], [127, -0.24, 0.55], [121, -0.14, 0.5]], { d: 0.95, t: 0.3, ny: 6, nu: 5, st: 'zig' })] });
   mus({ id: 'rectus', line: [[3, 121, 8.5, 'che'], [2.5, 88, 6.6, 'pel']], pr: [PT([[124.4, 100.6, 106.6], [120, 100.5, 107.5], [112, 100.4, 107.5], [100, 100.4, 106.5], [91, 100.4, 104.5], [87.6, 100.3, 102.5]], { d: 0.6, t: 0.5, ny: 16, nu: 4, st: 'band', bands: [116.4, 110, 103.6] })] });
   mus({ id: 'oblique', pr: [PT([[121, 107.8, -0.05], [112, 107.8, -0.25], [104, 107, -0.3], [98, 106.2, 0.2], [93.4, 104.8, 0.75]], { d: 0.75, t: 0.35, ny: 9, nu: 6 })] });
@@ -800,13 +838,16 @@ function hbDock(r, on) {
   const u = r.under; if (!u) return false;
   if (!on) { if (r.dock) { r.el.appendChild(u); r.dock.remove(); r.dock = null; } return false; }
   if (!r.dock) { const k = document.createElement('div'); k.className = 'hbbox hbdock no-ink'; k.hidden = !(r.strip && !r.strip.hidden); k.appendChild(u); document.body.appendChild(k); r.dock = k; for (const el of [r.strip, r.info]) if (el) { el.style.width = ''; el.style.marginLeft = ''; } u.classList.remove('up'); hbDockEars(); }
-  const nav = document.querySelector('.pagenav'), q = nav && nav.offsetParent ? nav.getBoundingClientRect() : null; r.dock.style.bottom = Math.round(q ? Math.max(8, window.innerHeight - q.top + 6) : 8) + 'px';
+  const nav = document.querySelector('.pagenav'), n = nav && nav.offsetParent ? nav.getBoundingClientRect() : null, tk = document.getElementById('palTalk'), k = tk && tk.offsetHeight ? tk.getBoundingClientRect() : null, q = k && k.top > window.innerHeight * 0.6 && (!n || k.top < n.top) ? k : n; r.dock.style.bottom = Math.round(q ? Math.max(8, window.innerHeight - q.top + 6) : 8) + 'px';
   return true;
 }
-function hbDockOff(r) { if (r.dock) r.dock.hidden = true; if (r.strip) r.strip.hidden = true; clearTimeout(r.sleep); }
+document.addEventListener('burin-talk', () => { for (const r of HBR.values()) if (r.dock && !r.dock.hidden && r.el && r.el.isConnected) hbPlace(r); });
+/* the picture stays in sight above the controls */
+function hbSee(r) { requestAnimationFrame(() => { if (r.dock && !r.dock.hidden && r.cv && r.cv.isConnected && !offView(r.cv)) dockSee(r.cv, r.dock); }); }
+function hbDockOff(r, pen) { if (r.dock) { if (!r.dock.hidden) dockGone(pen); r.dock.hidden = true; } if (r.strip) r.strip.hidden = true; clearTimeout(r.sleep); }
 function hbDockEars() {
   if (HB.ears) return; HB.ears = 1;
-  document.addEventListener('pointerdown', (e) => { for (const r of HBR.values()) { if (!r.dock) continue; if (!r.el || !r.el.isConnected) { r.dock.remove(); r.dock = null; continue; } if (r.dock.hidden) continue; const t = e.target; if (r.dock.contains(t)) continue; if (e.pointerType === 'pen' || !r.el.contains(t)) hbDockOff(r); } }, true);
+  document.addEventListener('pointerdown', (e) => { for (const r of HBR.values()) { if (!r.dock) continue; if (!r.el || !r.el.isConnected) { r.dock.remove(); r.dock = null; continue; } if (r.dock.hidden) continue; const t = e.target; if (r.dock.contains(t)) continue; if (e.pointerType === 'pen' || !r.el.contains(t)) hbDockOff(r, e.pointerType === 'pen'); } }, true);
 }
 function hbRedraw() { for (const r of HBR.values()) if (r.cv && r.cv.isConnected) { r.dirty = 1; } hbWake(); }
 function hbWake() { if (!HB.raf) { HB.last = 0; HB.raf = requestAnimationFrame(hbTick); } }
@@ -854,7 +895,7 @@ function hbInfo(r) {
     if (BG_JOINTS[b.work] || b.work === 'walk') { const q = document.createElement('small'); for (const [col, t] of [['#F58A1F', 'กำลังหดสั้น'], ['#5C8CEB', 'กำลังคลายยาว']]) { if (b.work === 'walk' && col === '#5C8CEB') continue; const d = document.createElement('span'); d.className = 'hbk'; d.style.background = col; const x = document.createElement('span'); x.className = 'nw'; x.textContent = b.work === 'walk' ? 'กำลังทำงาน' : t; q.append(d, x); } el.appendChild(q); }
     if (HB.no) { const q = document.createElement('small'); q.style.display = 'block'; q.textContent = 'เครื่องนี้แสดงเป็นภาพนิ่ง'; el.appendChild(q); }
   }
-  hbPlace(r);
+  hbPlace(r); hbSee(r);
 }
 /* the sliders and buttons show what the box has now */
 function hbOut(r) {
@@ -893,7 +934,7 @@ function hbStrip(d, it, r) {
   d.appendChild(s);
 }
 /* the controls come at a touch and go a while after the last one */
-function hbAwake(r) { if (!r.strip && !r.dock) return; let ch = false; if (r.strip && r.strip.hidden) { r.strip.hidden = false; ch = true; } if (r.dock && r.dock.hidden) { r.dock.hidden = false; ch = true; } if (ch) hbPlace(r); clearTimeout(r.sleep); r.sleep = setTimeout(() => { if (r.dock && (!r.el || !r.el.isConnected)) { r.dock.remove(); r.dock = null; return; } if (r.strip && r.strip.contains(document.activeElement) && r.strip.offsetParent) { hbAwake(r); return; } if (r.strip) r.strip.hidden = true; if (r.dock) r.dock.hidden = true; }, 7000); }
+function hbAwake(r) { if (!r.strip && !r.dock) return; let ch = false; if (r.strip && r.strip.hidden) { r.strip.hidden = false; ch = true; } if (r.dock && r.dock.hidden) { r.dock.hidden = false; ch = true; } if (ch) hbPlace(r); if (r.dock) hbSee(r); clearTimeout(r.sleep); r.sleep = setTimeout(() => { if (r.dock && (!r.el || !r.el.isConnected)) { r.dock.remove(); r.dock = null; return; } if (r.strip && r.strip.contains(document.activeElement) && r.strip.offsetParent) { hbAwake(r); return; } hbDockOff(r); }, 7000); }
 /* what of the body is under a point of the picture (in the picture's own 420 by 600): the nearest part there, or null */
 function hbHit(r, x, y) {
   const list = r.list || [], f = bgView(hbViewOf(r, HB_W, HB_H)); let best = null;
