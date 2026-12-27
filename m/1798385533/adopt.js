@@ -48,7 +48,7 @@ async function adPlan() {
   const rows = docs.filter(([k]) => { if (AD_NB.test(k)) return !stay.has(k.slice(10)); const n = pageNb(k); return !(n && stay.has(n)); });
   const assets = new Set();
   for (const [k, v] of rows) if (/^pages\/[^/]+$/.test(k) && v) {
-    for (const it of v.items || []) { if (it && typeof it.asset === 'string' && it.asset[0] === 'L') assets.add(it.asset); if (it && it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'L') assets.add(it.pch.o); /* the picture as it was before a part of it was changed */ }
+    for (const it of v.items || []) { if (it && typeof it.asset === 'string' && it.asset[0] === 'L') assets.add(it.asset); if (it && it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'L') assets.add(it.pch.o); if (it && it.rel && typeof it.rel.a === 'string' && it.rel.a[0] === 'L') assets.add(it.rel.a); if (it && it.rel && Array.isArray(it.rel.x)) for (const p of it.rel.x) if (p && typeof p.a === 'string' && p.a[0] === 'L') assets.add(p.a); if (it && typeof it.lo === 'string' && it.lo[0] === 'L') assets.add(it.lo); /* the picture as it was before a part of it was changed */ }
     if (typeof v.bg === 'string' && v.bg[0] === 'L') assets.add(v.bg);
   }
   /* notebooks still to move: not in the account, or changed here since */

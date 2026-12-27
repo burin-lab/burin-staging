@@ -842,10 +842,12 @@ function hbDock(r, on) {
   return true;
 }
 document.addEventListener('burin-talk', () => { for (const r of HBR.values()) if (r.dock && !r.dock.hidden && r.el && r.el.isConnected) hbPlace(r); });
-function hbDockOff(r) { if (r.dock) r.dock.hidden = true; if (r.strip) r.strip.hidden = true; clearTimeout(r.sleep); }
+/* the picture stays in sight above the controls */
+function hbSee(r) { requestAnimationFrame(() => { if (r.dock && !r.dock.hidden && r.cv && r.cv.isConnected && !offView(r.cv)) dockSee(r.cv, r.dock); }); }
+function hbDockOff(r, pen) { if (r.dock) { if (!r.dock.hidden) dockGone(pen); r.dock.hidden = true; } if (r.strip) r.strip.hidden = true; clearTimeout(r.sleep); }
 function hbDockEars() {
   if (HB.ears) return; HB.ears = 1;
-  document.addEventListener('pointerdown', (e) => { for (const r of HBR.values()) { if (!r.dock) continue; if (!r.el || !r.el.isConnected) { r.dock.remove(); r.dock = null; continue; } if (r.dock.hidden) continue; const t = e.target; if (r.dock.contains(t)) continue; if (e.pointerType === 'pen' || !r.el.contains(t)) hbDockOff(r); } }, true);
+  document.addEventListener('pointerdown', (e) => { for (const r of HBR.values()) { if (!r.dock) continue; if (!r.el || !r.el.isConnected) { r.dock.remove(); r.dock = null; continue; } if (r.dock.hidden) continue; const t = e.target; if (r.dock.contains(t)) continue; if (e.pointerType === 'pen' || !r.el.contains(t)) hbDockOff(r, e.pointerType === 'pen'); } }, true);
 }
 function hbRedraw() { for (const r of HBR.values()) if (r.cv && r.cv.isConnected) { r.dirty = 1; } hbWake(); }
 function hbWake() { if (!HB.raf) { HB.last = 0; HB.raf = requestAnimationFrame(hbTick); } }
@@ -893,7 +895,7 @@ function hbInfo(r) {
     if (BG_JOINTS[b.work] || b.work === 'walk') { const q = document.createElement('small'); for (const [col, t] of [['#F58A1F', 'กำลังหดสั้น'], ['#5C8CEB', 'กำลังคลายยาว']]) { if (b.work === 'walk' && col === '#5C8CEB') continue; const d = document.createElement('span'); d.className = 'hbk'; d.style.background = col; const x = document.createElement('span'); x.className = 'nw'; x.textContent = b.work === 'walk' ? 'กำลังทำงาน' : t; q.append(d, x); } el.appendChild(q); }
     if (HB.no) { const q = document.createElement('small'); q.style.display = 'block'; q.textContent = 'เครื่องนี้แสดงเป็นภาพนิ่ง'; el.appendChild(q); }
   }
-  hbPlace(r);
+  hbPlace(r); hbSee(r);
 }
 /* the sliders and buttons show what the box has now */
 function hbOut(r) {
@@ -932,7 +934,7 @@ function hbStrip(d, it, r) {
   d.appendChild(s);
 }
 /* the controls come at a touch and go a while after the last one */
-function hbAwake(r) { if (!r.strip && !r.dock) return; let ch = false; if (r.strip && r.strip.hidden) { r.strip.hidden = false; ch = true; } if (r.dock && r.dock.hidden) { r.dock.hidden = false; ch = true; } if (ch) hbPlace(r); clearTimeout(r.sleep); r.sleep = setTimeout(() => { if (r.dock && (!r.el || !r.el.isConnected)) { r.dock.remove(); r.dock = null; return; } if (r.strip && r.strip.contains(document.activeElement) && r.strip.offsetParent) { hbAwake(r); return; } if (r.strip) r.strip.hidden = true; if (r.dock) r.dock.hidden = true; }, 7000); }
+function hbAwake(r) { if (!r.strip && !r.dock) return; let ch = false; if (r.strip && r.strip.hidden) { r.strip.hidden = false; ch = true; } if (r.dock && r.dock.hidden) { r.dock.hidden = false; ch = true; } if (ch) hbPlace(r); if (r.dock) hbSee(r); clearTimeout(r.sleep); r.sleep = setTimeout(() => { if (r.dock && (!r.el || !r.el.isConnected)) { r.dock.remove(); r.dock = null; return; } if (r.strip && r.strip.contains(document.activeElement) && r.strip.offsetParent) { hbAwake(r); return; } hbDockOff(r); }, 7000); }
 /* what of the body is under a point of the picture (in the picture's own 420 by 600): the nearest part there, or null */
 function hbHit(r, x, y) {
   const list = r.list || [], f = bgView(hbViewOf(r, HB_W, HB_H)); let best = null;
