@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-f68IbPZacUPWpA7AOn/0IKpcW9OBuNSf2B6/JYS9rf8=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-avr5V1nXiwTLAM4lq7cxyKB9zzISFruX5XFxQi1R4uY=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -665,7 +665,7 @@ body.tv #pages { width: 300px; }
 body.svoff .svmv [data-mv], body.writing #items .svmv [data-mv] { animation-play-state: paused; } @media (prefers-reduced-motion: reduce) { .svmv [data-mv] { animation: none !important; } }
 #palTalk .ptkept { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 15px; color: var(--muted); } #palTalk .ptkept i { font-style: normal; color: var(--fg); }
 /* it hears: no strip to write on, only its balloons, which stay with it wherever it walks */
-#palTalk.pthear { right: auto; bottom: auto; height: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; } #palTalk.pthear .ptin, #palTalk.pthear #pv2Bar { display: none; } #palTalk.pthear.ptr .ptm, #palTalk.pthear.ptr .ptwait { align-self: flex-end; margin-left: 0; } #palTalk.pthear.ptr .ptm.me { margin-right: 8px; } #palTalk.pto.ptr .ptm.pal, #palTalk.pto.ptr .ptwait { margin-right: 70px; max-width: calc(100% - 74px); } /* the room beside it counts: a wide one was cut off at its left (the owner, 25 Dec 2026) */ #palTalk .ptpic { margin: 8px 0 0; padding: 8px; border-radius: 12px; background: #FFFFFF; border: 1.6px solid var(--fg); } #palTalk .ptpic svg { display: block; width: 100%; height: auto; max-height: 300px; } #palTalk .ptm.gone { opacity: 0; transition: opacity 0.45s; }
+#palTalk.pthear { right: auto; bottom: auto; height: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; } #palTalk.pthear .ptin, #palTalk.pthear #pv2Bar { display: none; } #palTalk .pthow { flex: none; align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 12px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 15px; line-height: 1.5; white-space: nowrap; pointer-events: none; } #palTalk .pthow.bare { padding: 0; border: 0; background: none; } #palTalk .pthow.bare #palMic { margin-left: 0; } #palTalk .pthow span[hidden], #palTalk .pthow[hidden], #palTalk .pthow #palMic[hidden] { display: none; } #palTalk .pthow #palMic { pointer-events: auto; margin-left: -8px; border-radius: 22px; } #palTalk.ptr .pthow { align-self: flex-end; } #palTalk.pttap #palSend:disabled { opacity: 0.45; } #palTalk.pthear.ptr .ptm, #palTalk.pthear.ptr .ptwait { align-self: flex-end; margin-left: 0; } #palTalk.pthear.ptr .ptm.me { margin-right: 8px; } #palTalk.pto.ptr .ptm.pal, #palTalk.pto.ptr .ptwait { margin-right: 70px; max-width: calc(100% - 74px); } /* the room beside it counts: a wide one was cut off at its left (the owner, 25 Dec 2026) */ #palTalk .ptpic { margin: 8px 0 0; padding: 8px; border-radius: 12px; background: #FFFFFF; border: 1.6px solid var(--fg); } #palTalk .ptpic svg { display: block; width: 100%; height: auto; max-height: 300px; } #palTalk .ptm.gone { opacity: 0; transition: opacity 0.45s; }
 #palTalk .ptin { display: flex; gap: 4px; align-items: flex-end; } #palTalk textarea { flex: 1 1 auto; min-width: 0; min-height: 44px; box-sizing: border-box; resize: none; padding: 10px 14px; border-radius: 22px; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 17px; line-height: 1.4; } #palTalk .ptin .btn { min-height: 44px; border-radius: 22px; flex: none; } #palTalk .ptin .btn[hidden] { display: none; } #palTalk textarea:focus, #palTalk textarea:focus-visible { outline: none; box-shadow: none; } #palTalkX { border-color: transparent; background: transparent; color: var(--muted); padding: 0 12px; }
 #palTalk .ptf { display: flex; gap: 6px; } #palTalk .ptf input { flex: 1 1 auto; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 17px; }
 .ptkeep { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; } .ptkeep input { accent-color: var(--accent); width: 22px; height: 22px; flex: none; }
@@ -28565,7 +28565,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798317530';
+const BUILD = '1798339189';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28591,7 +28591,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261226-1c1e3837';
+const VERSION = '20261227-458d9698';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 159;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
