@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-VgGX109/6oG5tzTo2WLTpjaZVAZHvDsNttYMWrsgN+A=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-mND6TNKcBLsl9bjBhkFHJwztur6fV6Os+GdC39LyKho=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -10212,6 +10212,7 @@ function finishLasso(poly) {
   const rect = rectFromDrag(poly);
   if (rect) poly = rect;
   else if (poly.length < 4) { selEl.innerHTML = ''; return; }
+  { let q = [1e9, 1e9, -1e9, -1e9]; for (const v of poly) q = [Math.min(q[0], v[0]), Math.min(q[1], v[1]), Math.max(q[2], v[0]), Math.max(q[3], v[1])]; S.loopAt = { pid: S.pid, at: Date.now(), b: q }; } /* where was circled last: a place on a thing in 3D can be meant by it (palfill.js) */
   /* a moving drawing circled while it stands at its own place turns back into ink, so it can be circled and given a new motion */
   { const back = visibleItems().filter((it) => !it.lock && it.by !== 'teacher' && (it.type === 'life' || (it.type === 'scene' && it.spec && it.spec.bare))).filter((it) => { const rt = it.type === 'life' && typeof LIFE !== 'undefined' ? LIFE.get(it.id) : null, B = it.type === 'life' && it.B ? (rt ? lifeBox(it, rt) : it.B) : itemBox(it); return inPoly(poly, (B[0] + B[2]) / 2, (B[1] + B[3]) / 2); });
     for (const it of back) { try { if (typeof LIFE !== 'undefined') LIFE.delete(it.id); restoreInk(findItem(it.id)); } catch (e) { /* leave it */ } } }
@@ -16277,7 +16278,7 @@ const MOD_EXPORTS = {
   tour: ['trStart', 'trBoot', 'trShow', 'trHide', 'trFree', 'trGuide', 'trAddTips'], whatsnew: ['wnCheck', 'wnSheet', 'wnTips'],
   finder: ['fdBoot', 'fdDeck'], livelay: ['LL'],
   recall: ['rlOpen', 'rlCover', 'rlFromSel', 'rlForExam', 'rlShow', 'rlRate'],
-  gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'], relief: ['rfShow', 'rfBuild', 'rfPlace', 'rfGhost', 'rfSheet', 'rfFill'], solidout: ['sxOpen'],
+  gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'], relief: ['rfShow', 'rfBuild', 'rfPlace', 'rfGhost', 'rfSheet', 'rfFill', 'rfPaint', 'rfAr', 'rfPose'], solidout: ['sxOpen'],
   zorder: ['zoOpen', 'zoRefresh', 'zoMark'],
   board: ['bdOpen', 'bdRead', 'bdView'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun', 'inDrop'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage'],
   scene: ['SCENE_TPL', 'SCN', 'LIFE', 'renderScenePicker', 'scClean', 'scRender', 'restoreInk', 'openMotionPick', 'insertScene', 'buildScene', 'buildLife', 'sceneDomainFor', 'lifeBox', 'animKick', 'scReset', 'orb3Mark', 'ipActors', 'pwTap'],
@@ -28677,7 +28678,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798448718';
+const BUILD = '1798486882';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28703,7 +28704,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261228-c65f0bcf';
+const VERSION = '20261228-cef62fb0';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 169;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
