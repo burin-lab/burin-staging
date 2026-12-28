@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-p2U8liJPPdwlCMCWskjFYKnLAqAg8J72ISdH1xp8Uq8=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-oqbloGWqdfQ2szh5IP1i86ddmAjWZHio8SJhIIO2xgw=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -150,6 +150,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .acpop .ailine span { flex: 1 1 auto; min-width: 0; }
 .acpop .ailine small { display: block; color: var(--muted); }
 .acpop .ailine .btn { padding: 4px 10px; font-size: 12.5px; min-height: 30px; }
+.acpop .planline .btn { flex: 0 0 auto; }
 .acpop { position: fixed; z-index: 60; top: 46px; right: 12px; width: min(300px, calc(100 * var(--vw, 1vw) - 24px)); padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(20,26,34,0.2); font-size: 13.5px; }
 .acpop .ah { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
 .acpop .ah .avi { flex: 0 0 42px; width: 42px; height: 42px; font-size: 18px; }
@@ -178,6 +179,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .menuplan { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: -4px 0 0; padding: 0 0 0 12px; font-size: 14.5px; }
 .menuplan[hidden] { display: none; }
 .menuplan .btn { flex: 0 0 auto; }
+.menuplan b { font-weight: inherit; } .menuplan small { display: block; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .menuplan.quiet { color: var(--muted); font-size: 13.5px; } .menuplan.quiet .btn { border-color: transparent; background: none; color: var(--accent); }
 .acpop .planline { margin-bottom: 0; padding: 8px 0; border-bottom: 0; } .acpop .planline .btn { min-height: 44px; }
 .plancard b { display: block; font-size: 15px; }
@@ -28581,7 +28583,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798385533';
+const BUILD = '1798415198';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28607,9 +28609,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261227-5120bb48';
+const VERSION = '20261227-aae9ea4f';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
-const WN_ID = 159;
+const WN_ID = 163;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
 /* after an update (switch "whatsnew"): nothing is loaded unless this device has been told less than this release has */
 function newsCheck() {
@@ -29293,7 +29295,7 @@ function acctPop() {
     line.appendChild(b); p.insertBefore(line, row); }
   if (planEntry()) {
     const line = document.createElement('div'); line.className = 'ailine planline'; line.innerHTML = '<span><b></b></span><button type="button" class="btn" id="bPopPlan">ดูแผนและราคา</button>';
-    line.querySelector('b').textContent = 'แผน ' + PLAN_NAMES[planNow()]; line.querySelector('button').onclick = () => { p.hidden = true; planGo(); };
+    line.querySelector('b').textContent = 'แผน ' + PLAN_NAMES[planNow()]; planPitch(line.querySelector('span'), line.querySelector('button')); line.querySelector('button').onclick = () => { p.hidden = true; planGo(); };
     p.insertBefore(line, p.querySelector('.ailine'));
   }
   p.hidden = false;
@@ -29439,11 +29441,15 @@ function planPeek() {
   }).catch(() => {});
 }
 function planEntry() { return flagOn('planrow') && flagOn('planpage') && plansOn() && !S.student && !S.present && !S.show && !isStudentSide() && !(window.claude && window.claude.use); }
+/* on the free plan the line says what a paid plan gives, and its button is the solid one (owner 28 Dec 2026: "หายากจัง"; switch
+   planpitch). No other button, nothing comes up by itself, and those who pay keep the quiet line */
+const PLAN_PITCH = 'แผนที่สูงขึ้นได้\u2060สมุด\u2060ไม่\u2060จำกัด ใช้ได้ถึง\u00a03\u00a0เครื่อง ห้อง\u2060สด\u2060ไม่\u2060จำกัด\u2060เวลา';
+function planPitch(span, btn) { if (planNow() !== 'free' || !flagOn('planpitch')) return; const s = document.createElement('small'); s.textContent = PLAN_PITCH; span.appendChild(s); btn.classList.add('solid'); }
 function planRow() {
   const m = $('#menuPlan'); if (!m) return; m.hidden = !planEntry(); if (m.hidden) return;
   const p = planNow(); m.classList.toggle('quiet', p !== 'free');
   m.innerHTML = '<span></span><button type="button" class="btn" id="bMenuPlan">ดูแผนและราคา</button>';
-  m.querySelector('span').textContent = 'แผน ' + PLAN_NAMES[p]; $('#bMenuPlan').onclick = planGo;
+  const t = document.createElement('b'); t.textContent = 'แผน ' + PLAN_NAMES[p]; m.querySelector('span').appendChild(t); planPitch(m.querySelector('span'), $('#bMenuPlan')); $('#bMenuPlan').onclick = planGo;
 }
 /* the plan of the account in its sheet (task 4.1); buying in the apps (task 4.4) */
 function planCard(box) {

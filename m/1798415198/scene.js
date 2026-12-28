@@ -473,7 +473,7 @@ function ptStep(sp, st, dt) {
 }
 function ptDraw(c, w, h, sp, st, rt) {
   const W = sp.box.w, H = sp.box.h, graphH = rt.showGraph ? Math.round(h * 0.32) : 0, ah = h - graphH - 8, sc = Math.min((w - 16) / W, (ah - 8) / H), ox = (w - W * sc) / 2, oy = 6;
-  c.fillStyle = sp.domain === 'bio' ? '#F3F8EE' : '#F6F8FC'; c.fillRect(ox, oy, W * sc, H * sc); c.strokeStyle = '#3B4350'; c.lineWidth = 2; c.strokeRect(ox, oy, W * sc, H * sc);
+  if (!SC_BARE) { c.fillStyle = sp.domain === 'bio' ? '#F3F8EE' : '#F6F8FC'; c.fillRect(ox, oy, W * sc, H * sc); } c.strokeStyle = '#3B4350'; c.lineWidth = 2; c.strokeRect(ox, oy, W * sc, H * sc);
   if (sp.membrane) { const mx = ox + (st.mx || sp.membrane.x) * W * sc; c.strokeStyle = '#B8860B'; c.lineWidth = 3; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(mx, oy); c.lineTo(mx, oy + H * sc); c.stroke(); c.setLineDash([]); c.fillStyle = '#8A5A0C'; c.font = '12px Sarabun, sans-serif'; c.fillText('เยื่อเลือกผ่าน', mx + 4, oy + 14); }
   for (const p of st.P) {
     const s = sp.species[p.s], px = ox + p.x * sc, py = oy + (H - p.y) * sc, r = Math.max(2, s.r * sc);
@@ -535,8 +535,9 @@ function scSpring(c, x1, y1, x2, y2) { const L = Math.hypot(x2 - x1, y2 - y1), n
 function scPin(c, x, y) { c.fillStyle = '#3B4350'; c.beginPath(); c.arc(x, y, 4, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(59,67,80,0.4)'; c.lineWidth = 1; c.beginPath(); for (let i = -2; i <= 2; i++) { c.moveTo(x + i * 5 - 4, y - 8); c.lineTo(x + i * 5 + 4, y - 14); } c.stroke(); c.beginPath(); c.moveTo(x - 14, y - 8); c.lineTo(x + 14, y - 8); c.strokeStyle = '#3B4350'; c.lineWidth = 2; c.stroke(); }
 function scRound(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function scTint(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; } return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')'; }
+let SC_BARE = false; /* it stands on the paper without a frame: no ground of its own */
 function scGraph(c, x, y, w, h, hist, cols, names, xn, yn) {
-  c.fillStyle = '#FFFFFF'; c.fillRect(x, y, w, h); c.strokeStyle = '#D6DCE4'; c.lineWidth = 1; c.strokeRect(x, y, w, h);
+  if (!SC_BARE) { c.fillStyle = '#FFFFFF'; c.fillRect(x, y, w, h); } c.strokeStyle = '#D6DCE4'; c.lineWidth = 1; c.strokeRect(x, y, w, h);
   c.fillStyle = '#5A6472'; c.font = '11px Sarabun, sans-serif'; c.fillText(yn, x + 4, y + 12); c.fillText(xn, x + w - 30, y + h - 4);
   if (hist.length < 2) return; let mx = 1e-9, mn = 0; for (const r of hist) for (let k = 1; k < r.length; k++) { if (isFinite(r[k])) { mx = Math.max(mx, r[k]); mn = Math.min(mn, r[k]); } }
   const t0 = hist[0][0], t1 = hist[hist.length - 1][0] || 1, pad = 16, X = (t) => x + 6 + (t - t0) / Math.max(t1 - t0, 1e-9) * (w - 12), Y = (v) => y + h - pad - (v - mn) / (mx - mn || 1) * (h - pad - 18);
@@ -631,6 +632,7 @@ function scRender(it, r) {
   else if (sp.clean) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(dpr, 0, 0, dpr, 0, 0); }
   else if (r.pageOut || plainIt(it)) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); } /* frameless out on the paper: the page shows through */
   else { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, w, h); }
+  SC_BARE = !!(r.pageOut || plainIt(it));
   if (sp.dim === 3) { if (sc3Render(c, w, h, sp, r) === false) loadLib('math').then(() => scRender(it, r)).catch(() => {}); if (r.ro) r.ro.innerHTML = (r.read || []).map(([k, v]) => '<span><b>' + esc(String(k)) + '</b> ' + esc(String(v)) + '</span>').join(''); return; }
   if (sp.domain === 'phys') {
     const gh = sp.show.graph !== 'none' && r.showGraph && !sp.bare ? Math.round(h * 0.28) : 0, ah = h - gh;
@@ -683,7 +685,7 @@ function scPill(d, hb, pill) {
 }
 function buildScene(d, it, forExport) {
   it.spec = scClean(it.spec);
-  const sp = it.spec, r = scRuntime(it);
+  const sp = it.spec, r = forExport ? Object.assign({}, scRuntime(it)) : scRuntime(it); /* a copy for a file leaves the one on the page alone */
   if (sp.bare) { d.classList.add('bare'); d.style.setProperty('--bh', (it.h || 400) + 'px'); r.inkDraw = (c, b, X, Y) => ipDrawInk(c, findItem(it.id) || it, r, b, X, Y); }
   const head = document.createElement('div'); head.className = 'gh';
   head.innerHTML = '<span></span>' + (forExport ? '' : '<span class="sbtns"><button type="button" data-s="play">เล่น</button><button type="button" data-s="reset">เริ่มใหม่</button><button type="button" data-s="slow" aria-pressed="false">ช้า</button>' + ((it.ink && it.ink.length) || (it.pics && it.pics.length) ? '<button type="button" data-s="back" title="เอาภาพเดิมกลับมาบนหน้า">คืนเป็นภาพวาด</button>' : '') + '</span>');

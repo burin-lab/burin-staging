@@ -9,7 +9,7 @@ const CMD_WORDS = {
   palCall: 'เพื่อน มานี่ มาหา หาย อยู่ไหน companion pet friend call',
   bVxTry: 'เสียง พูด ฟัง ไมค์ ไมโครโฟน สั่ง voice speech microphone',
   bRcTry: 'สามมิติ 3d ภาพ วาด สูตร หมุน แบบจำลอง render picture',
-  bExport: 'pdf ไฟล์ พิมพ์ แบ่งปัน ส่ง export print share',
+  bExport: 'โปสเตอร์ poster สไลด์ slides pdf ไฟล์ พิมพ์ แบ่งปัน ส่ง export print share',
   bLive: 'สด ถ่ายทอด ห้องสด live class',
   bViewer: 'จอใหญ่ โปรเจกเตอร์ ทีวี จอที่สอง จอสะอาด ต่อสาย สายออกจอ hdmi present projector clean',
   bExam: 'คะแนน การบ้าน แบบฝึก สอบ ข้อสอบ คลัง grades homework exam',
