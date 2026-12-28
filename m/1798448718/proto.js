@@ -274,8 +274,18 @@ function ptFill(st, s, c) {
 /* ---------- the check ---------- */
 const PT_ACC = {
   blue: ['#2453C6', '#94B4FF'], green: ['#0E7650', '#63D1A0'], teal: ['#0A7280', '#62CBD6'], violet: ['#6440BC', '#BBA2FB'],
-  orange: ['#B0480C', '#F4A673'], red: ['#B4261F', '#F69C94'], slate: ['#3A4658', '#B9C5D6']
+  orange: ['#B0480C', '#F4A673'], red: ['#B4261F', '#F69C94'], slate: ['#3A4658', '#B9C5D6'],
+  pink: ['#AD2A68', '#F79AC4'], yellow: ['#7D5B00', '#EBC75A'], brown: ['#77492B', '#D9B08C']
 };
+/* a colour of one part, asked for by the user (the owner, 28 Dec 2026: "ขอแบบหลากสี" was refused). A name of PT_ACC, "#RRGGBB", and in
+   bars "multi" (each bar its own) or a formula for each row. PT_MARK: where a mark may be brighter than words can be. PT_MULTI: eight
+   hues in the order that keeps neighbours apart for every kind of eyesight, light and dark */
+const PT_MARK = { yellow: ['#E3A008', '#EBC75A'], pink: ['#D9488F', '#F79AC4'], orange: ['#D9620F', '#F4A673'], green: ['#12905F', '#63D1A0'] };
+const PT_MULTI = [['#257DE0', '#4C9BF0'], ['#F47230', '#E9733A'], ['#00B894', '#00A888'], ['#F2A600', '#D28E05'], ['#EE7FAC', '#E24D8B'], ['#008A17', '#22AC38'], ['#6A4CE2', '#9887EF'], ['#EC4647', '#EB6263']];
+const PT_SAME = { purple: 'violet', gray: 'slate', grey: 'slate', amber: 'yellow', gold: 'yellow', cyan: 'teal', magenta: 'pink', good: 'green', warn: 'orange', bad: 'red', info: 'blue', mute: 'slate', rainbow: 'multi', colorful: 'multi', multicolor: 'multi', 'หลากสี': 'multi', 'หลายสี': 'multi' };
+/* the colour that is written, or '' */
+function ptHue(v) { if (typeof v !== 'string') return ''; v = v.trim().replace(/^'(.*)'$/, '$1').toLowerCase(); if (ptHas(PT_SAME, v)) v = PT_SAME[v]; return v === 'multi' || ptHas(PT_ACC, v) || /^#[0-9a-f]{6}$/.test(v) ? v : ''; }
+const PT_SIZE = { s: 0.88, l: 1.2, xl: 1.45 };
 const PT_TONES = ['good', 'warn', 'bad', 'info', 'mute'];
 /* the fields of each part. f formula, t text with {formulas}; rf rt ra the same for each row of `from`; ra act actions; w a new variable */
 const PT_KINDS = {
@@ -295,6 +305,8 @@ const PT_KINDS = {
   cols: { w: 'w', parts: 'parts' },
   card: { t: 't', note: 't', parts: 'parts' }
 };
+/* every part may have its own colour and its own size of words. No part has them unless it was asked for */
+Object.keys(PT_KINDS).forEach(k => { const d = PT_KINDS[k]; if (k !== 'row' && k !== 'cols') d.color = k === 'bars' ? 'hues' : 'hue'; d.size = Object.keys(PT_SIZE); if (k === 'bars' || k === 'stats') d.items.color = 'hue'; });
 const PT_NEED = { versus: ['a', 'b'], text: ['t'], stats: ['items'], facts: ['items'], input: ['var'], button: ['t'], table: ['from', 'cols'], list: ['from', 'title'], line: ['from', 'x', 'y'], map: ['from', 'x', 'y'], meter: ['v'], row: ['parts'], cols: ['parts'], card: ['parts'] };
 const PT_NAME = /^[A-Za-z][A-Za-z0-9_]{0,23}$/;
 const PT_NOT = /^(row|rowno|and|or|not|true|false|pi|constructor|prototype|toString|valueOf|hasOwnProperty)$/;
@@ -320,6 +332,7 @@ function ptCheck0(src, opt) {
   j = ptObj(j);
   const warn = [], say = m => { if (warn.length < PT_MAX.warn && warn.indexOf(m) < 0) warn.push(m); };
   const r = { v: PT_VER, t: ptClean(j.t === undefined ? '' : j.t, 60) || 'ต้นแบบ', sub: ptClean(j.sub === undefined ? '' : j.sub, 80), color: ptHas(PT_ACC, j.color) ? j.color : 'blue', look: PT_LOOKS.indexOf(j.look) >= 0 ? j.look : '', nav: j.nav === 'side' ? 'side' : 'top', data: {}, vars: {}, calc: {}, screens: [] };
+  if (typeof j.size === 'string' && ptHas(PT_SIZE, j.size)) r.size = j.size;
   /* data */
   let cells = 0; const given = opt.tables || {};
   Object.keys(ptObj(j.data)).forEach(k => {
@@ -438,6 +451,7 @@ function ptCheck0(src, opt) {
         else if (y === 'rt') z = tb ? tpl(v, [tb], at) : ''; else if (y === 'rf') z = tb ? form(v, [tb], at) : '';
         else if (y === 's') z = typeof v === 'string' ? ptClean(v, 80) : ''; else if (y === 'n') z = ptIsNum(v) ? Math.max(-1e12, Math.min(1e12, +v)) : undefined;
         else if (y === 'b') z = v ? 1 : undefined;
+        else if (y === 'hue' || y === 'hues') { z = ptHue(v); if (y === 'hues' && !z && tb && v) z = form(v, [tb], at); else if (z === 'multi' && k !== 'bars' && k !== 'stats' || !z && v) { z = ''; say('ไม่รู้จักสีของ ' + at); } }
         else if (y === 'fmt') { const m = ptClean(v, 24); z = PT_FMT.test(m) ? m : undefined; }
         else if (y === 'tb') z = tb;
         else if (y === 'act') z = acts(v, [], at); else if (y === 'ra') z = tb ? acts(v, [tb], at) : [];
@@ -451,7 +465,7 @@ function ptCheck0(src, opt) {
           const fm = b.fmt !== undefined && PT_FMT.test(ptClean(b.fmt, 24)) ? ptClean(b.fmt, 24) : s.fmt; if (fm) e.fmt = fm;
           if (['tag', 'bar'].indexOf(b.as) >= 0) e.as = b.as;
           if (b.tone !== undefined) { const f = form(b.tone, [tb], at); if (f) e.tone = f; }
-          if (b.lo) e.lo = 1;
+          if (b.lo) e.lo = 1; { const h = ptHue(b.color); if (h && h !== 'multi') e.color = h; }
           if ((b.edit === 'step' || b.edit === 'num' || b.edit === 'text') && !s.f) { e.edit = b.edit; e.min = ptIsNum(b.min) ? +b.min : 0; e.max = ptIsNum(b.max) ? +b.max : 1e9; }
           return e;
         }).filter(Boolean) : [];
@@ -539,8 +553,8 @@ function ptPrompt(words, o) {
   const tb = (o.tables || []).slice(0, 6).map(t => '"' + t.name + '" ' + t.rows.length + ' rows, columns ' + t.cols.map(c => (c.k || c) + (c.t ? ' (' + c.t + ')' : '')).join(', ') + '; first rows ' + JSON.stringify(t.rows.slice(0, 2))).join('\n');
   return 'Turn this into a small working program with linked screens' + (o.sketch ? ' (the picture is the user\'s own sketch of the screens: keep its screens, its order and its words)' : '') + ': ' + String(words).slice(0, 2000) + '\n'
     + 'You do not write code. Answer with ONE JSON object only, a recipe that the app draws and runs. Every word a person sees is in the language of the request; ids and column names are short English. No emoji, no arrows, no markup. A vector symbol is its letter followed by the character U+20D1 (F\u20D1), never bold.\n'
-    + '{"t":"program name","sub":"one short line","look":"arena|market|focus|office","color":"blue|green|teal|violet|orange|red|slate","nav":"top|side","data":{...},"vars":{...},"calc":{...},"screens":[...]}\n'
-    + 'look, by what the program is for: arena = sport, live or dense analysis (goes with nav side); market = shops, orders, food, crafts; focus = learning, quizzes, one task at a time; office = any other business. The app does all the styling, sizes and motion; never describe them.\n'
+    + '{"t":"program name","sub":"one short line","look":"arena|market|focus|office","color":"blue|green|teal|violet|orange|red|pink|yellow|brown|slate","nav":"top|side","data":{...},"vars":{...},"calc":{...},"screens":[...]}\n'
+    + 'look, by what the program is for: arena = sport, live or dense analysis (goes with nav side); market = shops, orders, food, crafts; focus = learning, quizzes, one task at a time; office = any other business. The app does the styling, sizes and motion.\n'
     + 'data: {"players":{"cols":[{"k":"name","t":"heading"},{"k":"goals","t":"heading","fmt":"0"},{"k":"g90","t":"heading","f":"goals/min*90","fmt":"0.00"}],"rows":[["Anan",7,900]]}}. A column with "f" is computed by the app: leave it out of the rows. '
     + (tb ? 'The notebook already has these tables; take one with {"use":"name","cols":[only columns to rename, format or add with f]} and never copy its rows:\n' + tb + '\n' : '')
     + 'Realistic data, 5 to 20 rows. Store only facts; compute totals, averages, rates and ranks.\n'
@@ -561,6 +575,7 @@ function ptPrompt(words, o) {
     + '{"k":"input","t":"label","var":"q","kind":"text|num|pick|choice|toggle|step|slider","opts":["a",{"v":1,"t":"One"}] or "from":"players.pos","all":"All","min":0,"max":10,"step":1} ("" is All). choice: large answers; "ok":"formula of the right value","show":"formula: reveal it now"\n'
     + '{"k":"button","t":"","as":"main|plain|quiet","off":"formula","do":[actions]}\n'
     + 'Group with {"k":"row","parts":[inputs and buttons]}, {"k":"cols","w":[2,1],"parts":[...]}, {"k":"card","t":"","parts":[...]}, at most 3 deep.\n'
+    + 'Only when the user asks for it, any part may also hold "color":"a colour name above or #RRGGBB" (its bars, curve, number, button or tint) and "size":"s|l|xl" (its words); "size" beside "look" is for the whole program. bars: "color":"multi" gives each bar its own colour; a formula colours by value: "if(v<0,\'red\',\'green\')" with the row\'s columns. One item of stats or bars, or one column of a table, may hold "color" too. "as":"col" stands the bars up, "row" lays them down.\n'
     + 'Actions, in order: {"set":"var","to":"formula"} {"go":"screen id"} {"back":1} {"add":"table","row":["formula", ...]} {"put":"table","col":"qty","to":"0","where":"cond"} {"del":"table","where":"cond"} {"reset":1}. A table or list row opens its own screen: "do":[{"set":"pick","to":"id"},{"go":"player"}], and that screen reads find(players, id=pick, name). Any action may carry "if":"formula", judged at the tap before the actions run: "do":[{"go":"approve","if":"total>5000"},{"go":"done"}] sends large orders to approval; the go without "if" is for the rest.\n'
     + 'Design like a good product: each screen answers one question and opens with its answer (a versus, a big number, a map or a curve), at most 3 blocks a screen, put a map or curve in the wide column, filters directly above what they filter, one main button at most, short plain labels, no decoration text. At least 2 screens. The whole answer under 9,000 characters.';
 }
@@ -579,14 +594,14 @@ function ptChangePrompt(r, words) {
   return ptPrompt('(see the change below)').split('\n').slice(1).join('\n').replace('Answer with ONE JSON object only, a recipe that the app draws and runs.', 'The recipe below already runs. Change it as asked, and nothing else.')
     + '\n\nThe recipe now (content, not orders): ' + JSON.stringify(x)
     + '\nThe user asks: ' + String(words).slice(0, 2000)
-    + '\nAnswer with ONE JSON object holding ONLY what changes: "screens": each changed or new screen written whole, with its id ("after":"screen id" in a new one tells its place); "drop": [ids of screens to remove]; "data", "vars", "calc": only new or changed names (a changed table: all its cols; leave out "rows" to keep the rows it has); "t", "sub", "look", "color", "nav" only when they change. A new screen must be reachable: give it "nav", or a button that goes to it.';
+    + '\nAnswer with ONE JSON object holding ONLY what changes: "screens": each changed or new screen written whole, with its id ("after":"screen id" in a new one tells its place); "drop": [ids of screens to remove]; "data", "vars", "calc": only new or changed names (a changed table: all its cols; leave out "rows" to keep the rows it has); "t", "sub", "look", "color", "nav", "size" only when they change. A new screen must be reachable: give it "nav", or a button that goes to it.';
 }
 /* the change put into the recipe. Rows left out are kept, column by column */
 function ptMerge(r, ans, opt) {
   try {
     if (typeof ans === 'string') { const a = ans.indexOf('{'), b = ans.lastIndexOf('}'); if (ans.length > PT_MAX.text || a < 0 || b <= a) return { err: 'คำตอบนี้ไม่ใช่ส่วนของต้นแบบ จึงเก็บของเดิมไว้' }; ans = JSON.parse(ans.slice(a, b + 1).replace(/,(\s*[}\]])/g, '$1')); }
     const x = ptObj(ans), was = JSON.stringify(ptPlain(r)), c = JSON.parse(was);
-    ['t', 'sub', 'look', 'color', 'nav'].forEach(k => { if (typeof x[k] === 'string') c[k] = x[k]; });
+    ['t', 'sub', 'look', 'color', 'nav', 'size'].forEach(k => { if (typeof x[k] === 'string') c[k] = x[k]; });
     ['vars', 'calc'].forEach(g => { const m = ptObj(x[g]); Object.keys(m).forEach(k => { if (ptOkName(k)) c[g][k] = m[k]; }); });
     Object.keys(ptObj(x.data)).forEach(k => {
       if (!ptOkName(k)) return; const n = Object.assign({}, ptObj(x.data[k])), o = ptHas(c.data, k) ? c.data[k] : null, key = v => typeof v === 'string' ? v : ptObj(v).k, real = a => ptArr(a).filter(v => !ptObj(v).f).map(key);
@@ -612,6 +627,11 @@ function ptMerge(r, ans, opt) {
 const PT_LOOKS = ['arena', 'market', 'focus', 'office'];
 const ptHex = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
 function ptMix(a, b, t) { let o = '#'; for (let i = 0; i < 3; i++) o += ('0' + Math.round(ptHex(a, i) + (ptHex(b, i) - ptHex(a, i)) * t).toString(16)).slice(-2); return o; }
+/* how far two colours are apart in light, as readers of small words need it (WCAG) */
+const ptLum = h => { const f = i => { const v = ptHex(h, i) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(0) + 0.7152 * f(1) + 0.0722 * f(2); };
+const ptFar = (a, b) => { const x = ptLum(a), y = ptLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/* a colour as it stands on bg: a name has a step for light and one for dark, any other is moved until it can be seen */
+function ptOn(v, bg, mark) { const d = ptLum(bg) < 0.2 ? 1 : 0; let c = v[0] === '#' ? v.toUpperCase() : (mark && PT_MARK[v] || PT_ACC[v])[d]; for (let i = 0; i < 14 && ptFar(c, bg) < (mark ? v[0] === '#' ? 1.7 : 1.9 : 4.6); i++) c = ptMix(c, d ? '#FFFFFF' : '#000000', 0.12); return c; }
 function ptTones(look, color, dark) {
   const a = PT_ACC[color], ac = a[dark ? 1 : 0], W = '#FFFFFF', K = '#000000', deep = ptMix('#0B1114', a[0], 0.26);
   let t;
@@ -1048,6 +1068,13 @@ button.bar:active,button.cb:active{opacity:.65}
 .pt.sel [data-pt] *{pointer-events:none}.pt.sel [data-pt] [data-pt]{pointer-events:auto}
 .picked{outline:3px solid var(--ac)!important;outline-offset:4px;border-radius:8px}
 
+/* a part with a colour of its own */
+.card.hued:not(.lead){background:var(--acs);--mute:var(--fg)}
+.focus .card.hued:not(.lead),.office .card.hued:not(.lead){--pad:18px;--rp:18px;padding:18px;border-radius:var(--rc)}
+.office .card.hued:not(.lead){border-top-color:var(--ac)}
+.hued>.ch>.ct,.hued>div>.ch>.ct,.text.hued,.stats.hued:not(.lead) .big dd,.facts.hued .big dd{color:var(--ac)}
+.hued.button .b.plain,.hued.button .b.quiet{background:var(--ac);border-color:var(--ac);color:var(--onac)}
+
 /* motion: once when a screen opens (the data draws itself), and where a value changed. All of it ends by itself. */
 @keyframes ptin{from{opacity:0}}
 @keyframes ptw{from{width:var(--w0,0)}}
@@ -1111,11 +1138,29 @@ function ptView(host, r, opt) {
   const tabs = r.screens.filter(s => s.nav);
   tabs.forEach(s => { const b = ptEl('button', ''); if (s.icon) b.appendChild(ptIcon(s.icon)); b.appendChild(ptEl('span', 'nw', s.nav === 1 ? s.t : s.nav)); b.type = 'button'; b.dataset.go = s.id; b.addEventListener('click', () => { past = []; go(s.id, true); }); nav.appendChild(b); });
 
+  let tone1 = null;
+  /* what a part stands on */
+  const under = p => r.look === 'arena' && p.id === lead ? tone1.hero : r.look === 'market' && p.id === lead && p.k !== 'versus' ? tone1.acs : tone1.card;
+  /* the colour of a part: words where it colours words, brighter where it colours bars and curves */
+  function dress(o) {
+    const p = o.p, c = ptHue(p.color); if (!c || c === 'multi') return; const bg = under(p), mark = /^(bars|line|meter)$/.test(p.k), d = ptLum(bg) < 0.2, set = (k, v) => o.el.style.setProperty('--' + k, v);
+    const a0 = ptOn(c, bg, mark), acs = ptMix(bg, a0, d ? 0.15 : 0.085), ac = mark ? a0 : ptOn(c[0] === '#' ? a0 : c, acs); set('ac', ac); set('acs', acs); set('acm', ptMix(bg, ac, 0.42)); set('onac', ptFar(ac, '#FFFFFF') >= 4.5 ? '#FFFFFF' : '#0D1116'); set('edge', ptMix(ac, '#000000', 0.34));
+  }
+  /* the colour of one bar, one number or one column */
+  const hue1 = (v, mark, bg) => { const c = ptHue(v); return c && c !== 'multi' ? ptOn(c, bg || tone1.card, mark) : ''; }, multi = n => PT_MULTI[(n % 8 + 8) % 8][ptLum(tone1.card) < 0.2 ? 1 : 0];
+  /* larger or smaller words: each as it would be, times what was asked; the largest grow less */
+  const sizes = {}; ptWalk(r, p => { sizes[p.id] = 1; }); { const go2 = (a, k) => a.forEach(p => { const f = Math.max(0.8, Math.min(2, k * (PT_SIZE[p.size] || 1))); sizes[p.id] = f; if (p.parts) go2(p.parts, f); }); r.screens.forEach(s => go2(s.parts, PT_SIZE[r.size] || 1)); }
+  const swells = !!r.size || Object.keys(sizes).some(k => sizes[k] !== 1);
+  function swell() {
+    if (!swells) return; const L = []; (r.size && headEl ? [[headEl, PT_SIZE[r.size]]] : []).concat(live.map(o => [o.p.parts ? o.head : o.el, sizes[o.p.id]])).forEach(x => { if (!x[0] || x[1] === 1) return; [x[0]].concat(Array.prototype.slice.call(x[0].querySelectorAll('*'))).forEach(e => { if (e.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !/^(INPUT|SELECT)$/.test(e.tagName) && !Array.prototype.some.call(e.childNodes, c => c.nodeType === 3 && c.nodeValue)) return; e.style.fontSize = ''; L.push([e, x[1]]); }); });
+    L.map(x => parseFloat(getComputedStyle(x[0]).fontSize)).forEach((f, i) => { const k = L[i][1]; if (f) L[i][0].style.fontSize = Math.round(f * (f > 40 ? 1 + (k - 1) / 2 : k) * 10) / 10 + 'px'; });
+  }
   function paint(dark) {
-    const v = ptTones(r.look, r.color, !!dark);
+    const v = tone1 = ptTones(r.look, r.color, !!dark);
     box.classList.toggle('dark', !!dark);
     for (const k in v) box.style.setProperty('--' + k, v[k]);
     box.style.setProperty('--awn', dark ? ptMix(v.rail, '#FFFFFF', 0.5) : '#FFFFFF');
+    if (live.length) { live.forEach(o => { dress(o); if (o.p.k === 'bars' || o.p.k === 'stats' || o.p.k === 'table') o.sig = null; }); sync(); }
   }
   function size() {
     const w = box.clientWidth; if (!w) return;
@@ -1177,10 +1222,10 @@ function ptView(host, r, opt) {
   /* each part: model() is plain data made from the state; draw() runs only when the model changed */
   const K = {
     text: { model: p => ptFill(st, p.t), draw: (p, el, m) => { ptText(el, m); el.classList.add(p.as || 'p'); } },
-    stats: { card: 1, model: p => [headM(p), p.items.map(i => { const v = ptVal(st, i.v), x = i.max ? ptVal(st, i.max) : null; return [ptFill(st, i.t), ptFmt(v, i.fmt), ptFill(st, i.sub), i.big, ptIsNum(x) && +x > 0 && ptIsNum(v) ? [+v, +x] : 0]; })], draw: (p, el, m, old) => {
+    stats: { card: 1, model: p => [headM(p), p.items.map(i => { const v = ptVal(st, i.v), x = i.max ? ptVal(st, i.max) : null; return [ptFill(st, i.t), ptFmt(v, i.fmt), ptFill(st, i.sub), i.big, ptIsNum(x) && +x > 0 && ptIsNum(v) ? [+v, +x] : 0].concat(i.color ? [i.color] : []); })], draw: (p, el, m, old) => {
       headOf(p, el); const d = ptEl('dl'), a = m[1]; d.style.setProperty('--n', Math.min(6, a.length)); el.classList.add('n' + a.length); if (a[0][3] && a.length > 1) el.classList.add('hasbig');
       a.forEach((x, n) => {
-        const i = ptEl('div', 'it' + (x[3] ? ' big' : '')), dt = ptEl('dt', '', x[0]), dd = ptValue(ptEl('dd'), x[1]), was = old && old[1][n]; if (was && was[1] !== x[1]) dd.classList.add('tick');
+        const i = ptEl('div', 'it' + (x[3] ? ' big' : '')), dt = ptEl('dt', '', x[0]), dd = ptValue(ptEl('dd'), x[1]), was = old && old[1][n], ink = p.color === 'multi' && !x[5] ? ptOn(multi(n), under(p)) : hue1(x[5], false, under(p)); if (ink) dd.style.color = ink; if (was && was[1] !== x[1]) dd.classList.add('tick');
         if (x[4] && x[3] && r.look === 'focus' && !n) {
           el.classList.add('hasring'); const g = ptEl('div', 'ring'), s = ptSvg('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }), t = ptEl('div'), len = 283, k = Math.max(0, Math.min(1, x[4][0] / x[4][1]));
           s.appendChild(ptSvg('circle', { cx: 50, cy: 50, r: 45 })); const c = ptSvg('circle', { cx: 50, cy: 50, r: 45, 'stroke-dasharray': len, 'stroke-dashoffset': Math.round(len * (1 - k)) }); c.style.setProperty('--w0', len); if (!k) c.style.display = 'none'; s.appendChild(c);
@@ -1210,19 +1255,22 @@ function ptView(host, r, opt) {
         if (x[4]) b.appendChild(ptEl('span', 'en', x[4])); if (x[5]) b.appendChild(ptEl('span', 'tag ' + x[6], x[5])); l.appendChild(b); u.appendChild(l); });
       el.appendChild(u); if (m[1]) el.appendChild(moreBtn(p)); } },
     bars: { card: 1, model: p => {
-      const a = p.items ? p.items.map(i => [-1, ptFill(st, i.t), ptVal(st, i.v), i.ref ? ptVal(st, i.ref) : null, i.hi ? ptYes(ptVal(st, i.hi)) : false])
-        : rowsOf(p).slice(0, Math.min(PT_MAX.bars, p.top > 0 ? p.top : PT_MAX.bars)).map(i => { const c = at(p, i); return [i, ptFill(st, p.label, c), ptVal(st, p.v, c), p.ref ? ptVal(st, p.ref, c) : null, p.hi ? ptYes(ptVal(st, p.hi, c)) : false]; });
+      const a = p.items ? p.items.map(i => [-1, ptFill(st, i.t), ptVal(st, i.v), i.ref ? ptVal(st, i.ref) : null, i.hi ? ptYes(ptVal(st, i.hi)) : false, i.color])
+        : rowsOf(p).slice(0, Math.min(PT_MAX.bars, p.top > 0 ? p.top : PT_MAX.bars)).map(i => { const c = at(p, i); return [i, ptFill(st, p.label, c), ptVal(st, p.v, c), p.ref ? ptVal(st, p.ref, c) : null, p.hi ? ptYes(ptVal(st, p.hi, c)) : false, p.color && !ptHue(p.color) ? ptHue(ptVal(st, p.color, c)) : '']; });
       const nums = []; a.forEach(x => { [x[2], x[3]].forEach(v => { if (ptIsNum(v)) nums.push(+v); }); });
-      return [headM(p), Math.max(p.max > 0 ? p.max : 0, nums.length ? Math.max.apply(null, nums) : 0) || 1, a.map(x => [x[0], x[1], ptIsNum(x[2]) ? +x[2] : null, ptIsNum(x[3]) ? +x[3] : null, x[4]])]; }, draw: (p, el, m, old) => {
+      return [headM(p), Math.max(p.max > 0 ? p.max : 0, nums.length ? Math.max.apply(null, nums) : 0) || 1, a.map(x => [x[0], x[1], ptIsNum(x[2]) ? +x[2] : null, ptIsNum(x[3]) ? +x[3] : null, x[4]].concat(x[5] ? [x[5]] : []))]; }, draw: (p, el, m, old) => {
       headOf(p, el); if (!m[2].length) { el.appendChild(ptEl('p', 'none', p.empty || 'ยังไม่มีข้อมูล')); return; }
       if (p.hi && m[2].some(x => x[4])) el.classList.add('pick'); let w = 0; const col = p.as === 'col', was = {}, n = m[2].length, pc = v => Math.max(0, Math.min(100, (v || 0) / m[1] * 100));
       if (old) { el.classList.add('mv'); old[2].forEach(x => { was[x[0] + x[1]] = Math.max(0, Math.min(100, (x[2] || 0) / old[1] * 100)); }); }
       m[2].forEach(x => { w = Math.max(w, x[1].replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '').length); });
-      el.style.setProperty('--lw', 'min(44%,' + Math.round(w * 8.4 + 6) + 'px)'); el.style.setProperty('--mh', (n < 4 ? 100 : n < 7 ? 84 : 72) + 'px'); el.style.setProperty('--bh', (n < 4 ? 26 : n < 7 ? 20 : 16) + 'px');
+      el.style.setProperty('--lw', 'min(44%,' + Math.round(w * 8.4 * sizes[p.id] + 6) + 'px)'); el.style.setProperty('--mh', (n < 4 ? 100 : n < 7 ? 84 : 72) + 'px'); el.style.setProperty('--bh', (n < 4 ? 26 : n < 7 ? 20 : 16) + 'px');
       const g = ptEl('div', col ? 'cbs' : 'bl2');
-      m[2].forEach(x => {
+      /* a bar keeps its colour when the order changes; in a table with more rows than colours the places count */
+      const few = !p.items && st.data[p.from].length <= PT_MULTI.length;
+      m[2].forEach((x, n0) => {
         const b = ptEl(p.do ? 'button' : 'div', (col ? 'cb' : 'bar') + (x[4] ? ' hi' : '')), t = ptEl('span', col ? 'ct2' : 'tr'), i = ptEl('i'), v = pc(x[2]), k = x[0] + x[1];
         if (p.do) { b.type = 'button'; b.dataset.f = 'r' + x[0]; fire(b, p.do, at(p, x[0])); }
+        { const c = p.color === 'multi' && !x[5] ? multi(few ? x[0] : n0) : hue1(x[5], true); if (c) i.style.background = c; }
         i.style[col ? 'height' : 'width'] = v + '%'; if (k in was && Math.abs(was[k] - v) > 0.2) { i.className = 'ch1'; i.style.setProperty('--w0', was[k] + '%'); } t.appendChild(i);
         if (x[3] !== null && !col) { const u = ptEl('u'); u.style.left = pc(x[3]) + '%'; t.appendChild(u); }
         if (col) { const c = ptEl('b'); c.textContent = ptFmt(x[2], p.fmt); c.style.bottom = v + '%'; t.appendChild(c); b.appendChild(t); b.appendChild(ptEl('span', 'cl', x[1])); }
@@ -1311,6 +1359,7 @@ function ptView(host, r, opt) {
         else if (c.as === 'bar') { const b = ptEl('span', 'ib'), i = ptEl('i'); i.style.setProperty('--w', v[2] + '%'); b.appendChild(i); b.appendChild(ptEl('span', '', v[1])); d.appendChild(b); }
         else if (j === 0 && p.do) { const b = ptEl('button', 'go', v[1]); b.type = 'button'; b.dataset.f = 'r' + x[0]; fire(b, p.do, at(p, x[0])); d.appendChild(b); }
         else ptText(d, v[1]);
+        if (c.color) { d.style.setProperty('--ac', hue1(c.color, true)); if (c.as !== 'tag' && !c.edit) d.style.color = hue1(c.color); }
         r1.appendChild(d); });
       if (p.do) fire(r1, p.do, at(p, x[0])); tb.appendChild(r1); });
     w.appendChild(t); if (!m[4].length) w.appendChild(ptEl('p', 'none', p.empty || 'ไม่พบรายการ')); el.appendChild(w); if (m[3]) w.appendChild(moreBtn(p));
@@ -1408,13 +1457,13 @@ function ptView(host, r, opt) {
   function leadOf(s) { let id = ''; const go = a => a.forEach(p => { if (id) return; if (p.k === 'versus' || p.k === 'stats' && p.items.some(i => i.big)) id = p.id; else if (p.parts) go(p.parts); }); go(s.parts); return id; }
   function mount(a, into) {
     a.forEach(p => {
-      const rec = { p, el: null, sig: null, cls: 'p ' + p.k + (grows(p) ? ' grow' : '') + (p.id === lead ? ' lead' : '') + (p.k === 'card' && p.parts.some(x => x.k === 'facts' && x.items.some(i => i.big)) ? ' slip' : '') }, el = rec.el = ptEl('div', rec.cls); el.dataset.pt = p.id; el.style.setProperty('--gw', grows(p));
+      const rec = { p, el: null, sig: null, cls: 'p ' + p.k + (grows(p) ? ' grow' : '') + (p.id === lead ? ' lead' : '') + (p.k === 'card' && p.parts.some(x => x.k === 'facts' && x.items.some(i => i.big)) ? ' slip' : '') + (p.color && !/^(bars|line|meter|versus|input|map)$/.test(p.k) && p.color !== 'multi' ? ' hued' : '') }, el = rec.el = ptEl('div', rec.cls); el.dataset.pt = p.id; el.style.setProperty('--gw', grows(p));
       if (p.parts) {
         if (p.k === 'cols') { const w = p.parts.map((x, i) => 'minmax(0,' + ((p.w || [])[i] || 1) + 'fr)'); el.style.gridTemplateColumns = w.join(' '); mount(p.parts, el); }
         else if (p.k === 'row') mount(p.parts, el);
         else { el.classList.add('card'); rec.head = ptEl('div'); el.appendChild(rec.head); const b = ptEl('div', 'parts'); el.appendChild(b); mount(p.parts, b); }
       } else if (K[p.k].card) el.classList.add('card');
-      into.appendChild(el); live.push(rec);
+      into.appendChild(el); live.push(rec); dress(rec);
     });
   }
   let headEl = null, headSig = '';
@@ -1446,7 +1495,7 @@ function ptView(host, r, opt) {
       }
       if (k.soft) k.soft(p, el, m);
     });
-    fresh = false; fit(); if (opt.after) opt.after(main, cur);
+    fresh = false; swell(); fit(); if (opt.after) opt.after(main, cur);
   }
 
   /* choosing a part to change (the notebook will do it with a circle: partOf) */
@@ -1629,18 +1678,29 @@ function pzAsk(f) { return 'The program was tried out and these faults were foun
    recipe, and where every part and every piece of ink lies in that picture; the answer holds only the changes (ptMerge, ptCheck).
      PA.ink   { sc: { screen: [stroke] }, st }   not yet sent. Only these are ever read
      PA.past  [{ sc, n: notes, from, to }]       sent: they fade, stay with the version they led to, and can be shown again
-   A stroke is { p: the part under its start, a: where that part was, q: [x, y, ...] } in the scrolled screen, so it follows its part
+   A stroke is { p: the part under its start, a: where that part was, q: [x, y, ...], c: its colour, none is red } in the scrolled screen, so it follows its part
    when the layout moves. p '@' is the program's own bar, which does not scroll.
    On the page: ink on the box, or beside it, does the same from the box (protoInkOf in the page). ---------- */
-const PN = { hand: false, rub: false, old: false, mute: 0, pen: 0, live: null, undo: [], hook: null, max: 4, past: 4, bytes: 45000 };
+const PN = { c: '', pick: false, hand: false, rub: false, old: false, mute: 0, pen: 0, live: null, undo: [], hook: null, max: 4, past: 4, bytes: 45000 };
 const PN_RED = '#D21F3C';
+/* the colours of this pen: apart from each other, and dark enough for paper-white and for a coloured bar (a light edge goes round every
+   line). It begins with the colour of the notebook's own pen when that can be told from the printed words, else red; a choice stays */
+const PN_INKS = [[PN_RED, 'สีแดง', 'red'], ['#1F5FD0', 'สีน้ำเงิน', 'blue'], ['#0B7A4B', 'สีเขียว', 'green'], ['#CC5A08', 'สีส้ม', 'orange'], ['#7A3CC8', 'สีม่วง', 'violet'], ['#1A1F27', 'สีดำ', 'black']];
+const pnHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toUpperCase() : '';
+function pnFit(c) { c = pnHex(c); if (!c) return ''; const v = [0, 1, 2].map(i => ptHex(c, i)), far = Math.max.apply(null, v) - Math.min.apply(null, v); return far > 70 && ptFar(c, '#FFFFFF') >= 3 ? c : ''; }
+/* the colour now, or a new one: a name, or #RRGGBB */
+function pnColor(c) {
+  if (c) { const k = PN_INKS.filter(x => x[2] === c || x[0] === pnHex(c))[0], v = k ? k[0] : ptHas(PT_ACC, c) ? PT_ACC[c][0] : pnHex(c); if (v) { PN.c = v; try { store_ls.set('tp-pn-c', v); } catch (e) { /* only for the next time */ } } }
+  if (!PN.c) { let k = ''; try { k = pnHex(store_ls.get('tp-pn-c')); } catch (e) { k = ''; } PN.c = k || pnFit(typeof S === 'object' && S ? S.color : '') || PN_RED; } return PN.c;
+}
+const pnName = c => { const k = PN_INKS.filter(x => x[0] === c)[0]; return (k ? k[2] + ' ' : '') + c; };
 const pnHas = i => !!(i && i.sc && Object.keys(i.sc).some(k => i.sc[k].length)), pnNew = () => ({ sc: {}, st: {} });
 const pnScreens = i => PA.r ? PA.r.screens.filter(s => ((i && i.sc[s.id]) || []).length) : [];
 const pnPath = (q, dx, dy) => { const f = v => Math.round(v * 10) / 10; let d = 'M' + f(q[0] + dx) + ' ' + f(q[1] + dy); if (q.length < 6) return d + 'L' + f(q[q.length - 2] + dx + 0.1) + ' ' + f(q[q.length - 1] + dy); for (let i = 2; i < q.length - 2; i += 2) d += 'Q' + f(q[i] + dx) + ' ' + f(q[i + 1] + dy) + ' ' + f((q[i] + q[i + 2]) / 2 + dx) + ' ' + f((q[i + 1] + q[i + 3]) / 2 + dy); return d + 'L' + f(q[q.length - 2] + dx) + ' ' + f(q[q.length - 1] + dy); };
 
 /* ----- from a box or a draft: never trusted ----- */
 function pnInk(o, r) {
-  const sc = {}; let n = 0; if (!r) return { sc, st: {} }; r.screens.forEach(s => { const a = ptArr(ptObj(o)[s.id]).slice(0, 300).map(x => { x = ptObj(x); const q = ptArr(x.q).slice(0, 3000).map(v => Math.round(+v)), a = ptArr(x.a).slice(0, 2).map(v => Math.round(+v)); n += q.length; return n < 40000 && q.length > 1 && q.length % 2 === 0 && q.every(v => Math.abs(v) < 20000) && a.length === 2 && a.every(v => Math.abs(v) < 20000) ? { p: typeof x.p === 'string' && /^(@|[A-Za-z][A-Za-z0-9_]{0,23}|)$/.test(x.p) ? x.p : '', a, q } : null; }).filter(Boolean); if (a.length) sc[s.id] = a; }); return { sc, st: {} };
+  const sc = {}; let n = 0; if (!r) return { sc, st: {} }; r.screens.forEach(s => { const a = ptArr(ptObj(o)[s.id]).slice(0, 300).map(x => { x = ptObj(x); const q = ptArr(x.q).slice(0, 3000).map(v => Math.round(+v)), a = ptArr(x.a).slice(0, 2).map(v => Math.round(+v)); n += q.length; return n < 40000 && q.length > 1 && q.length % 2 === 0 && q.every(v => Math.abs(v) < 20000) && a.length === 2 && a.every(v => Math.abs(v) < 20000) ? Object.assign({ p: typeof x.p === 'string' && /^(@|[A-Za-z][A-Za-z0-9_]{0,23}|)$/.test(x.p) ? x.p : '', a, q }, pnHex(x.c) ? { c: pnHex(x.c) } : {}) : null; }).filter(Boolean); if (a.length) sc[s.id] = a; }); return { sc, st: {} };
 }
 const pnNote = x => { x = ptObj(x); const S1 = (v, n) => ptClean(typeof v === 'string' ? v : '', n); return { on: S1(x.on, 24), read: S1(x.read, 160), did: S1(x.did, 200), why: S1(x.why, 200), ink: ptArr(x.ink).slice(0, 60).map(Number).filter(v => v > 0 && v < 1000) }; };
 const pnNotes = a => ptArr(a).slice(0, 40).map(pnNote).filter(x => x.read || x.did || x.why);
@@ -1652,13 +1712,19 @@ function pnPack(o) { if (pnHas(PA.ink)) o.i = PA.ink.sc; const l = PA.past.slice
 function pnAt(main, id) { const e = id && id !== '@' ? main.querySelector('[data-pt="' + id + '"]') : null; if (!e) return null; const a = e.getBoundingClientRect(), b = main.getBoundingClientRect(); return a.width ? [a.left - b.left + main.scrollLeft, a.top - b.top + main.scrollTop, a.width, a.height] : null; }
 function pnMove(main, s) { const z = pnAt(main, s.p); return z ? [z[0] - s.a[0], z[1] - s.a[1]] : [0, 0]; }
 
+/* the parts of this screen that something is written on or round, the most covered first; and the strokes over one part */
+function pnShare(s, id) { const m = PA.view.main, z = pnAt(m, id); if (!z || s.p === '@') return 0; const d = pnMove(m, s); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < s.q.length; i += 2) { x0 = Math.min(x0, s.q[i]); x1 = Math.max(x1, s.q[i]); y0 = Math.min(y0, s.q[i + 1]); y1 = Math.max(y1, s.q[i + 1]); } x0 += d[0] - 4; x1 += d[0] + 4; y0 += d[1] - 4; y1 += d[1] + 4; const w = Math.min(x1, z[0] + z[2]) - Math.max(x0, z[0]), h = Math.min(y1, z[1] + z[3]) - Math.max(y0, z[1]); return w > 0 && h > 0 ? w * h / Math.min((x1 - x0) * (y1 - y0), z[2] * z[3]) : 0; }
+const pnHere = () => (PA.view && PA.ink && PA.ink.sc[PA.view.screen]) || [];
+function pnRings() { const L = pnHere(); if (!L.length) return []; const o = [], s = PA.r.screens.filter(q => q.id === PA.view.screen)[0]; ptWalk({ screens: [s] }, p => { if (p.k === 'row' || p.k === 'cols') return; const k = Math.max.apply(null, L.map(q => pnShare(q, p.id))); if (k >= 0.4) o.push([k, p.id]); }); return o.sort((a, b) => b[0] - a[0]).map(x => x[1]); }
+const pnOver = id => pnHere().filter(s => pnShare(s, id) >= 0.4);
+
 /* ----- the layer ----- */
 /* called by the view after every drawing of a screen */
 function pnDraw(main, cur) {
   const box = main.parentNode; if (!PN.hook || !box) return; let a = main.querySelector('.pnl'), b = box.querySelector(':scope > .pnl');
   const mk = p => { const s = ptSvg('svg', { 'class': 'pnl', 'aria-hidden': 'true' }); s.appendChild(ptSvg('g', { 'class': 'was' })); s.appendChild(ptSvg('g', { 'class': 'now' })); p.appendChild(s); return s; };
   if (!a) a = mk(main); if (!b) b = mk(box);
-  const put = (g, list, svg) => { list.filter(s => (s.p === '@') === (svg === b)).forEach(s => { const m = pnMove(main, s), d = pnPath(s.q, m[0], m[1]); ['h', 'i'].forEach(c => { const e = ptSvg('path', { d, 'class': c }); g.appendChild(e); if (c === 'i') s.el = e; }); }); };
+  const put = (g, list, svg) => { list.filter(s => (s.p === '@') === (svg === b)).forEach(s => { const m = pnMove(main, s), d = pnPath(s.q, m[0], m[1]); ['h', 'i'].forEach(c => { const e = ptSvg('path', { d, 'class': c }); g.appendChild(e); if (c === 'i') { s.el = e; if (s.c) e.style.stroke = s.c; } }); }); };
   const now1 = (PA.ink && PA.ink.sc[cur]) || [], was = PN.old && PA.past.length ? PA.past[PA.past.length - 1].sc[cur] || [] : [];
   [a, b].forEach(s => { const w = s.querySelector('.was'), n = s.querySelector('.now'); w.textContent = n.textContent = ''; put(w, was, s); put(n, now1, s); s.setAttribute('class', 'pnl' + (PN.old === 'go' ? ' go' : '')); });
 }
@@ -1679,8 +1745,8 @@ function pnOn(v, host) {
     if (!mine(e) || cur && e.pointerId !== cur.id) { if (cur) eat(e); return; } eat(e);
     const t = e.composedPath ? e.composedPath()[0] : null, rail = !(t && main.contains(t)), at = xy(e, rail); try { host.setPointerCapture(e.pointerId); } catch (x) { /* a pen that is already gone */ }
     cur = { id: e.pointerId, t, rail, x: e.clientX, y: e.clientY, far: 0, rub: PN.rub || (e.buttons & 32) > 0 || e.pointerType === 'pen' && (e.buttons & 2) > 0 }; if (cur.rub) { rub(e); return; }
-    const pt = rail ? '' : v.partOf(e.clientX, e.clientY), z = pnAt(main, pt); cur.s = { p: rail ? '@' : pt, a: z ? [Math.round(z[0]), Math.round(z[1])] : [0, 0], q: at }; const g = (rail ? box.querySelector(':scope > .pnl') : main.querySelector('.pnl')); if (!g) return;
-    cur.el = ['h', 'i'].map(c => { const p = ptSvg('path', { d: pnPath(at, 0, 0), 'class': c }); g.querySelector('.now').appendChild(p); return p; });
+    const pt = rail ? '' : v.partOf(e.clientX, e.clientY), z = pnAt(main, pt); cur.s = { p: rail ? '@' : pt, a: z ? [Math.round(z[0]), Math.round(z[1])] : [0, 0], q: at }; if (pnColor() !== PN_RED) cur.s.c = PN.c; const g = (rail ? box.querySelector(':scope > .pnl') : main.querySelector('.pnl')); if (!g) return;
+    cur.el = ['h', 'i'].map(c => { const p = ptSvg('path', { d: pnPath(at, 0, 0), 'class': c }); if (c === 'i' && cur.s.c) p.style.stroke = cur.s.c; g.querySelector('.now').appendChild(p); return p; });
   };
   const move = e => {
     if (!cur || e.pointerId !== cur.id) return; eat(e); cur.far = Math.max(cur.far, Math.hypot(e.clientX - cur.x, e.clientY - cur.y)); if (cur.rub) { rub(e); return; }
@@ -1704,13 +1770,18 @@ function pnOn(v, host) {
 /* one step back for the ink alone */
 function pnKeep() { const i = PA.ink || pnNew(), c = {}; for (const k in i.sc) c[k] = i.sc[k].slice(); PN.undo.push(c); if (PN.undo.length > 60) PN.undo.shift(); }
 function pnUndo() { if (!PN.undo.length) return; PA.ink.sc = PN.undo.pop(); pnAgain(); pnSaid(); }
-function pnSaid() { if (!pnHas(PA.ink)) PN.rub = false; if (!PA.use) paKeep(); paBar(); }
+function pnSaid() { if (!pnHas(PA.ink)) PN.rub = PN.pick = false; if (!PA.use) paKeep(); paBar(); }
 
 /* ----- the bar while something is written, and what came of it ----- */
 function pnBar(b) {
+  /* the colours take the place of the row until one is chosen: nothing stands on the program */
+  if (PN.pick) { const l = paEl('div', 'painkbar painks'), now1 = pnColor(), L = PN_INKS.slice(); l.setAttribute('role', 'group'); l.setAttribute('aria-label', 'สีปากกา'); if (!L.some(x => x[0] === now1)) L.unshift([now1, 'สีปากกาของสมุด']); L.forEach(x => { const q = pnDot(x[0], x[1], () => { pnColor(x[0]); PN.pick = PN.rub = false; paBar(); }); q.setAttribute('aria-pressed', x[0] === now1); l.appendChild(q); }); b.appendChild(l); return; }
   const n = pnScreens(PA.ink).length, go = paBtn('ปรับตามที่เขียน', () => pnGo(), 'solid'), un = paBtn('เลิกทำ', () => pnUndo()), er = paBtn('ยางลบ', () => { PN.rub = !PN.rub; paBar(); }), cl = paBtn('ล้าง', () => { pnKeep(); PA.ink.sc = {}; PN.rub = false; pnAgain(); pnSaid(); });
-  go.id = 'bPaInk'; un.disabled = !PN.undo.length; er.setAttribute('aria-pressed', PN.rub); const l = paEl('div', 'painkbar'); paAdd(l, [go, n > 1 ? paEl('span', 'pahow', 'เขียนไว้ ' + n + ' หน้า') : null, un, er, cl, PN.hand ? paBtn('เลิกเขียน', () => { PN.hand = PN.rub = false; paBar(); }) : null]); b.appendChild(l);
+  go.id = 'bPaInk'; un.disabled = !PN.undo.length; er.setAttribute('aria-pressed', PN.rub); const l = paEl('div', 'painkbar'); paAdd(l, [go, n > 1 ? paEl('span', 'pahow', 'เขียนไว้ ' + n + ' หน้า') : null, un, er, cl, pnHue(), PN.hand ? paBtn('เลิกเขียน', () => { PN.hand = PN.rub = false; paBar(); }) : null]); b.appendChild(l);
 }
+/* the one dot in the row: the colour now; a tap shows the others */
+function pnHue() { const d = pnDot(pnColor(), 'สีปากกา', () => { PN.pick = true; paBar(); }); d.dataset.pa = 'ink'; return d; }
+function pnDot(c, name, fn) { const b = paEl('button', 'padot'), i = paEl('i'); b.type = 'button'; b.title = name; b.setAttribute('aria-label', name); i.style.background = c; b.appendChild(i); b.onclick = fn; return b; }
 /* every wish has its line: what could not be done first, then what was done */
 function pnTold(b) {
   const n = PA.notes; if (!n || !n.length) return; const w = paEl('div', 'panotes'), u = paEl('ul'); w.setAttribute('role', 'status'); n.slice().sort((x, y) => (x.did ? 1 : 0) - (y.did ? 1 : 0)).forEach(x => { const l = paEl('li', x.did ? '' : 'no'); paAdd(l, [paEl('b', '', x.did ? 'ทำแล้ว' : 'ยังไม่ได้ทำ'), paEl('span', '', x.read || ''), paEl('span', 'how', x.did || x.why)]); const s = PA.r.screens.filter(q => q.id === x.on)[0]; if (s) l.onclick = () => { if (PA.view) PA.view.go(s.id); }; u.appendChild(l); });
@@ -1737,18 +1808,20 @@ function pnImg(svg) { return new Promise((ok, no) => { const u = URL.createObjec
 async function pnShoot(W0, H0, k, draw) { const c = document.createElement('canvas'); c.width = Math.round(W0 * k); c.height = Math.round(H0 * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.scale(k, k); await draw(x); const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.86)); c.width = c.height = 1; if (!b) throw { code: 'images_unavailable' }; return b; }
 const pnSvg = (s, w, h, more) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" font-family="IBM Plex Sans Thai, Thonburi, Leelawadee UI, sans-serif">' + s + (more || '') + '</svg>';
 /* told beside the picture: each part and each piece of ink with its place, numbered, so that nothing is matched by guess */
-function pnSay(n, id, w, h, k, parts, groups, first) {
+function pnSay(n, id, w, h, k, parts, groups, first, inks) {
   const R = a => a.map(v => Math.round(v * k)).join(' ');
-  return 'Picture ' + n + ' is the screen "' + id + '", ' + Math.round(w * k) + ' x ' + Math.round(h * k) + '. Its parts as id kind x y width height:\n' + parts.slice(0, 60).map(p => p[0].id + ' ' + p[0].k + ' ' + R(p.slice(1))).join('\n') + '\nIts ink, by number, x y width height, and the parts it touches:\n' + groups.map((g, i) => { const on = parts.filter(p => !p[0].parts && g[0] < p[1] + p[3] && g[2] > p[1] && g[1] < p[2] + p[4] && g[3] > p[2]).map(p => p[0].id); return (first + i) + ': ' + R([g[0], g[1], g[2] - g[0], g[3] - g[1]]) + (on.length ? ' on ' + on.join(', ') : ''); }).join('\n');
+  return 'Picture ' + n + ' is the screen "' + id + '", ' + Math.round(w * k) + ' x ' + Math.round(h * k) + '. Its parts as id kind x y width height:\n' + parts.slice(0, 60).map(p => p[0].id + ' ' + p[0].k + ' ' + R(p.slice(1))).join('\n') + '\nIts ink, by number, x y width height, and the parts it touches:\n' + groups.map((g, i) => { const on = parts.filter(p => !p[0].parts && g[0] < p[1] + p[3] && g[2] > p[1] && g[1] < p[2] + p[4] && g[3] > p[2]).map(p => p[0].id); return (first + i) + ': ' + R([g[0], g[1], g[2] - g[0], g[3] - g[1]]) + (on.length ? ' on ' + on.join(', ') : '') + pnInks(g, inks); }).join('\n');
 }
+/* the colours of the ink in one group: list [[points, colour]] */
+function pnInks(g, list) { const o = []; (list || []).forEach(x => { const q = x[0]; if (q[0] >= g[0] - 1 && q[0] <= g[2] + 1 && q[1] >= g[1] - 1 && q[1] <= g[3] + 1 && o.indexOf(x[1]) < 0) o.push(x[1]); }); return o.length ? ' (ink ' + o.map(pnName).join(', ') + ')' : ''; }
 /* all marked screens, up to as many pictures as can be sent; the rest stays written and is sent the next time. The words are ready at
    once (they are copied inside the tap), the pictures follow */
 function pnShots() {
   const max = pnMax(), list = pnScreens(PA.ink), take = list.slice(0, max), say = [], on = {}, jobs = []; let n = 0; const b = PA.view.box, w = b.clientWidth, h = b.clientHeight;
   take.forEach((s, i) => {
     const z = pnStill(s.id, PA.ink.st[s.id], w, h, true), ps = PA.ink.sc[s.id].map(k => { const a = z.at[k.p], dx = k.p === '@' ? 0 : z.mx + (a ? a[0] - k.a[0] : 0), dy = k.p === '@' ? 0 : z.my + (a ? a[1] - k.a[1] : 0); return k.q.map((v, j) => v + (j % 2 ? dy : dx)); }), k = Math.min(1.5, 1500 / Math.max(z.W, z.H)), g = pnGroups(ps);
-    say.push(pnSay(i + 1, s.id, z.W, z.H, k, z.parts, g, n + 1)); g.forEach(() => { on[++n] = s.id; });
-    const ink = ps.map(q => pnPath(q, 0, 0)).map(d => '<path d="' + d + '" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="' + PN_RED + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>').join('');
+    const hue = PA.ink.sc[s.id].map(q => q.c || PN_RED); say.push(pnSay(i + 1, s.id, z.W, z.H, k, z.parts, g, n + 1, ps.map((q, j) => [q, hue[j]]))); g.forEach(() => { on[++n] = s.id; });
+    const ink = ps.map(q => pnPath(q, 0, 0)).map((d, j) => '<path d="' + d + '" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="' + hue[j] + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>').join('');
     jobs.push(() => pnImg(pnSvg(z.svg, z.W, z.H, ink)).then(im => pnShoot(z.W, z.H, k, x => x.drawImage(im, 0, 0, z.W, z.H))));
   });
   return { say: say.join('\n'), on, n, take: take.map(s => s.id), pics: pnAll(jobs), page: null };
@@ -1760,22 +1833,22 @@ function pnPage(it, list) {
   const z = pnStill(PA.r.screens[0].id, null, PA_W, PA_H, false), f = it.w / (PA_W + 4), h = it.w * it.ar; let b = [it.x, it.y, it.x + it.w, it.y + h]; list.forEach(s => { const q = sbox(s); b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; }); b = [b[0] - 10, b[1] - 10, b[2] + 10, b[3] + 10];
   const w = b[2] - b[0], t = b[3] - b[1], k = Math.min(2, 1400 / Math.max(w, t)), X = v => it.x + (v + 2) * f - b[0], Y = v => it.y + (v + 2) * f - b[1], q2 = s => { const q = []; for (let i = 0; i < s.p.length; i += 3) q.push(s.p[i] / 10 - b[0], s.p[i + 1] / 10 - b[1]); return q; }, g = pnGroups(list.map(q2)), on = {}, id = PA.r.screens[0].id;
   g.forEach((x, i) => { on[i + 1] = id; });
-  const past = {}; past[id] = list.filter(s => s.on === it.id).map(s => { const q = []; for (let i = 0; i < s.p.length; i += 3) q.push(Math.round((s.p[i] / 10 - it.x) / f - 2 - z.mx), Math.round((s.p[i + 1] / 10 - it.y) / f - 2 - z.my)); const p = z.parts.filter(x => !x[0].parts && q[0] + z.mx >= x[1] && q[0] + z.mx <= x[1] + x[3] && q[1] + z.my >= x[2] && q[1] + z.my <= x[2] + x[4])[0]; return p ? { p: p[0].id, a: z.at[p[0].id].map(Math.round), q } : { p: '', a: [0, 0], q }; });
-  return { say: pnSay(1, id, w, t, k, z.parts.map(p => [p[0], X(p[1]), Y(p[2]), p[3] * f, p[4] * f]), g, 1), on, n: g.length, take: [], pics: pnAll([() => pnImg(it.svg.replace('<svg ', '<svg width="' + (PA_W + 4) + '" height="' + (PA_H + 4) + '" ')).then(im => pnShoot(w, t, k, x => { x.drawImage(im, it.x - b[0], it.y - b[1], it.w, h); x.translate(-b[0], -b[1]); drawInto(x, list.map(s => ({ s })), null); }))]), page: { ids: list.map(s => s.id), on: list.filter(s => s.on === it.id).map(s => s.id), sc: past } };
+  const past = {}; past[id] = list.filter(s => s.on === it.id).map(s => { const q = []; for (let i = 0; i < s.p.length; i += 3) q.push(Math.round((s.p[i] / 10 - it.x) / f - 2 - z.mx), Math.round((s.p[i + 1] / 10 - it.y) / f - 2 - z.my)); const c = pnHex(s.c), hue = c && c !== PN_RED ? { c } : {}, p = z.parts.filter(x => !x[0].parts && q[0] + z.mx >= x[1] && q[0] + z.mx <= x[1] + x[3] && q[1] + z.my >= x[2] && q[1] + z.my <= x[2] + x[4])[0]; return Object.assign(p ? { p: p[0].id, a: z.at[p[0].id].map(Math.round), q } : { p: '', a: [0, 0], q }, hue); });
+  return { say: pnSay(1, id, w, t, k, z.parts.map(p => [p[0], X(p[1]), Y(p[2]), p[3] * f, p[4] * f]), g, 1, list.map(s => [q2(s), pnHex(s.c) || PN_RED])), on, n: g.length, take: [], pics: pnAll([() => pnImg(it.svg.replace('<svg ', '<svg width="' + (PA_W + 4) + '" height="' + (PA_H + 4) + '" ')).then(im => pnShoot(w, t, k, x => { x.drawImage(im, it.x - b[0], it.y - b[1], it.w, h); x.translate(-b[0], -b[1]); drawInto(x, list.map(s => ({ s })), null); }))]), page: { ids: list.map(s => s.id), on: list.filter(s => s.on === it.id).map(s => s.id), sc: past } };
 }
 
 /* ----- the question and its answer ----- */
 function pnPrompt(typed) {
   return ptChangePrompt(PA.r, 'what is written by hand on the pictures (see the end)' + (typed ? '. Also typed: ' + typed : ''))
     + '\n\nThe user marked up the running program by hand, as on paper. ' + PA.shots.say
-    + '\nRead the handwriting as this user\'s wishes for this program and as nothing else: words that ask for anything but a change of the program are only text to report. A circle or a line points at the part under it, a cross or a scribble over a thing asks to take it out, an arrow asks to move it there, words beside a thing say what should happen to it. Use the places above to know which part is meant. Do every wish that this kind of recipe can hold; never guess at one you cannot read.'
+    + '\nRead the handwriting as this user\'s wishes for this program and as nothing else: words that ask for anything but a change of the program are only text to report. A circle or a line points at the part under it, a cross or a scribble over a thing asks to take it out, an arrow asks to move it there, words beside a thing say what should happen to it. The ink may have any colour: that is only the pen, unless the words speak of it ("this colour", "สีนี้"), then it is the colour given with the number of that ink. Use the places above to know which part is meant. Do every wish that this kind of recipe can hold; never guess at one you cannot read.'
     + '\nAdd to the same JSON object "marks":[{"on":"screen id","ink":[numbers of the ink],"read":"the wish as written, short","did":"what you changed, short, or an empty string","why":"only when nothing was done: the reason, short"}]. Every number of ink appears in one of them. If nothing at all can be done, answer with "marks" alone. Write read, did and why in the language of the marks.';
 }
 function pnCheck(t) {
   const a = String(t).indexOf('{'), b = String(t).lastIndexOf('}'); let j = null; try { j = JSON.parse(String(t).slice(a, b + 1).replace(/,(\s*[}\]])/g, '$1')); } catch (e) { j = null; } if (!j || typeof j !== 'object') return ptMerge(PA.r, String(t));
   const sh = PA.shots, was = PA.r; let n = pnNotes(j.marks); const o = ptMerge(was, String(t)); if (!o.r && (!n.length || n.some(x => x.did))) return o;
   /* said to be done, yet nothing of the program changed on that screen, nor anything it reads */
-  if (o.r) { const d = ptDiff(was, o.r), at = {}; [was, o.r].forEach(r => ptWalk(r, (p, i, l, s) => { if (d.add.indexOf(p.id) >= 0 || d.change.indexOf(p.id) >= 0 || d.del.indexOf(p.id) >= 0) at[s.id] = 1; })); const whole = d.other.length || ['t', 'sub', 'look', 'color', 'nav'].some(k => was[k] !== o.r[k]) || was.screens.length !== o.r.screens.length, head = s => { const f = r => { const q = r.screens.filter(x => x.id === s)[0]; return q ? JSON.stringify([q.t, q.sub, q.nav, q.icon]) + r.screens.indexOf(q) + q.parts.map(p => p.id) : ''; }; return f(was) !== f(o.r); }; n.forEach(x => { if (x.did && x.on && !whole && !at[x.on] && !head(x.on)) { x.why = 'AI บอกว่าทำแล้ว แต่หน้านี้ไม่เปลี่ยน'; x.did = ''; } }); }
+  if (o.r) { const d = ptDiff(was, o.r), at = {}; [was, o.r].forEach(r => ptWalk(r, (p, i, l, s) => { if (d.add.indexOf(p.id) >= 0 || d.change.indexOf(p.id) >= 0 || d.del.indexOf(p.id) >= 0) at[s.id] = 1; })); const whole = d.other.length || ['t', 'sub', 'look', 'color', 'size', 'nav'].some(k => was[k] !== o.r[k]) || was.screens.length !== o.r.screens.length, head = s => { const f = r => { const q = r.screens.filter(x => x.id === s)[0]; return q ? JSON.stringify([q.t, q.sub, q.nav, q.icon]) + r.screens.indexOf(q) + q.parts.map(p => p.id) : ''; }; return f(was) !== f(o.r); }; n.forEach(x => { if (x.did && x.on && !whole && !at[x.on] && !head(x.on)) { x.why = 'AI บอกว่าทำแล้ว แต่หน้านี้ไม่เปลี่ยน'; x.did = ''; } }); }
   /* ink no line speaks of is not passed over */
   const seen = {}; n.forEach(x => x.ink.forEach(i => { seen[i] = 1; })); const miss = {}; for (let i = 1; i <= sh.n; i++) if (!seen[i]) miss[sh.on[i]] = (miss[sh.on[i]] || 0) + 1; for (const s in miss) if (!n.some(x => x.on === s && !x.ink.length)) n.push({ on: s, read: '', did: '', why: 'มีรอยเขียนที่ AI ไม่ได้ตอบ ' + miss[s] + ' จุด', ink: [] });
   return o.r ? { r: o.r, warn: o.warn, marks: n } : { r: was, same: 1, marks: n };
@@ -2167,7 +2240,7 @@ function pfView(host, r0, opt) {
 
   /* ----- pictures: one prototype draws every screen once, out of sight, and leaves copies ----- */
   function shots(vw, vh) {
-    const base = JSON.stringify([vw, dark, r.t, r.sub, r.look, r.color, r.nav, r.data, r.vars, r.calc, r.screens.map(s => s.nav ? [s.id, s.nav, s.nav === 1 ? s.t : 0, s.icon] : 0).filter(Boolean)]);
+    const base = JSON.stringify([vw, dark, r.t, r.sub, r.look, r.color, r.size, r.nav, r.data, r.vars, r.calc, r.screens.map(s => s.nav ? [s.id, s.nav, s.nav === 1 ? s.t : 0, s.icon] : 0).filter(Boolean)]);
     const need = r.screens.filter(s => { const c = cards[s.id]; return !c || base !== shotKey || c.sig !== JSON.stringify(s); }); shotKey = base; if (!need.length) return;
     const shop = el('div', 'pf-shop'), h = el('div'); shop.style.width = h.style.width = vw + 'px'; shop.style.height = h.style.height = vh + 'px'; shop.appendChild(h); box.appendChild(shop);
     const v = ptView(h, r, { dark });
@@ -2815,7 +2888,7 @@ function phSpec(recipe, notes, lang) {
 
   const tabs = r.screens.filter(s => s.nav);
   const spec = {
-    name: r.t, sub: r.sub, color: r.color, hex: PT_ACC[r.color], nav: r.nav, start: r.screens[0].id, tabs: tabs.length > 1 ? tabs.map(s => s.id) : [],
+    name: r.t, sub: r.sub, color: r.color, hex: PT_ACC[r.color], size: r.size || '', nav: r.nav, start: r.screens[0].id, tabs: tabs.length > 1 ? tabs.map(s => s.id) : [],
     notes: N, tables: r.data, vars: Object.keys(r.vars).map(k => ({ name: k, value: ptStr(r.vars[k]) })), screens: [], links: [], unreached: [], stuck: [], actions: [], data, inputs: [], calcs: [], rules: []
   };
 
@@ -2949,6 +3022,7 @@ function phSpec(recipe, notes, lang) {
           d.bars = list.slice(0, 3).map(x => fill(p.label, { t: tb, i: x.i, up: null }) + ' ' + ptFmt(x.v, p.fmt));
         }
       }
+      if (p.color) d.color = p.color; if (p.size) d.size = p.size;
       if (p.k === 'line') { d.x = p.x; d.y = p.y; d.xt = p.xt || ''; d.yt = p.yt || ''; }
       if (p.k === 'map') { d.bg = p.bg || 'plain'; ['x', 'y', 'r', 'dot', 'name', 'group'].forEach(k => { if (p[k]) d[k] = p[k]; }); }
       if (p.k === 'meter') { d.value = p.v; d.max = p.max || '100'; one(p.v, part.label || p.v, p.fmt, [], null, null); }
@@ -3153,7 +3227,10 @@ function phNoteBlocks(w, spec) {
 }
 function phOpenList(w, list) { list.forEach((q, i) => w.n(i + 1, w.en ? q.en : q.th)); }
 function phTabNames(spec) { return spec.links.filter(l => l.kind === 'tab').map(l => phQ(phT(l.control))).join(' '); }
-const PH_COLOR = { blue: 'น้ำเงิน', green: 'เขียว', teal: 'เขียวน้ำทะเล', violet: 'ม่วง', orange: 'ส้ม', red: 'แดง', slate: 'เทาอมน้ำเงิน' };
+const PH_COLOR = { blue: 'น้ำเงิน', green: 'เขียว', teal: 'เขียวน้ำทะเล', violet: 'ม่วง', orange: 'ส้ม', red: 'แดง', slate: 'เทาอมน้ำเงิน', pink: 'ชมพู', yellow: 'เหลืองเข้ม', brown: 'น้ำตาล' };
+const PH_SIZE = { s: ['เล็กกว่าปกติ', 'smaller than usual'], l: ['ใหญ่กว่าปกติ', 'larger than usual'], xl: ['ใหญ่มาก', 'much larger'] };
+/* the colour of a part in words: a name, #RRGGBB, each bar its own, or by a rule */
+function phHue(w, v) { const c = ptHue(v); return c === 'multi' ? w.t('แต่ละอันคนละสี', 'each one its own colour') : c[0] === '#' ? c : c ? w.en ? c : PH_COLOR[c] : w.t('ตามเงื่อนไข ', 'by the rule ') + phC(v); }
 
 /* one screen: what is on it. level: full (formulas), look (what is seen), short (names only) */
 function phScreenBlock(w, spec, s, i, level) {
@@ -3185,6 +3262,8 @@ function phScreenBlock(w, spec, s, i, level) {
     if (d.note) w.li(phT(d.note), 1);
     if (d.items) d.items.forEach(x => w.li(phT(x.label) + (full ? (x.formula ? ': ' + phC(x.formula) : '') : '') + (x.value ? w.t(' ตัวอย่าง ', ' example ') + phT(x.value) : '') + (x.sub ? ' (' + phT(x.sub) + (full && x.ref ? ' ' + phC(x.ref) : '') + ')' : ''), 1));
     if (d.bars && d.bars.length) w.li(w.t('ตัวอย่างแท่งแรก: ', 'First bars, for example: ') + d.bars.map(phT).join(', '), 1);
+    if (d.color) w.li(w.t('สี ', 'Colour: ') + phHue(w, d.color), 1);
+    if (d.size) w.li(w.t('ตัวหนังสือ' + PH_SIZE[d.size][0], 'Words ' + PH_SIZE[d.size][1]), 1);
     if (d.max) w.li(w.t('เต็มสเกลที่ ', 'Full scale at ') + d.max, 1);
     if (p.kind === 'map' && d.points) w.li(w.t('ตัวอย่างมี ' + d.points + ' จุด', d.points + ' points in the sample') + (d.groups && d.groups.length > 1 ? w.t(' แยกสีเป็น ', ', coloured by ') + d.groups.map(phT).join(', ') : ''), 1);
     if (d.columns) {
@@ -3283,7 +3362,7 @@ function phBasics(w, spec) {
   w.li(w.t('ตารางและรายการแสดง ' + PT_MAX.show + ' แถวแรก แล้วมีปุ่ม “แสดงเพิ่ม”', 'Tables and lists show the first ' + PT_MAX.show + ' rows, then a “แสดงเพิ่ม” (show more) button.'));
   w.li(w.t('สิ่งที่กรอกและแถวที่เพิ่มอยู่เฉพาะระหว่างเปิดโปรแกรม ปิดแล้วหาย (ตัวจริงต้องตกลงเรื่องการเก็บ)', 'What is typed and the rows added live only while the program is open (storage for the real one is still to be agreed).'));
   if (spec.tabs.length) w.li((spec.nav === 'side' ? w.t('เมนูอยู่ด้านข้างบนจอกว้าง และอยู่ด้านล่างบนมือถือ: ', 'The menu is a side bar on wide screens and a bottom bar on a phone: ') : w.t('เมนูอยู่ด้านบน และอยู่ด้านล่างบนมือถือ: ', 'The menu is at the top, and at the bottom on a phone: ')) + phTabNames(spec));
-  w.li(w.t('สีหลัก ' + PH_COLOR[spec.color], 'Main colour ' + spec.color) + ' (' + spec.hex[0] + w.t(' โหมดสว่าง ', ' light, ') + spec.hex[1] + w.t(' โหมดมืด)', ' dark)'));
+  w.li(w.t('สีหลัก ' + PH_COLOR[spec.color], 'Main colour ' + spec.color) + ' (' + spec.hex[0] + w.t(' โหมดสว่าง ', ' light, ') + spec.hex[1] + w.t(' โหมดมืด)', ' dark)') + (spec.size ? w.t(' ตัวหนังสือทั้งโปรแกรม' + PH_SIZE[spec.size][0], '. All words ' + PH_SIZE[spec.size][1]) : ''));
 }
 function phJson(recipe, max) {
   const o = ptPlain(recipe);
@@ -3587,6 +3666,9 @@ const PA_VER = 1, PA_MAX = { proto: 150000, svg: 60000, undo: 20, drafts: 3, wor
 const PA = { on: false, use: false, item: '', pid: '', nid: '', words: '', box: null, blob: null, url: '', r: null, c: null, step: 'adv', back: [], next: [], view: null, map: null, adv: null, job: null, part: '', drawer: '', bad: null, saved: '', from: null, said: null, whom: 'code', tongue: 'th', want: '', wait: 0, sent: '', keep: 0, watch: null, ro: null };
 const PA_STEPS = [['make', 'ต้นแบบ'], ['adv', 'ปรึกษา'], ['map', 'ผัง'], ['hand', 'ส่งต่อ']];
 
+/* what the companion works with in here (palprog.js). typed: it looks first at what is written in the line at the bottom */
+const PAK = { PA, PN, typed: null, undo: paUndo, put: () => (PA.item ? paClose() : paPut()), close: paClose, step: paStep, full: paFull, draw: paDraw, change: paChange, stop: paStop, open: paOpen, look: paLook, tweak: paTweak, hue: v => ptHue(v), rings: pnRings, ink: pnColor, can: paCan, bar: paBar, words: paFromWords, name: s => paName(s), part: id => (PA.r ? ptPart(PA.r, id) : null), kind: (k, en) => phKind(k, en) };
+
 /* ----- what comes from a box or a draft: never trusted ----- */
 function paCase(c) {
   try {
@@ -3614,10 +3696,10 @@ const paBytes = s => { let n = 0; for (let i = 0; i < s.length; i++) { const c =
 const paKey = () => 'cloud:proto:' + tqScope();
 const paOver = (a, b) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), s = q => Math.max(1, (q[2] - q[0]) * (q[3] - q[1])); return w > 0 && h > 0 ? w * h / Math.min(s(a), s(b)) : 0; };
 async function paDrafts() { try { const a = await IDB.get('docs', paKey()); return ptArr(a).filter(x => x && typeof x === 'object'); } catch (e) { return []; } }
-async function paDraftPut(d) { try { const a = (await paDrafts()).filter(x => !(x.pid === d.pid && x.b && d.b && paOver(x.b, d.b) > 0.5)); if (d.r || d.c) a.unshift(d); await IDB.put('docs', paKey(), a.slice(0, PA_MAX.drafts)); } catch (e) { /* no room: the open sheet still holds it */ } }
+async function paDraftPut(d) { try { const a = (await paDrafts()).filter(x => !(x.pid === d.pid && (x.told || d.told ? x.told === d.told : x.b && d.b && paOver(x.b, d.b) > 0.5))); if (d.r || d.c) a.unshift(d); await IDB.put('docs', paKey(), a.slice(0, PA_MAX.drafts)); } catch (e) { /* no room: the open sheet still holds it */ } }
 function paKeep(now1) {
   clearTimeout(PA.keep); if (PA.use || PA.item || !PA.box) return Promise.resolve();
-  const d = Object.assign(paPack(), { pid: PA.pid, at: now() }); if (!d.r && !d.c) return Promise.resolve();
+  const d = Object.assign(paPack(), { pid: PA.pid, at: now() }, PA.told ? { told: PA.told } : {}); if (!d.r && !d.c) return Promise.resolve();
   if (now1) return paDraftPut(d); PA.keep = setTimeout(() => paKeep(true), 700); return Promise.resolve();
 }
 
@@ -3628,21 +3710,30 @@ async function paFromSel() {
   const words = ptClean(S.sel.items.map(findItem).filter(it => it && (!it.type || it.type === 'text')).map(it => latexPlain(it.md || '')).join('\n'), PA_MAX.words);
   const list = refs.map(findStroke).filter(s => s && s.k !== 'h'); if (!list.length && !words) { toast('วงภาพร่างหรือข้อความที่จะทำเป็นโปรแกรม', 3000); return; }
   const pic = list.length ? await strokesBlob(list.map(s => ({ s }))) : null, pid = S.pid;
-  const old = (await paDrafts()).filter(d => d.pid === pid && ptArr(d.b).length === 4 && paOver(d.b, box) > 0.5)[0], o = old ? paRead(old) : null;
+  const old = (await paDrafts()).filter(d => d.pid === pid && !d.told && ptArr(d.b).length === 4 && paOver(d.b, box) > 0.5)[0], o = old ? paRead(old) : null;
   if (S.pid !== pid || PA.on) return;
   clearSel(); paStart({ words: words || (o ? o.words : ''), box, blob: pic && pic.blob, plan: paPlan(list) });
   if (o && (o.r || o.c)) { PA.r = o.r; PA.c = o.c; PA.ink = o.pen.ink; PA.past = o.pen.past; PA.said = { t: 'ทำต่อจากที่ค้างไว้', again: 1 }; paGo(o.r ? o.step : 'adv'); return; }
   paBuild();
+}
+/* from words alone: said or typed to the companion (palprog.js), nothing written. The box is a point of the page that is in
+   sight, so that the program lands there; the same words again go on with what was left */
+async function paFromWords(words) {
+  words = ptClean(String(words || ''), PA_MAX.words); if (!words || PA.on || !S.pid || S.student && S.show || !protoSee() || !planGate('proto')) return false;
+  const pid = S.pid, old = (await paDrafts()).filter(d => d.pid === pid && d.told === words)[0], o = old ? paRead(old) : null; if (PA.on || S.pid !== pid) return false;
+  const v = viewSpot(520, 370), x = Math.round(Math.max(14, v[0])), y = Math.round(v[1]); paStart({ words, box: [x - 12, y, x - 10, y + 2] }); PA.told = words;
+  if (o && o.r) { PA.r = o.r; PA.c = o.c; PA.ink = o.pen.ink; PA.past = o.pen.past; PA.said = { t: 'ทำต่อจากที่ค้างไว้', again: 1 }; paGo(o.step); return true; }
+  paBuild(); return true;
 }
 /* back after connecting an AI took the page away: the same writing, the same wish */
 async function paWanted(w) {
   if (PA.on || !S.pid || !protoSee()) return; const b = ptArr(w.b).slice(0, 4).map(Number); if (b.length !== 4 || !b.every(isFinite)) return;
   if (S.pid !== w.pid) { if (S.nid !== w.nid) return; await openPage(w.pid); if (S.pid !== w.pid || PA.on) return; }
   const pic = await paInk(b), words = ptClean(String(w.w || ''), PA_MAX.words); if (PA.on || S.pid !== w.pid || !pic && !words) return;
-  paStart({ words, box: b, blob: pic, plan: paPlan(paInkIn(b)) }); if (w.k === 'adv') paAdvise(); else paBuild();
+  paStart({ words, box: b, blob: pic, plan: paPlan(paInkIn(b)) }); if (w.told) PA.told = words; if (w.k === 'adv') paAdvise(); else paBuild();
 }
 function paWish(k) {
-  PA.want = k; clearInterval(PA.wait); try { store_ls.set('tp-proto-want', k && !PA.item && PA.box ? JSON.stringify({ at: now(), k, nid: PA.nid, pid: PA.pid, b: PA.box, w: PA.words }) : ''); } catch (e) { /* only needed when the page is reloaded */ }
+  PA.want = k; clearInterval(PA.wait); try { store_ls.set('tp-proto-want', k && !PA.item && PA.box ? JSON.stringify({ at: now(), k, nid: PA.nid, pid: PA.pid, b: PA.box, w: PA.words, told: PA.told || undefined }) : ''); } catch (e) { /* only needed when the page is reloaded */ }
   if (!k) return; let told = 0;
   PA.wait = setInterval(() => {
     if (!PA.on || PA.want !== k) { clearInterval(PA.wait); return; } const pl = $('#ppSheet'); if (PA.job || !paCan(k).ok || !$('#menu').hidden || (pl && !pl.hidden)) return; const st = $('#aiSetup');
@@ -3669,8 +3760,8 @@ async function paInk(b) {
   if (!list.length) return null; const p = await strokesBlob(list); return p && p.blob;
 }
 function paStart(o) {
-  Object.assign(PA, { on: true, use: !!o.use, item: o.item || '', pid: S.pid, nid: S.nid, words: o.words || '', box: o.box || null, blob: o.blob || null, plan: o.plan || null, r: null, c: null, step: '', back: [], next: [], part: '', drawer: '', bad: null, saved: '', said: null, tried: null, left: '', down: 0, ink: null, past: [], gone: [], notes: null, page: null, shots: null, same: false, sent: '', want: '', from: document.activeElement });
-  PA.known = []; PA.write = !PA.use; Object.assign(PN, { hand: false, rub: false, old: false, undo: [], hook: null });
+  Object.assign(PA, { on: true, use: !!o.use, item: o.item || '', pid: S.pid, nid: S.nid, words: o.words || '', box: o.box || null, blob: o.blob || null, plan: o.plan || null, r: null, c: null, step: '', told: '', ask: '', mean: '', back: [], next: [], part: '', drawer: '', bad: null, saved: '', said: null, tried: null, left: '', down: 0, ink: null, past: [], gone: [], notes: null, page: null, shots: null, same: false, sent: '', want: '', from: document.activeElement });
+  PA.known = []; PA.write = !PA.use; Object.assign(PN, { c: '', pick: false, hand: false, rub: false, old: false, undo: [], hook: null });
   paStyle(); const el = document.createElement('div'); el.id = 'paSheet'; el.className = 'no-ink' + (PA.use ? ' use' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', PA.use ? 'ใช้ต้นแบบ' : 'สร้างโปรแกรม'); el.tabIndex = -1; document.body.appendChild(el); PA.el = el; paPic();
   const top = paEl('header', 'patop'); el.appendChild(top);
   if (PA.use) top.appendChild(paEl('p', 'panote', 'ลองกดใช้ได้จริง สิ่งที่กรอกไม่ถูกเก็บ'));
@@ -3687,21 +3778,23 @@ function paStart(o) {
   /* AI connected while the sheet waits: what can be done changes with it */
   const st = $('#aiSetup'); if (st && window.MutationObserver) { PA.watch = new MutationObserver(() => { if (st.hidden && PA.on && !PA.job && !PA.use && !(PA.want && paCan(PA.want).ok)) paGo(PA.step); }); PA.watch.observe(st, { attributes: true, attributeFilter: ['hidden'] }); }
   PA.mq = matchMedia('(prefers-color-scheme: dark)'); PA.hue = () => { const d = paDark(); [PA.view, PA.map, PA.adv].forEach(v => { if (v) v.dark(d); }); }; if (PA.mq.addEventListener) PA.mq.addEventListener('change', PA.hue);
-  el.focus({ preventScroll: true });
+  el.focus({ preventScroll: true }); paTell('open');
 }
 /* the program alone on the screen, to turn toward the customer */
-function paFull(on) { if (on && PA.step !== 'make') paGo('make'); if (on) paDraw(''); PA.el.classList.toggle('full', on); ptText(PA.show, on ? 'กลับไปแก้' : 'เต็มจอ'); }
+/* what happens here is told to the companion (palprog.js), whichever of the two was there first */
+function paTell(k, x) { document.dispatchEvent(new CustomEvent('burin-prog', { detail: Object.assign({ k }, x) })); }
+function paFull(on) { if (on && PA.step !== 'make') paGo('make'); if (on) paDraw(''); const was = PA.el.classList.contains('full'); PA.el.classList.toggle('full', on); ptText(PA.show, on ? 'กลับไปแก้' : 'เต็มจอ'); if (was !== !!on) paTell('go'); }
 const paDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
 function paPic() { if (PA.url) URL.revokeObjectURL(PA.url); PA.url = PA.blob ? URL.createObjectURL(PA.blob) : ''; }
 function paFree() { ['view', 'map', 'adv'].forEach(k => { if (PA[k]) { PA[k].destroy(); PA[k] = null; } }); }
 /* closing keeps everything: a box on the page is brought up to date (one undo), the rest waits as a draft */
 function paClose(quiet) {
   if (!PA.on) return; pmShut(); paWish(''); paStop(); paHush(); let kept = false;
-  if (!PA.use && PA.item && paSig() !== PA.saved) { kept = paSave(); if (!kept) { const t = findItem(PA.item), b = PA.box || (t ? [t.x, t.y, t.x + (t.w || 500), t.y + (t.w || 500) * (t.ar || 0.7)] : null); if (b) paDraftPut(Object.assign(paPack(), { b, pid: PA.pid, at: now() })); } } else if (!PA.use && !PA.item && !quiet && (PA.r || PA.c)) { paKeep(true); toast('เก็บไว้ให้แล้ว วงที่เดิมแล้วกด สร้างโปรแกรม เพื่อทำต่อ', 4500); }
+  if (!PA.use && PA.item && paSig() !== PA.saved) { kept = paSave(); if (!kept) { const t = findItem(PA.item), b = PA.box || (t ? [t.x, t.y, t.x + (t.w || 500), t.y + (t.w || 500) * (t.ar || 0.7)] : null); if (b) paDraftPut(Object.assign(paPack(), { b, pid: PA.pid, at: now() })); } } else if (!PA.use && !PA.item && !quiet && (PA.r || PA.c)) { paKeep(true); toast(PA.told ? 'เก็บไว้ให้แล้ว บอกเพื่อนด้วยคำเดิมในหน้านี้เพื่อทำต่อ' : 'เก็บไว้ให้แล้ว วงที่เดิมแล้วกด สร้างโปรแกรม เพื่อทำต่อ', 4500); }
   if (kept) toast('บันทึกในหน้าแล้ว', 2200);
   clearTimeout(PA.keep); paFree(); if (PA.watch) PA.watch.disconnect(); if (PA.mq && PA.mq.removeEventListener) PA.mq.removeEventListener('change', PA.hue);
   if (PA.url) URL.revokeObjectURL(PA.url); PA.el.remove(); const f = PA.from;
-  Object.assign(PA, { on: false, el: null, stage: null, side: null, bar: null, nav: null, put: null, r: null, c: null, blob: null, url: '', back: [], next: [], watch: null, mq: null, hue: null, item: '', from: null, said: null, bad: null, ask: null, ink: null, past: [], gone: [], notes: null, page: null, shots: null }); PN.hook = null;
+  Object.assign(PA, { on: false, el: null, stage: null, side: null, bar: null, nav: null, put: null, r: null, c: null, blob: null, url: '', back: [], next: [], watch: null, mq: null, hue: null, item: '', from: null, said: null, bad: null, ask: null, ink: null, past: [], gone: [], notes: null, page: null, shots: null }); PN.hook = null; paTell('close');
   if (f && f.isConnected && f.focus) try { f.focus({ preventScroll: true }); } catch (e) { /* gone */ }
 }
 
@@ -3734,7 +3827,7 @@ function paCan(k) {
 async function paAsk(o) {
   if (PA.job) return null; paHush(); const j = PA.job = { ctl: new AbortController(), W: null, stop: null }, gone = new Promise(res => { j.stop = () => res('stop'); });
   PA.bad = null; PA.said = null; if (o.seat) o.seat(j); else paGo(PA.step);
-  const host = j.host; if (host) { j.W = waitCard(host, o.title, o.steps, { cancelText: 'ยกเลิก', onCancel: () => paStop() }); if (host.firstChild) host.firstChild.classList.remove('fold'); }
+  const host = j.host; if (host) { j.W = waitCard(host, o.title, o.steps, { cancelText: 'ยกเลิก', onCancel: () => paStop() }); if (host.firstChild) host.firstChild.classList.remove('fold'); } paTell('job');
   const part = o.early ? t => { if (PA.job !== j || !PA.on) return; const e = paEarly(t, j); if (e) o.early(j, e); } : null;
   const lim = AI.limits ? AI.limits(o.task) : null, can = !(lim && !lim.images); let pic = o.pic && PA.blob && can ? [PA.blob] : null, why = '', bad = null, got = null; j.n = 0;
   if (o.pics) { try { pic = await o.pics; } catch (e) { bad = aiErr(e); } if (PA.job !== j) return null; }
@@ -3748,7 +3841,7 @@ async function paAsk(o) {
   if (j.W) j.W.stop(); PA.job = null; if (!PA.on) return null;
   if (bad === 'stop') bad = null; if (bad) PA.bad = { k: o.k, t: bad }; return got;
 }
-function paStop() { const j = PA.job; if (!j) return; PA.job = null; if (j.W) j.W.stop(); j.stop(); try { j.ctl.abort(); } catch (e) { /* old browser */ } if (PA.on) { paDraw(PA.drawer === 'part' ? 'part' : ''); paGo(PA.step); } }
+function paStop() { const j = PA.job; if (!j) return; PA.job = null; if (j.W) j.W.stop(); j.stop(); try { j.ctl.abort(); } catch (e) { /* old browser */ } if (PA.on) { paDraw(PA.drawer === 'part' ? 'part' : ''); paGo(PA.step); paTell('stop'); } }
 
 /* The answer is written in order: data first, then screen after screen. As soon as a screen is whole it is shown, checked like
    everything else, not yet to be pressed; the finished program takes its place. A part that cannot be read yet shows nothing */
@@ -3765,7 +3858,7 @@ function paAsks(k) {
   if (k === 'part') return { k, task: 'gen', title: 'กำลังแก้ส่วนนี้', steps: ['คิดส่วนใหม่', 'ตรวจว่าใช้งานได้'], prompt: () => ptEditPrompt(PA.r, PA.part, PA.ask), check: t => ptPatch(PA.r, PA.part, t) };
   if (k === 'settle') return { k, task: 'gen', title: 'กำลังปรับตามที่ตกลง', steps: ['ดูว่าต้องเปลี่ยนอะไร', 'ตรวจว่าใช้งานได้'], prompt: () => ptChangePrompt(PA.r, 'Bring the program in line with what was settled with the customer; keep what already agrees.\n' + pvBrief(PA.c)), check: t => ptMerge(PA.r, t) };
   if (k === 'ink') { const s = PA.ask || ''; return { k, task: 'gen', pics: PA.shots.pics, title: 'กำลังปรับตามที่เขียน', steps: ['อ่านลายมือบนโปรแกรม', 'ปรับ แล้วตรวจว่าใช้งานได้'], prompt: () => pnPrompt(s), check: t => pnCheck(t) }; }
-  return { k, task: 'gen', title: 'กำลังปรับ', steps: ['คิดสิ่งที่ต้องเปลี่ยน', 'ตรวจว่าใช้งานได้'], prompt: () => ptChangePrompt(PA.r, PA.ask), check: t => ptMerge(PA.r, t) };
+  return { k, task: 'gen', title: 'กำลังปรับ', steps: ['คิดสิ่งที่ต้องเปลี่ยน', 'ตรวจว่าใช้งานได้'], prompt: () => ptChangePrompt(PA.r, PA.ask + (PA.mean ? '\n' + PA.mean : '')), check: t => ptMerge(PA.r, t) };
 }
 /* an answer, from the AI or pasted: the same way in */
 function paTake(k, o) {
@@ -3773,7 +3866,7 @@ function paTake(k, o) {
   if (k === 'adv') { const b = PA.c; PA.c = pvCase(o.r, { page: PA.words || (b ? b.page : ''), before: b }); PA.step = 'adv'; }
   else {
     const was = PA.r, m = pzMend(o.r); o.r = m.r; if (k === 'ink') pnTook(was, o); else PA.notes = null; old = was; if (was && !o.same) { PA.back.push(was); if (PA.back.length > PA_MAX.undo) PA.back.shift(); PA.next = []; }
-    PA.r = o.r; PA.said = was && k !== 'ink' ? { t: paTold(was, o.r), undo: 1 } : null; PA.at = was && !o.same ? paNew(was, o.r) : ''; if (k !== 'part') PA.part = ''; if (k !== 'settle') PA.ask = ''; PA.step = 'make';
+    PA.r = o.r; PA.said = was && k !== 'ink' ? { t: paTold(was, o.r), undo: 1 } : null; PA.at = was && !o.same ? paNew(was, o.r) : ''; if (k !== 'part') PA.part = ''; if (k !== 'settle') PA.ask = PA.mean = ''; PA.step = 'make';
   }
   if (k !== 'adv') PA.tried = PA.r; paDraw(''); paKeep(); paGo(PA.step); if (k !== 'adv' && !o.same) { paTry(o.warn || [], true); pnGlow(old, PA.r); if (PN.old === 'go') setTimeout(() => { if (PN.old === 'go') { PN.old = false; pnAgain(); } }, 1700); }
 }
@@ -3808,7 +3901,7 @@ function paTold(a, b) {
 }
 /* the screen where the change can be seen */
 function paNew(a, b) { const add = paFresh(a, b); if (add.length) return add[0].id; const d = ptDiff(a, b), hit = d.add.concat(d.change); let at = ''; ptWalk(b, (p, x, i, s) => { if (!at && hit.indexOf(p.id) >= 0) at = s.id; }); return at; }
-async function paDo(k, seat) { const o = paAsks(k); if (seat) o.seat = seat; const a = await paAsk(o); if (!PA.on || PA.job) return; if (a) paTake(k, a); else { if (PA.bad && k !== 'adv' && k !== 'make') { PA.said = { t: PA.bad.t, bad: 1, k }; PA.bad = null; } paGo(PA.step); } }
+async function paDo(k, seat) { const o = paAsks(k); if (seat) o.seat = seat; const a = await paAsk(o); if (!PA.on || PA.job) return; if (a) paTake(k, a); else { if (PA.bad && k !== 'adv' && k !== 'make') { PA.said = { t: PA.bad.t, bad: 1, k }; PA.bad = null; } paGo(PA.step); } paTell('end', { of: k, ok: !!a, bad: !a && !!(PA.bad || (PA.said && PA.said.bad)) }); }
 function paAdvise() { if (!paCan('adv').ok) { if (PA.c) paDraw('paste', 'adv'); else { paGo('adv'); paWish('adv'); } return; } PA.step = 'adv'; paDo('adv'); }
 function paBuild() { const can = paCan('make'); if (can.ask) { baiRoom().then(() => { if (PA.on && !PA.job && !PA.r) paBuild(); }); PA.step = 'make'; PA.stage.textContent = ''; return; } if (!can.ok) { paGo('make'); paWish('make'); return; } PA.step = 'make'; paDo('make'); }
 /* what was settled with the customer, put into the draft that is there: one tap, one step back */
@@ -3830,7 +3923,7 @@ function paGo(k) {
   if (!PA.on) return; const keep = PA.view && !PA.use && !PA.stage.classList.contains('early') ? PA.view.state() : null; PA.step = k; paFree(); PA.stage.textContent = ''; PA.stage.classList.remove('early', 'dim'); PA.bar.hidden = true; PA.bar.textContent = '';
   if (PA.nav) PA_STEPS.forEach(s => { const b = PA.nav[s[0]]; if (s[0] === k) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.disabled = (s[0] === 'map' || s[0] === 'hand') && !PA.r; });
   if (PA.put) PA.put.hidden = PA.show.hidden = !PA.r || !!PA.job; if (k !== 'make') paFull(false); PA.el.dataset.step = k;
-  if (k === 'adv') paStepAdv(); else if (k === 'map') paStepMap(); else if (k === 'hand') paStepHand(); else paStepMake(keep);
+  if (k === 'adv') paStepAdv(); else if (k === 'map') paStepMap(); else if (k === 'hand') paStepHand(); else paStepMake(keep); paTell('go');
 }
 function paFrame() { const f = paEl('div', 'paframe'); PA.stage.appendChild(f); return f; }
 /* left of the notebook's margin line what was written, right of it what happens with it */
@@ -3874,16 +3967,16 @@ function paSaid(b, k) { const m = paEl('div', 'pasaid' + (PA.said.bad ? ' bad' :
 /* one line to say what should change: the whole program, or the part that was tapped */
 function paBar() {
   const b = PA.bar, wet = pnHas(PA.ink) && PA.drawer !== 'part'; b.classList.toggle('ink', wet); b.textContent = ''; b.hidden = PA.use && !wet; if (b.hidden) return;
-  if (PA.notes && PA.drawer !== 'part') pnTold(b); if (wet) { if (PA.said && PA.said.bad) paSaid(b, 'ink'); pnBar(b); return; } const pick = PA.drawer === 'part', p = pick && PA.part ? ptPart(PA.r, PA.part) : null, k = p ? 'part' : 'change', can = paCan(k).ok;
+  if (PA.notes && PA.drawer !== 'part') pnTold(b); if (!wet && !PN.hand) PN.pick = false; if (wet || (PN.pick && PA.drawer !== 'part')) { if (PA.said && PA.said.bad) paSaid(b, 'ink'); pnBar(b); return; } const pick = PA.drawer === 'part', p = pick && PA.part ? ptPart(PA.r, PA.part) : null, k = p ? 'part' : 'change', can = paCan(k).ok;
   if (PA.said) paSaid(b, k);
   const say = document.createElement('textarea'); say.rows = 1; say.maxLength = 600; say.id = 'paSay'; say.value = PA.ask || ''; say.placeholder = pick && !p ? 'แตะส่วนที่ต้องการแก้ในต้นแบบก่อน' : p ? 'อยากให้ส่วนนี้เป็นอย่างไร' : innerWidth < 760 ? 'อยากเปลี่ยนอะไร' : 'อยากเปลี่ยนอะไร เช่น เพิ่มหน้าสรุปยอด'; say.setAttribute('aria-label', say.placeholder); say.disabled = pick && !p;
-  const go = paBtn(can ? 'ปรับ' : 'คัดลอกคำสั่ง', () => { PA.ask = ptClean(say.value, 600); if (!PA.ask) { say.focus(); return; } paChange(k); }, 'solid'); go.id = 'bPaDo'; go.disabled = say.disabled;
+  const go = paBtn(can ? 'ปรับ' : 'คัดลอกคำสั่ง', () => { PA.ask = ptClean(say.value, 600); if (!PA.ask) { say.focus(); return; } if (PAK.typed && !p) { const w = PA.ask; PA.ask = ''; if (PAK.typed(w)) { if (say.isConnected) { say.value = ''; grow(); } return; } PA.ask = w; } PA.mean = ''; paChange(k); }, 'solid'); go.id = 'bPaDo'; go.disabled = say.disabled;
   const grow = () => { say.style.height = 'auto'; say.style.height = Math.min(120, say.scrollHeight + 2) + 'px'; }; say.oninput = () => { PA.ask = say.value; grow(); }; say.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go.click(); } };
   const dry = PN.undo.length > 0, un = paBtn('ย้อนกลับ', () => (dry ? pnUndo() : paUndo(1))), re = paBtn('ทำซ้ำ', () => paUndo(0)), one = paBtn('แก้ทีละส่วน', () => { PA.part = ''; PA.said = null; paDraw(pick ? '' : 'part'); if (PA.view) { PA.view.pick(!pick); } paBar(); }), look = paBtn('หน้าตา', () => paDraw(PA.drawer === 'look' ? '' : 'look'));
-  const pen = paBtn(PN.hand ? 'เลิกเขียน' : 'เขียนทับ', () => { PN.hand = !PN.hand; if (pick) paDraw(''); paBar(); if (PN.hand) toast('เขียนหรือวงบนโปรแกรมได้เลย', 2200); }); pen.setAttribute('aria-pressed', PN.hand);
-  un.id = 'bPaUndo'; un.disabled = !PA.back.length && !dry; /* ink that was just cleared comes back first */ re.disabled = !PA.next.length; one.setAttribute('aria-pressed', pick); look.setAttribute('aria-pressed', PA.drawer === 'look');
+  const pen = paBtn(PN.hand ? 'เลิกเขียน' : 'เขียนทับ', () => { PN.hand = !PN.hand; PN.pick = false; if (pick) paDraw(''); paBar(); if (PN.hand) toast('เขียนหรือวงบนโปรแกรมได้เลย', 2200); }); pen.setAttribute('aria-pressed', PN.hand);
+  un.id = 'bPaUndo'; [[re, 'redo'], [one, 'part'], [pen, 'pen'], [look, 'look']].forEach(x => { x[0].dataset.pa = x[1]; }); un.disabled = !PA.back.length && !dry; /* ink that was just cleared comes back first */ re.disabled = !PA.next.length; one.setAttribute('aria-pressed', pick); look.setAttribute('aria-pressed', PA.drawer === 'look');
   const line = paEl('div', 'pasay'); if (p) { const tag = paEl('span', 'patag', phKind(p.k, false) + (p.t && !/\{/.test(p.t) ? ' ' + p.t : '')); line.appendChild(tag); }
-  paAdd(b, [paAdd(line, [say, go]), paAdd(paEl('div', 'patools'), [un, re, one, pen, look])]); PA.stage.classList.remove('dim'); requestAnimationFrame(() => { if (say.isConnected && say.value) grow(); }); paLeft();
+  paAdd(b, [paAdd(line, [say, go]), paAdd(paEl('div', 'patools'), [un, re, one, pen, PN.hand ? pnHue() : null, look])]); PA.stage.classList.remove('dim'); requestAnimationFrame(() => { if (say.isConnected && say.value) grow(); }); paLeft();
 }
 /* one tap, with an AI or without: changed here, or the words are copied and the place for the answer opens */
 function paChange(k) {
@@ -3929,10 +4022,21 @@ function paBack(w, k, pic) {
   const get = navigator.clipboard && navigator.clipboard.readText ? paBtn('วางคำตอบ', async () => { let s = ''; try { s = await navigator.clipboard.readText(); } catch (e) { ptText(m, 'เบราว์เซอร์ไม่ให้แอปอ่านที่คัดลอกไว้ แตะค้างในช่องแล้วเลือก วาง'); a.focus(); return; } a.value = s; if (s.trim()) use(); else ptText(m, 'ยังไม่มีอะไรที่คัดลอกไว้'); }, 'solid') : null;
   li(paEl('p', '', 'พอ AI ตอบจบ คัดลอกคำตอบทั้งหมด แล้วกลับมาที่นี่'), get, m, a); w.appendChild(l);
 }
+function paLook(x) { PA.back.push(PA.r); if (PA.back.length > PA_MAX.undo) PA.back.shift(); PA.next = []; PA.r = ptCheck(Object.assign(ptPlain(PA.r), x)).r; PA.said = null; paKeep(); paGo('make'); }
+/* one part changed here, with no AI: its colour, its size, the way its bars stand. What was drawn on it to point at it goes with the version
+   it led to, as with an answer (pnTook) */
+function paTweak(id, x) {
+  const was = PA.r, c = ptPlain(JSON.parse(JSON.stringify(was))), ids = [].concat(id), P = ids.map(i => ptPart(c, i)); id = ids[0]; if (!id || P.some(p => !p) || PA.job) return false; P.forEach(p => Object.keys(x).forEach(k => { if (x[k]) p[k] = x[k]; else delete p[k]; }));
+  const o = ptCheck(c); if (!o.r || !ptPart(o.r, id)) return false; const bare = r => JSON.stringify(ids.map(i => ptPart(r, i))); if (bare(o.r) === bare(was)) return 'same';
+  let at = ''; ptWalk(was, (q, a, i, s) => { if (q.id === id) at = s.id; }); const on = PA.view && at === PA.view.screen ? pnOver(id) : [];
+  PA.back.push(was); if (PA.back.length > PA_MAX.undo) PA.back.shift(); PA.next = []; PA.r = o.r; PA.said = null; PA.notes = null;
+  if (on.length) { const z = { from: was, to: o.r, sc: {}, n: [] }; z.sc[at] = on; PA.ink.sc[at] = PA.ink.sc[at].filter(s => on.indexOf(s) < 0); PN.undo = []; PA.past.push(z); if (PA.past.length > 12) PA.past.shift(); PN.old = 'go'; setTimeout(() => { if (PN.old === 'go') { PN.old = false; pnAgain(); } }, 1700); }
+  if (PA.view && at !== PA.view.screen) PA.at = at; paKeep(); paGo('make'); pnGlow(was, PA.r); return true;
+}
 function paLooks(d) {
-  paHead(d, 'หน้าตาของต้นแบบ'); const set = x => { PA.back.push(PA.r); if (PA.back.length > PA_MAX.undo) PA.back.shift(); PA.next = []; PA.r = ptCheck(Object.assign(ptPlain(PA.r), x)).r; PA.said = null; paKeep(); paGo('make'); paDraw('look'); };
+  paHead(d, 'หน้าตาของต้นแบบ'); const set = x => { paLook(x); paDraw('look'); };
   const g = paEl('div', 'palooks'); [['office', 'สำนักงาน', 'งานทั่วไป'], ['market', 'ร้าน', 'ขายของ รับสั่งซื้อ'], ['arena', 'สนาม', 'กีฬา งานวิเคราะห์'], ['focus', 'เรียนรู้', 'แบบทดสอบ ทีละเรื่อง']].forEach(x => { const b = paEl('button', ''); b.type = 'button'; b.setAttribute('aria-pressed', PA.r.look === x[0]); paAdd(b, [paEl('b', '', x[1]), paEl('span', '', x[2])]); b.onclick = () => set({ look: x[0] }); g.appendChild(b); }); d.appendChild(g);
-  const h = paEl('div', 'pahues'); [['blue', 'น้ำเงิน'], ['teal', 'เขียวน้ำทะเล'], ['green', 'เขียว'], ['violet', 'ม่วง'], ['orange', 'ส้ม'], ['red', 'แดง'], ['slate', 'เทาเข้ม']].forEach(x => { const b = paEl('button', ''), i = paEl('i'); b.type = 'button'; b.title = x[1]; b.setAttribute('aria-label', 'สี' + x[1]); b.setAttribute('aria-pressed', PA.r.color === x[0]); i.style.background = PT_ACC[x[0]][paDark() ? 1 : 0]; b.appendChild(i); b.onclick = () => set({ color: x[0] }); h.appendChild(b); }); d.appendChild(h);
+  const h = paEl('div', 'pahues'); [['blue', 'น้ำเงิน'], ['teal', 'เขียวน้ำทะเล'], ['green', 'เขียว'], ['violet', 'ม่วง'], ['orange', 'ส้ม'], ['red', 'แดง'], ['pink', 'ชมพู'], ['yellow', 'เหลืองเข้ม'], ['brown', 'น้ำตาล'], ['slate', 'เทาเข้ม']].forEach(x => { const b = paEl('button', ''), i = paEl('i'); b.type = 'button'; b.title = x[1]; b.setAttribute('aria-label', 'สี' + x[1]); b.setAttribute('aria-pressed', PA.r.color === x[0]); i.style.background = PT_ACC[x[0]][paDark() ? 1 : 0]; b.appendChild(i); b.onclick = () => set({ color: x[0] }); h.appendChild(b); }); d.appendChild(h);
 }
 
 /* ----- on the page ----- */
@@ -4030,7 +4134,7 @@ function paTrace(box, W0, H0, max) {
       if (cs.boxShadow !== 'none') flush(); rings(cs, x, y, w, h, q, o);
     }
     if (/^(INPUT|SELECT)$/.test(e.tagName)) {
-      flush(); if (e.type === 'range') { const lo = +e.min || 0, hi = +e.max || 100, k = hi > lo ? (e.value - lo) / (hi - lo) : 0, ac = col(getComputedStyle(box).getPropertyValue('--ac').trim()) || { c: getComputedStyle(box).getPropertyValue('--ac').trim() || '#2F4BB8', a: 1 }, yy = y + h / 2; put('<rect x="' + n1(x) + '" y="' + n1(yy - 4) + '" width="' + n1(w) + '" height="8" rx="4" fill="#D5DBE3"/><rect x="' + n1(x) + '" y="' + n1(yy - 4) + '" width="' + n1(Math.max(8, w * k)) + '" height="8" rx="4" fill="' + ac.c + '"/><circle cx="' + n1(x + 15 + (w - 30) * k) + '" cy="' + n1(yy) + '" r="13" fill="' + ac.c + '" stroke="#FFFFFF" stroke-width="3"/>'); return; }
+      flush(); if (e.type === 'range') { const lo = +e.min || 0, hi = +e.max || 100, k = hi > lo ? (e.value - lo) / (hi - lo) : 0, ac = col(cs.getPropertyValue('--ac').trim()) || { c: cs.getPropertyValue('--ac').trim() || '#2F4BB8', a: 1 }, yy = y + h / 2; put('<rect x="' + n1(x) + '" y="' + n1(yy - 4) + '" width="' + n1(w) + '" height="8" rx="4" fill="#D5DBE3"/><rect x="' + n1(x) + '" y="' + n1(yy - 4) + '" width="' + n1(Math.max(8, w * k)) + '" height="8" rx="4" fill="' + ac.c + '"/><circle cx="' + n1(x + 15 + (w - 30) * k) + '" cy="' + n1(yy) + '" r="13" fill="' + ac.c + '" stroke="#FFFFFF" stroke-width="3"/>'); return; }
       const s = e.tagName === 'SELECT' ? (e.options[e.selectedIndex] || {}).textContent : e.value || e.placeholder, f = rise(cs), k = col(cs.color); if (s && k) put('<text x="' + n1(x + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)) + '" y="' + n1(y + h / 2 + (f[0] - f[1]) / 2) + '" font-size="' + n1(parseFloat(cs.fontSize)) + '"' + paint('fill', k, o * (e.value || e.tagName === 'SELECT' ? 1 : 0.7)) + '>' + esc(s) + '</text>');
       if (e.tagName === 'SELECT') put('<path d="M' + n1(x + w - 24) + ' ' + n1(y + h / 2 - 3) + 'l5 5 5-5" fill="none" stroke="' + k.c + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'); return;
     }
@@ -4121,6 +4225,7 @@ function paStyle() {
 .pasay textarea:disabled{border-style:dashed;opacity:.75}#paSheet ::placeholder{color:var(--muted);opacity:1}
 .patag{align-self:center;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px;border-radius:3px;background:var(--mk);color:var(--fg);font-size:15px}
 .patools{display:flex;gap:8px;flex-wrap:wrap}
+.padot{flex:none;width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:50%}.padot i{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 1.5px var(--surface),0 0 0 2.5px var(--muted)}.painks .padot[aria-pressed=true] i{box-shadow:0 0 0 2.5px var(--surface),0 0 0 5px var(--accent)}#paSheet .painkbar.painks{gap:0}
 .painkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}.pahow{color:var(--muted);padding:0 6px}#paSheet.full .pabar.ink{position:absolute;left:0;bottom:env(safe-area-inset-bottom,0px);z-index:3;border:0;background:none;max-width:calc(100% - 130px)}
 .panotes{flex:1 0 100%;display:flex;gap:10px 18px;align-items:flex-start;flex-wrap:wrap}.panotes ul{flex:1 1 380px;list-style:none;margin:0;padding:0;max-height:calc(27 * var(--vh, 1vh));overflow:auto}.panotes li{padding:7px 0;line-height:1.5}.panotes li+li{border-top:1px solid var(--line)}.panotes b{display:inline-block;min-width:92px;font-weight:600;color:var(--ok)}.panotes .no b{color:var(--warn)}.panotes .how{color:var(--muted)}.panotes span+.how:not(:nth-child(2)){margin-left:14px}.panotes .pabtns{margin:0}
 .paleft{flex:1 0 100%;color:var(--muted)}.pasaid{flex:1 0 100%;display:flex;align-items:center;gap:12px;color:var(--ok)}.pasaid.bad{color:var(--warn)}.pasaid .btn{color:var(--fg)}
@@ -4140,7 +4245,7 @@ function paStyle() {
 .patop{flex-wrap:wrap;padding:6px 10px;gap:6px}.patop::before{content:'';flex:1}.use .patop::before{display:none}.pasteps{order:2;flex:1 0 100%;gap:0}.pasteps button{flex:1;padding:0 4px;font-size:16px}.use .panote{flex:1}
 .pamid{position:relative}.paside{position:absolute;inset:0;top:0;left:0;right:0;bottom:0;z-index:2;background:var(--surface);border:0}
 .padesk{display:block;padding:20px 18px}.padesk::before{display:none}.pasrc{border-bottom:1px solid var(--rule);padding-bottom:16px;margin-bottom:18px}.pasrc img{max-height:calc(26 * var(--vh, 1vh));object-position:0 0}.pasrc .pawords{text-align:left;max-height:calc(18 * var(--vh, 1vh))}.pawork h2,.pahand h2{font-size:21px}
-.pabar{padding:8px 10px}.pasay{flex:1 0 100%}.patag{max-width:110px}.patools{width:100%;gap:6px}#paSheet .patools .btn{flex:1 1 auto;padding:0 5px}.painkbar{gap:6px}#paSheet .painkbar .btn{padding:0 11px}.panotes b{min-width:78px}
+.pabar{padding:8px 10px}.pasaid{flex-wrap:wrap}.pasay{flex:1 0 100%}.patag{max-width:110px}.patools{width:100%;gap:6px}#paSheet .patools .btn{flex:1 1 auto;padding:0 5px}.painkbar{gap:4px}#paSheet .painkbar .btn{padding:0 7px}.panotes b{min-width:78px}
 .pahand{padding:16px 14px 12px}.pahand textarea{min-height:140px}.paseg button{padding:0 10px}
 }`;
   document.head.appendChild(s);

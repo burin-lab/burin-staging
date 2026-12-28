@@ -200,7 +200,7 @@ const PP_PLANS = [
     has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดและหน้าไม่จำกัด ใช้ได้ 3\u00a0เครื่อง ซิงก์ 5\u00a0GB', 'จอผู้ชมและจอแสดงผลของห้อง', 'ห้องสดไม่จำกัดเวลา ห้องและงานไม่จำกัด', 'ชุดโจทย์ แบบฝึก คลังข้อสอบ ตรวจอัตโนมัติ', 'ตั้งเวลาเห็นงาน เพิ่มข้อหลังมอบงาน', 'สร้างโจทย์ทั้งเล่ม AI อ่านกระดาน', 'ระดับพลังงาน รูปจากตัวเลข ชื่อสารเป็นโครงสร้าง'] },
   { id: 'creator', name: 'ผู้สร้างสื่อ', month: 199, year: 1790, who: 'ทำสื่อที่เคลื่อนที่ได้',
     cmp: ['ไม่จำกัดเล่มและหน้า', '3\u00a0เครื่อง ซิงก์ 20\u00a0GB', 'ไม่จำกัดเวลา มีจอผู้ชม', 'ชุดโจทย์ คลังข้อสอบ ตรวจอัตโนมัติ', 'ไม่จำกัด สัตว์ครบ 87\u00a0ชนิด คนอื่นเห็นเคลื่อนที่ได้'], trial: 30,
-    has: ['ทุกอย่างของแผนผู้นำเสนอ', 'ซิงก์ 20\u00a0GB', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด', 'สัตว์และภาพเดินบนหน้ากระดาษ', 'พิมพ์โจทย์การเคลื่อนที่ แล้วได้แบบจำลอง', 'สตอรี่บอร์ด คำค้นสื่อ ลองดูในห้องจริง (AR)'] }
+    has: ['ทุกอย่างของแผนผู้นำเสนอ', 'ซิงก์ 20\u00a0GB', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด', 'สัตว์และภาพเดินบนหน้ากระดาษ', 'สร้างโปรแกรมจากที่เขียน (ใช้ AI\u00a0เสริม หรือ AI ของคุณเอง)', 'พิมพ์โจทย์การเคลื่อนที่ แล้วได้แบบจำลอง', 'สตอรี่บอร์ด คำค้นสื่อ ลองดูในห้องจริง (AR)'] }
 ];
 /* the lines compared on every card, in this order (cmp above); everything else of a plan (has) is under ดูทั้งหมด */
 const PP_CMP = ['สมุดของตัวเอง', 'เครื่องและพื้นที่', 'ห้องเรียนสด', 'โจทย์และการบ้าน', 'แบบจำลองและสัตว์'];
@@ -260,7 +260,7 @@ function ppCtx() {
 /* what is lost going from one plan to another: the things of PLAN_NEED, in plain words */
 /* things only the owner sees so far (ownerTry in the main file): never named to a customer as something a plan gives or
    takes away. Take the name out of here when it opens for everyone */
-const PP_SOON = { proto: 1 };
+const PP_SOON = {}; /* programs opened to customers 28 Dec 2026 */
 function ppLost(from, to) {
   const out = [];
   Object.keys(PLAN_NEED).forEach((k) => { if (!PP_SOON[k] && planHas(from, k) && !planHas(to, k)) { const t = PLAN_NEED[k][1]; if (out.indexOf(t) < 0) out.push(t); } });
