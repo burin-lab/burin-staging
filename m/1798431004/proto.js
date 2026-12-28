@@ -3587,6 +3587,9 @@ const PA_VER = 1, PA_MAX = { proto: 150000, svg: 60000, undo: 20, drafts: 3, wor
 const PA = { on: false, use: false, item: '', pid: '', nid: '', words: '', box: null, blob: null, url: '', r: null, c: null, step: 'adv', back: [], next: [], view: null, map: null, adv: null, job: null, part: '', drawer: '', bad: null, saved: '', from: null, said: null, whom: 'code', tongue: 'th', want: '', wait: 0, sent: '', keep: 0, watch: null, ro: null };
 const PA_STEPS = [['make', 'ต้นแบบ'], ['adv', 'ปรึกษา'], ['map', 'ผัง'], ['hand', 'ส่งต่อ']];
 
+/* what the companion works with in here (palprog.js). typed: it looks first at what is written in the line at the bottom */
+const PAK = { PA, PN, typed: null, undo: paUndo, put: () => (PA.item ? paClose() : paPut()), close: paClose, step: paStep, full: paFull, draw: paDraw, change: paChange, stop: paStop, open: paOpen, look: paLook, can: paCan, bar: paBar, words: paFromWords, name: s => paName(s), part: id => (PA.r ? ptPart(PA.r, id) : null), kind: (k, en) => phKind(k, en) };
+
 /* ----- what comes from a box or a draft: never trusted ----- */
 function paCase(c) {
   try {
@@ -3614,10 +3617,10 @@ const paBytes = s => { let n = 0; for (let i = 0; i < s.length; i++) { const c =
 const paKey = () => 'cloud:proto:' + tqScope();
 const paOver = (a, b) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), s = q => Math.max(1, (q[2] - q[0]) * (q[3] - q[1])); return w > 0 && h > 0 ? w * h / Math.min(s(a), s(b)) : 0; };
 async function paDrafts() { try { const a = await IDB.get('docs', paKey()); return ptArr(a).filter(x => x && typeof x === 'object'); } catch (e) { return []; } }
-async function paDraftPut(d) { try { const a = (await paDrafts()).filter(x => !(x.pid === d.pid && x.b && d.b && paOver(x.b, d.b) > 0.5)); if (d.r || d.c) a.unshift(d); await IDB.put('docs', paKey(), a.slice(0, PA_MAX.drafts)); } catch (e) { /* no room: the open sheet still holds it */ } }
+async function paDraftPut(d) { try { const a = (await paDrafts()).filter(x => !(x.pid === d.pid && (x.told || d.told ? x.told === d.told : x.b && d.b && paOver(x.b, d.b) > 0.5))); if (d.r || d.c) a.unshift(d); await IDB.put('docs', paKey(), a.slice(0, PA_MAX.drafts)); } catch (e) { /* no room: the open sheet still holds it */ } }
 function paKeep(now1) {
   clearTimeout(PA.keep); if (PA.use || PA.item || !PA.box) return Promise.resolve();
-  const d = Object.assign(paPack(), { pid: PA.pid, at: now() }); if (!d.r && !d.c) return Promise.resolve();
+  const d = Object.assign(paPack(), { pid: PA.pid, at: now() }, PA.told ? { told: PA.told } : {}); if (!d.r && !d.c) return Promise.resolve();
   if (now1) return paDraftPut(d); PA.keep = setTimeout(() => paKeep(true), 700); return Promise.resolve();
 }
 
@@ -3628,21 +3631,30 @@ async function paFromSel() {
   const words = ptClean(S.sel.items.map(findItem).filter(it => it && (!it.type || it.type === 'text')).map(it => latexPlain(it.md || '')).join('\n'), PA_MAX.words);
   const list = refs.map(findStroke).filter(s => s && s.k !== 'h'); if (!list.length && !words) { toast('วงภาพร่างหรือข้อความที่จะทำเป็นโปรแกรม', 3000); return; }
   const pic = list.length ? await strokesBlob(list.map(s => ({ s }))) : null, pid = S.pid;
-  const old = (await paDrafts()).filter(d => d.pid === pid && ptArr(d.b).length === 4 && paOver(d.b, box) > 0.5)[0], o = old ? paRead(old) : null;
+  const old = (await paDrafts()).filter(d => d.pid === pid && !d.told && ptArr(d.b).length === 4 && paOver(d.b, box) > 0.5)[0], o = old ? paRead(old) : null;
   if (S.pid !== pid || PA.on) return;
   clearSel(); paStart({ words: words || (o ? o.words : ''), box, blob: pic && pic.blob, plan: paPlan(list) });
   if (o && (o.r || o.c)) { PA.r = o.r; PA.c = o.c; PA.ink = o.pen.ink; PA.past = o.pen.past; PA.said = { t: 'ทำต่อจากที่ค้างไว้', again: 1 }; paGo(o.r ? o.step : 'adv'); return; }
   paBuild();
+}
+/* from words alone: said or typed to the companion (palprog.js), nothing written. The box is a point of the page that is in
+   sight, so that the program lands there; the same words again go on with what was left */
+async function paFromWords(words) {
+  words = ptClean(String(words || ''), PA_MAX.words); if (!words || PA.on || !S.pid || S.student && S.show || !protoSee() || !planGate('proto')) return false;
+  const pid = S.pid, old = (await paDrafts()).filter(d => d.pid === pid && d.told === words)[0], o = old ? paRead(old) : null; if (PA.on || S.pid !== pid) return false;
+  const v = viewSpot(520, 370), x = Math.round(Math.max(14, v[0])), y = Math.round(v[1]); paStart({ words, box: [x - 12, y, x - 10, y + 2] }); PA.told = words;
+  if (o && o.r) { PA.r = o.r; PA.c = o.c; PA.ink = o.pen.ink; PA.past = o.pen.past; PA.said = { t: 'ทำต่อจากที่ค้างไว้', again: 1 }; paGo(o.step); return true; }
+  paBuild(); return true;
 }
 /* back after connecting an AI took the page away: the same writing, the same wish */
 async function paWanted(w) {
   if (PA.on || !S.pid || !protoSee()) return; const b = ptArr(w.b).slice(0, 4).map(Number); if (b.length !== 4 || !b.every(isFinite)) return;
   if (S.pid !== w.pid) { if (S.nid !== w.nid) return; await openPage(w.pid); if (S.pid !== w.pid || PA.on) return; }
   const pic = await paInk(b), words = ptClean(String(w.w || ''), PA_MAX.words); if (PA.on || S.pid !== w.pid || !pic && !words) return;
-  paStart({ words, box: b, blob: pic, plan: paPlan(paInkIn(b)) }); if (w.k === 'adv') paAdvise(); else paBuild();
+  paStart({ words, box: b, blob: pic, plan: paPlan(paInkIn(b)) }); if (w.told) PA.told = words; if (w.k === 'adv') paAdvise(); else paBuild();
 }
 function paWish(k) {
-  PA.want = k; clearInterval(PA.wait); try { store_ls.set('tp-proto-want', k && !PA.item && PA.box ? JSON.stringify({ at: now(), k, nid: PA.nid, pid: PA.pid, b: PA.box, w: PA.words }) : ''); } catch (e) { /* only needed when the page is reloaded */ }
+  PA.want = k; clearInterval(PA.wait); try { store_ls.set('tp-proto-want', k && !PA.item && PA.box ? JSON.stringify({ at: now(), k, nid: PA.nid, pid: PA.pid, b: PA.box, w: PA.words, told: PA.told || undefined }) : ''); } catch (e) { /* only needed when the page is reloaded */ }
   if (!k) return; let told = 0;
   PA.wait = setInterval(() => {
     if (!PA.on || PA.want !== k) { clearInterval(PA.wait); return; } const pl = $('#ppSheet'); if (PA.job || !paCan(k).ok || !$('#menu').hidden || (pl && !pl.hidden)) return; const st = $('#aiSetup');
@@ -3669,7 +3681,7 @@ async function paInk(b) {
   if (!list.length) return null; const p = await strokesBlob(list); return p && p.blob;
 }
 function paStart(o) {
-  Object.assign(PA, { on: true, use: !!o.use, item: o.item || '', pid: S.pid, nid: S.nid, words: o.words || '', box: o.box || null, blob: o.blob || null, plan: o.plan || null, r: null, c: null, step: '', back: [], next: [], part: '', drawer: '', bad: null, saved: '', said: null, tried: null, left: '', down: 0, ink: null, past: [], gone: [], notes: null, page: null, shots: null, same: false, sent: '', want: '', from: document.activeElement });
+  Object.assign(PA, { on: true, use: !!o.use, item: o.item || '', pid: S.pid, nid: S.nid, words: o.words || '', box: o.box || null, blob: o.blob || null, plan: o.plan || null, r: null, c: null, step: '', told: '', ask: '', mean: '', back: [], next: [], part: '', drawer: '', bad: null, saved: '', said: null, tried: null, left: '', down: 0, ink: null, past: [], gone: [], notes: null, page: null, shots: null, same: false, sent: '', want: '', from: document.activeElement });
   PA.known = []; PA.write = !PA.use; Object.assign(PN, { hand: false, rub: false, old: false, undo: [], hook: null });
   paStyle(); const el = document.createElement('div'); el.id = 'paSheet'; el.className = 'no-ink' + (PA.use ? ' use' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', PA.use ? 'ใช้ต้นแบบ' : 'สร้างโปรแกรม'); el.tabIndex = -1; document.body.appendChild(el); PA.el = el; paPic();
   const top = paEl('header', 'patop'); el.appendChild(top);
@@ -3687,21 +3699,23 @@ function paStart(o) {
   /* AI connected while the sheet waits: what can be done changes with it */
   const st = $('#aiSetup'); if (st && window.MutationObserver) { PA.watch = new MutationObserver(() => { if (st.hidden && PA.on && !PA.job && !PA.use && !(PA.want && paCan(PA.want).ok)) paGo(PA.step); }); PA.watch.observe(st, { attributes: true, attributeFilter: ['hidden'] }); }
   PA.mq = matchMedia('(prefers-color-scheme: dark)'); PA.hue = () => { const d = paDark(); [PA.view, PA.map, PA.adv].forEach(v => { if (v) v.dark(d); }); }; if (PA.mq.addEventListener) PA.mq.addEventListener('change', PA.hue);
-  el.focus({ preventScroll: true });
+  el.focus({ preventScroll: true }); paTell('open');
 }
 /* the program alone on the screen, to turn toward the customer */
-function paFull(on) { if (on && PA.step !== 'make') paGo('make'); if (on) paDraw(''); PA.el.classList.toggle('full', on); ptText(PA.show, on ? 'กลับไปแก้' : 'เต็มจอ'); }
+/* what happens here is told to the companion (palprog.js), whichever of the two was there first */
+function paTell(k, x) { document.dispatchEvent(new CustomEvent('burin-prog', { detail: Object.assign({ k }, x) })); }
+function paFull(on) { if (on && PA.step !== 'make') paGo('make'); if (on) paDraw(''); const was = PA.el.classList.contains('full'); PA.el.classList.toggle('full', on); ptText(PA.show, on ? 'กลับไปแก้' : 'เต็มจอ'); if (was !== !!on) paTell('go'); }
 const paDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
 function paPic() { if (PA.url) URL.revokeObjectURL(PA.url); PA.url = PA.blob ? URL.createObjectURL(PA.blob) : ''; }
 function paFree() { ['view', 'map', 'adv'].forEach(k => { if (PA[k]) { PA[k].destroy(); PA[k] = null; } }); }
 /* closing keeps everything: a box on the page is brought up to date (one undo), the rest waits as a draft */
 function paClose(quiet) {
   if (!PA.on) return; pmShut(); paWish(''); paStop(); paHush(); let kept = false;
-  if (!PA.use && PA.item && paSig() !== PA.saved) { kept = paSave(); if (!kept) { const t = findItem(PA.item), b = PA.box || (t ? [t.x, t.y, t.x + (t.w || 500), t.y + (t.w || 500) * (t.ar || 0.7)] : null); if (b) paDraftPut(Object.assign(paPack(), { b, pid: PA.pid, at: now() })); } } else if (!PA.use && !PA.item && !quiet && (PA.r || PA.c)) { paKeep(true); toast('เก็บไว้ให้แล้ว วงที่เดิมแล้วกด สร้างโปรแกรม เพื่อทำต่อ', 4500); }
+  if (!PA.use && PA.item && paSig() !== PA.saved) { kept = paSave(); if (!kept) { const t = findItem(PA.item), b = PA.box || (t ? [t.x, t.y, t.x + (t.w || 500), t.y + (t.w || 500) * (t.ar || 0.7)] : null); if (b) paDraftPut(Object.assign(paPack(), { b, pid: PA.pid, at: now() })); } } else if (!PA.use && !PA.item && !quiet && (PA.r || PA.c)) { paKeep(true); toast(PA.told ? 'เก็บไว้ให้แล้ว บอกเพื่อนด้วยคำเดิมในหน้านี้เพื่อทำต่อ' : 'เก็บไว้ให้แล้ว วงที่เดิมแล้วกด สร้างโปรแกรม เพื่อทำต่อ', 4500); }
   if (kept) toast('บันทึกในหน้าแล้ว', 2200);
   clearTimeout(PA.keep); paFree(); if (PA.watch) PA.watch.disconnect(); if (PA.mq && PA.mq.removeEventListener) PA.mq.removeEventListener('change', PA.hue);
   if (PA.url) URL.revokeObjectURL(PA.url); PA.el.remove(); const f = PA.from;
-  Object.assign(PA, { on: false, el: null, stage: null, side: null, bar: null, nav: null, put: null, r: null, c: null, blob: null, url: '', back: [], next: [], watch: null, mq: null, hue: null, item: '', from: null, said: null, bad: null, ask: null, ink: null, past: [], gone: [], notes: null, page: null, shots: null }); PN.hook = null;
+  Object.assign(PA, { on: false, el: null, stage: null, side: null, bar: null, nav: null, put: null, r: null, c: null, blob: null, url: '', back: [], next: [], watch: null, mq: null, hue: null, item: '', from: null, said: null, bad: null, ask: null, ink: null, past: [], gone: [], notes: null, page: null, shots: null }); PN.hook = null; paTell('close');
   if (f && f.isConnected && f.focus) try { f.focus({ preventScroll: true }); } catch (e) { /* gone */ }
 }
 
@@ -3734,7 +3748,7 @@ function paCan(k) {
 async function paAsk(o) {
   if (PA.job) return null; paHush(); const j = PA.job = { ctl: new AbortController(), W: null, stop: null }, gone = new Promise(res => { j.stop = () => res('stop'); });
   PA.bad = null; PA.said = null; if (o.seat) o.seat(j); else paGo(PA.step);
-  const host = j.host; if (host) { j.W = waitCard(host, o.title, o.steps, { cancelText: 'ยกเลิก', onCancel: () => paStop() }); if (host.firstChild) host.firstChild.classList.remove('fold'); }
+  const host = j.host; if (host) { j.W = waitCard(host, o.title, o.steps, { cancelText: 'ยกเลิก', onCancel: () => paStop() }); if (host.firstChild) host.firstChild.classList.remove('fold'); } paTell('job');
   const part = o.early ? t => { if (PA.job !== j || !PA.on) return; const e = paEarly(t, j); if (e) o.early(j, e); } : null;
   const lim = AI.limits ? AI.limits(o.task) : null, can = !(lim && !lim.images); let pic = o.pic && PA.blob && can ? [PA.blob] : null, why = '', bad = null, got = null; j.n = 0;
   if (o.pics) { try { pic = await o.pics; } catch (e) { bad = aiErr(e); } if (PA.job !== j) return null; }
@@ -3748,7 +3762,7 @@ async function paAsk(o) {
   if (j.W) j.W.stop(); PA.job = null; if (!PA.on) return null;
   if (bad === 'stop') bad = null; if (bad) PA.bad = { k: o.k, t: bad }; return got;
 }
-function paStop() { const j = PA.job; if (!j) return; PA.job = null; if (j.W) j.W.stop(); j.stop(); try { j.ctl.abort(); } catch (e) { /* old browser */ } if (PA.on) { paDraw(PA.drawer === 'part' ? 'part' : ''); paGo(PA.step); } }
+function paStop() { const j = PA.job; if (!j) return; PA.job = null; if (j.W) j.W.stop(); j.stop(); try { j.ctl.abort(); } catch (e) { /* old browser */ } if (PA.on) { paDraw(PA.drawer === 'part' ? 'part' : ''); paGo(PA.step); paTell('stop'); } }
 
 /* The answer is written in order: data first, then screen after screen. As soon as a screen is whole it is shown, checked like
    everything else, not yet to be pressed; the finished program takes its place. A part that cannot be read yet shows nothing */
@@ -3765,7 +3779,7 @@ function paAsks(k) {
   if (k === 'part') return { k, task: 'gen', title: 'กำลังแก้ส่วนนี้', steps: ['คิดส่วนใหม่', 'ตรวจว่าใช้งานได้'], prompt: () => ptEditPrompt(PA.r, PA.part, PA.ask), check: t => ptPatch(PA.r, PA.part, t) };
   if (k === 'settle') return { k, task: 'gen', title: 'กำลังปรับตามที่ตกลง', steps: ['ดูว่าต้องเปลี่ยนอะไร', 'ตรวจว่าใช้งานได้'], prompt: () => ptChangePrompt(PA.r, 'Bring the program in line with what was settled with the customer; keep what already agrees.\n' + pvBrief(PA.c)), check: t => ptMerge(PA.r, t) };
   if (k === 'ink') { const s = PA.ask || ''; return { k, task: 'gen', pics: PA.shots.pics, title: 'กำลังปรับตามที่เขียน', steps: ['อ่านลายมือบนโปรแกรม', 'ปรับ แล้วตรวจว่าใช้งานได้'], prompt: () => pnPrompt(s), check: t => pnCheck(t) }; }
-  return { k, task: 'gen', title: 'กำลังปรับ', steps: ['คิดสิ่งที่ต้องเปลี่ยน', 'ตรวจว่าใช้งานได้'], prompt: () => ptChangePrompt(PA.r, PA.ask), check: t => ptMerge(PA.r, t) };
+  return { k, task: 'gen', title: 'กำลังปรับ', steps: ['คิดสิ่งที่ต้องเปลี่ยน', 'ตรวจว่าใช้งานได้'], prompt: () => ptChangePrompt(PA.r, PA.ask + (PA.mean ? '\n' + PA.mean : '')), check: t => ptMerge(PA.r, t) };
 }
 /* an answer, from the AI or pasted: the same way in */
 function paTake(k, o) {
@@ -3773,7 +3787,7 @@ function paTake(k, o) {
   if (k === 'adv') { const b = PA.c; PA.c = pvCase(o.r, { page: PA.words || (b ? b.page : ''), before: b }); PA.step = 'adv'; }
   else {
     const was = PA.r, m = pzMend(o.r); o.r = m.r; if (k === 'ink') pnTook(was, o); else PA.notes = null; old = was; if (was && !o.same) { PA.back.push(was); if (PA.back.length > PA_MAX.undo) PA.back.shift(); PA.next = []; }
-    PA.r = o.r; PA.said = was && k !== 'ink' ? { t: paTold(was, o.r), undo: 1 } : null; PA.at = was && !o.same ? paNew(was, o.r) : ''; if (k !== 'part') PA.part = ''; if (k !== 'settle') PA.ask = ''; PA.step = 'make';
+    PA.r = o.r; PA.said = was && k !== 'ink' ? { t: paTold(was, o.r), undo: 1 } : null; PA.at = was && !o.same ? paNew(was, o.r) : ''; if (k !== 'part') PA.part = ''; if (k !== 'settle') PA.ask = PA.mean = ''; PA.step = 'make';
   }
   if (k !== 'adv') PA.tried = PA.r; paDraw(''); paKeep(); paGo(PA.step); if (k !== 'adv' && !o.same) { paTry(o.warn || [], true); pnGlow(old, PA.r); if (PN.old === 'go') setTimeout(() => { if (PN.old === 'go') { PN.old = false; pnAgain(); } }, 1700); }
 }
@@ -3808,7 +3822,7 @@ function paTold(a, b) {
 }
 /* the screen where the change can be seen */
 function paNew(a, b) { const add = paFresh(a, b); if (add.length) return add[0].id; const d = ptDiff(a, b), hit = d.add.concat(d.change); let at = ''; ptWalk(b, (p, x, i, s) => { if (!at && hit.indexOf(p.id) >= 0) at = s.id; }); return at; }
-async function paDo(k, seat) { const o = paAsks(k); if (seat) o.seat = seat; const a = await paAsk(o); if (!PA.on || PA.job) return; if (a) paTake(k, a); else { if (PA.bad && k !== 'adv' && k !== 'make') { PA.said = { t: PA.bad.t, bad: 1, k }; PA.bad = null; } paGo(PA.step); } }
+async function paDo(k, seat) { const o = paAsks(k); if (seat) o.seat = seat; const a = await paAsk(o); if (!PA.on || PA.job) return; if (a) paTake(k, a); else { if (PA.bad && k !== 'adv' && k !== 'make') { PA.said = { t: PA.bad.t, bad: 1, k }; PA.bad = null; } paGo(PA.step); } paTell('end', { of: k, ok: !!a, bad: !a && !!(PA.bad || (PA.said && PA.said.bad)) }); }
 function paAdvise() { if (!paCan('adv').ok) { if (PA.c) paDraw('paste', 'adv'); else { paGo('adv'); paWish('adv'); } return; } PA.step = 'adv'; paDo('adv'); }
 function paBuild() { const can = paCan('make'); if (can.ask) { baiRoom().then(() => { if (PA.on && !PA.job && !PA.r) paBuild(); }); PA.step = 'make'; PA.stage.textContent = ''; return; } if (!can.ok) { paGo('make'); paWish('make'); return; } PA.step = 'make'; paDo('make'); }
 /* what was settled with the customer, put into the draft that is there: one tap, one step back */
@@ -3830,7 +3844,7 @@ function paGo(k) {
   if (!PA.on) return; const keep = PA.view && !PA.use && !PA.stage.classList.contains('early') ? PA.view.state() : null; PA.step = k; paFree(); PA.stage.textContent = ''; PA.stage.classList.remove('early', 'dim'); PA.bar.hidden = true; PA.bar.textContent = '';
   if (PA.nav) PA_STEPS.forEach(s => { const b = PA.nav[s[0]]; if (s[0] === k) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.disabled = (s[0] === 'map' || s[0] === 'hand') && !PA.r; });
   if (PA.put) PA.put.hidden = PA.show.hidden = !PA.r || !!PA.job; if (k !== 'make') paFull(false); PA.el.dataset.step = k;
-  if (k === 'adv') paStepAdv(); else if (k === 'map') paStepMap(); else if (k === 'hand') paStepHand(); else paStepMake(keep);
+  if (k === 'adv') paStepAdv(); else if (k === 'map') paStepMap(); else if (k === 'hand') paStepHand(); else paStepMake(keep); paTell('go');
 }
 function paFrame() { const f = paEl('div', 'paframe'); PA.stage.appendChild(f); return f; }
 /* left of the notebook's margin line what was written, right of it what happens with it */
@@ -3877,11 +3891,11 @@ function paBar() {
   if (PA.notes && PA.drawer !== 'part') pnTold(b); if (wet) { if (PA.said && PA.said.bad) paSaid(b, 'ink'); pnBar(b); return; } const pick = PA.drawer === 'part', p = pick && PA.part ? ptPart(PA.r, PA.part) : null, k = p ? 'part' : 'change', can = paCan(k).ok;
   if (PA.said) paSaid(b, k);
   const say = document.createElement('textarea'); say.rows = 1; say.maxLength = 600; say.id = 'paSay'; say.value = PA.ask || ''; say.placeholder = pick && !p ? 'แตะส่วนที่ต้องการแก้ในต้นแบบก่อน' : p ? 'อยากให้ส่วนนี้เป็นอย่างไร' : innerWidth < 760 ? 'อยากเปลี่ยนอะไร' : 'อยากเปลี่ยนอะไร เช่น เพิ่มหน้าสรุปยอด'; say.setAttribute('aria-label', say.placeholder); say.disabled = pick && !p;
-  const go = paBtn(can ? 'ปรับ' : 'คัดลอกคำสั่ง', () => { PA.ask = ptClean(say.value, 600); if (!PA.ask) { say.focus(); return; } paChange(k); }, 'solid'); go.id = 'bPaDo'; go.disabled = say.disabled;
+  const go = paBtn(can ? 'ปรับ' : 'คัดลอกคำสั่ง', () => { PA.ask = ptClean(say.value, 600); if (!PA.ask) { say.focus(); return; } if (PAK.typed && !p) { const w = PA.ask; PA.ask = ''; if (PAK.typed(w)) { if (say.isConnected) { say.value = ''; grow(); } return; } PA.ask = w; } PA.mean = ''; paChange(k); }, 'solid'); go.id = 'bPaDo'; go.disabled = say.disabled;
   const grow = () => { say.style.height = 'auto'; say.style.height = Math.min(120, say.scrollHeight + 2) + 'px'; }; say.oninput = () => { PA.ask = say.value; grow(); }; say.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go.click(); } };
   const dry = PN.undo.length > 0, un = paBtn('ย้อนกลับ', () => (dry ? pnUndo() : paUndo(1))), re = paBtn('ทำซ้ำ', () => paUndo(0)), one = paBtn('แก้ทีละส่วน', () => { PA.part = ''; PA.said = null; paDraw(pick ? '' : 'part'); if (PA.view) { PA.view.pick(!pick); } paBar(); }), look = paBtn('หน้าตา', () => paDraw(PA.drawer === 'look' ? '' : 'look'));
   const pen = paBtn(PN.hand ? 'เลิกเขียน' : 'เขียนทับ', () => { PN.hand = !PN.hand; if (pick) paDraw(''); paBar(); if (PN.hand) toast('เขียนหรือวงบนโปรแกรมได้เลย', 2200); }); pen.setAttribute('aria-pressed', PN.hand);
-  un.id = 'bPaUndo'; un.disabled = !PA.back.length && !dry; /* ink that was just cleared comes back first */ re.disabled = !PA.next.length; one.setAttribute('aria-pressed', pick); look.setAttribute('aria-pressed', PA.drawer === 'look');
+  un.id = 'bPaUndo'; [[re, 'redo'], [one, 'part'], [pen, 'pen'], [look, 'look']].forEach(x => { x[0].dataset.pa = x[1]; }); un.disabled = !PA.back.length && !dry; /* ink that was just cleared comes back first */ re.disabled = !PA.next.length; one.setAttribute('aria-pressed', pick); look.setAttribute('aria-pressed', PA.drawer === 'look');
   const line = paEl('div', 'pasay'); if (p) { const tag = paEl('span', 'patag', phKind(p.k, false) + (p.t && !/\{/.test(p.t) ? ' ' + p.t : '')); line.appendChild(tag); }
   paAdd(b, [paAdd(line, [say, go]), paAdd(paEl('div', 'patools'), [un, re, one, pen, look])]); PA.stage.classList.remove('dim'); requestAnimationFrame(() => { if (say.isConnected && say.value) grow(); }); paLeft();
 }
@@ -3929,8 +3943,9 @@ function paBack(w, k, pic) {
   const get = navigator.clipboard && navigator.clipboard.readText ? paBtn('วางคำตอบ', async () => { let s = ''; try { s = await navigator.clipboard.readText(); } catch (e) { ptText(m, 'เบราว์เซอร์ไม่ให้แอปอ่านที่คัดลอกไว้ แตะค้างในช่องแล้วเลือก วาง'); a.focus(); return; } a.value = s; if (s.trim()) use(); else ptText(m, 'ยังไม่มีอะไรที่คัดลอกไว้'); }, 'solid') : null;
   li(paEl('p', '', 'พอ AI ตอบจบ คัดลอกคำตอบทั้งหมด แล้วกลับมาที่นี่'), get, m, a); w.appendChild(l);
 }
+function paLook(x) { PA.back.push(PA.r); if (PA.back.length > PA_MAX.undo) PA.back.shift(); PA.next = []; PA.r = ptCheck(Object.assign(ptPlain(PA.r), x)).r; PA.said = null; paKeep(); paGo('make'); }
 function paLooks(d) {
-  paHead(d, 'หน้าตาของต้นแบบ'); const set = x => { PA.back.push(PA.r); if (PA.back.length > PA_MAX.undo) PA.back.shift(); PA.next = []; PA.r = ptCheck(Object.assign(ptPlain(PA.r), x)).r; PA.said = null; paKeep(); paGo('make'); paDraw('look'); };
+  paHead(d, 'หน้าตาของต้นแบบ'); const set = x => { paLook(x); paDraw('look'); };
   const g = paEl('div', 'palooks'); [['office', 'สำนักงาน', 'งานทั่วไป'], ['market', 'ร้าน', 'ขายของ รับสั่งซื้อ'], ['arena', 'สนาม', 'กีฬา งานวิเคราะห์'], ['focus', 'เรียนรู้', 'แบบทดสอบ ทีละเรื่อง']].forEach(x => { const b = paEl('button', ''); b.type = 'button'; b.setAttribute('aria-pressed', PA.r.look === x[0]); paAdd(b, [paEl('b', '', x[1]), paEl('span', '', x[2])]); b.onclick = () => set({ look: x[0] }); g.appendChild(b); }); d.appendChild(g);
   const h = paEl('div', 'pahues'); [['blue', 'น้ำเงิน'], ['teal', 'เขียวน้ำทะเล'], ['green', 'เขียว'], ['violet', 'ม่วง'], ['orange', 'ส้ม'], ['red', 'แดง'], ['slate', 'เทาเข้ม']].forEach(x => { const b = paEl('button', ''), i = paEl('i'); b.type = 'button'; b.title = x[1]; b.setAttribute('aria-label', 'สี' + x[1]); b.setAttribute('aria-pressed', PA.r.color === x[0]); i.style.background = PT_ACC[x[0]][paDark() ? 1 : 0]; b.appendChild(i); b.onclick = () => set({ color: x[0] }); h.appendChild(b); }); d.appendChild(h);
 }
@@ -4140,7 +4155,7 @@ function paStyle() {
 .patop{flex-wrap:wrap;padding:6px 10px;gap:6px}.patop::before{content:'';flex:1}.use .patop::before{display:none}.pasteps{order:2;flex:1 0 100%;gap:0}.pasteps button{flex:1;padding:0 4px;font-size:16px}.use .panote{flex:1}
 .pamid{position:relative}.paside{position:absolute;inset:0;top:0;left:0;right:0;bottom:0;z-index:2;background:var(--surface);border:0}
 .padesk{display:block;padding:20px 18px}.padesk::before{display:none}.pasrc{border-bottom:1px solid var(--rule);padding-bottom:16px;margin-bottom:18px}.pasrc img{max-height:calc(26 * var(--vh, 1vh));object-position:0 0}.pasrc .pawords{text-align:left;max-height:calc(18 * var(--vh, 1vh))}.pawork h2,.pahand h2{font-size:21px}
-.pabar{padding:8px 10px}.pasay{flex:1 0 100%}.patag{max-width:110px}.patools{width:100%;gap:6px}#paSheet .patools .btn{flex:1 1 auto;padding:0 5px}.painkbar{gap:6px}#paSheet .painkbar .btn{padding:0 11px}.panotes b{min-width:78px}
+.pabar{padding:8px 10px}.pasaid{flex-wrap:wrap}.pasay{flex:1 0 100%}.patag{max-width:110px}.patools{width:100%;gap:6px}#paSheet .patools .btn{flex:1 1 auto;padding:0 5px}.painkbar{gap:6px}#paSheet .painkbar .btn{padding:0 11px}.panotes b{min-width:78px}
 .pahand{padding:16px 14px 12px}.pahand textarea{min-height:140px}.paseg button{padding:0 10px}
 }`;
   document.head.appendChild(s);

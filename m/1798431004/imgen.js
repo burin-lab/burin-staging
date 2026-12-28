@@ -81,7 +81,7 @@ async function igMake(plan, src, model, signal) {
   catch (e) { if (e && /^http_4\d\d$/.test(e.code || '') && /safety|content.?polic|moderation|prohibit|blocked/i.test(e.message || '')) throw { code: 'ig_safety' }; throw e; }
 }
 async function igMake1(plan, src, model, signal) {
-  const prompt = igPrompt(plan), K = AI.cfg.key, sk = plan.sketch && src.vendor !== 'openai' ? plan.sketch : null;
+  const prompt = plan.edit || igPrompt(plan), K = AI.cfg.key, sk = plan.sketch && src.vendor !== 'openai' ? plan.sketch : null;
   if (src.kind === 'burin') {
     let tok = ''; try { const r = await CLOUD.client.auth.getSession(); tok = (r && r.data && r.data.session && r.data.session.access_token) || ''; } catch (e) { tok = ''; }
     if (!tok) throw { code: 'session_expired' };
@@ -111,7 +111,7 @@ async function igMake1(plan, src, model, signal) {
   if (src.vendor === 'gemini') {
     const parts = [{ text: prompt }];
     if (sk) parts.push({ inline_data: { mime_type: sk.type || 'image/png', data: await blobToB64(sk) } });
-    const r = await aiFetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': K.key }, body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: '4:3' } } }), signal });
+    const r = await aiFetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': K.key }, body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: plan.edit ? { responseModalities: ['TEXT', 'IMAGE'] } : { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: '4:3' } } }), signal });
     const c0 = (r.candidates || [])[0], ps = (c0 && c0.content && c0.content.parts) || [];
     for (const p of ps) { const d = p.inlineData || p.inline_data; if (d && d.data) return igB64Blob(d.data, d.mimeType || d.mime_type); }
     if (c0 && /SAFETY|PROHIBITED|BLOCK/i.test(String(c0.finishReason || ''))) throw { code: 'ig_safety' };
@@ -120,13 +120,19 @@ async function igMake1(plan, src, model, signal) {
   /* OpenRouter: a chat that answers with a picture */
   const content = [{ type: 'text', text: prompt }];
   if (sk) content.push({ type: 'image_url', image_url: { url: 'data:' + (sk.type || 'image/png') + ';base64,' + await blobToB64(sk) } });
-  const r = await aiFetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + K.key }, body: JSON.stringify({ model, messages: [{ role: 'user', content }], modalities: ['image', 'text'], image_config: { aspect_ratio: '4:3' } }), signal });
+  const r = await aiFetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + K.key }, body: JSON.stringify(Object.assign({ model, messages: [{ role: 'user', content }], modalities: ['image', 'text'] }, plan.edit ? {} : { image_config: { aspect_ratio: '4:3' } })), signal });
   const m = r.choices && r.choices[0] && r.choices[0].message, im = m && m.images && m.images[0];
   const b = im && igDataBlob((im.image_url && im.image_url.url) || im.url);
   if (b) return b;
   throw { code: 'ig_empty' };
 }
 
+/* a picture of the page changed by the image maker (the companion, palfix.js): it is given that very picture */
+async function igEdit(blob, prompt, src, model, signal) {
+  if (src.vendor !== 'openai') return igMake({ edit: prompt, sketch: blob, labels: [] }, src, model, signal);
+  if (/dall-e/.test(model)) throw { code: 'bad_model' }; const f = new FormData(); f.append('model', model); f.append('prompt', prompt); f.append('size', 'auto'); f.append('image', blob, 'page.' + (/png/.test(blob.type) ? 'png' : 'jpg'));
+  const r = await aiFetch(String(src.url || 'https://api.openai.com/v1').replace(/\/+$/, '') + '/images/edits', { method: 'POST', headers: { authorization: 'Bearer ' + AI.cfg.key.key }, body: f, signal }), d = r.data && r.data[0]; if (d && d.b64_json) return igB64Blob(d.b64_json, 'image/png'); throw { code: 'ig_empty' };
+}
 /* where each part is in the picture: asked of the AI that reads pictures (the cheap one), 0 to 1000 of the picture */
 async function igLocate(blob, plan, signal) {
   if (!plan.labels.length || !AI.ready('read') || (AI.limits('read') && !AI.limits('read').images)) return null;

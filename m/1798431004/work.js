@@ -446,6 +446,7 @@ async function hwPageImage(pid) {
 
 /* ---------- teacher: set the work ---------- */
 function hwAssignOpen(set) {
+  HW.goSay = null;
   if (CLOUD.state !== 'on') { toast('การมอบหมายงานต้องเข้าระบบคลาวด์ก่อน', 3000); return; }
   if (!set.qs.length) { toast('ชุดนี้ยังไม่มีโจทย์', 2000); return; }
   closeSheets(); $('#hwSheet').hidden = false; HW.set = set;
@@ -496,24 +497,32 @@ function hwAssignOpen(set) {
   const qm = {}; set.qs.forEach((q) => { qm[q.id] = q.c && q.c.length >= 2 ? 'mc' : 'work'; });
   const opt = { instant: false, files: false, paper: false, wt: 0.5 };
   HW.opt = opt; HW.qm = qm;
+  /* which of the questions go out (owner 28 Dec 2026: whatever they come from, AI, bank, PDF or typed; switch "hwpick"): all of
+     them at first; the set itself stays whole */
+  const pk = flagOn('hwpick') && !set.task && set.qs.length > 1, on = new Set(set.qs), inn = () => set.qs.filter((q) => on.has(q)); HW.inn = inn;
   const qb = set.task ? exEl('div', '') : b; /* work without questions: no kinds of question and no answer options */
-  qb.appendChild(exEl('h3', '', 'รูปแบบของแต่ละข้อ'));
+  qb.appendChild(exEl('h3', '', pk ? 'เลือกข้อและรูปแบบ' : 'รูปแบบของแต่ละข้อ'));
   const sum = exEl('div', 'note small'); qb.appendChild(sum);
-  const bulk = exEl('div', 'row2'); const ba = exEl('button', 'btn', 'ทุกข้อเลือกตอบ'), bw = exEl('button', 'btn', 'ทุกข้อแสดงวิธีทำ'); bulk.append(ba, bw); qb.appendChild(bulk);
+  const bulk = exEl('div', 'row2'); const ba = exEl('button', 'btn', 'ทุกข้อเลือกตอบ'), bw = exEl('button', 'btn', 'ทุกข้อแสดงวิธีทำ'); bulk.append(ba, bw);
+  let pn = null; if (pk) { const pr = exEl('div', 'hwpk'), all = exEl('button', 'chip', 'เลือกทุกข้อ'), none = exEl('button', 'chip', 'ไม่เลือกเลย'); pn = exEl('b', ''); all.type = none.type = 'button'; all.onclick = () => { set.qs.forEach((q) => on.add(q)); drawQ(); }; none.onclick = () => { on.clear(); drawQ(); }; pr.append(pn, all, none); qb.appendChild(pr); }
+  qb.appendChild(bulk);
   const ql = exEl('div', 'hwqm'); qb.appendChild(ql);
   const wtBox = exEl('div', 'note small hwwt'); qb.appendChild(wtBox);
   const sRuns = siRuns(set.qs);
-  const drawQ = () => {
-    ql.innerHTML = '';
+  const drawQ = (at) => {
+    ql.innerHTML = ''; let no = 0;
     set.qs.forEach((q, i) => {
       const hasC = q.c && q.c.length >= 2, r = exEl('div', 'hwqmr'), run = sRuns[i];
       if (run && !run.i) ql.appendChild(exEl('div', 'situs', '<b>' + esc(siTitle(q) || 'สถานการณ์') + '</b><small>' + esc(siNote(i + 1, run.n)) + '</small>'));
-      r.innerHTML = '<span class="sqn">' + (i + 1) + '</span><div class="tqq clamp">' + siQ(siShow(q, run)) + '</div>';
+      const here = on.has(q); if (here) no++; if (pk) r.classList.add('pk'); if (!here) r.classList.add('out');
+      r.innerHTML = '<span class="sqn">' + (pk ? (here ? no : '') : i + 1) + '</span><div class="tqq clamp">' + siQ(siShow(q, run)) + '</div>';
       const seg = exEl('div', 'hwseg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'รูปแบบข้อ ' + (i + 1));
       for (const [v, t] of siW(q) ? [['work', 'เขียนตอบ']] : [['mc', siYn(q) ? 'ใช่หรือไม่ใช่' : 'เลือกตอบ'], ['work', 'แสดงวิธีทำ']]) { const x = exEl('button', '', t); x.type = 'button'; x.setAttribute('aria-pressed', qm[q.id] === v ? 'true' : 'false'); if (v === 'mc' && !hasC) { x.disabled = true; x.title = 'ข้อนี้ไม่มีตัวเลือก'; } x.onclick = () => { qm[q.id] = v; drawQ(); }; seg.appendChild(x); }
+      if (pk) { const c = exEl('button', 'hwck'); c.type = 'button'; c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', here ? 'true' : 'false'); c.setAttribute('aria-label', 'ให้ข้อนี้เป็นการบ้าน'); c.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.6 3.6 7.4-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; c.onclick = () => { if (on.has(q)) on.delete(q); else on.add(q); drawQ(i); }; r.prepend(c); }
       r.appendChild(seg); ql.appendChild(r);
     });
-    const nm = set.qs.filter((q) => qm[q.id] === 'mc').length, nwr = set.qs.filter(siW).length, nw = set.qs.length - nm - nwr, nwc = set.qs.filter((q) => qm[q.id] === 'work' && q.c && q.c.length >= 2).length;
+    const L = inn(); if (pn) pn.textContent = 'เลือกแล้ว ' + L.length + ' จาก ' + set.qs.length + ' ข้อ'; if (HW.goSay) HW.goSay(); if (typeof at === 'number') { const c = ql.querySelectorAll('.hwck')[at]; if (c) c.focus({ preventScroll: true }); }
+    const nm = L.filter((q) => qm[q.id] === 'mc').length, nwr = L.filter(siW).length, nw = L.length - nm - nwr, nwc = L.filter((q) => qm[q.id] === 'work' && q.c && q.c.length >= 2).length;
     sum.innerHTML = '<b>เลือกตอบ ' + nm + ' ข้อ</b> ระบบตรวจให้ทันทีเมื่อส่ง : <b>แสดงวิธีทำ ' + nw + ' ข้อ</b> ผู้เรียนแนบวิธีทำรายข้อ (หน้าสมุด รูปถ่าย หรือไฟล์) ครูให้คะแนนเองหรือให้ AI อ่านก่อนแล้วครูแก้ได้' + (nwr ? ' : <b>เขียนตอบ ' + nwr + ' ข้อ</b> ผู้เรียนพิมพ์คำตอบสั้น ๆ ครูให้คะแนนตามเกณฑ์ของข้อนั้น' : '');
     wtBox.innerHTML = ''; wtBox.hidden = !nwc;
     if (nwc) { wtBox.innerHTML = 'ข้อแสดงวิธีทำที่มีตัวเลือก ' + nwc + ' ข้อ: คะแนนแบ่งเป็นวิธีทำกับคำตอบ<br>'; const WTS = [[0.3, 'วิธีทำ 30%'], [0.5, 'วิธีทำ 50%'], [0.7, 'วิธีทำ 70%']]; const c = exChips(wtBox, WTS, (v) => opt.wt === v, (v) => { opt.wt = v; c.querySelectorAll('.chip').forEach((x, k) => x.setAttribute('aria-pressed', WTS[k][0] === v ? 'true' : 'false')); }); }
@@ -526,7 +535,7 @@ function hwAssignOpen(set) {
   const OPTS = [['instant', 'ให้เห็นคะแนนและเฉลยข้อเลือกตอบทันทีหลังส่ง'], ['files', 'ให้แนบงานทั้งชุดได้ด้วย เช่น รูปกระดาษคำตอบ'], ['paper', 'มีผู้เรียนทำใส่กระดาษ ครูจะบันทึกให้เอง']];
   const oc = exChips(qb, OPTS, (v) => !!opt[v], (v) => { opt[v] = !opt[v]; oc.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', opt[OPTS[i][0]] ? 'true' : 'false')); });
   qb.appendChild(exEl('div', 'note small', 'เฉลยทันทีเหมาะกับแบบฝึก ไม่เหมาะกับการสอบ ข้อแสดงวิธีทำไม่เปิดเฉลยให้เห็น เพื่อไม่ให้ลอกเฉลยไปเขียนวิธีทำ'));
-  const go = exEl('button', 'btn solid', set.task ? 'มอบหมายงาน' : 'มอบหมายงาน ' + set.qs.length + ' ข้อ'); go.onclick = () => hwAssignCreate(dueIn, go); b.appendChild(go);
+  const go = exEl('button', 'btn solid', set.task ? 'มอบหมายงาน' : 'มอบหมายงาน ' + set.qs.length + ' ข้อ'); go.onclick = () => hwAssignCreate(dueIn, go); b.appendChild(go); HW.goSay = set.task ? null : () => { if (go.getAttribute('aria-busy') || go.dataset.sent) return; const n = inn().length; go.textContent = n ? 'มอบหมายงาน ' + n + ' ข้อ' : 'เลือกข้ออย่างน้อยหนึ่งข้อ'; go.disabled = !n; };
   const out = exEl('div', ''); out.id = 'hwOut'; b.appendChild(out);
   typeset(b);
 }
@@ -545,9 +554,9 @@ async function hwAssignCreate(dueIn, go) {
   let sent = false;
   const id = Array.from({ length: 9 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('').toLowerCase();
   const due = new Date(t).toISOString();
-  const qs = td ? [{ id: 'task', q: td.task.text }] : set.qs.map((q) => { const x = Object.assign({ id: q.id, t: q.t, ch: q.ch, q: q.q, c: q.c, d: q.d, fig: q.fig, pic: q.pic }, siOpen(q)); if (o.instant && qm[q.id] === 'mc') { x.a = q.a || 0; x.e = q.e || ''; } return x; });
+  const qs = td ? [{ id: 'task', q: td.task.text }] : HW.inn().map((q) => { const x = Object.assign({ id: q.id, t: q.t, ch: q.ch, q: q.q, c: q.c, d: q.d, fig: q.fig, pic: q.pic }, siOpen(q)); if (o.instant && qm[q.id] === 'mc') { x.a = q.a || 0; x.e = q.e || ''; } return x; });
   const anyWork = qs.some((q) => qm[q.id] === 'work');
-  const data = { ver: 2, title: $('#hwTitle').value.trim() || set.title, setId: set.id, qs, qm: Object.assign({}, qm), online: true, files: !!o.files, instant: !!o.instant, paper: !!o.paper, work: anyWork, wt: anyWork ? o.wt : 0, ext: {}, teacher: (S.nb && S.nb.title) || '' };
+  const data = { ver: 2, title: $('#hwTitle').value.trim() || set.title, setId: set.id, qs, qm: td ? {} : HW.inn().reduce((m, q) => { m[q.id] = qm[q.id]; return m; }, {}), online: true, files: !!o.files, instant: !!o.instant, paper: !!o.paper, work: anyWork, wt: anyWork ? o.wt : 0, ext: {}, teacher: (S.nb && S.nb.title) || '' };
   if (show) data.show = show;
   if (td) Object.assign(data, { task: td.task, setId: null, qm: { task: 'work' }, files: false, instant: false, paper: false, work: true, wt: 1 });
   const cls = CLS.list.find((c) => c.id === ($('#hwCls') && $('#hwCls').value));
@@ -556,9 +565,9 @@ async function hwAssignCreate(dueIn, go) {
     if (cls) { data.clsId = cls.id; data.cls = await rosterHashed(cls); }
     const { error } = await CLOUD.client.from('assignments').insert({ id, owner: CLOUD.user.id, title: data.title, data, due, open: true });
     if (error) throw error;
-    sent = true; btn('มอบหมายแล้ว', true, false);
+    sent = true; go && (go.dataset.sent = '1'); btn('มอบหมายแล้ว', true, false);
     HW.list = null;
-    { const k = {}, m = {}, g = {}; for (const q of set.qs) { if (siW(q)) g[q.id] = { ans: q.ans || '', rub: q.rub }; if (q.c && q.c.length >= 2) k[q.id] = q.a || 0; const mm = [q.ans, q.e].filter(Boolean).join('\n'); if (mm) m[q.id] = mm.slice(0, 1500); } HW.keys[id] = k; HW.model[id] = m; HW.rub[id] = g; Promise.resolve(S.store.set('hwkey/' + id, Object.assign({ k, m, at: now() }, Object.keys(g).length ? { r: g } : {}))).catch(() => {}); } /* the keys and model answers stay with the teacher, not in the work learners can read */
+    { const k = {}, m = {}, g = {}; for (const q of td ? set.qs : HW.inn()) { if (siW(q)) g[q.id] = { ans: q.ans || '', rub: q.rub }; if (q.c && q.c.length >= 2) k[q.id] = q.a || 0; const mm = [q.ans, q.e].filter(Boolean).join('\n'); if (mm) m[q.id] = mm.slice(0, 1500); } HW.keys[id] = k; HW.model[id] = m; HW.rub[id] = g; Promise.resolve(S.store.set('hwkey/' + id, Object.assign({ k, m, at: now() }, Object.keys(g).length ? { r: g } : {}))).catch(() => {}); } /* the keys and model answers stay with the teacher, not in the work learners can read */
     if (LIVE.role === 'teacher' && data.nb && data.nb.id === LIVE.nbId) setTimeout(() => liveSendHw(true), 500);
     if (cls && S.nid && S.nb && S.nb.hwCls !== cls.id) { S.nb = Object.assign({}, S.nb, { hwCls: cls.id }); try { nbPatch(S.nid, { hwCls: cls.id }); } catch (e) { /* kept for this session */ } }
     if (cls && !(cls.items || []).some((it) => it.ref === id)) { const P = clsPlan(cls); cls.items = (cls.items || []).concat([{ id: 'k' + uid(), name: data.title.slice(0, 40), max: td ? td.task.max : qs.length, kind: 'hw', ref: id, at: now(), due, cat: P.newCat || (P.cats[0] && P.cats[0].id) || null }]); await clsSave(cls); }
