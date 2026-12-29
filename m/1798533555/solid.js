@@ -2000,11 +2000,11 @@ function slHot(r, e) { if (e.target !== r.cv || slBusy(r) || !r.mine || !r.open 
 /* on the figure or close to it; farther off, the page does what it always does */
 function slNear(r, p, k) { const v = r.v, o = r.o, c = v.to(o.C), R = Math.min(o.R * v.k, Math.min(v.w, v.h) / 2) + 6 * k; return Math.hypot(p[0] - c[0], p[1] - c[1]) < Math.max(R, 40 * k); }
 function slHands(cv, r) {
-  const pts = new Map(); let d0 = 0, z0 = 1, moved = 0, t0 = 0, last = 0;
+  const pts = new Map(); let d0 = 0, z0 = 1, moved = 0, t0 = 0, last = 0, ht = 0;
   cv.addEventListener('pointerdown', (e) => {
-    if (e.button > 0 || slBusy(r) || (e.pointerType === 'touch' && S.penDown > 0)) return; const p = slAt(r, e); if (e.pointerType === 'pen' && !slHot(r, e) && (S.tool === 'pen' || S.tool === 'hl' || S.tool === 'eraser')) return; if (!pts.size && !slNear(r, p, p[2]) && !slKnob(r, p, p[2], e)) { slShut(r); return; }
+    clearTimeout(ht); if (e.button > 0 || slBusy(r) || (e.pointerType === 'touch' && S.penDown > 0)) return; const p = slAt(r, e); if (e.pointerType === 'pen' && !slHot(r, e) && (S.tool === 'pen' || S.tool === 'hl' || S.tool === 'eraser')) return; if (!pts.size && !slNear(r, p, p[2]) && !slKnob(r, p, p[2], e)) { slShut(r); return; }
     e.stopPropagation(); e.preventDefault(); if (document.activeElement && r.bar && r.bar.contains(document.activeElement)) document.activeElement.blur(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } if (e.isPrimary) pts.clear(); pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 1) { moved = 0; t0 = performance.now(); const h = r.mine && r.open ? slKnob(r, p, p[2], e) : null; r.held = h ? Object.assign({ f0: JSON.parse(JSON.stringify(r.f)), x0: p[0], y0: p[1], hit: 1 }, { h, k: h.k }) : { k: 'view' }; } else { r.held = { k: 'view', two: 1 }; const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = r.cam[2]; }
+    if (pts.size === 1) { moved = 0; t0 = performance.now(); const h = r.mine && r.open ? slKnob(r, p, p[2], e) : null; r.held = h ? Object.assign({ f0: JSON.parse(JSON.stringify(r.f)), x0: p[0], y0: p[1], hit: 1 }, { h, k: h.k }) : { k: 'view' }; /* pressed and held, it is taken along, as a picture is */ if (!h && r.mine) { const at = { pointerId: e.pointerId, pointerType: e.pointerType, clientX: e.clientX, clientY: e.clientY }; ht = setTimeout(() => { if (pts.size === 1 && moved < 8 && r.held && r.held.k === 'view' && boxTake(r.id, at)) { pts.clear(); r.held = null; slShut(r); try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) { /* fine */ } } }, 450); } } else { r.held = { k: 'view', two: 1 }; const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = r.cam[2]; }
   });
   cv.addEventListener('pointermove', (e) => {
     const o = pts.get(e.pointerId); if (!o || !r.held) return; e.stopPropagation(); const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.hypot(dx, dy);
@@ -2012,7 +2012,7 @@ function slHands(cv, r) {
     if (r.held.two || (moved < 6 && r.held.k === 'view')) return; if (r.held.k === 'view') { r.cam[0] -= dx * 0.55; r.cam[1] = sgClamp(r.cam[1] + dy * 0.5, -90, 90); slWake(r); return; } const p = slAt(r, e); slPull(r, p[0] - r.held.x0, p[1] - r.held.y0); slSync(r);
   });
   const up = (e) => {
-    if (!pts.delete(e.pointerId)) return; e.stopPropagation(); if (pts.size) { d0 = 0; return; } const h = r.held, t = performance.now(), tap = e.type === 'pointerup' && moved < 8 && t - t0 < 500; r.held = null; slWake(r); if (h && h.k !== 'view') { if (moved < 1) return; if (h.k === 'move') slSet(r, () => { r.f.parts[r.sel] = sgRest(r.f.parts, r.sel); }); slSave(r); slBar(r); return; }
+    clearTimeout(ht); if (!pts.delete(e.pointerId)) return; e.stopPropagation(); if (pts.size) { d0 = 0; return; } const h = r.held, t = performance.now(), tap = e.type === 'pointerup' && moved < 8 && t - t0 < 500; r.held = null; slWake(r); if (h && h.k !== 'view') { if (moved < 1) return; if (h.k === 'move') slSet(r, () => { r.f.parts[r.sel] = sgRest(r.f.parts, r.sel); }); slSave(r); slBar(r); return; }
     if (!tap) { last = 0; if (moved >= 6 || (h && h.two)) slSave(r, true); return; }
     if (t - last < 340) { last = 0; r.cam = SL_CAM.slice(); if (r.f.net) { r.cam0 = r.cam.slice(); slFace3(r); } slWake(r); slSave(r, true); return; } last = t; slTap(r, slAt(r, e));
   };

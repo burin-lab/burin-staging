@@ -200,7 +200,7 @@ const PP_PLANS = [
     has: ['ทุกอย่างของแผนเริ่มต้น', 'สมุดและหน้าไม่จำกัด ใช้ได้ 3\u00a0เครื่อง ซิงก์ 5\u00a0GB', 'จอผู้ชมและจอแสดงผลของห้อง', 'ห้องสดไม่จำกัดเวลา ห้องและงานไม่จำกัด', 'ชุดโจทย์ แบบฝึก คลังข้อสอบ ตรวจอัตโนมัติ', 'ตั้งเวลาเห็นงาน เพิ่มข้อหลังมอบงาน', 'สร้างโจทย์ทั้งเล่ม AI อ่านกระดาน', 'ระดับพลังงาน รูปจากตัวเลข ชื่อสารเป็นโครงสร้าง'] },
   { id: 'creator', name: 'ผู้สร้างสื่อ', month: 199, year: 1790, who: 'ทำสื่อที่เคลื่อนที่ได้',
     cmp: ['ไม่จำกัดเล่มและหน้า', '3\u00a0เครื่อง ซิงก์ 20\u00a0GB', 'ไม่จำกัดเวลา มีจอผู้ชม', 'ชุดโจทย์ คลังข้อสอบ ตรวจอัตโนมัติ', 'ไม่จำกัด สัตว์ครบ 87\u00a0ชนิด คนอื่นเห็นเคลื่อนที่ได้'], trial: 30,
-    has: ['ทุกอย่างของแผนผู้นำเสนอ', 'ซิงก์ 20\u00a0GB', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด', 'สัตว์และภาพเดินบนหน้ากระดาษ', 'พิมพ์โจทย์การเคลื่อนที่ แล้วได้แบบจำลอง', 'สตอรี่บอร์ด คำค้นสื่อ ลองดูในห้องจริง (AR)'] }
+    has: ['ทุกอย่างของแผนผู้นำเสนอ', 'ซิงก์ 20\u00a0GB', 'แบบจำลองไม่จำกัด สัตว์ครบ 87\u00a0ชนิด', 'สัตว์และภาพเดินบนหน้ากระดาษ', 'สร้างโปรแกรมจากที่เขียน (ใช้ AI\u00a0เสริม หรือ AI ของคุณเอง)', 'พิมพ์โจทย์การเคลื่อนที่ แล้วได้แบบจำลอง', 'สตอรี่บอร์ด คำค้นสื่อ ลองดูในห้องจริง (AR)'] }
 ];
 /* the lines compared on every card, in this order (cmp above); everything else of a plan (has) is under ดูทั้งหมด */
 const PP_CMP = ['สมุดของตัวเอง', 'เครื่องและพื้นที่', 'ห้องเรียนสด', 'โจทย์และการบ้าน', 'แบบจำลองและสัตว์'];
@@ -260,7 +260,7 @@ function ppCtx() {
 /* what is lost going from one plan to another: the things of PLAN_NEED, in plain words */
 /* things only the owner sees so far (ownerTry in the main file): never named to a customer as something a plan gives or
    takes away. Take the name out of here when it opens for everyone */
-const PP_SOON = { proto: 1 };
+const PP_SOON = {}; /* programs opened to customers 28 Dec 2026 */
 function ppLost(from, to) {
   const out = [];
   Object.keys(PLAN_NEED).forEach((k) => { if (!PP_SOON[k] && planHas(from, k) && !planHas(to, k)) { const t = PLAN_NEED[k][1]; if (out.indexOf(t) < 0) out.push(t); } });
@@ -537,7 +537,10 @@ function ppRender() {
   /* what buying does: beside the choice of month or year, and in the list under the plans, so all of them are on screen */
   const lead = '<p class="pplead">' + (app ? 'เลือกแผนแล้วซื้อผ่าน ' + ppNw(buyShell().platform === 'android' ? 'Google Play' : 'App Store') + ' แผนผูกกับบัญชีนี้ ใช้ได้ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้ รวมเว็บบนคอม'
     : 'ซื้อแผนได้ในแอป ' + ppNw('BURIN') + ' บน ' + ppNw('iPad') + ' ' + ppNw('iPhone') + ' และ ' + ppNw('Android') + ' แล้วเข้าระบบด้วยบัญชีเดียวกัน แผนจะใช้ได้ที่นี่ทันที') + '</p>';
-  let h = '<div class="pptop">' + (PP.mode === 'list' ? '' : lead);
+  /* in the installed app, where buying waits only for the presenter's side or for signing in: that is said, not "buy it in the
+     app" to somebody who is in it (owner's Android phone, 29 Dec 2026) */
+  const side = !app && !!buyShell() && cloud && !S.student && isStudentSide(), door = !app && !!buyShell() && !cloud;
+  let h = '<div class="pptop">' + (side ? '<p class="pplead">' + ppPh('ซื้อแผนได้ที่ฝั่งผู้นำเสนอ สมุดฝั่งผู้เข้าร่วมยังอยู่ครบ สลับกลับได้ในเมนู') + '</p><div class="pprow"><button type="button" class="btn solid" id="bPpSide">สลับไปฝั่งผู้นำเสนอ</button></div>' : PP.mode === 'list' || door ? '' : lead);
   h += '<div class="ppper" role="radiogroup" aria-label="รอบการจ่าย"><button type="button" data-per="month" role="radio" aria-checked="' + (PP.per === 'month') + '" class="' + (PP.per === 'month' ? 'on' : '') + '">รายเดือน</button>'
     + '<button type="button" data-per="year" role="radio" aria-checked="' + (PP.per === 'year') + '" class="' + (PP.per === 'year' ? 'on' : '') + '">รายปี' + (ppSaveMax() > 0 ? ' ' + ppNw('ประหยัดถึง ' + ppSaveMax() + '%') : '') + '</button></div></div>';
   if (!cloud) h += '<p class="pplead">ตอนนี้ยังไม่ได้เข้าระบบบัญชีคลาวด์ของ ' + ppNw('BURIN') + ' แผนใช้ได้เมื่อเข้าระบบบัญชีที่มีแผนนั้น</p>';
@@ -567,7 +570,7 @@ function ppRender() {
       + '<ul' + (PP.all ? '' : ' hidden') + '>' + p.has.map((t) => '<li>' + ppPh(t) + '</li>').join('') + '</ul>' + (list ? ppMore() : '') + '</div></div>';
   }
   h += '</div>' + (list ? '' : ppMore());
-  if (list) h += lead;
+  if (list && !side && !door) h += lead;
   if (trial) h += '<div class="ppsub pptrial">' + ppPh('แผนที่ทดลองฟรีได้ ร้านจะเก็บเงินเมื่อครบวันทดลอง ยกเลิกก่อนครบได้') + '</div>';
   if (ppAIOn()) h += ppAIHtml(app, C);
   if (app && PP.offer && PP.offer.open && !(planLife()) && !C.block) {
@@ -578,7 +581,7 @@ function ppRender() {
   }
   h += '<div class="ppfoot">' + (app ? 'การสมัครรายเดือนและรายปีต่ออายุอัตโนมัติ ร้านเก็บเงินจากบัญชีร้านของคุณทุกรอบจนกว่าจะยกเลิก ยกเลิกได้ทุกเมื่ออย่างน้อย ' + ppNw('24 ชั่วโมง') + ' ก่อนสิ้นรอบ '
       + (buyShell().platform === 'android' ? 'ใน ' + ppNw('Google Play') + ' หัวข้อ ' + ppNw('การชำระเงินและการสมัครใช้บริการ') : 'ในการตั้งค่าของเครื่อง แตะชื่อของคุณ แล้วเลือก ' + ppNw('การสมัครสมาชิก')) + ' ' : '')
-    + 'หยุดจ่ายหรือแผนหมดอายุแล้ว สมุดและงานทั้งหมดยังอยู่ เปิดอ่านและส่งออกได้เสมอ ผู้เรียนและผู้ชมใช้ฟรีโดยไม่ต้องมีบัญชี</div>'
+    + 'หยุดจ่ายหรือแผนหมดอายุแล้ว สมุดและงานทั้งหมดยังอยู่ เปิดอ่านและส่งออกได้เสมอ ผู้เข้าร่วมและผู้ชมใช้ฟรีโดยไม่ต้องมีบัญชี</div>'
     + '<div class="pprow">' + (app ? '<button type="button" class="btn" id="bPpRestore">กู้คืนการซื้อ</button>' : '')
     + '<button type="button" class="btn" id="bPpTerms">ข้อตกลงการใช้</button><button type="button" class="btn" id="bPpPriv">นโยบายความเป็นส่วนตัว</button></div>';
   box.innerHTML = h;
@@ -595,6 +598,7 @@ function ppRender() {
     };
   });
   if ($('#bPpYes')) $('#bPpYes').onclick = () => { const act = PP.ask; if (act) ppGo(act); };
+  if ($('#bPpSide')) $('#bPpSide').onclick = () => { setRole('teacher'); planPageOpen(); };
   if ($('#bPpNo')) $('#bPpNo').onclick = () => { PP.ask = null; ppRender(); };
   box.querySelectorAll('.ppmanage').forEach((b) => { b.onclick = () => buyManage(b.dataset.prod).then(() => ppRender()); });
   if ($('#bPpRestore2')) $('#bPpRestore2').onclick = () => buySync(true).then(() => ppOwn()).then(() => ppRender());
