@@ -487,6 +487,12 @@ async function ppAIPrices() {
   const sh = buyShell(); if (!sh || typeof sh.storeInfo !== 'function' || !ppAIOn() || PP.info[ppAIProd('month')]) return;
   try { const l = await sh.storeInfo([ppAIProd('month'), ppAIProd('year')]); (l || []).forEach((x) => { if (x && x.id) PP.info[x.id] = x; }); } catch (e) { /* the baht prices */ }
 }
+/* the same for the one button of AI of BURIN outside this page (aeBuyHtml in the main file): the store's prices, and buying */
+async function ppAIPrice() {
+  await ppAIPrices(); const of = (per) => { const x = PP.info[ppAIProd(per)]; return x && x.price ? ppShow(x.price) : ''; };
+  return { month: of('month'), year: of('year') };
+}
+function ppAIBuy(per) { return buyStart(ppAIProd(per === 'year' ? 'year' : 'month')); }
 /* whether the first-edition offer is still sold */
 async function ppOffer() {
   PP.offer = null;
@@ -537,7 +543,10 @@ function ppRender() {
   /* what buying does: beside the choice of month or year, and in the list under the plans, so all of them are on screen */
   const lead = '<p class="pplead">' + (app ? 'เลือกแผนแล้วซื้อผ่าน ' + ppNw(buyShell().platform === 'android' ? 'Google Play' : 'App Store') + ' แผนผูกกับบัญชีนี้ ใช้ได้ทุกเครื่องที่เข้าระบบด้วยบัญชีนี้ รวมเว็บบนคอม'
     : 'ซื้อแผนได้ในแอป ' + ppNw('BURIN') + ' บน ' + ppNw('iPad') + ' ' + ppNw('iPhone') + ' และ ' + ppNw('Android') + ' แล้วเข้าระบบด้วยบัญชีเดียวกัน แผนจะใช้ได้ที่นี่ทันที') + '</p>';
-  let h = '<div class="pptop">' + (PP.mode === 'list' ? '' : lead);
+  /* in the installed app, where buying waits only for the presenter's side or for signing in: that is said, not "buy it in the
+     app" to somebody who is in it (owner's Android phone, 29 Dec 2026) */
+  const side = !app && !!buyShell() && cloud && !S.student && isStudentSide(), door = !app && !!buyShell() && !cloud;
+  let h = '<div class="pptop">' + (side ? '<p class="pplead">' + ppPh('ซื้อแผนได้ที่ฝั่งผู้นำเสนอ สมุดฝั่งผู้เข้าร่วมยังอยู่ครบ สลับกลับได้ในเมนู') + '</p><div class="pprow"><button type="button" class="btn solid" id="bPpSide">สลับไปฝั่งผู้นำเสนอ</button></div>' : PP.mode === 'list' || door ? '' : lead);
   h += '<div class="ppper" role="radiogroup" aria-label="รอบการจ่าย"><button type="button" data-per="month" role="radio" aria-checked="' + (PP.per === 'month') + '" class="' + (PP.per === 'month' ? 'on' : '') + '">รายเดือน</button>'
     + '<button type="button" data-per="year" role="radio" aria-checked="' + (PP.per === 'year') + '" class="' + (PP.per === 'year' ? 'on' : '') + '">รายปี' + (ppSaveMax() > 0 ? ' ' + ppNw('ประหยัดถึง ' + ppSaveMax() + '%') : '') + '</button></div></div>';
   if (!cloud) h += '<p class="pplead">ตอนนี้ยังไม่ได้เข้าระบบบัญชีคลาวด์ของ ' + ppNw('BURIN') + ' แผนใช้ได้เมื่อเข้าระบบบัญชีที่มีแผนนั้น</p>';
@@ -567,7 +576,7 @@ function ppRender() {
       + '<ul' + (PP.all ? '' : ' hidden') + '>' + p.has.map((t) => '<li>' + ppPh(t) + '</li>').join('') + '</ul>' + (list ? ppMore() : '') + '</div></div>';
   }
   h += '</div>' + (list ? '' : ppMore());
-  if (list) h += lead;
+  if (list && !side && !door) h += lead;
   if (trial) h += '<div class="ppsub pptrial">' + ppPh('แผนที่ทดลองฟรีได้ ร้านจะเก็บเงินเมื่อครบวันทดลอง ยกเลิกก่อนครบได้') + '</div>';
   if (ppAIOn()) h += ppAIHtml(app, C);
   if (app && PP.offer && PP.offer.open && !(planLife()) && !C.block) {
@@ -578,7 +587,7 @@ function ppRender() {
   }
   h += '<div class="ppfoot">' + (app ? 'การสมัครรายเดือนและรายปีต่ออายุอัตโนมัติ ร้านเก็บเงินจากบัญชีร้านของคุณทุกรอบจนกว่าจะยกเลิก ยกเลิกได้ทุกเมื่ออย่างน้อย ' + ppNw('24 ชั่วโมง') + ' ก่อนสิ้นรอบ '
       + (buyShell().platform === 'android' ? 'ใน ' + ppNw('Google Play') + ' หัวข้อ ' + ppNw('การชำระเงินและการสมัครใช้บริการ') : 'ในการตั้งค่าของเครื่อง แตะชื่อของคุณ แล้วเลือก ' + ppNw('การสมัครสมาชิก')) + ' ' : '')
-    + 'หยุดจ่ายหรือแผนหมดอายุแล้ว สมุดและงานทั้งหมดยังอยู่ เปิดอ่านและส่งออกได้เสมอ ผู้เรียนและผู้ชมใช้ฟรีโดยไม่ต้องมีบัญชี</div>'
+    + 'หยุดจ่ายหรือแผนหมดอายุแล้ว สมุดและงานทั้งหมดยังอยู่ เปิดอ่านและส่งออกได้เสมอ ผู้เข้าร่วมและผู้ชมใช้ฟรีโดยไม่ต้องมีบัญชี</div>'
     + '<div class="pprow">' + (app ? '<button type="button" class="btn" id="bPpRestore">กู้คืนการซื้อ</button>' : '')
     + '<button type="button" class="btn" id="bPpTerms">ข้อตกลงการใช้</button><button type="button" class="btn" id="bPpPriv">นโยบายความเป็นส่วนตัว</button></div>';
   box.innerHTML = h;
@@ -595,6 +604,7 @@ function ppRender() {
     };
   });
   if ($('#bPpYes')) $('#bPpYes').onclick = () => { const act = PP.ask; if (act) ppGo(act); };
+  if ($('#bPpSide')) $('#bPpSide').onclick = () => { setRole('teacher'); planPageOpen(); };
   if ($('#bPpNo')) $('#bPpNo').onclick = () => { PP.ask = null; ppRender(); };
   box.querySelectorAll('.ppmanage').forEach((b) => { b.onclick = () => buyManage(b.dataset.prod).then(() => ppRender()); });
   if ($('#bPpRestore2')) $('#bPpRestore2').onclick = () => buySync(true).then(() => ppOwn()).then(() => ppRender());

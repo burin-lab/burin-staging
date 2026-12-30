@@ -451,7 +451,7 @@ function hwAssignOpen(set) {
   if (!set.qs.length) { toast('ชุดนี้ยังไม่มีโจทย์', 2000); return; }
   closeSheets(); $('#hwSheet').hidden = false; HW.set = set;
   const b = $('#hwBody'); b.innerHTML = '';
-  b.appendChild(exEl('div', 'note', 'ผู้เรียนเปิดลิงก์หรือสแกน QR แล้วทำได้เลย ไม่ต้องมีบัญชี งานจะปิดรับเองเมื่อถึงกำหนดส่ง ขยายเวลาให้ทั้งห้องหรือรายคนได้ภายหลัง'));
+  b.appendChild(exEl('div', 'note', 'นักเรียนเปิดลิงก์หรือสแกน QR แล้วทำได้เลย ไม่ต้องมีบัญชี งานจะปิดรับเองเมื่อถึงกำหนดส่ง ขยายเวลาให้ทั้งห้องหรือรายคนได้ภายหลัง'));
   const f = exEl('div', 'exform');
   f.innerHTML = '<label class="field"><span>ชื่องาน</span><input id="hwTitle" maxlength="120"></label><label class="field"><span>กำหนดส่ง (ต้องระบุ เลยเวลานี้ระบบปิดรับเอง)</span><input id="hwDue" type="datetime-local" required></label>';
   b.appendChild(f); { const st = set.title.replace(/^ชุด /, ''), sj = (S.nb && subjName(curSubj()[0], S.nb)) || ''; $('#hwTitle').value = 'การบ้าน' + (sj && !st.includes(sj) ? sj + ' ' : ' ') + st; }
@@ -469,7 +469,7 @@ function hwAssignOpen(set) {
   HW.show = null;
   if (hwShowOn() && !planOn('hwshow')) b.appendChild(planLock('hwshow')); /* task 4.1: shown at once */
   if (hwShowOn() && planOn('hwshow')) {
-    const sf = exEl('div', 'field hwshow'); sf.innerHTML = '<span>ผู้เรียนเห็นงานนี้เมื่อ</span>'; b.appendChild(sf);
+    const sf = exEl('div', 'field hwshow'); sf.innerHTML = '<span>นักเรียนเห็นงานนี้เมื่อ</span>'; b.appendChild(sf);
     const SH = [['now', 'ทันที'], ['end', 'หลังปิดห้องเรียนสด'], ['at', 'ตั้งเวลา']];
     let mode = store_ls.get('tp-hwshow'); if (!SH.some((x) => x[0] === mode)) mode = 'now';
     const atIn = document.createElement('input'); atIn.type = 'datetime-local'; atIn.id = 'hwShowAt';
@@ -479,14 +479,14 @@ function hwAssignOpen(set) {
     const shNote = exEl('div', 'note small'); sf.appendChild(shNote);
     const shSay = () => {
       atIn.hidden = mode !== 'at'; shNote.classList.remove('err');
-      if (mode === 'now') shNote.textContent = 'ผู้เรียนเห็นและเริ่มทำได้ทันทีที่มอบหมาย';
-      else if (mode === 'end') shNote.textContent = S.nid ? 'ซ่อนไว้ระหว่างเรียน ผู้เรียนเห็นเมื่อครูปิดห้องเรียนสดของสมุดเล่มนี้ ถ้าไม่ได้เปิดห้อง กด ให้ผู้เรียนเห็นตอนนี้ ในหน้ารายละเอียดของงานได้' : 'เปิดสมุดก่อน ระบบจะรู้ว่าห้องเรียนสดของสมุดเล่มไหน';
-      else { const t = Date.parse(atIn.value), d = Date.parse(dueIn.value); shNote.textContent = !isFinite(t) ? 'ใส่วันและเวลาที่ให้ผู้เรียนเห็น' : t <= now() ? 'เวลานี้ผ่านไปแล้ว ตั้งเวลาใหม่' : isFinite(d) && t >= d ? 'ต้องก่อนกำหนดส่ง ' + hwWhen(d) : 'ผู้เรียนเห็นงาน ' + hwWhen(t) + ' (อีก ' + hwLeft(t - now()) + ')'; shNote.classList.toggle('err', !isFinite(t) || t <= now() || (isFinite(d) && t >= d)); }
+      if (mode === 'now') shNote.textContent = 'นักเรียนเห็นและเริ่มทำได้ทันทีที่มอบหมาย';
+      else if (mode === 'end') shNote.textContent = S.nid ? 'ซ่อนไว้ระหว่างเรียน นักเรียนเห็นเมื่อครูปิดห้องเรียนสดของสมุดเล่มนี้ ถ้าไม่ได้เปิดห้อง กด ให้นักเรียนเห็นตอนนี้ ในหน้ารายละเอียดของงานได้' : 'เปิดสมุดก่อน ระบบจะรู้ว่าห้องเรียนสดของสมุดเล่มไหน';
+      else { const t = Date.parse(atIn.value), d = Date.parse(dueIn.value); shNote.textContent = !isFinite(t) ? 'ใส่วันและเวลาที่ให้นักเรียนเห็น' : t <= now() ? 'เวลานี้ผ่านไปแล้ว ตั้งเวลาใหม่' : isFinite(d) && t >= d ? 'ต้องก่อนกำหนดส่ง ' + hwWhen(d) : 'นักเรียนเห็นงาน ' + hwWhen(t) + ' (อีก ' + hwLeft(t - now()) + ')'; shNote.classList.toggle('err', !isFinite(t) || t <= now() || (isFinite(d) && t >= d)); }
     };
     atIn.oninput = shSay; dueIn.addEventListener('input', shSay); dc.addEventListener('click', () => setTimeout(shSay, 0));
     HW.show = { mode, atIn }; shSay();
   }
-  const cf = exEl('label', 'field', '<span>ห้องเรียน (ผู้เรียนยืนยันตัวด้วยรหัสหรือเลขที่ ครูเห็นว่าใครส่งหรือยังไม่ส่ง และขยายเวลารายคนได้)</span>'); b.appendChild(cf);
+  const cf = exEl('label', 'field', '<span>ห้องเรียน (นักเรียนยืนยันตัวด้วยรหัสหรือเลขที่ ครูเห็นว่าใครส่งหรือยังไม่ส่ง และขยายเวลารายคนได้)</span>'); b.appendChild(cf);
   const fillCls = () => {
     const old = $('#hwCls'); if (old) old.remove(); const sel = classSelect('hwCls', true); cf.appendChild(sel);
     /* the class this notebook is taught to is chosen already, so the work goes straight to that subject's class and its scores */
@@ -523,7 +523,7 @@ function hwAssignOpen(set) {
     });
     const L = inn(); if (pn) pn.textContent = 'เลือกแล้ว ' + L.length + ' จาก ' + set.qs.length + ' ข้อ'; if (HW.goSay) HW.goSay(); if (typeof at === 'number') { const c = ql.querySelectorAll('.hwck')[at]; if (c) c.focus({ preventScroll: true }); }
     const nm = L.filter((q) => qm[q.id] === 'mc').length, nwr = L.filter(siW).length, nw = L.length - nm - nwr, nwc = L.filter((q) => qm[q.id] === 'work' && q.c && q.c.length >= 2).length;
-    sum.innerHTML = '<b>เลือกตอบ ' + nm + ' ข้อ</b> ระบบตรวจให้ทันทีเมื่อส่ง : <b>แสดงวิธีทำ ' + nw + ' ข้อ</b> ผู้เรียนแนบวิธีทำรายข้อ (หน้าสมุด รูปถ่าย หรือไฟล์) ครูให้คะแนนเองหรือให้ AI อ่านก่อนแล้วครูแก้ได้' + (nwr ? ' : <b>เขียนตอบ ' + nwr + ' ข้อ</b> ผู้เรียนพิมพ์คำตอบสั้น ๆ ครูให้คะแนนตามเกณฑ์ของข้อนั้น' : '');
+    sum.innerHTML = '<b>เลือกตอบ ' + nm + ' ข้อ</b> ระบบตรวจให้ทันทีเมื่อส่ง : <b>แสดงวิธีทำ ' + nw + ' ข้อ</b> นักเรียนแนบวิธีทำรายข้อ (หน้าสมุด รูปถ่าย หรือไฟล์) ครูให้คะแนนเองหรือให้ AI อ่านก่อนแล้วครูแก้ได้' + (nwr ? ' : <b>เขียนตอบ ' + nwr + ' ข้อ</b> นักเรียนพิมพ์คำตอบสั้น ๆ ครูให้คะแนนตามเกณฑ์ของข้อนั้น' : '');
     wtBox.innerHTML = ''; wtBox.hidden = !nwc;
     if (nwc) { wtBox.innerHTML = 'ข้อแสดงวิธีทำที่มีตัวเลือก ' + nwc + ' ข้อ: คะแนนแบ่งเป็นวิธีทำกับคำตอบ<br>'; const WTS = [[0.3, 'วิธีทำ 30%'], [0.5, 'วิธีทำ 50%'], [0.7, 'วิธีทำ 70%']]; const c = exChips(wtBox, WTS, (v) => opt.wt === v, (v) => { opt.wt = v; c.querySelectorAll('.chip').forEach((x, k) => x.setAttribute('aria-pressed', WTS[k][0] === v ? 'true' : 'false')); }); }
     typeset(ql);
@@ -532,7 +532,7 @@ function hwAssignOpen(set) {
   bw.onclick = () => { set.qs.forEach((q) => { qm[q.id] = 'work'; }); drawQ(); };
   drawQ();
   qb.appendChild(exEl('h3', '', 'ตัวเลือกเพิ่มเติม'));
-  const OPTS = [['instant', 'ให้เห็นคะแนนและเฉลยข้อเลือกตอบทันทีหลังส่ง'], ['files', 'ให้แนบงานทั้งชุดได้ด้วย เช่น รูปกระดาษคำตอบ'], ['paper', 'มีผู้เรียนทำใส่กระดาษ ครูจะบันทึกให้เอง']];
+  const OPTS = [['instant', 'ให้เห็นคะแนนและเฉลยข้อเลือกตอบทันทีหลังส่ง'], ['files', 'ให้แนบงานทั้งชุดได้ด้วย เช่น รูปกระดาษคำตอบ'], ['paper', 'มีนักเรียนทำใส่กระดาษ ครูจะบันทึกให้เอง']];
   const oc = exChips(qb, OPTS, (v) => !!opt[v], (v) => { opt[v] = !opt[v]; oc.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', opt[OPTS[i][0]] ? 'true' : 'false')); });
   qb.appendChild(exEl('div', 'note small', 'เฉลยทันทีเหมาะกับแบบฝึก ไม่เหมาะกับการสอบ ข้อแสดงวิธีทำไม่เปิดเฉลยให้เห็น เพื่อไม่ให้ลอกเฉลยไปเขียนวิธีทำ'));
   const go = exEl('button', 'btn solid', set.task ? 'มอบหมายงาน' : 'มอบหมายงาน ' + set.qs.length + ' ข้อ'); go.onclick = () => hwAssignCreate(dueIn, go); b.appendChild(go); HW.goSay = set.task ? null : () => { if (go.getAttribute('aria-busy') || go.dataset.sent) return; const n = inn().length; go.textContent = n ? 'มอบหมายงาน ' + n + ' ข้อ' : 'เลือกข้ออย่างน้อยหนึ่งข้อ'; go.disabled = !n; };
@@ -547,8 +547,8 @@ async function hwAssignCreate(dueIn, go) {
   const t = Date.parse(dueIn.value);
   if (!isFinite(t) || t <= now()) { out.innerHTML = '<div class="note err">ตั้งกำหนดส่งเป็นเวลาในอนาคตก่อน ระบบใช้เวลานี้ปิดรับงานเอง</div>'; dueIn.focus(); return; }
   let show = null; const sh = HW.show;
-  if (sh && sh.mode === 'end') { if (!S.nid) { out.innerHTML = '<div class="note err">เปิดสมุดที่จะใช้สอนก่อน ระบบจึงเปิดงานให้ผู้เรียนเห็นเมื่อปิดห้องเรียนสดของสมุดเล่มนั้น</div>'; return; } show = 'end'; }
-  else if (sh && sh.mode === 'at') { const v = Date.parse(sh.atIn.value); if (!isFinite(v) || v <= now() || v >= t) { out.innerHTML = '<div class="note err">ตั้งเวลาที่ผู้เรียนเห็นงานให้อยู่หลังตอนนี้และก่อนกำหนดส่ง</div>'; sh.atIn.focus(); return; } show = new Date(v).toISOString(); }
+  if (sh && sh.mode === 'end') { if (!S.nid) { out.innerHTML = '<div class="note err">เปิดสมุดที่จะใช้สอนก่อน ระบบจึงเปิดงานให้นักเรียนเห็นเมื่อปิดห้องเรียนสดของสมุดเล่มนั้น</div>'; return; } show = 'end'; }
+  else if (sh && sh.mode === 'at') { const v = Date.parse(sh.atIn.value); if (!isFinite(v) || v <= now() || v >= t) { out.innerHTML = '<div class="note err">ตั้งเวลาที่นักเรียนเห็นงานให้อยู่หลังตอนนี้และก่อนกำหนดส่ง</div>'; sh.atIn.focus(); return; } show = new Date(v).toISOString(); }
   const label = go ? go.textContent : '', btn = (txt, off, busy) => { if (!go) return; go.textContent = txt; go.disabled = off; if (busy) go.setAttribute('aria-busy', 'true'); else go.removeAttribute('aria-busy'); };
   btn('กำลังมอบหมาย', true, true); out.innerHTML = '';
   let sent = false;
@@ -571,7 +571,7 @@ async function hwAssignCreate(dueIn, go) {
     if (LIVE.role === 'teacher' && data.nb && data.nb.id === LIVE.nbId) setTimeout(() => liveSendHw(true), 500);
     if (cls && S.nid && S.nb && S.nb.hwCls !== cls.id) { S.nb = Object.assign({}, S.nb, { hwCls: cls.id }); try { nbPatch(S.nid, { hwCls: cls.id }); } catch (e) { /* kept for this session */ } }
     if (cls && !(cls.items || []).some((it) => it.ref === id)) { const P = clsPlan(cls); cls.items = (cls.items || []).concat([{ id: 'k' + uid(), name: data.title.slice(0, 40), max: td ? td.task.max : qs.length, kind: 'hw', ref: id, at: now(), due, cat: P.newCat || (P.cats[0] && P.cats[0].id) || null }]); await clsSave(cls); }
-    out.innerHTML = '<div class="livetop"><div class="qr" id="hwQR"></div><div class="lcode"><span>ลิงก์การบ้าน ส่งในกลุ่มแชตของห้องได้เลย ' + (show ? 'ผู้เรียนเห็นงาน ' + esc(hwShowText({ data })) + ' ' : '') + 'ปิดรับ ' + esc(hwWhen(t)) + '</span><small>' + esc(hwLink(id)) + '</small></div></div>';
+    out.innerHTML = '<div class="livetop"><div class="qr" id="hwQR"></div><div class="lcode"><span>ลิงก์การบ้าน ส่งในกลุ่มแชตของห้องได้เลย ' + (show ? 'นักเรียนเห็นงาน ' + esc(hwShowText({ data })) + ' ' : '') + 'ปิดรับ ' + esc(hwWhen(t)) + '</span><small>' + esc(hwLink(id)) + '</small></div></div>';
     const cp = exEl('button', 'btn', 'คัดลอกลิงก์'); cp.onclick = () => navigator.clipboard && navigator.clipboard.writeText(hwLink(id)).then(() => toast('คัดลอกแล้ว', 1200)).catch(() => {}); out.appendChild(cp);
     const see = exEl('button', 'btn', 'ดูว่าใครส่งแล้ว'); see.onclick = () => { $('#hwSheet').hidden = true; EX.tab = 'hw'; HW.cur = id; HWX.view = 'one'; openExam(); }; out.appendChild(see);
     drawQR($('#hwQR'), hwLink(id), 160);
@@ -621,7 +621,7 @@ async function hwBoard(body) {
     ['เปิดรับอีกครั้ง', async (ids) => { await hwBulk(ids, (a) => ({ open: true })); }],
     ['ขยายเวลาทั้งห้อง', (ids, el) => hwExtPick(el, 'ขยายเวลาให้ทั้งห้อง ' + ids.length + ' งาน', async (t) => { await hwBulk(ids, (a) => { const d = Object.assign({}, a.data, { ext: Object.assign({}, a.data.ext || {}, { all: new Date(t).toISOString() }) }); if (hweOn()) { const c = { id: 'g' + uid().slice(0, 8), at: now(), kind: 'ext', ext: t }; c.text = hweChgText(c, d); d.chg = (d.chg || []).concat([c]).slice(-30); } return { open: true, data: d }; }); })], /* learners are told, as from the edit panel (task 2.9) */
     ['ย้ายไปห้อง', (ids, el) => { if (!CLS.list.length) { toast('ยังไม่มีห้องเรียน สร้างห้องได้ที่แท็บห้องและสมุดคะแนน', 2400); return; } popMenu(el, 'ย้าย ' + ids.length + ' งานไปห้อง', CLS.list.map((c) => [classLabel(c), async () => { let bad = 0; for (const id of ids) { const a = list.find((x) => x.id === id); if (a && !(await hwEditSave(a, a.title, c.id, true))) bad++; } toast(bad ? 'ย้ายไม่สำเร็จ ' + bad + ' งาน' : 'ย้ายไป ' + classLabel(c) + ' แล้ว', 2000); HWX.sel = null; HWX.cls = c.id; HW.list = null; exRender(); }]).concat([['ไม่ผูกห้อง', async () => { for (const id of ids) { const a = list.find((x) => x.id === id); if (a) await hwEditSave(a, a.title, '', true); } HWX.sel = null; HWX.cls = ''; HW.list = null; exRender(); }]])); }],
-    ['ลบ', (ids, el) => popMenu(el, 'ลบ ' + ids.length + ' งาน พร้อมงานที่ผู้เรียนส่ง ย้อนกลับไม่ได้', [['ลบเลย', async () => { await hwDelete(ids); }]]), true]
+    ['ลบ', (ids, el) => popMenu(el, 'ลบ ' + ids.length + ' งาน พร้อมงานที่นักเรียนส่ง ย้อนกลับไม่ได้', [['ลบเลย', async () => { await hwDelete(ids); }]]), true]
   ] });
   body.appendChild(q); body.appendChild(host);
   q.oninput = debounce(() => { HWX.q = q.value; draw(); }, 200);
@@ -634,7 +634,7 @@ async function hwBoard(body) {
       const s = hwState(a, null), c = a.data.clsId && CLS.list.find((x) => x.id === a.data.clsId), n = counts[a.id] ? counts[a.id].size : null, tot = c ? (c.roster || []).length : 0;
       const el = exEl('div', 'hwacard' + (ms.on() ? ' msel' : '') + (sel.has(a.id) ? ' picked' : ''));
       const nw = (a.data.qs || []).filter((x) => hwQm(a.data, x) === 'work').length;
-      el.innerHTML = (ms.on() ? '<span class="mtick" aria-hidden="true"></span>' : '') + '<div class="hwai"><b></b><small></small><div class="hwchips">' + (s.st === 'shut' ? '<em class="hwc">ปิดรับแล้ว</em>' : s.st === 'closed' ? '<em class="hwc bad">เลยกำหนด ปิดรับแล้ว</em>' : s.st === 'ext' ? '<em class="hwc warn">ขยายเวลาทั้งห้อง ถึง ' + esc(hwWhen(s.until)) + '</em>' : s.due ? '<em class="hwc' + (s.st === 'soon' ? ' warn' : ' ok') + '">เปิดรับ เหลือ ' + hwLeft(s.due - now()) + '</em>' : '<em class="hwc warn">ไม่ได้กำหนดเวลาส่ง</em>') + (hwShowOn() && hwShowAt(a) > now() ? '<em class="hwc warn">ผู้เรียนยังไม่เห็น ' + esc(hwShowAt(a) === Infinity ? 'รอปิดห้องสด' : 'ถึง ' + hwWhen(hwShowAt(a))) + '</em>' : '') + (a.data.ext && a.data.ext.stu && Object.keys(a.data.ext.stu).length ? '<em class="hwc">ขยายรายคน ' + Object.keys(a.data.ext.stu).length + ' คน</em>' : '') + '</div></div>'
+      el.innerHTML = (ms.on() ? '<span class="mtick" aria-hidden="true"></span>' : '') + '<div class="hwai"><b></b><small></small><div class="hwchips">' + (s.st === 'shut' ? '<em class="hwc">ปิดรับแล้ว</em>' : s.st === 'closed' ? '<em class="hwc bad">เลยกำหนด ปิดรับแล้ว</em>' : s.st === 'ext' ? '<em class="hwc warn">ขยายเวลาทั้งห้อง ถึง ' + esc(hwWhen(s.until)) + '</em>' : s.due ? '<em class="hwc' + (s.st === 'soon' ? ' warn' : ' ok') + '">เปิดรับ เหลือ ' + hwLeft(s.due - now()) + '</em>' : '<em class="hwc warn">ไม่ได้กำหนดเวลาส่ง</em>') + (hwShowOn() && hwShowAt(a) > now() ? '<em class="hwc warn">นักเรียนยังไม่เห็น ' + esc(hwShowAt(a) === Infinity ? 'รอปิดห้องสด' : 'ถึง ' + hwWhen(hwShowAt(a))) + '</em>' : '') + (a.data.ext && a.data.ext.stu && Object.keys(a.data.ext.stu).length ? '<em class="hwc">ขยายรายคน ' + Object.keys(a.data.ext.stu).length + ' คน</em>' : '') + '</div></div>'
         + '<button type="button" class="btn sm hwamore">แก้ไขหรือลบ</button><div class="hwan">' + (n == null ? '' : tot ? '<b>' + n + '<small>/' + tot + '</small></b><i><s style="width:' + Math.round(Math.min(1, n / tot) * 100) + '%"></s></i><span>ส่งแล้ว</span>' : '<b>' + n + '</b><span>คนส่งแล้ว</span>') + '</div>';
       el.querySelector('b').textContent = a.title;
       el.querySelector('small').textContent = [c ? classLabel(c) : (a.data.cls && a.data.cls.label) || 'ไม่ได้ผูกห้อง', (a.data.qs || []).length + ' ข้อ' + (nw ? ' แสดงวิธีทำ ' + nw : ''), s.due ? 'ส่ง ' + hwWhen(s.due) : ''].filter(Boolean).join(' : ');
@@ -663,7 +663,7 @@ async function hwDelete(ids) {
 }
 /* one piece of work: rename it, move it to another class, or delete it */
 function hwManage(anchor, a) {
-  popMenu(anchor, a.title, [hweOn() ? ['แก้ไขการบ้าน', () => hweOpen(a)] : ['แก้ไขชื่อและห้อง', () => hwEditOpen(a)], ['ลบงานนี้', () => popMenu(anchor, 'ลบงาน ' + a.title + ' พร้อมงานที่ผู้เรียนส่ง ย้อนกลับไม่ได้', [['ลบเลย', () => hwDelete([a.id])]])]]);
+  popMenu(anchor, a.title, [hweOn() ? ['แก้ไขการบ้าน', () => hweOpen(a)] : ['แก้ไขชื่อและห้อง', () => hwEditOpen(a)], ['ลบงานนี้', () => popMenu(anchor, 'ลบงาน ' + a.title + ' พร้อมงานที่นักเรียนส่ง ย้อนกลับไม่ได้', [['ลบเลย', () => hwDelete([a.id])]])]]);
 }
 function hwEditOpen(a) {
   const box = exEl('div', 'hwext'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'แก้ไขงาน');
@@ -729,16 +729,16 @@ async function hwBoardOne(body, a) {
   const extAll = exEl('button', 'btn', 'ขยายเวลาทั้งห้อง'); extAll.onclick = () => hwExtPick(extAll, 'ให้ทั้งห้องส่งเพิ่มได้ถึง (กำหนดส่งเดิมยังใช้ตัดสินว่าส่งช้า)', async (t) => { await CLOUD.client.from('assignments').update({ open: true, data: Object.assign({}, A, { ext: Object.assign({}, A.ext || {}, { all: new Date(t).toISOString() }) }) }).eq('id', a.id); exRender(); });
   const tog = exEl('button', 'btn', a.open ? 'ปิดรับตอนนี้' : 'เปิดรับอีกครั้ง'); tog.onclick = async () => { await CLOUD.client.from('assignments').update({ open: !a.open }).eq('id', a.id); exRender(); };
   const ed = exEl('button', 'btn', 'แก้ไขชื่อและห้อง'); ed.onclick = () => hwEditOpen(a);
-  const del = exEl('button', 'btn danger', 'ลบงานนี้'); del.onclick = () => popMenu(del, 'ลบงาน ' + a.title + ' พร้อมงานที่ผู้เรียนส่ง ย้อนกลับไม่ได้', [['ลบเลย', async () => { HWX.view = 'list'; await hwDelete([a.id]); }]]);
+  const del = exEl('button', 'btn danger', 'ลบงานนี้'); del.onclick = () => popMenu(del, 'ลบงาน ' + a.title + ' พร้อมงานที่นักเรียนส่ง ย้อนกลับไม่ได้', [['ลบเลย', async () => { HWX.view = 'list'; await hwDelete([a.id]); }]]);
   if (hweOn()) { ed.textContent = 'แก้ไขการบ้าน'; ed.className = 'btn solid'; ed.onclick = () => hweOpen(a); dr.append(ed, tog, del); } /* the due time and more time are in the one panel, with the word to learners */
   else dr.append(setDue, extAll, tog, ed, del);
   if (A.ext && A.ext.all) { const x = exEl('button', 'btn', 'ยกเลิกการขยายทั้งห้อง'); x.onclick = async () => { const e = Object.assign({}, A.ext); delete e.all; await CLOUD.client.from('assignments').update({ data: Object.assign({}, A, { ext: e }) }).eq('id', a.id); exRender(); }; dr.appendChild(x); }
   due.appendChild(dr); body.appendChild(due);
   if (hwShowOn() && hwShowAt(a) > now()) {
-    const sw = exEl('div', 'hwodue hwshowbox'); sw.innerHTML = '<div><b>ผู้เรียนยังไม่เห็นงานนี้</b> <em class="hwc warn">' + esc(hwShowAt(a) === Infinity ? 'เห็นเมื่อครูปิดห้องเรียนสด' : 'เห็น ' + hwWhen(hwShowAt(a))) + '</em></div>';
-    const sr = exEl('div', 'row2'), put = async (v) => { const d = Object.assign({}, A); if (v) d.show = v; else delete d.show; const { error } = await CLOUD.client.from('assignments').update({ data: d }).eq('id', a.id); toast(error ? 'บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง' : v ? 'ตั้งเวลาที่ผู้เรียนเห็นแล้ว' : 'ผู้เรียนเห็นงานนี้แล้ว', 2000); HW.list = null; if (!error && !v && LIVE.role === 'teacher') setTimeout(() => liveSendHw(true), 300); exRender(); };
-    const now0 = exEl('button', 'btn solid', 'ให้ผู้เรียนเห็นตอนนี้'); now0.onclick = () => put(null);
-    const at0 = exEl('button', 'btn', 'เปลี่ยนเวลาที่ผู้เรียนเห็น'); at0.onclick = () => hwExtPick(at0, 'ผู้เรียนเห็นงานนี้เมื่อ (ก่อนกำหนดส่ง)', (t) => { if (s.due && t >= s.due) { toast('ต้องก่อนกำหนดส่ง ' + hwWhen(s.due), 2400); return; } put(new Date(t).toISOString()); });
+    const sw = exEl('div', 'hwodue hwshowbox'); sw.innerHTML = '<div><b>นักเรียนยังไม่เห็นงานนี้</b> <em class="hwc warn">' + esc(hwShowAt(a) === Infinity ? 'เห็นเมื่อครูปิดห้องเรียนสด' : 'เห็น ' + hwWhen(hwShowAt(a))) + '</em></div>';
+    const sr = exEl('div', 'row2'), put = async (v) => { const d = Object.assign({}, A); if (v) d.show = v; else delete d.show; const { error } = await CLOUD.client.from('assignments').update({ data: d }).eq('id', a.id); toast(error ? 'บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง' : v ? 'ตั้งเวลาที่นักเรียนเห็นแล้ว' : 'นักเรียนเห็นงานนี้แล้ว', 2000); HW.list = null; if (!error && !v && LIVE.role === 'teacher') setTimeout(() => liveSendHw(true), 300); exRender(); };
+    const now0 = exEl('button', 'btn solid', 'ให้นักเรียนเห็นตอนนี้'); now0.onclick = () => put(null);
+    const at0 = exEl('button', 'btn', 'เปลี่ยนเวลาที่นักเรียนเห็น'); at0.onclick = () => hwExtPick(at0, 'นักเรียนเห็นงานนี้เมื่อ (ก่อนกำหนดส่ง)', (t) => { if (s.due && t >= s.due) { toast('ต้องก่อนกำหนดส่ง ' + hwWhen(s.due), 2400); return; } put(new Date(t).toISOString()); });
     sr.append(now0, at0); if (A.show !== 'end' && A.nb && A.nb.id) { const en = exEl('button', 'btn', 'เห็นเมื่อปิดห้องเรียนสด'); en.onclick = () => put('end'); sr.appendChild(en); }
     sw.appendChild(sr); body.appendChild(sw);
   }
@@ -767,7 +767,7 @@ async function hwBoardOne(body, a) {
   const imp = exEl('button', 'btn', 'นำคะแนนเข้าสมุดคะแนน'); imp.onclick = () => hwImport(a, subs); tools.appendChild(imp);
   if (c) { const gb = exEl('button', 'btn', 'อัปเดตคะแนนเข้าห้อง ' + esc(c.name)); gb.onclick = async () => { const k = await clsSync(c); toast('อัปเดตคะแนน ' + k + ' คน', 1800); }; tools.appendChild(gb); }
   const pr = exEl('button', 'btn', 'พิมพ์กระดาษคำตอบ'); pr.onclick = () => openAnswerSheet(a); tools.appendChild(pr);
-  const pe = exEl('button', 'btn', 'บันทึกงานกระดาษแทนผู้เรียน'); pe.onclick = () => hwPaperEntry(a, subs); tools.appendChild(pe);
+  const pe = exEl('button', 'btn', 'บันทึกงานกระดาษแทนนักเรียน'); pe.onclick = () => hwPaperEntry(a, subs); tools.appendChild(pe);
   const cp = exEl('button', 'btn', 'คัดลอกลิงก์'); cp.onclick = () => navigator.clipboard && navigator.clipboard.writeText(hwLink(a.id)).then(() => toast('คัดลอกแล้ว', 1200)).catch(() => {}); tools.appendChild(cp);
   if (roster.length && n.miss) { const cm = exEl('button', 'btn', 'คัดลอกรายชื่อคนที่ยังไม่ส่ง'); cm.onclick = () => { const txt = 'ยังไม่ส่ง ' + a.title + (s.due ? ' (กำหนดส่ง ' + hwWhen(s.due) + ')' : '') + '\n' + rows.filter((x) => !x.s).map((x) => x.r.no + '. ' + x.r.name).join('\n') + '\nส่งได้ที่ ' + hwLink(a.id); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('คัดลอกแล้ว วางในกลุ่มแชตของห้องได้เลย', 2200)).catch(() => toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้', 2000)); }; tools.appendChild(cm); }
   body.appendChild(tools);
@@ -784,7 +784,7 @@ async function hwBoardOne(body, a) {
   const wrap = exEl('div', 'gwrap'); body.appendChild(wrap);
   function draw() {
     const tb = exEl('table', 'extab grades hwtab');
-    let h = '<thead><tr>' + (ms.on() ? '<th></th>' : '') + '<th>ผู้เรียน</th><th>สถานะ</th><th>ส่งเมื่อ</th><th>คะแนน</th><th>รายข้อ</th><th></th></tr></thead><tbody>';
+    let h = '<thead><tr>' + (ms.on() ? '<th></th>' : '') + '<th>นักเรียน</th><th>สถานะ</th><th>ส่งเมื่อ</th><th>คะแนน</th><th>รายข้อ</th><th></th></tr></thead><tbody>';
     const list = vis();
     list.forEach((x, i) => {
       const t = x.s ? tries(x.s).length : 0;
@@ -806,7 +806,7 @@ async function hwBoardOne(body, a) {
   per.forEach((x, i) => pt.appendChild(exEl('div', '', '<span>ข้อ ' + (i + 1) + ' <em class="hwmode ' + hwQm(A, x.q) + '">' + (siW(x.q) ? 'เขียนตอบ' : hwQm(A, x.q) === 'work' ? 'วิธีทำ' : siYn(x.q) ? 'ใช่หรือไม่ใช่' : 'เลือกตอบ') + '</em>' + (siYn(x.q) ? (siTruth(x.q, hwKeyFor(a, x.q)) ? ' <em class="lkey">' + esc(siPat(siTruth(x.q, hwKeyFor(a, x.q)))) + '</em>' : '') : !siW(x.q) && hwKeyFor(a, x.q) != null ? ' <em class="lkey">ตอบ ' + L[hwKeyFor(a, x.q)] + '</em>' : '') + ' <small>' + esc(String(siAsk(x.q)).replace(/\$[^$]*\$/g, '…').slice(0, 50)) + '</small></span><i><s style="width:' + Math.round((x.p || 0) * 100) + '%"></s></i><b>' + (x.p == null ? '-' : Math.round(x.p * 100) + '%') + '</b>')));
   body.appendChild(pt);
   const hard = per.filter((x) => x.p != null && x.p < 0.5);
-  if (hard.length) body.appendChild(exEl('div', 'note advice', '<b>ควรสอนซ้ำ</b> ข้อ ' + hard.map((x) => per.indexOf(x) + 1).join(', ') + ' ผู้เรียนได้คะแนนไม่ถึงครึ่ง' + (hard[0].q.e ? ' เช่นข้อ ' + (per.indexOf(hard[0]) + 1) + ' ประเด็นสำคัญคือ ' + mdToHtml(hard[0].q.e) : '')));
+  if (hard.length) body.appendChild(exEl('div', 'note advice', '<b>ควรสอนซ้ำ</b> ข้อ ' + hard.map((x) => per.indexOf(x) + 1).join(', ') + ' นักเรียนได้คะแนนไม่ถึงครึ่ง' + (hard[0].q.e ? ' เช่นข้อ ' + (per.indexOf(hard[0]) + 1) + ' ประเด็นสำคัญคือ ' + mdToHtml(hard[0].q.e) : '')));
   typeset(body);
 }
 const hwWhoKey = (s0) => (s0.data && s0.data.stu && s0.data.stu.sid) ? 'id:' + s0.data.stu.sid : 'n:' + String(s0.name || '').trim();
@@ -865,7 +865,7 @@ function siHwRow(a, s, r, k, run, o) {
   const d = exEl('div', 'exrev hwrev', '<div class="hwqh"><b>ข้อ ' + (k + 1) + '</b><em class="hwmode mc">' + (yn ? 'ใช่หรือไม่ใช่' : 'เขียนตอบ') + '</em><span class="hwqs">' + (r.ok == null ? 'รอตรวจ' : 'ได้ ' + siNum(r.ok)) + '</span></div>' + (run ? '' : figHtml(q, 320)) + '<div class="exq">' + siQ(siShow(q, run, true)) + '</div>');
   if (yn) { d.appendChild(exEl('div', '', siRows(q, siTruth(q, r.key), siGot(q, (s.data.answers || {})[q.id]) || []))); return d; }
   const tx = String((s.data.texts || {})[q.id] || '').trim(), pics = (s.data.qf || {})[q.id] || [];
-  d.appendChild(exEl('div', 'sisaid', '<b>คำตอบของผู้เรียน</b>')).appendChild(exEl('div', '', '')).textContent = tx || (pics.length ? 'ดูในรูปที่แนบ' : o.files.length ? 'ไม่ได้พิมพ์ ดูในงานที่แนบทั้งชุด' : 'ไม่ได้ตอบ');
+  d.appendChild(exEl('div', 'sisaid', '<b>คำตอบของนักเรียน</b>')).appendChild(exEl('div', '', '')).textContent = tx || (pics.length ? 'ดูในรูปที่แนบ' : o.files.length ? 'ไม่ได้พิมพ์ ดูในงานที่แนบทั้งชุด' : 'ไม่ได้ตอบ');
   if (pics.length) d.appendChild(o.gallery(pics));
   const g = siHwRub(a, q), man = s.data.manual || {}, ai = s.data.ai && s.data.ai.rub && s.data.ai.rub[q.id];
   if (!wr) return d;
@@ -1040,7 +1040,7 @@ async function hweOpen(a) {
   const n0 = (A.qs || []).length;
   const drawAdd = () => {
     addL.innerHTML = '';
-    if (!st.add.length) addL.appendChild(exEl('div', 'note small', 'งานนี้มี ' + n0 + ' ข้อ ข้อที่เพิ่มต่อจากข้อ ' + n0 + ' ผู้เรียนที่ส่งแล้วส่งเพิ่มเฉพาะข้อใหม่'));
+    if (!st.add.length) addL.appendChild(exEl('div', 'note small', 'งานนี้มี ' + n0 + ' ข้อ ข้อที่เพิ่มต่อจากข้อ ' + n0 + ' นักเรียนที่ส่งแล้วส่งเพิ่มเฉพาะข้อใหม่'));
     st.add.forEach((x, i) => {
       const q = x.q, hasC = q.c && q.c.length >= 2, r = exEl('div', 'hwqmr');
       r.innerHTML = '<span class="sqn">' + (n0 + i + 1) + '</span><div class="tqq clamp">' + mdToHtml(q.q) + '</div>';
@@ -1229,10 +1229,10 @@ function hwTaskFields(b, set) {
     if (title && !titleSet) { const sj = (S.nb && subjName(curSubj()[0], S.nb)) || ''; title.value = hwtKindName(T) + (sj ? ' ' + sj : ''); }
   });
   other.hidden = true; other.oninput = () => { T.name = other.value.trim(); if (title && !titleSet) title.value = hwtKindName(T); }; box.appendChild(other);
-  const tf = exEl('label', 'field', '<span>' + hwtPh('สิ่งที่ให้ผู้เรียนทำ (หัวข้อ ความยาว สิ่งที่ต้องมี วิธีส่ง)') + '</span>');
+  const tf = exEl('label', 'field', '<span>' + hwtPh('สิ่งที่ให้นักเรียนทำ (หัวข้อ ความยาว สิ่งที่ต้องมี วิธีส่ง)') + '</span>');
   const ta = document.createElement('textarea'); ta.id = 'hwtText'; ta.maxLength = 4000; ta.rows = 5; ta.placeholder = 'เช่น ทำรายงานเรื่องพลังงานทดแทนในชุมชน ความยาว 3 ถึง 5 หน้า มีภาพประกอบและแหล่งอ้างอิงอย่างน้อย 3 แหล่ง';
   ta.oninput = () => { T.text = ta.value; }; tf.appendChild(ta); box.appendChild(tf);
-  box.appendChild(exEl('h3', '', 'ผู้เรียนส่งอะไรได้บ้าง'));
+  box.appendChild(exEl('h3', '', 'นักเรียนส่งอะไรได้บ้าง'));
   const sc = exChips(box, HWT_SEND, (v) => !!T.send[v], (v) => {
     const on = !T.send[v]; if (!on && Object.values(T.send).filter(Boolean).length <= 1) { toast('ต้องเลือกอย่างน้อยหนึ่งอย่าง', 1800); return; }
     T.send[v] = on; sc.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', T.send[HWT_SEND[i][0]] ? 'true' : 'false'));
@@ -1256,7 +1256,7 @@ function hwTaskFields(b, set) {
   };
   const sumSay = () => {
     const sum = T.rubric.reduce((x, c) => x + (+c.max > 0 ? +c.max : 0), 0);
-    if (T.rubric.length) { T.max = sum; mx.value = String(sum); mx.disabled = true; sumNote.innerHTML = hwtPh('คะแนนเต็มคิดจากผลรวมของเกณฑ์ ' + sum + ' คะแนน ผู้เรียนเห็นเกณฑ์ตั้งแต่ตอนรับงาน'); }
+    if (T.rubric.length) { T.max = sum; mx.value = String(sum); mx.disabled = true; sumNote.innerHTML = hwtPh('คะแนนเต็มคิดจากผลรวมของเกณฑ์ ' + sum + ' คะแนน นักเรียนเห็นเกณฑ์ตั้งแต่ตอนรับงาน'); }
     else { mx.disabled = false; sumNote.innerHTML = hwtPh('ไม่ใส่เกณฑ์ก็ได้ ตอนตรวจครูให้คะแนนรวมครั้งเดียว'); }
   };
   const add = exEl('button', 'btn', 'เพิ่มเกณฑ์การให้คะแนน'); add.type = 'button';
@@ -1267,7 +1267,7 @@ function hwTaskFields(b, set) {
 /* checked when the teacher presses the button: what goes into data.task, or what is missing */
 function hwTaskData(set) {
   const T = set.task, text = String(T.text || '').trim();
-  if (!text) return { err: 'เขียนสิ่งที่ให้ผู้เรียนทำก่อน', el: $('#hwtText') };
+  if (!text) return { err: 'เขียนสิ่งที่ให้นักเรียนทำก่อน', el: $('#hwtText') };
   if (T.kind === 'other' && !String(T.name || '').trim()) return { err: 'ใส่ชื่อแบบงาน', el: $('#hwtName') };
   const rubric = T.rubric.map((c) => ({ id: c.id, name: String(c.name || '').trim().slice(0, 60), max: Math.round((+c.max || 0) * 2) / 2 })).filter((c) => c.name || c.max > 0);
   if (rubric.some((c) => !c.name)) return { err: 'ใส่ชื่อของทุกเกณฑ์', el: $('.hwtrub input[type=text]') };
@@ -1327,7 +1327,7 @@ async function hwTaskDetail(a, s, peers, box) {
     }
     box.appendChild(g);
   }
-  if (!s.data.text && !files.length) box.appendChild(exEl('div', 'note', 'ผู้เรียนส่งโดยไม่มีข้อความหรือไฟล์'));
+  if (!s.data.text && !files.length) box.appendChild(exEl('div', 'note', 'นักเรียนส่งโดยไม่มีข้อความหรือไฟล์'));
   /* the AI's suggestion: never counted until the teacher confirms */
   const aiRow = exEl('div', 'row2');
   if (ai) box.appendChild(exEl('div', 'note advice', '<b>AI เสนอ ' + esc(String(ai.total)) + ' จาก ' + esc(String(T.max)) + ' คะแนน</b>' + (s.data.ai.summary ? '<br>' + mdToHtml(s.data.ai.summary) : '') + '<br><small>เป็นข้อเสนอ ครูแก้ได้ คะแนนนับเมื่อกด บันทึกคะแนน</small>'));
@@ -1352,7 +1352,7 @@ async function hwTaskDetail(a, s, peers, box) {
     const had = man.task != null ? Math.round(man.task * T.max * 100) / 100 : null;
     const x = num(had != null ? had : ai ? ai.total : '', T.max); x.setAttribute('aria-label', 'คะแนนรวม'); ins._ = x; row.appendChild(x); mk.appendChild(row);
   }
-  const nf = exEl('label', 'field', '<span>บันทึกของครู (ผู้เรียนไม่เห็น)</span>'); const note = document.createElement('textarea'); note.rows = 2; note.maxLength = 500; note.className = 'hwttext'; note.style.minHeight = '60px'; note.value = man['task:note'] || ''; nf.appendChild(note); mk.appendChild(nf);
+  const nf = exEl('label', 'field', '<span>บันทึกของครู (นักเรียนไม่เห็น)</span>'); const note = document.createElement('textarea'); note.rows = 2; note.maxLength = 500; note.className = 'hwttext'; note.style.minHeight = '60px'; note.value = man['task:note'] || ''; nf.appendChild(note); mk.appendChild(nf);
   const msg = exEl('div', 'note small');
   const sv = exEl('button', 'btn solid', man.task != null ? 'บันทึกคะแนนที่แก้' : 'บันทึกคะแนน'); sv.type = 'button';
   sv.onclick = async () => {

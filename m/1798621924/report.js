@@ -185,7 +185,7 @@ function ugSheet() {
   rpStyle();
   sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'ugSheet'; sh.hidden = true;
   sh.innerHTML = '<div class="panel" role="dialog" aria-labelledby="ugTitle"><div class="histtop"><h2 id="ugTitle"></h2><button class="btn" id="bUgClose" type="button">ปิด</button></div>'
-    + '<div class="note">' + ugPh('แจ้งผู้พัฒนาเมื่อเนื้อหาจากห้องนี้ไม่เหมาะสม ผู้พัฒนาจะตรวจภายใน 24\u00a0ชั่วโมง และระงับบัญชีของผู้สอนที่ทำผิดข้อตกลง ผู้สอนไม่เห็นว่าใครแจ้ง') + '</div>'
+    + '<div class="note">' + ugPh('แจ้งผู้พัฒนาเมื่อเนื้อหาจากห้องนี้ไม่เหมาะสม ผู้พัฒนาจะตรวจภายใน 24\u00a0ชั่วโมง และระงับบัญชีของผู้นำเสนอที่ทำผิดข้อตกลง ผู้นำเสนอไม่เห็นว่าใครแจ้ง') + '</div>'
     + '<div class="rpkind" id="ugWhy" role="radiogroup" aria-label="เหตุที่แจ้ง">' + UG_WHY.map((k) => '<label><input type="radio" name="ugWhy" value="' + k[0] + '"> <span>' + ugPh(k[1]) + '</span></label>').join('') + '</div>'
     + '<label class="field"><span>' + ugPh('รายละเอียด (ไม่ใส่ก็ได้)') + '</span><textarea id="ugText" maxlength="500"></textarea></label>'
     + '<div class="rpshot" id="ugShotBox"><label class="rpchk"><input type="checkbox" id="ugShot"> <span>' + ugPh('แนบภาพหน้าที่เปิดอยู่') + '</span></label><img id="ugShotImg" alt="ภาพหน้าที่จะแนบ" hidden></div>'
