@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-V5C3Gv2/+Jixy7Akv2+xagD3FP0RwOhgNy2Vav0qvn0=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-tPz89XJEMrvMoJqzvlA1O895qvWzCTiSJgmxcNnepf4=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -1339,6 +1339,13 @@ body.present #aiFloat { display: none; }
 .consent b { font-size: 14px; }
 .qsintro { margin: 6px 0 10px; font-size: 14px; }
 .qsmain { border-color: var(--accent) !important; }
+#qsOwn { display: flex; flex-direction: column; gap: 12px; } #qsOwn[hidden] { display: none; }
+#qsOwnB { width: 100%; min-height: 44px; margin: 10px 0; }
+.aecard > b { font-size: 17px; } .aecard > span { font-size: 14px; }
+.aebuy { display: flex; flex-direction: column; gap: 8px; flex: 1 1 100%; min-width: 0; }
+.aebuy .btn.solid { font-size: 16px; padding: 12px 18px; min-height: 48px; }
+.aebuy small b, .aistate .aebuy small b { color: var(--warn); } .aebuy small { font-size: 13px; line-height: 1.5; color: var(--ink); }
+.aebuy .aelinks { display: flex; flex-wrap: wrap; gap: 8px; } .aebuy .aelinks .btn { min-height: 44px; font-size: 13px; }
 .qsmain #qsOR { margin-top: 8px; font-size: 16px; padding: 12px 18px; }
 #aiSetup .panel > div:first-child { position: sticky; top: -1px; z-index: 2; background: var(--surface); padding: 6px 0; margin-top: -6px; }
 /* task 2.25: the title row with the close button stays on top while a sheet scrolls (sheadMark adds .shhd, --shp is the panel's top padding, --shh the row's height) */
@@ -2910,9 +2917,9 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
     </div>
     <h3>ผู้ช่วย AI</h3>
     <div class="aistate" id="aiConnState" hidden></div>
+    <div class="aistate" id="baiBox" hidden></div>
     <button class="btn solid" id="bAIConnect" type="button">เชื่อมต่อ AI ของคุณ (เข้าระบบแล้วกดอนุญาต หรือวางคีย์)</button>
     <div id="aiModelBox" class="mpick"></div>
-    <div class="aistate" id="baiBox" hidden></div>
     <div class="aistate" id="devaiBox" hidden></div>
     <div class="note" id="aiSrcNote"></div>
     <div id="aiTasks" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -3187,9 +3194,12 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
 
 <div class="sheet" id="aiSetup" hidden>
   <div class="panel" role="dialog" aria-label="ตั้งค่าผู้ช่วย AI">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>เชื่อมต่อ AI ของคุณ</h2><button class="btn" id="qsClose" type="button" aria-label="ปิดหน้าเชื่อมต่อ AI">ปิด</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="qsTitle">เชื่อมต่อ AI ของคุณ</h2><button class="btn" id="qsClose" type="button" aria-label="ปิดหน้าเชื่อมต่อ AI">ปิด</button></div>
     <div class="qsintro"><b>ทำไมต้องเชื่อมต่อ</b> Burin ไม่มี AI ของตัวเอง งานที่ใช้ AI เช่น อ่านลายมือ สร้างโจทย์ เฉลยละเอียด และสมุดที่ตอบได้ จะใช้บัญชี AI ของคุณ ใช้ได้ทั้งแบบฟรีและแบบเสียเงิน</div>
     <input type="checkbox" id="qsAgree" hidden>
+    <div class="qsopt qsmain aecard" id="qsBurin" hidden></div>
+    <button class="btn" id="qsOwnB" type="button" aria-expanded="false" hidden>มีบัญชีหรือคีย์ AI ของตัวเองอยู่แล้ว</button>
+    <div id="qsOwn">
     <div class="qsopt qsmain"><b>ทางที่ง่ายที่สุด ไม่ต้องคัดลอกอะไร</b>
       <span>กดปุ่ม แล้วเข้าระบบด้วยบัญชี Google หรืออีเมล กดอนุญาต แล้วจะกลับมาที่ Burin เอง ผ่านบริการ OpenRouter ที่รวม AI หลายเจ้าไว้ (Gemini, Claude, ChatGPT)</span>
       <span>บัญชีที่เติมเงินแล้ว ระบบเลือกโมเดลที่เก่งให้เอง บัญชีที่ยังไม่เติมเงิน ใช้โมเดลฟรีได้วันละประมาณ 50 ครั้ง</span>
@@ -3212,9 +3222,10 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
         <li>การกดเชื่อมต่อถือว่ารับทราบว่า ภาพลายมือและข้อความที่สั่งงานจะส่งไปประมวลผลที่ผู้ให้บริการ AI นั้นโดยตรง ไม่ควรส่งข้อมูลส่วนตัวของผู้เรียน ผลจาก AI อาจผิดได้ ควรตรวจก่อนใช้สอน และค่าใช้จ่าย (ถ้ามี) เป็นของบัญชีคุณ</li>
       </ul>
     </details>
-    <div id="qsMsg"></div>
     <div class="row2"><button class="btn" id="qsMore">ตั้งค่าเอง หรือใช้ AI ในเครื่อง</button></div>
     <div class="note small">เมื่อเข้าระบบคลาวด์ของ Burin เชื่อมต่อครั้งเดียวแล้วใช้ได้ทุกเครื่องของบัญชีนี้ (ปิดได้ในเมนู หัวข้อคีย์ API) ถ้าเปิด Burin ใน claude.ai ระบบใช้ Claude ของคุณได้ทันทีโดยไม่ต้องเชื่อมต่อ</div>
+    </div>
+    <div id="qsMsg"></div>
   </div>
 </div>
 
@@ -4744,13 +4755,13 @@ function baiAsk(force) {
       } else { BAI.none = true; BAI.st = null; store_ls.del(baiKey(id)); }
     } else if (dbvGone(r)) { BAI.none = true; BAI.st = null; store_ls.del(baiKey(id)); }
     else BAI.q = null; /* no answer: what this device was told last time, asked again next time */
-    baiShow();
+    baiShow(); aeBack();
     return BAI.st;
   })();
   return BAI.q;
 }
 /* everything that shows where AI comes from */
-function baiShow() { try { renderAISettings(); renderAIAvail(); } catch (e) { /* not drawn yet */ } try { if (typeof ppRefresh === 'function') ppRefresh(); } catch (e) { /* the plans page is not loaded */ } }
+function baiShow() { try { renderAISettings(); renderAIAvail(); aeSheet(); } catch (e) { /* not drawn yet */ } try { if (typeof ppRefresh === 'function') ppRefresh(); } catch (e) { /* the plans page is not loaded */ } }
 /* the reason in plain Thai, with what can be done; '' while it can be used */
 function baiWhy(st) {
   st = st || BAI.st || {};
@@ -4874,16 +4885,78 @@ function bleWarn(id) {
   BAI.wt = setTimeout(go, 2500);
 }
 /* the row in the AI settings: what is left this month, and what to do when it is used up */
+/* AI of BURIN as the first and easiest way (owner 30 Dec 2026: most people could not get through OpenRouter or a key, and AI เสริม
+   was hidden in the plans page; switch aieasy). One button in the AI settings and on top of the page that opens when AI is
+   wanted: it opens the store's own payment sheet at once, and AI works when that is done. What it costs is said beside it, the
+   price from the store. Not signed in: the same place leads to signing in and comes back. The other ways are one tap below. */
+const AE = { price: null, asked: false, own: false };
+function aeOn() { try { return flagOn('aieasy') && flagOn('burinai') && !S.show && !S.present; } catch (e) { return false; } }
+function aeState() {
+  if (!aeOn() || AI.claude) return '';
+  if (baiThere()) return BAI.st.paid ? 'paid' : BAI.st.ok ? 'free' : 'ask';
+  return plansOn() && CLOUD.state === 'signedout' && CLOUD.cfg.site && CLOUD.cfg.url.replace(/\/+$/, '') === CLOUD.cfg.site.url ? 'door' : '';
+}
+const aeShell = () => (window.BurinShell && typeof window.BurinShell.storeBuy === 'function' ? window.BurinShell : null);
+const aeCan = () => !!aeShell() && buyOn();
+const aeCost = (per) => (AE.price && AE.price[per]) || (per === 'year' ? '390\u00a0บาท' : '39\u00a0บาท');
+function aePrice() {
+  if (AE.asked || !aeCan()) return; AE.asked = true;
+  need('buy').then(() => ppAIPrice()).then((x) => { if (!x || (!x.month && !x.year)) { AE.asked = false; return; } AE.price = x; baiShow(); }).catch(() => { AE.asked = false; });
+}
+/* the button that buys and what it costs; nothing once it is paid for */
+function aeBuyHtml(st) {
+  if (st === 'paid') return '';
+  if (st === 'door') return '<div class="aebuy"><button type="button" class="btn solid" data-ae="in">เข้าสู่ระบบแล้วใช้ได้เลย</button><small>ใช้ฟรีได้ทุกเดือนตามจำนวนครั้งที่กำหนด ใช้มากกว่านั้นมีค่าใช้จ่าย ' + esc(aeCost('month')) + ' ต่อเดือน แอปไม่ซื้อให้เอง</small></div>';
+  if (!aeShell()) return '<div class="aebuy"><small>ใช้มากขึ้นมีค่าใช้จ่าย ' + esc(aeCost('month')) + ' ต่อเดือน ซื้อได้ในแอป BURIN บน iPad iPhone และ Android แล้วใช้ที่นี่ได้ด้วยบัญชีเดียวกัน</small></div>';
+  if (!aeCan()) return '<div class="aebuy"><button type="button" class="btn" data-ae="page">ดู AI เสริม</button></div>';
+  return '<div class="aebuy"><button type="button" class="btn solid" data-ae="month">' + (st === 'free' ? 'ใช้ AI ได้มากขึ้น ' : 'เปิดใช้ AI ') + esc(aeCost('month')) + ' ต่อเดือน</button>'
+    + '<small><b>มีค่าใช้จ่าย</b> ' + (aeShell().platform === 'android' ? 'Google Play' : 'App Store') + ' เก็บเงิน ' + esc(aeCost('month')) + ' ทุกเดือนจนกว่าจะยกเลิก ยกเลิกได้ทุกเมื่อ แต่ละเดือนใช้ได้ถึงงบที่กำหนด แล้วเริ่มนับใหม่เดือนถัดไป</small>'
+    + '<div class="aelinks"><button type="button" class="btn" data-ae="year">รายปี ' + esc(aeCost('year')) + '</button><button type="button" class="btn" data-ae="terms">ข้อตกลงการใช้</button><button type="button" class="btn" data-ae="privacy">นโยบายความเป็นส่วนตัว</button></div></div>';
+}
+function aeWire(el) {
+  el.querySelectorAll('[data-ae]').forEach((b) => { b.onclick = () => {
+    const k = b.dataset.ae;
+    if (k === 'go') { $('#aiSetup').hidden = true; return; }
+    if (k === 'in') { store_ls.set('tp-ae-back', String(now())); $('#aiSetup').hidden = true; openAuth(); return; }
+    need('buy').then(() => (k === 'page' ? planPageOpen('ai') : k === 'month' || k === 'year' ? ppAIBuy(k) : ppDoc(k))).catch(() => toast('เปิดหน้าซื้อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', 4000));
+  }; });
+}
+/* the top of the page for connecting AI; own: the ways with an account or a key of one's own are open too */
+function aeSheet(own) {
+  const c = $('#qsBurin'); if (!c) return; const st = aeState();
+  if (own != null) AE.own = !!own;
+  const open = !st || AE.own || (st === 'paid' && !BAI.st.ok);
+  c.hidden = !st; $('#qsOwn').hidden = !open; $('#qsOwnB').hidden = !st; $('#qsOwnB').setAttribute('aria-expanded', open ? 'true' : 'false');
+  $('#qsTitle').textContent = st ? 'ใช้ AI ใน BURIN' : 'เชื่อมต่อ AI ของคุณ';
+  $('#aiSetup .qsintro').hidden = !!st;
+  if (!st) return;
+  const s = BAI.st || {}, ok = st !== 'door' && s.ok;
+  c.innerHTML = '<b>' + (ok ? 'AI ของ BURIN พร้อมใช้แล้ว' : st === 'paid' ? 'AI ของ BURIN' : 'ใช้ AI ของ BURIN ง่ายที่สุด') + '</b><span>' + (ok ? 'ใช้ได้เลยทุกเครื่องที่เข้าระบบด้วยบัญชีนี้' : st === 'door' || aeCan() ? 'ไม่ต้องสมัครบริการอื่น ไม่ต้องใช้คีย์ แตะปุ่มเดียวแล้วใช้ได้ทุกเครื่องของบัญชีนี้' : 'ไม่ต้องสมัครบริการอื่น ไม่ต้องใช้คีย์') + '</span><span class="aest"></span>'
+    + (ok ? '<div class="aebuy"><button type="button" class="btn solid" data-ae="go">เริ่มใช้เลย</button></div>' : '') + aeBuyHtml(st);
+  if (st === 'free') c.querySelector('[data-ae="month"]') && c.querySelector('[data-ae="month"]').classList.remove('solid');
+  const e = c.querySelector('.aest'); if (st !== 'door') { e.textContent = s.ok ? bleShort() + ' ' + bleReset() : aeWhy(s); if (s.ok) e.insertAdjacentHTML('beforebegin', bleBar()); } else e.remove();
+  aeWire(c); aePrice();
+}
+/* why it cannot be used now, without the ways out: those are the buttons under it */
+function aeWhy(s) { return s.paid ? baiWhy(s) : s.why === 'month' ? 'ใช้ฟรีครบ ' + (s.free || 10) + ' ครั้งของเดือนนี้แล้ว' : s.why === 'pool' ? 'สิทธิ์ใช้ฟรีของเดือนนี้หมดแล้ว' : s.why === 'confirm' ? 'จะใช้ฟรีต้องยืนยันอีเมลของบัญชีก่อน' : ''; }
+/* signed in from that button: back to it, now ready, unless something else is open or it was long ago */
+function aeBack() {
+  const t = +store_ls.get('tp-ae-back') || 0; if (!t || !BAI.st) return; store_ls.del('tp-ae-back');
+  if (now() - t > 30 * 60000 || !aeState()) return;
+  whenCalm(() => { if (![...document.querySelectorAll('.sheet:not([hidden])')].some((x) => x.id !== 'menu' && x.getClientRects().length)) openAISetup(); }, 'ai ready');
+}
 function baiBox() {
   const el = $('#baiBox'); if (!el) return;
+  { const c = $('#bAIConnect'), v = aeState(); c.classList.toggle('solid', !v); c.textContent = v ? 'ใช้บัญชีหรือคีย์ AI ของตัวเอง' : 'เชื่อมต่อ AI ของคุณ (เข้าระบบแล้วกดอนุญาต หรือวางคีย์)';
+    if (v === 'door') { el.hidden = false; el.innerHTML = '<span><b>ใช้ AI ของ BURIN ง่ายที่สุด</b><small>ไม่ต้องสมัครบริการอื่น ไม่ต้องใช้คีย์</small></span>' + aeBuyHtml(v); aeWire(el); return; } }
   el.hidden = !baiThere(); if (el.hidden) return;
-  const st = BAI.st, mine = AI_TASKS.some((t) => (AI.cfg.use[t[0]] || 'auto') === 'auto' && AI.src(t[0]) !== 'burin' && AI.src(t[0]) !== 'off' && AI.src(t[0]) !== 'device');
+  const ae = aeState(), st = BAI.st, mine = AI_TASKS.some((t) => (AI.cfg.use[t[0]] || 'auto') === 'auto' && AI.src(t[0]) !== 'burin' && AI.src(t[0]) !== 'off' && AI.src(t[0]) !== 'device');
   let body = '';
   if (st.ok) body = st.paid ? 'มี AI เสริม งบของเดือนนี้เหลือ ' + (st.left == null ? '' : st.left + '%') : 'เดือนนี้ใช้ไป ' + st.used + ' จาก ' + st.free + ' ครั้ง';
-  else body = baiWhy(st);
+  else body = ae ? aeWhy(st) : baiWhy(st);
   if (st.ok && st.paid && st.sleft != null) body += st.strong ? ' อ่านลายมือแบบแม่นยำสูงเหลือ ' + st.sleft + '%' : ' เดือนนี้อ่านลายมือแบบแม่นยำสูงครบแล้ว ใช้แบบมาตรฐานต่อได้ถึงสิ้นเดือน';
   if (st.ok && mine) body += ' ตอนนี้งานที่ตั้งเป็นอัตโนมัติใช้ AI ที่คุณเชื่อมต่อเองก่อน';
-  const buy = !st.paid && typeof buyOn === 'function' && buyOn() && flagOn('planpage');
+  const buy = !ae && !st.paid && typeof buyOn === 'function' && buyOn() && flagOn('planpage');
   el.innerHTML = '<span><b>AI ของ BURIN</b><small>ใช้ได้ทันทีโดยไม่ต้องเชื่อมต่อเอง ' + (st.paid ? '' : 'แผนเริ่มต้นใช้ได้เดือนละ ' + (st.free || 10) + ' ครั้ง ') + 'ใช้กับบัญชีนี้ทุกเครื่อง</small><small class="dvst"></small></span>'
     + (buy ? '<button class="btn" type="button" id="bBaiBuy">' + (window.BurinShell && typeof window.BurinShell.storeBuy === 'function' ? 'ซื้อ AI เสริม' : 'ดู AI เสริม') + '</button>' : '');
   if (bleOn() && blePart(st) != null) {
@@ -4891,6 +4964,7 @@ function baiBox() {
     if (st.ok) body = bleShort() + ' ' + bleReset() + (pc && st.paid ? ' ' + pc : '') + body.replace(/^(มี AI เสริม งบของเดือนนี้เหลือ\s*\d*%?|เดือนนี้ใช้ไป\s*\d+\s*จาก\s*\d+\s*ครั้ง)/, '');
   }
   el.querySelector('.dvst').textContent = body;
+  if (ae) { el.insertAdjacentHTML('beforeend', aeBuyHtml(ae)); aeWire(el); if (!$('#menu').hidden) aePrice(); }
   const b = el.querySelector('#bBaiBuy'); if (b) b.onclick = () => need('buy').then(() => planPageOpen('ai')).catch(() => {});
 }
 const AI = {
@@ -4914,6 +4988,8 @@ const AI = {
     const s = this.cfg.use[task] || 'auto';
     if (s !== 'auto') return s;
     if (this.claude) return 'claude';
+    /* AI เสริม is paid for: used first, and a key of one's own goes on when its month is spent (switch aieasy) */
+    if (aeOn() && baiOk() && BAI.st.paid) return 'burin';
     if (this.keyReady()) return 'key';
     if (this.localReady()) return 'local';
     if (baiOk()) return 'burin';
@@ -11060,7 +11136,7 @@ function needAI(task) {
   if (task ? AI.ready(task) : AI.anyReady()) return true;
   if (AI.claudeState === 'checking') { toast('กำลังเชื่อมต่อผู้ช่วย AI รอสักครู่', 3000); return false; }
   /* AI of BURIN used up for the month: say so first (the setup page is where a key of one's own goes) */
-  if (baiThere() && !BAI.st.ok && baiWhy()) toast(baiWhy(), 7000);
+  if (baiThere() && !BAI.st.ok && baiWhy() && (AI.anyReady() || !aeState())) toast(baiWhy(), 7000); /* the page that opens says it itself */
   if (!AI.anyReady()) { openAISetup(); return false; }
   toast('งานนี้ยังไม่ได้เลือกแหล่ง AI ตั้งค่าได้ที่เมนู หัวข้อผู้ช่วย AI', 4500);
   return false;
@@ -11187,7 +11263,7 @@ document.addEventListener('visibilitychange', () => {
   $('#qsMsg').innerHTML = '<div class="note">ถ้ากดอนุญาตแล้วแต่ยังไม่เชื่อมต่อ แปลว่าการอนุญาตไปจบในเบราว์เซอร์อีกตัว หน้า Burin ในเบราว์เซอร์นั้นจะแสดงรหัสยืนยัน คัดลอกมาวางในช่องด้านบนแล้วกดยืนยัน หรือกดเชื่อมต่อใหม่อีกครั้ง</div>';
 });
 function orShowCode(code) {
-  closeSheets(); $('#aiSetup').hidden = false;
+  closeSheets(); aeSheet(true); $('#aiSetup').hidden = false;
   const out = $('#qsMsg'); out.innerHTML = '';
   const n = document.createElement('div'); n.className = 'note ok orcode';
   n.innerHTML = '<b>รหัสยืนยันของคุณ</b><span class="mrow"><input readonly></span><span>กดคัดลอก แล้วกลับไปที่แอป Burin บนหน้าจอโฮม วางในช่อง "รหัสยืนยัน" แล้วกดยืนยัน รหัสใช้ได้ภายใน 15 นาที</span>';
@@ -11200,7 +11276,7 @@ function orShowCode(code) {
 async function orFinish(code, state) {
   let saved = null; try { saved = JSON.parse(store_ls.get('tp-or') || 'null'); } catch (e) { saved = null; }
   if (!saved || (state && state !== saved.st) || Date.now() - saved.at > 15 * 60000) { toast('การเชื่อมต่อ OpenRouter หมดเวลาหรือไม่ตรงกัน ลองกดเชื่อมต่อใหม่', 4000); return; }
-  closeSheets(); $('#aiSetup').hidden = false; $('#qsAgree').checked = true; syncAgree();
+  closeSheets(); aeSheet(true); $('#aiSetup').hidden = false; $('#qsAgree').checked = true; syncAgree();
   const out = $('#qsMsg'), B = waitCard(out, 'กำลังเชื่อมต่อบัญชี OpenRouter', ['รับคีย์จาก OpenRouter', 'เลือกโมเดลที่อ่านภาพได้', 'บันทึกการตั้งค่า']);
   try {
     const r = await aiFetch('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code.trim(), code_verifier: saved.ver, code_challenge_method: 'S256' }) });
@@ -11218,10 +11294,10 @@ async function orFinish(code, state) {
 function syncAgree() { document.querySelectorAll('#aiSetup .qneed').forEach((b) => { b.disabled = false; }); }
 /* after connecting, a clear button to close this page and start using AI */
 function qsDone(out) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn solid'; b.style.width = '100%'; b.style.marginTop = '8px'; b.textContent = 'เสร็จแล้ว เริ่มใช้งาน'; b.onclick = () => { $('#aiSetup').hidden = true; }; out.appendChild(b); try { b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); b.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
-function openAISetup() { closeSheets(); $('#qsMsg').innerHTML = '';
+function openAISetup(own) { closeSheets(); $('#qsMsg').innerHTML = ''; aeSheet(own === true);
   { const o = $('#qsInk'); if (o) o.remove(); }
   if (aiInkHint) { const t = document.createElement('div'); t.id = 'qsInk'; t.className = 'note'; t.textContent = 'ส่วนที่เลือกเป็นลายมือ ซึ่งต้องให้ AI อ่าน ถ้าพิมพ์ด้วยเครื่องมือข้อความ (ปุ่ม T) แล้ววงเฉพาะข้อความที่พิมพ์ สร้างกราฟ ตรวจหน่วย และอ่านตารางได้ทันทีโดยไม่ใช้ AI'; const i = $('#aiSetup .qsintro'); if (i) i.after(t); else $('#qsMsg').appendChild(t); }
-  if (CLOUD.ready() && CLOUD.state !== 'on') { const n = document.createElement('div'); n.className = 'note'; n.innerHTML = 'ถ้าเคยเชื่อมต่อ AI บนเครื่องอื่นแล้ว ไม่ต้องเชื่อมใหม่ แค่เข้าระบบด้วยบัญชีเดียวกัน AI จะใช้ได้ทันที <button class="btn" type="button">เข้าระบบ</button>'; n.querySelector('button').onclick = () => { $('#aiSetup').hidden = true; openAuth(); }; $('#qsMsg').appendChild(n); } $('#qsKey').value = ''; $('#qsORPaste').hidden = true; $('#qsAgree').checked = !!AI.cfg.consentAt; syncAgree(); $('#aiSetup').hidden = false; }
+  if (CLOUD.ready() && CLOUD.state !== 'on' && aeState() !== 'door') { const n = document.createElement('div'); n.className = 'note'; n.innerHTML = 'ถ้าเคยเชื่อมต่อ AI บนเครื่องอื่นแล้ว ไม่ต้องเชื่อมใหม่ แค่เข้าระบบด้วยบัญชีเดียวกัน AI จะใช้ได้ทันที <button class="btn" type="button">เข้าระบบ</button>'; n.querySelector('button').onclick = () => { $('#aiSetup').hidden = true; openAuth(); }; $('#qsMsg').appendChild(n); } $('#qsKey').value = ''; $('#qsORPaste').hidden = true; $('#qsAgree').checked = !!AI.cfg.consentAt; syncAgree(); $('#aiSetup').hidden = false; }
 /* busy servers (503, 500, overloaded): wait and try again, then try a sister model; keep the one that worked */
 const busyErr = (e) => e && (/^http_5\d\d$/.test(e.code) || (e.code === 'rate_limited' && /overload|unavailable|try again/i.test(e.message || '')) || /overload|unavailable|high demand/i.test((e && e.message) || ''));
 const sleepAbort = (ms, sig) => new Promise((res, rej) => { const t = setTimeout(res, ms); if (sig) sig.addEventListener('abort', () => { clearTimeout(t); rej({ code: 'cancelled' }); }, { once: true }); });
@@ -16192,7 +16268,7 @@ let paFromSel, paOpen, paWanted, pnFromBox, pmGot;
 let ckBuild, ckKick, ckPreview, ckCommit, ckShapes, ckPick, ckText, ckBeside, ckFromAI, CK_ASK, CK_ASK2, CK_COUNT;
 let lqPanel, lqGot, lqHear, lqRoom, lqHand, lqAsk, lqPill;
 let mmOpen, mmEdit, mmUndo, apHost;
-let tplOpen, tplUndo, igCardOffer, igPinOffer, igMake, igLayout, igPrice, igSource, igModel, zoOpen, zoRefresh, zoMark, uzRun, uzFlush, uzAsk, uzBox, adOpen, adOffer, adLearnPull, adIdentKept, inRun, inDrop, arpOpen, arpFlush, rpOpen, rpFlush, ugOpen, smMake, smOpen, buyStart, buySync, buyCard, planPageOpen, planWarn, buyManage, pdDoc, pdSignAsk, pdLoginAsk, pdAIAsk, sbFromSel, sbPlay, sbEdit, bdOpen, bdRead, bdView, qnFigure, qnParse, fgFigure, mlParse, mlSmiles, AN_LIST, anDraw, anTick, anTap, anSpec, anThumb, anPage, anVis;
+let ppAIPrice, ppAIBuy, ppDoc, tplOpen, tplUndo, igCardOffer, igPinOffer, igMake, igLayout, igPrice, igSource, igModel, zoOpen, zoRefresh, zoMark, uzRun, uzFlush, uzAsk, uzBox, adOpen, adOffer, adLearnPull, adIdentKept, inRun, inDrop, arpOpen, arpFlush, rpOpen, rpFlush, ugOpen, smMake, smOpen, buyStart, buySync, buyCard, planPageOpen, planWarn, buyManage, pdDoc, pdSignAsk, pdLoginAsk, pdAIAsk, sbFromSel, sbPlay, sbEdit, bdOpen, bdRead, bdView, qnFigure, qnParse, fgFigure, mlParse, mlSmiles, AN_LIST, anDraw, anTick, anTap, anSpec, anThumb, anPage, anVis;
 let SCENE_TPL, SCN, LIFE, renderScenePicker, scClean, scRender, restoreInk, openMotionPick, insertScene, buildScene, buildLife, sceneDomainFor, lifeBox, animKick, scReset, orb3Mark, ipActors, pwTap;
 let findShow, findRun, findGo, tocShow, tocHeads, tocMark, keepBoot, keepRender, keepSave, keepLoad, keepBanner, trashShow, trashPurge, trashRestore, trashDrop, trashList, expRender, expSave, expLoad, histNote, histOpen, histPurge, histRestore, histVersions, apRender, apSource, apWanted, apReading, ikGet, ikPut, ikPage, ikPageKeep, ikIndex, ikTexts, ikAt, ikBoard, dpkShow, dpkWanted, dpkSource, cmdShow, cmdList, cmdFind, cmdRun, cleanStart, cleanEnd, cleanFit, arOpen, arBuild, tyGraph, tyTable, tySteps, tyTidy, tyAdvice, acStep, acSay, acVerify, acForgot, acNewPw, acDelSection, devList, devFullOpen, csRender, csUsage, csSwitch;
 let texToCas, casVars, casWithUnits, casRun, casRowTex, casReady, solveSelection, openBgCut, openSketch, ST, openStats, openVideoLab, dataSelection, poolSection, poolShow, poolGot, poolEnd, openMeasure, openImgMeasure, unitCheck, openCite, captionSel, captionRenumber, hwHubOpen, hwStudentOpen, hwAssignOpen, hwBoard, hwDetail, hwPollRun, hwTaskCheck;
@@ -16282,7 +16358,7 @@ const MOD_EXPORTS = {
   recall: ['rlOpen', 'rlCover', 'rlFromSel', 'rlForExam', 'rlShow', 'rlRate'],
   gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'], relief: ['lfStart', 'lfGo', 'rfShow', 'rfBuild', 'rfPlace', 'rfGhost', 'rfSheet', 'rfFill', 'rfPaint', 'rfAr', 'rfPose'], solidout: ['sxOpen'],
   zorder: ['zoOpen', 'zoRefresh', 'zoMark'],
-  board: ['bdOpen', 'bdRead', 'bdView'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun', 'inDrop'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage'],
+  board: ['bdOpen', 'bdRead', 'bdView'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun', 'inDrop'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage', 'ppAIPrice', 'ppAIBuy', 'ppDoc'],
   scene: ['SCENE_TPL', 'SCN', 'LIFE', 'renderScenePicker', 'scClean', 'scRender', 'restoreInk', 'openMotionPick', 'insertScene', 'buildScene', 'buildLife', 'sceneDomainFor', 'lifeBox', 'animKick', 'scReset', 'orb3Mark', 'ipActors', 'pwTap'],
   cas: ['texToCas', 'casVars', 'casWithUnits', 'casRun', 'casRowTex', 'casReady', 'solveSelection'],
   sketch: ['openBgCut', 'openSketch'], stats: ['ST', 'openStats'], video: ['openVideoLab'], data: ['dataSelection', 'poolSection', 'poolShow', 'poolGot', 'poolEnd', 'unitCheck'], measure: ['openMeasure'], imgmeas: ['openImgMeasure'], cite: ['openCite', 'captionSel', 'captionRenumber'], work: ['hwHubOpen', 'hwStudentOpen', 'hwAssignOpen', 'hwBoard', 'hwDetail', 'hwPollRun', 'hwTaskCheck'], search: ['findShow', 'findRun', 'findGo'], toc: ['tocShow', 'tocHeads', 'tocMark'], keep: ['keepBoot', 'keepRender', 'keepSave', 'keepLoad', 'keepBanner'], trash: ['trashShow', 'trashPurge', 'trashRestore', 'trashDrop', 'trashList'], export: ['expRender', 'expSave', 'expLoad'], history: ['histNote', 'histOpen', 'histPurge', 'histRestore', 'histVersions'], aipages: ['apRender', 'apHost', 'apSource', 'apWanted', 'apReading', 'ikGet', 'ikPut', 'ikPage', 'ikPageKeep', 'ikIndex', 'ikTexts', 'ikAt', 'ikBoard', 'dpkShow', 'dpkWanted', 'dpkSource'], cmds: ['cmdShow', 'cmdList', 'cmdFind', 'cmdRun'], clean: ['cleanStart', 'cleanEnd', 'cleanFit'], ar: ['arOpen', 'arBuild'], typed: ['tyGraph', 'tyTable', 'tySteps', 'tyTidy', 'tyAdvice'], quantum: ['qnFigure', 'qnParse'], figs: ['fgFigure'], mols: ['mlParse', 'mlSmiles'], animals: ['AN_LIST', 'anDraw', 'anTick', 'anTap', 'anSpec', 'anThumb', 'anPage', 'anVis'], account: ['acStep', 'acSay', 'acVerify', 'acForgot', 'acNewPw', 'acDelSection', 'devList', 'devFullOpen'], cloudset: ['csRender', 'csUsage', 'csSwitch']
@@ -16327,7 +16403,7 @@ function modSet(name, x) {
   else if (name === 'loupe') { lpOpen = x.lpOpen; lpGot = x.lpGot; }
   else if (name === 'zorder') { zoOpen = x.zoOpen; zoRefresh = x.zoRefresh; zoMark = x.zoMark; }
   else if (name === 'imgen') { igCardOffer = x.igCardOffer; igPinOffer = x.igPinOffer; igMake = x.igMake; igLayout = x.igLayout; igPrice = x.igPrice; igSource = x.igSource; igModel = x.igModel; }
-  else if (name === 'buy') { buyStart = x.buyStart; buySync = x.buySync; buyCard = x.buyCard; planPageOpen = x.planPageOpen; planWarn = x.planWarn; buyManage = x.buyManage; }
+  else if (name === 'buy') { buyStart = x.buyStart; buySync = x.buySync; buyCard = x.buyCard; planPageOpen = x.planPageOpen; planWarn = x.planWarn; buyManage = x.buyManage; ppAIPrice = x.ppAIPrice; ppAIBuy = x.ppAIBuy; ppDoc = x.ppDoc; }
   else if (name === 'consent') { pdDoc = x.pdDoc; pdSignAsk = x.pdSignAsk; pdLoginAsk = x.pdLoginAsk; pdAIAsk = x.pdAIAsk; }
   else if (name === 'cas') { texToCas = x.texToCas; casVars = x.casVars; casWithUnits = x.casWithUnits; casRun = x.casRun; casRowTex = x.casRowTex; casReady = x.casReady; solveSelection = x.solveSelection; }
   else if (name === 'sketch') { openBgCut = x.openBgCut; openSketch = x.openSketch; }
@@ -28680,7 +28756,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798594852';
+const BUILD = '1798602298';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28706,7 +28782,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261230-fc1d7739';
+const VERSION = '20261230-10206e35';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 169;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
@@ -29405,7 +29481,7 @@ function renderAIState() {
   box.hidden = !st.on; btn.hidden = !!st.on;
   if (!st.on) return;
   box.innerHTML = '<span><b>เชื่อมต่อ AI แล้ว</b><br></span>'; box.querySelector('span').appendChild(document.createTextNode(st.from));
-  const ch = document.createElement('button'); ch.type = 'button'; ch.className = 'btn'; ch.textContent = 'เปลี่ยนการเชื่อมต่อ'; ch.onclick = () => openAISetup(); box.appendChild(ch);
+  const ch = document.createElement('button'); ch.type = 'button'; ch.className = 'btn'; ch.textContent = 'เปลี่ยนการเชื่อมต่อ'; ch.onclick = () => openAISetup(true); box.appendChild(ch);
   if (st.key) { const x = document.createElement('button'); x.type = 'button'; x.className = 'btn'; x.textContent = 'ยกเลิกการเชื่อมต่อ'; x.onclick = () => popMenu(x, 'ยกเลิกการเชื่อมต่อ AI ของบัญชีนี้ทุกเครื่อง', [['ยืนยันยกเลิก', aiDisconnect], ['ไม่ยกเลิก', () => {}]]); box.appendChild(x); }
 }
 /* what the account uses for AI */
@@ -30017,7 +30093,8 @@ $('#exAddOk').onclick = () => {
 };
 $('#exNew').onkeydown = (e) => { if (e.key === 'Enter') $('#exAddOk').click(); };
 $('#qsGo').onclick = quickSetup;
-$('#bAIConnect').onclick = () => { openAISetup(); };
+$('#bAIConnect').onclick = () => { openAISetup(!!aeState()); };
+$('#qsOwnB').onclick = () => { aeSheet(!AE.own); if (AE.own) $('#qsOwn').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
 $('#qsAgree').onchange = syncAgree;
 $('#qsOR').onclick = orStart;
 $('#bDiary').onclick = () => diarySet(!diaryOn()); $('#tDiary').onclick = () => diarySet(!diaryOn()); $('#bDiaryOff').onclick = () => diarySet(false);

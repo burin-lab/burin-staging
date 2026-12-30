@@ -110,7 +110,7 @@ function csRender() {
   if (!cfg.querySelector('.cshint')) {
     cfg.querySelector('.aibody').appendChild(exEl('div', 'note small cshint',
       'ใส่ Project URL และ Publishable key จาก Supabase (Project Settings, API Keys) แล้วรันไฟล์ setup.sql ในโปรเจกต์นั้นครั้งแรกครั้งเดียว '
-      + 'ผู้เรียนที่เข้าห้องเรียนสด ส่งการบ้าน หรือเปิดเลคเชอร์ที่แชร์จากบัญชีบน Supabase ของตัวเอง ต้องตั้ง Supabase เดียวกันในเครื่องของตัวเองด้วย'));
+      + 'ผู้เข้าร่วมที่เข้าห้องเรียนสด ส่งการบ้าน หรือเปิดเลคเชอร์ที่แชร์จากบัญชีบน Supabase ของตัวเอง ต้องตั้ง Supabase เดียวกันในเครื่องของตัวเองด้วย'));
   }
   if (!on && st === 'error') cfg.open = true;
 }
