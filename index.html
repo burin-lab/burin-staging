@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-RirF1r+nyTb7ezdwxBZTU+YqmsqLIJSsdwwYiwDBiAI=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-V5C3Gv2/+Jixy7Akv2+xagD3FP0RwOhgNy2Vav0qvn0=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -4497,7 +4497,7 @@ function akIds(nid, out) {
       if (it.pdf && typeof it.pdf.a === 'string' && it.pdf.a[0] === 'S') { later.push(it.pdf.a); pdfSrcNote(it); }
       if (it.bd && typeof it.bd.raw === 'string' && it.bd.raw[0] === 'S') later.push(it.bd.raw);
       if (it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'S') later.push(it.pch.o);
-      if (it.rel && typeof it.rel.a === 'string' && it.rel.a[0] === 'S') later.push(it.rel.a);
+      if (it.rel && typeof it.rel.a === 'string' && it.rel.a[0] === 'S') later.push(it.rel.a); if (it.rel && it.rel.lm && typeof it.rel.lm.a === 'string' && it.rel.lm.a[0] === 'S') later.push(it.rel.lm.a);
       if (it.rel && Array.isArray(it.rel.x)) for (const p of it.rel.x) if (p && typeof p.a === 'string' && p.a[0] === 'S') later.push(p.a); if (typeof it.lo === 'string' && it.lo[0] === 'S') later.push(it.lo);
     }
     /* exactly how an uploaded picture is named; with any case the ids of question sets (s...) were asked for as pictures */
@@ -4565,6 +4565,8 @@ function makeCloudRoom(sb, user) {
    learner's classes kept in the account. Only for an account in the cloud, not on a screen that only shows */
 function adFlag() { return flagOn('adopt') && CLOUD.state === 'on' && !!S.store && S.store.kind === 'cloud' && !S.present && !S.show; }
 function adStart() { need('adopt').then(() => adOpen()).catch(() => toast('เปิดส่วนย้ายสมุดไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', 3000)); }
+/* a piece that is being made in detail (liftfine.js) goes on after the app was closed */
+function lfBoot() { flagsReady().then(() => { if (!flagOn('liftfine') || !flagOn('relief') || !planCloud() || S.show || S.present || !store_ls.get('tp-lift-' + CLOUD.user.id)) return; return need('relief').then(() => MODEV.relief('lfGo')()); }).catch(() => {}); }
 function adBoot() { flagsReady().then(() => { if (!adFlag() || S.student) return; return need('adopt').then(() => adLearnPull()).then(() => adOffer()); }).catch(() => {}); }
 /* the offer also stays on top of the list of notebooks, where it is seen when the list is open (task 1.8) */
 var ADC = null;
@@ -4587,7 +4589,7 @@ async function migrateLocalToCloud() {
   try { docs = (await IDB.all('docs')).filter(([k]) => typeof k === 'string' && !k.startsWith('cloud:') && !k.startsWith('live/')); } catch (e) { docs = []; }
   if (!docs.length) { try { const o = JSON.parse(store_ls.get('tp-local') || '{}') || {}; docs = Object.entries(o).filter(([k]) => !k.startsWith('live/')); } catch (e) { docs = []; } }
   const assets = new Set();
-  for (const [k, v] of docs) if (/^pages\/[^/]+$/.test(k) && v && Array.isArray(v.items)) for (const it of v.items) { if (it && typeof it.asset === 'string' && it.asset[0] === 'L') assets.add(it.asset); if (it && it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'L') assets.add(it.pch.o); if (it && it.rel && typeof it.rel.a === 'string' && it.rel.a[0] === 'L') assets.add(it.rel.a); if (it && it.rel && Array.isArray(it.rel.x)) for (const p of it.rel.x) if (p && typeof p.a === 'string' && p.a[0] === 'L') assets.add(p.a); if (it && typeof it.lo === 'string' && it.lo[0] === 'L') assets.add(it.lo); }
+  for (const [k, v] of docs) if (/^pages\/[^/]+$/.test(k) && v && Array.isArray(v.items)) for (const it of v.items) { if (it && typeof it.asset === 'string' && it.asset[0] === 'L') assets.add(it.asset); if (it && it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'L') assets.add(it.pch.o); if (it && it.rel && typeof it.rel.a === 'string' && it.rel.a[0] === 'L') assets.add(it.rel.a); if (it && it.rel && it.rel.lm && typeof it.rel.lm.a === 'string' && it.rel.lm.a[0] === 'L') assets.add(it.rel.lm.a); if (it && it.rel && Array.isArray(it.rel.x)) for (const p of it.rel.x) if (p && typeof p.a === 'string' && p.a[0] === 'L') assets.add(p.a); if (it && typeof it.lo === 'string' && it.lo[0] === 'L') assets.add(it.lo); }
   for (const id of assets) {
     try { const b = await IDB.get('blobs', id); if (b) await CLOUD.client.storage.from('burin').upload(CLOUD.user.id + '/' + id, b, { contentType: b.type || 'application/octet-stream', upsert: true }); } catch (e) { /* skip that file */ }
   }
@@ -12813,7 +12815,7 @@ function gfLook(n) {
    else (no button). A graph goes first */
 const sk3On = () => flagOn('sketch3') && flagOn('solid') && !S.present && !S.show;
 /* a picture, or a drawing the reader makes nothing of: the same button has the AI build it (pmkLiftSel in m/pal.js; the owner, 27 Dec 2026) */
-function liftSel(n) { if (!sk3On() || !flagOn('palmake') || isStudentSide() && nbFromTeacher(S.nb)) return false; const L = (S.sel.items || []).map(findItem); return L.length ? L.length === 1 && !!L[0] && (L[0].type === 'img' || (L[0].type === 'svg' && (!L[0].solid || !!L[0].lo) && !L[0].tp)) : !!n && S.sel.lift === 1 && AI.ready('read'); }
+function liftSel(n) { if (!sk3On() || !flagOn('palmake') || isStudentSide() && nbFromTeacher(S.nb)) return false; const L = (S.sel.items || []).map(findItem); return L.length ? L.length === 1 && !!L[0] && ((L[0].type === 'img' && !(L[0].rel && L[0].rel.lm)) || (L[0].type === 'svg' && (!L[0].solid || !!L[0].lo) && !L[0].tp)) : !!n && S.sel.lift === 1 && AI.ready('read'); }
 function s3Look(n) {
   const sel = S.sel; if (!sel || sel.s3 != null || !sk3On()) return; sel.s3 = 0; if (!n || n > 40 || sel.items.length) return; const st = sel.strokes.map(findStroke).filter(Boolean); if (st.some((s) => s.cm || s.k === 'h' || !s.p || s.p.length < 6)) return; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const s of st) for (let i = 0; i < s.p.length; i += 3) { a = Math.min(a, s.p[i]); c = Math.max(c, s.p[i]); b = Math.min(b, s.p[i + 1]); d = Math.max(d, s.p[i + 1]); } if (Math.max(c - a, d - b) < 620) return; /* as small as writing */
   if (flagOn('lassomodel')) need('lassomodel').catch(() => {}); /* so the sheet เคลื่อนที่ได้ need not wait for it */
@@ -16278,7 +16280,7 @@ const MOD_EXPORTS = {
   tour: ['trStart', 'trBoot', 'trShow', 'trHide', 'trFree', 'trGuide', 'trAddTips'], whatsnew: ['wnCheck', 'wnSheet', 'wnTips'],
   finder: ['fdBoot', 'fdDeck'], livelay: ['LL'],
   recall: ['rlOpen', 'rlCover', 'rlFromSel', 'rlForExam', 'rlShow', 'rlRate'],
-  gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'], relief: ['rfShow', 'rfBuild', 'rfPlace', 'rfGhost', 'rfSheet', 'rfFill', 'rfPaint', 'rfAr', 'rfPose'], solidout: ['sxOpen'],
+  gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'], relief: ['lfStart', 'lfGo', 'rfShow', 'rfBuild', 'rfPlace', 'rfGhost', 'rfSheet', 'rfFill', 'rfPaint', 'rfAr', 'rfPose'], solidout: ['sxOpen'],
   zorder: ['zoOpen', 'zoRefresh', 'zoMark'],
   board: ['bdOpen', 'bdRead', 'bdView'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun', 'inDrop'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage'],
   scene: ['SCENE_TPL', 'SCN', 'LIFE', 'renderScenePicker', 'scClean', 'scRender', 'restoreInk', 'openMotionPick', 'insertScene', 'buildScene', 'buildLife', 'sceneDomainFor', 'lifeBox', 'animKick', 'scReset', 'orb3Mark', 'ipActors', 'pwTap'],
@@ -28678,7 +28680,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798533555';
+const BUILD = '1798594852';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28704,7 +28706,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261229-66c48afa';
+const VERSION = '20261230-fc1d7739';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 169;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
@@ -31715,6 +31717,7 @@ async function boot() {
   setTimeout(() => whenCalm(offWarm, 'offline'), 20000);
   uzBoot(); /* task 5.2 */
   setTimeout(() => whenCalm(adBoot, 'move'), 6000); /* task 1.8 */
+  setTimeout(() => whenCalm(lfBoot, 'detailed piece'), 9000);
   setTimeout(() => { if (!S.pid) { const l = $('#loading'); $('#loadMsg').textContent = 'ยังเชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่'; } }, 12000);
 }
 exTidyWatch(); sheadWatch(); bkWatch();
