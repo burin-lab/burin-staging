@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-tPz89XJEMrvMoJqzvlA1O895qvWzCTiSJgmxcNnepf4=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-6O58aDWjFGKGr/liXoQvwNUgi5DkZi+bhxn+sb+Gbm4=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -15059,7 +15059,7 @@ function renderAISettings() {
     row.appendChild(sel); box.appendChild(row);
   }
   const inClaude = !!(window.claude && window.claude.use);
-  $('#aiSrcNote').textContent = 'เลือกแหล่ง AI แยกตามงานได้ อัตโนมัติจะใช้ Claude เมื่อเปิดใน claude.ai ถ้าไม่มีจะใช้คีย์ API ของคุณ แล้วจึงใช้ AI ในเครื่อง' + (baiThere() ? ' แล้วจึงใช้ AI ของ BURIN' : '')
+  $('#aiSrcNote').textContent = (aeState() === 'paid' ? 'เลือกแหล่ง AI แยกตามงานได้ อัตโนมัติจะใช้ AI ของ BURIN จาก AI เสริมก่อน งบเดือนนี้หมดแล้วจึงใช้คีย์ API ของคุณ' : 'เลือกแหล่ง AI แยกตามงานได้ อัตโนมัติจะใช้ Claude เมื่อเปิดใน claude.ai ถ้าไม่มีจะใช้คีย์ API ของคุณ แล้วจึงใช้ AI ในเครื่อง' + (baiThere() ? ' แล้วจึงใช้ AI ของ BURIN' : ''))
     + (inClaude ? ' ขณะเปิดใน claude.ai หน้านี้ติดต่อ AI ภายนอกไม่ได้ จึงใช้ได้เฉพาะ Claude ตัวเลือกอื่นใช้ได้เมื่อเปิดแอปจากเว็บของคุณเอง' : '');
   $('#lUrl').value = C.local.url || ''; $('#lModel').value = C.local.model || '';
   $('#tgLVision').setAttribute('aria-checked', C.local.vision ? 'true' : 'false');
@@ -28756,7 +28756,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798602298';
+const BUILD = '1798607929';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -28782,9 +28782,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20261230-10206e35';
+const VERSION = '20261230-caff72b8';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
-const WN_ID = 169;
+const WN_ID = 182;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
 /* after an update (switch "whatsnew"): nothing is loaded unless this device has been told less than this release has */
 function newsCheck() {
