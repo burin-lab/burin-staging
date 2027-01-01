@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-9M+cBc7OfytEDgWahVrF5g+RyobBiRjHvt5KamIkPt4=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-mJe1N2SzlIwBBJbYzekukodWCq/OkEiJgc9Ezfiv7ek=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -3057,7 +3057,7 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
       <button class="insb wide" id="iPdf"><b>นำเข้า PDF</b><span>เอกสารประกอบการสอน ใบงาน หรือสไลด์ แต่ละหน้าของ PDF กลายเป็นหน้ากระดาษที่เขียนทับได้ ส่งออกพร้อมลายมือได้</span></button>
       <button class="insb wide" id="iMedia"><b>สื่อประกอบ รูป GIF และวิดีโอ</b><span>จัดชุดให้อัตโนมัติจากสิ่งที่เขียน ค้นจากเว็บ หรือเลือกจากเครื่องนี้</span></button>
       <button class="insb wide" id="iTpl"><b>แม่แบบหน้า</b><span>คอร์เนลล์ แก้โจทย์ทีละขั้น สมุดข้อผิดพลาด รายงานการทดลอง แผนการจัดการเรียนรู้ ใบงาน แผนสัปดาห์ บันทึกการประชุม และแม่แบบของคุณเอง</span></button>
-      <button class="insb wide" id="iBoard"><b>ภาพถ่ายกระดาน</b><span>ถ่ายกระดานหรือจอฉาย แอปหามุม ดึงภาพให้ตรง ล้างแสงสะท้อน ได้หน้าใหม่ และให้ AI อ่านเป็นข้อความ สมการ ตาราง และรูปที่แก้ได้</span></button>
+      <button class="insb wide" id="iBoard"><b>ถ่ายโจทย์ เอกสาร กระดาน</b><span>ถ่ายหรือเลือกรูป แอปดึงให้ตรงและปรับให้ชัด วางลงหน้าแล้วกลับมาปรับได้ ให้ AI อ่านเป็นข้อความที่แก้ได้ และเฉลยเมื่อเป็นโจทย์</span></button>
       <button class="insb" id="iImg"><b>รูปภาพ</b><span>จากคลังภาพ กล้อง หรือไฟล์ วางจากคลิปบอร์ดหรือลากมาวางก็ได้</span></button>
       <button class="insb" id="iVid"><b>วิดีโอ</b><span>ไฟล์ MP4 ขนาดไม่เกิน 20 MB</span></button>
       <button class="insb" id="iMeas"><b>เครื่องมือวัด</b><span>จับเวลาหลายรอบ ความถี่และความดังเสียงจากไมโครโฟน ความเร่งจากเซนเซอร์ในเครื่อง</span></button>
@@ -4661,7 +4661,7 @@ function akIds(nid, out) {
     for (const it of pg.items || []) {
       if (typeof it.asset === 'string' && it.asset[0] === 'S') first.push(it.asset);
       if (it.pdf && typeof it.pdf.a === 'string' && it.pdf.a[0] === 'S') { later.push(it.pdf.a); pdfSrcNote(it); }
-      if (it.bd && typeof it.bd.raw === 'string' && it.bd.raw[0] === 'S') later.push(it.bd.raw);
+      if (it.bd && typeof it.bd.raw === 'string' && it.bd.raw[0] === 'S') later.push(it.bd.raw); if (it.bd && typeof it.bd.o === 'string' && it.bd.o[0] === 'S') later.push(it.bd.o);
       if (it.pch && typeof it.pch.o === 'string' && it.pch.o[0] === 'S') later.push(it.pch.o);
       if (it.rel && typeof it.rel.a === 'string' && it.rel.a[0] === 'S') later.push(it.rel.a); if (it.rel && it.rel.lm && typeof it.rel.lm.a === 'string' && it.rel.lm.a[0] === 'S') later.push(it.rel.lm.a);
       if (it.rel && Array.isArray(it.rel.x)) for (const p of it.rel.x) if (p && typeof p.a === 'string' && p.a[0] === 'S') later.push(p.a); if (typeof it.lo === 'string' && it.lo[0] === 'S') later.push(it.lo);
@@ -7922,6 +7922,12 @@ function diaryDrawTrim(said, text, drew, mode) {
   const cut = t.lastIndexOf(' ', max);
   return cut > 20 ? t.slice(0, cut).trim() : t;
 }
+/* an order written to the answering notebook ("ขอบอร์ดรดน้ำ", "แนะนำวงจรหน่อย") is done as the companion does it (palcan.js pcnDiary; switch "diarydo") */
+async function diaryDo(t) {
+  t = String(t || '').trim(); const off = DIARY.offer && DIARY.offer.pid === S.pid && now() - DIARY.offer.at < 600000 ? DIARY.offer.L : null;
+  if (!flagOn('diarydo') || !flagOn('palcan') || !t || t.length > 90 || /^[\[(]/.test(t) || (!off && !/ขอ|ถ่าย|เฉลย|ปรับ|ภาพ|รูป|นำเข้า|เอา|ใส่|วาง|เพิ่ม|แทรก|สร้าง|ทำ|เปิด|แสดง|แนะนำ|เสนอ|อะไรบ้าง|เลือก|import|insert|add|show|give|put|make|suggest|recommend|which|what/i.test(t))) return null;
+  try { await need('pal'); const r = await MODEV.pal('pcnDiary')(t, off); DIARY.offer = r && r.offer ? { pid: S.pid, at: now(), L: r.offer } : r && r.did ? null : DIARY.offer; return r; } catch (e) { return null; }
+}
 async function diaryAsk() {
   if (DIARY.busy || DIARY.down || !DIARY.pending.length || !diaryOn() || activeLive()) return;
   const refs = DIARY.pending.map((id) => ({ layer: DEV, id })).filter((r) => findStroke(r)); DIARY.pending = [];
@@ -7997,6 +8003,9 @@ async function diaryAsk() {
     let text = String((rep && rep.text) || (sketch && sketch.length ? '' : r.text) || '').split('\n').filter((l) => !DQ_LINE.test(l)).join('\n')
       .replace(/@@\s*[A-Za-z_]*[\s\S]*$/, '').replace(/@+\s*$/, '').replace(/[*_#`$]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 600);
     if (diaryDrawOn()) text = diaryDrawTrim((read && read.text) || '', text, /@@\s*DRAW/i.test(first.text) || !!(sketch && sketch.length), dmode);
+    if (S.pid === pid) { const dd = await diaryDo(read && read.text); if (spec.cancelled) return;
+      if (dd && dd.did) { ctl.abort(); DIARY.spec = null; dots.remove(); log.push(['u', String((read && read.text) || '').slice(0, 300)], ['a', '(' + dd.name + ')']); return; }
+      if (dd && dd.say) { text = dd.say; sketch = []; } }
     /* from here the reply goes on the page: writing again no longer drops it */
     if (spec.cancelled) return; DIARY.spec = null; dots.remove();
     if (!text && sketch && !sketch.length) return;
@@ -16657,7 +16666,7 @@ const MOD_EXPORTS = {
   recall: ['rlOpen', 'rlCover', 'rlFromSel', 'rlForExam', 'rlShow', 'rlRate'],
   gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'], relief: ['lfStart', 'lfGo', 'rfShow', 'rfBuild', 'rfPlace', 'rfGhost', 'rfSheet', 'rfFill', 'rfPaint', 'rfAr', 'rfPose'], solidout: ['sxOpen'],
   zorder: ['zoOpen', 'zoRefresh', 'zoMark'],
-  board: ['bdOpen', 'bdRead', 'bdView'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun', 'inDrop'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage', 'ppAIPrice', 'ppAIBuy', 'ppDoc'],
+  board: ['bdOpen', 'bdRead', 'bdView', 'snAgain', 'snAuto', 'snLook', 'snSolve', 'snQs', 'snItem'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun', 'inDrop'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage', 'ppAIPrice', 'ppAIBuy', 'ppDoc'],
   scene: ['SCENE_TPL', 'SCN', 'LIFE', 'renderScenePicker', 'scClean', 'scRender', 'restoreInk', 'openMotionPick', 'insertScene', 'buildScene', 'buildLife', 'sceneDomainFor', 'lifeBox', 'animKick', 'scReset', 'orb3Mark', 'ipActors', 'pwTap'],
   cas: ['texToCas', 'casVars', 'casWithUnits', 'casRun', 'casRowTex', 'casReady', 'solveSelection'],
   sketch: ['openBgCut', 'openSketch'], stats: ['ST', 'openStats'], video: ['openVideoLab'], data: ['dataSelection', 'poolSection', 'poolShow', 'poolGot', 'poolEnd', 'unitCheck'], measure: ['openMeasure'], imgmeas: ['openImgMeasure'], cite: ['openCite', 'captionSel', 'captionRenumber'], work: ['hwHubOpen', 'hwStudentOpen', 'hwAssignOpen', 'hwBoard', 'hwDetail', 'hwPollRun', 'hwTaskCheck'], search: ['findShow', 'findRun', 'findGo'], toc: ['tocShow', 'tocHeads', 'tocMark'], keep: ['keepBoot', 'keepRender', 'keepSave', 'keepLoad', 'keepBanner'], trash: ['trashShow', 'trashPurge', 'trashRestore', 'trashDrop', 'trashList'], export: ['expRender', 'expSave', 'expLoad'], history: ['histNote', 'histOpen', 'histPurge', 'histRestore', 'histVersions'], aipages: ['apRender', 'apHost', 'apSource', 'apWanted', 'apReading', 'ikGet', 'ikPut', 'ikPage', 'ikPageKeep', 'ikIndex', 'ikTexts', 'ikAt', 'ikBoard', 'dpkShow', 'dpkWanted', 'dpkSource'], cmds: ['cmdShow', 'cmdList', 'cmdFind', 'cmdRun'], clean: ['cleanStart', 'cleanEnd', 'cleanFit'], ar: ['arOpen', 'arBuild'], typed: ['tyGraph', 'tyTable', 'tySteps', 'tyTidy', 'tyAdvice'], quantum: ['qnFigure', 'qnParse'], figs: ['fgFigure'], mols: ['mlParse', 'mlSmiles'], animals: ['AN_LIST', 'anDraw', 'anTick', 'anTap', 'anSpec', 'anThumb', 'anPage', 'anVis'], account: ['acStep', 'acSay', 'acVerify', 'acForgot', 'acNewPw', 'acDelSection', 'devList', 'devFullOpen'], cloudset: ['csRender', 'csUsage', 'csSwitch']
@@ -27965,10 +27974,10 @@ async function showSolution(q, itemId, box, opt) {
     renderTrayLater();
   }
   const steps = solParse(raw);
-  host.innerHTML = '<div class="solsteps">' + solHtml(steps) + '</div><div class="row2 solacts"><button class="btn" type="button" data-a="place">วางลงหน้า (เห็นเฉพาะผู้นำเสนอ)</button><button class="btn" type="button" data-a="again">เขียนใหม่</button></div><div class="note small acsl">เฉลยจาก AI ตรวจความถูกต้องก่อนใช้สอน</div>';
-  typeset(host); acGo(() => acSol(q, raw, host.querySelector('.acsl'), host, () => showSolution(q, itemId, card, { fresh: true })));
-  host.querySelector('[data-a="again"]').onclick = () => showSolution(q, itemId, card, { fresh: true });
-  host.querySelector('[data-a="place"]').onclick = () => solPlace(steps, itemId);
+  host.innerHTML = '<div class="solsteps">' + solHtml(steps) + '</div><div class="row2 solacts"><button class="btn" type="button" data-a="place">' + (opt.mine && isStudentSide() ? 'วางลงหน้า' : 'วางลงหน้า (เห็นเฉพาะผู้นำเสนอ)') + '</button><button class="btn" type="button" data-a="again">เขียนใหม่</button></div><div class="note small acsl">เฉลยจาก AI ตรวจความถูกต้องก่อนใช้สอน</div>';
+  typeset(host); acGo(() => acSol(q, raw, host.querySelector('.acsl'), host, () => showSolution(q, itemId, card, Object.assign({}, opt, { fresh: true }))));
+  host.querySelector('[data-a="again"]').onclick = () => showSolution(q, itemId, card, Object.assign({}, opt, { fresh: true }));
+  host.querySelector('[data-a="place"]').onclick = () => { if (opt.done) opt.done(); solPlace(steps, itemId, opt.mine && isStudentSide()); };
 }
 /* one AI call per question, shared when the background writer and the teacher ask at the same time */
 const SOLP = {};
@@ -27990,7 +27999,7 @@ function solMake(q, fresh, onPart) {
 /* on the page as teacher-only boxes: hidden from students, the projector and shared copies */
 /* on the page as teacher-only boxes in a small font, in free space below the question, split over new pages when long:
    hidden from students, the projector and shared copies */
-async function solPlace(steps, itemId) {
+async function solPlace(steps, itemId, own) {
   if (!S.page) return;
   const fs = 15, w = 660, maxH = H - 90;
   const it = itemId && findItem(itemId), ib = it ? itemBox(it) : null;
@@ -28005,12 +28014,13 @@ async function solPlace(steps, itemId) {
     let at = src ? placeNear(src, item.w, h, { fs: 20 }) : freeSpot(item.w, h, near);
     if (!at) { const pid = await addPage(); if (!pid) return false; await waitPage(pid); newPages++; at = [40, 40]; }
     const before = clone(S.page.items || []);
-    setItems(before.concat([Object.assign({ id: 'i' + uid(), by: DEV, teacher: true, x: at[0], y: at[1] }, item)]), before);
+    setItems(before.concat([Object.assign({ id: 'i' + uid(), by: DEV, x: at[0], y: at[1] }, own ? {} : { teacher: true }, item)]), before);
     near = [at[0], at[1] + h + 10]; src = [at[0], at[1], at[0] + item.w, at[1] + h]; return true;
   };
   for (const md of chunks) { const h = Math.min(maxH, (await measureMd(md, w, fs)) + 34); if (!(await put({ type: 'text', w, fs, md }, h))) return; }
   const fig = steps.find((p) => p.svg);
   if (fig) { const [fw, fh] = figSize(fig.svg, 300); await put({ type: 'svg', w: fw, svg: fig.svg }, fh + 24); }
+  if (own) { toast('วางเฉลยแล้ว แก้ได้ทุกบรรทัด', 2400); return; }
   toast(newPages ? 'วางเฉลยละเอียดแล้ว ต่อไปอีก ' + newPages + ' หน้าใหม่ ผู้เข้าร่วมและจอผู้ชมไม่เห็น' : 'วางเฉลยละเอียดใต้โจทย์แล้ว ผู้เข้าร่วมและจอผู้ชมไม่เห็น', 2600);
 }
 /* ----- set library and editor (teacher) ----- */
@@ -29203,7 +29213,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798763533';
+const BUILD = '1798782025';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -29229,7 +29239,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20270101-c88338bb';
+const VERSION = '20270101-76f43529';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 184;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
