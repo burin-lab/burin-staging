@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-kYvpG5np2qnwNB5c5D07qosgO1skHmGAV1Ckrxgcd9Y=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-s8eBGlX/VDx6bnURAi72MhIIjA0mVR1yXDAwmBatBEs=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -178,6 +178,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .plancard > span { flex: 1 1 120px; min-width: 0; } .plancard .buyarea { flex: 1 0 100%; }
 .menuplan { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: -4px 0 0; padding: 0 0 0 12px; font-size: 14.5px; }
 .menuplan[hidden] { display: none; }
+/* a card of its own, for those who pay too (the owner, 1 Jan 2027: "make it stand out"; switch "planshow") */
+.menuplan.show { min-height: 64px; margin: 0; padding: 12px 12px 12px 14px; border: 1.5px solid rgba(47, 75, 184, 0.38); border-radius: 16px; background: linear-gradient(100deg, rgba(47, 75, 184, 0.16), rgba(47, 75, 184, 0.05) 55%, rgba(240, 176, 48, 0.2)); }
+.menuplan.show > svg { flex: 0 0 38px; width: 38px; height: 38px; } .menuplan.show > span { flex: 1 1 auto; min-width: 0; } .menuplan.show b { display: block; font-weight: 700; font-size: 17px; color: var(--fg); } .menuplan.show small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.menuplan.show .btn { min-height: 46px; padding: 0 18px; font-weight: 700; }
+@media (max-width: 640px) { .menuplan.show > svg { display: none; } .menuplan.show .btn { padding: 0 13px; } }
 .menuplan .btn { flex: 0 0 auto; }
 .menuplan b { font-weight: inherit; } .menuplan small { display: block; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .menuplan.quiet { color: var(--muted); font-size: 13.5px; } .menuplan.quiet .btn { border-color: transparent; background: none; color: var(--accent); }
@@ -2020,6 +2025,15 @@ body.present .peekcard { display: none !important; }
 .insb { min-height: 96px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; padding: 12px 14px; text-align: left; }
 .insb b { font-size: 16px; }
 .insb span { font-size: 12px; color: var(--muted); line-height: 1.45; }
+/* the insert sheet as a page of small buttons, most used first (the owner, 1 Jan 2027: "it looks like a lot"; switch "insneat") */
+.insb svg, .insn1 { display: none; }
+#insSheet.insn .panel { width: min(720px, 100%); } #insSheet.insn .insn1 { display: block; } #insSheet.insn .insn0 { display: none; }
+#insSheet.insn .insgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+#insSheet.insn .insb { min-height: 88px; align-items: center; justify-content: flex-start; text-align: center; gap: 6px; padding: 12px 4px 8px; border-radius: 14px; border-color: transparent; background: rgba(127, 140, 160, 0.1); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#insSheet.insn .insb:active { background: rgba(127, 140, 160, 0.22); }
+#insSheet.insn .insb svg { display: block; width: 28px; height: 28px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#insSheet.insn .insb b { font-size: 13px; font-weight: 600; line-height: 1.35; } #insSheet.insn .insb span { display: none; }
+@media (max-width: 640px) { #insSheet.insn .insgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .ptable { display: grid; grid-template-columns: 56px minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center; font-size: 12px; }
 .ptable input { min-height: 40px; width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 14px; padding: 0 8px; -webkit-user-select: text; user-select: text; }
 .ptable b { font-size: 14px; }
@@ -3052,33 +3066,35 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
   <div class="panel" role="dialog" aria-label="แทรก">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>แทรกลงหน้านี้</h2><button class="btn" id="bInsClose">ปิด</button></div>
     <div class="insgrid">
-      <h3 class="insh">เริ่มคาบและนำเข้า</h3>
-      <button class="insb wide" id="iPrep"><b>เตรียมคาบสอน</b><span>เลือกบทเดียว ได้หน้าเปิดคาบ บทเรียนสรุป แบบจำลอง โจทย์ท้ายคาบ และเฉลยสำหรับครู เรียงเป็นชุดพร้อมสอน</span></button>
-      <button class="insb wide" id="iPdf"><b>นำเข้า PDF</b><span>เอกสารประกอบการสอน ใบงาน หรือสไลด์ แต่ละหน้าของ PDF กลายเป็นหน้ากระดาษที่เขียนทับได้ ส่งออกพร้อมลายมือได้</span></button>
-      <button class="insb wide" id="iMedia"><b>สื่อประกอบ รูป GIF และวิดีโอ</b><span>จัดชุดให้อัตโนมัติจากสิ่งที่เขียน ค้นจากเว็บ หรือเลือกจากเครื่องนี้</span></button>
-      <button class="insb wide" id="iTpl"><b>แม่แบบหน้า</b><span>คอร์เนลล์ แก้โจทย์ทีละขั้น สมุดข้อผิดพลาด รายงานการทดลอง แผนการจัดการเรียนรู้ ใบงาน แผนสัปดาห์ บันทึกการประชุม และแม่แบบของคุณเอง</span></button>
-      <button class="insb wide" id="iBoard"><b>ถ่ายโจทย์ เอกสาร กระดาน</b><span>ถ่ายหรือเลือกรูป แอปดึงให้ตรงและปรับให้ชัด วางลงหน้าแล้วกลับมาปรับได้ ให้ AI อ่านเป็นข้อความที่แก้ได้ และเฉลยเมื่อเป็นโจทย์</span></button>
-      <button class="insb" id="iImg"><b>รูปภาพ</b><span>จากคลังภาพ กล้อง หรือไฟล์ วางจากคลิปบอร์ดหรือลากมาวางก็ได้</span></button>
-      <button class="insb" id="iVid"><b>วิดีโอ</b><span>ไฟล์ MP4 ขนาดไม่เกิน 20 MB</span></button>
-      <button class="insb" id="iMeas"><b>เครื่องมือวัด</b><span>จับเวลาหลายรอบ ความถี่และความดังเสียงจากไมโครโฟน ความเร่งจากเซนเซอร์ในเครื่อง</span></button>
-      <button class="insb" id="iRec"><b>บันทึกการทดลอง</b><span>หน้าลงวันที่พร้อมหัวข้อ วัตถุประสงค์ สมมติฐาน วิธีทำ ข้อมูลดิบ สิ่งที่สังเกต และข้อสรุป</span></button>
-      <button class="insb" id="iLock"><b>ล็อกเป็นบันทึกถาวร</b><span>ของเดิมในหน้าแก้ ลบ หรือย้ายไม่ได้ เขียนเพิ่มได้ มีรหัสตรวจสอบและที่ลงชื่อรับรอง</span></button>
-      <button class="insb" id="iCite"><b>อ้างอิงและบรรณานุกรม</b><span>ใส่ DOI หรือชื่อบทความ อ้างในหน้าแบบ APA IEEE หรือ Vancouver แล้วสร้างหน้าบรรณานุกรมท้ายสมุด</span></button>
-      <h3 class="insh">เขียน จด และตกแต่ง</h3>
-      <button class="insb" id="iText"><b>กล่องข้อความ</b><span>แตะบนหน้าแล้วพิมพ์ เขียนสมการใน $...$ ได้</span></button>
-      <button class="insb" id="iLesson"><b>บทเรียนสรุป</b><span>สรุปเนื้อหาทุกบท นิยาม สูตร ตัวอย่างพร้อมวิธีทำ วางลงหน้าเพื่อใช้สอนได้</span></button>
-      <button class="insb" id="iSketch"><b>วาดจากภาพอ้างอิง</b><span>ค้นหาภาพหรือเลือกรูป แล้วสมุดวาดตามทีละเส้น แบบการ์ตูนหรือเหมือนจริง ลงสีได้</span></button>
-      <button class="insb" id="iStk"><b>สติกเกอร์และเทปตกแต่ง</b><span>สัตว์ ขนม ท้องฟ้า อุปกรณ์เรียน ป้ายคำ และเทปวาชิ วางแล้วย้ายหรือย่อขยายได้</span></button>
-      <h3 class="insh">คณิตศาสตร์และวิทยาศาสตร์</h3>
-      <button class="insb" id="iGraph"><b>กราฟจากสมการ</b><span>พิมพ์สมการ แล้วปรับค่าตัวแปรด้วยแถบเลื่อน</span></button>
-      <button class="insb" id="iCalc"><b>เครื่องคิดเลขและแก้สมการ</b><span>คิดพร้อมหน่วย แก้สมการ อนุพันธ์ อินทิเกรต เมทริกซ์ สมการเชิงอนุพันธ์</span></button>
-      <button class="insb" id="iSim"><b>แบบจำลองการทดลอง</b><span>ทุกวิชา ฟิสิกส์ โลกและอวกาศ เคมี ชีวะ สุขภาพ คณิต สถิติ ปรับค่าแล้วกดเล่น หรือให้ AI สร้าง</span></button>
-      <button class="insb" id="iLab"><b>การทดลองและตารางผล</b><span>วางแผนตัวแปร บันทึกผล พล็อตกราฟ หาความชันและค่าที่ต้องการพร้อมความไม่แน่นอน</span></button>
-      <button class="insb" id="iVidLab"><b>วิเคราะห์วิดีโอ</b><span>ถ่ายหรือเลือกวิดีโอ ตั้งมาตราส่วน แตะหรือให้ติดตามวัตถุเอง ได้ตาราง t x y ความเร็ว และกราฟพร้อมความชัน</span></button>
-      <button class="insb" id="iStats"><b>สถิติ</b><span>สถิติเชิงพรรณนา ทดสอบสมมติฐาน ถดถอย การแจกแจงความน่าจะเป็น พร้อมแผนภาพ</span></button>
-      <button class="insb" id="iProof"><b>ตารางพิสูจน์เรขาคณิต</b><span>กำหนดให้ ต้องการพิสูจน์ ข้อความกับเหตุผลทีละขั้น พร้อมเหตุผลที่ใช้บ่อย</span></button>
+      <h3 class="insh">ใช้บ่อย</h3>
+      <button class="insb" id="iImg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M4 16l5-5 4 4 2.5-2.5L20 17 M15.5 9.5h.01"/></svg><b>รูปภาพ</b><span>จากคลังภาพ กล้อง หรือไฟล์ วางจากคลิปบอร์ดหรือลากมาวางก็ได้</span></button>
+      <button class="insb" id="iBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z M12 10.2a3.1 3.1 0 1 0 0 6.2a3.1 3.1 0 1 0 0-6.2z"/></svg><b>ถ่ายโจทย์ เอกสาร กระดาน</b><span>ถ่ายหรือเลือกรูป แอปดึงให้ตรงและปรับให้ชัด วางลงหน้าแล้วกลับมาปรับได้ ให้ AI อ่านเป็นข้อความที่แก้ได้ และเฉลยเมื่อเป็นโจทย์</span></button>
+      <button class="insb" id="iPdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4 M12 10.5v6 M9.5 14l2.5 2.5 2.5-2.5"/></svg><b>นำเข้า PDF</b><span>เอกสารประกอบการสอน ใบงาน หรือสไลด์ แต่ละหน้าของ PDF กลายเป็นหน้ากระดาษที่เขียนทับได้ ส่งออกพร้อมลายมือได้</span></button>
+      <button class="insb" id="iText"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5V5h14v2.5 M12 5v14 M9.5 19h5"/></svg><b>กล่องข้อความ</b><span>แตะบนหน้าแล้วพิมพ์ เขียนสมการใน $...$ ได้</span></button>
+      <button class="insb" id="iSim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20a15 15 0 0 1 14-9 M4 20h16 M8.5 8.5a2.5 2.5 0 1 0 0-5a2.5 2.5 0 1 0 0 5z M12 7l4 1.5"/></svg><b>แบบจำลองการทดลอง</b><span>ทุกวิชา ฟิสิกส์ โลกและอวกาศ เคมี ชีวะ สุขภาพ คณิต สถิติ ปรับค่าแล้วกดเล่น หรือให้ AI สร้าง</span></button>
+      <button class="insb" id="iGraph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16 M6.5 7c2 11 9 11 12-2"/></svg><b>กราฟจากสมการ</b><span>พิมพ์สมการ แล้วปรับค่าตัวแปรด้วยแถบเลื่อน</span></button>
+      <h3 class="insh">สอนและจดบันทึก</h3>
+      <button class="insb" id="iLesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.7 4 5v13c3-.3 6 0 8 1.5 2-1.5 5-1.8 8-1.5V5c-3-.3-6 0-8 1.5z M12 6.5v13"/></svg><b>บทเรียนสรุป</b><span>สรุปเนื้อหาทุกบท นิยาม สูตร ตัวอย่างพร้อมวิธีทำ วางลงหน้าเพื่อใช้สอนได้</span></button>
+      <button class="insb" id="iTpl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z M5 8.5h14 M10 8.5V20"/></svg><b>แม่แบบหน้า</b><span>คอร์เนลล์ แก้โจทย์ทีละขั้น สมุดข้อผิดพลาด รายงานการทดลอง แผนการจัดการเรียนรู้ ใบงาน แผนสัปดาห์ บันทึกการประชุม และแม่แบบของคุณเอง</span></button>
+      <button class="insb" id="iPrep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14V20H5z M5 9.5h14 M9 3.5v4 M15 3.5v4 M9 14.5l2.2 2.2 4-4"/></svg><b>เตรียมคาบสอน</b><span>เลือกบทเดียว ได้หน้าเปิดคาบ บทเรียนสรุป แบบจำลอง โจทย์ท้ายคาบ และเฉลยสำหรับครู เรียงเป็นชุดพร้อมสอน</span></button>
+      <button class="insb" id="iCite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h5v-5H7c0-2.5 1-4 3-4.5 M14 17h5v-5h-3c0-2.5 1-4 3-4.5"/></svg><b>อ้างอิงและบรรณานุกรม</b><span>ใส่ DOI หรือชื่อบทความ อ้างในหน้าแบบ APA IEEE หรือ Vancouver แล้วสร้างหน้าบรรณานุกรมท้ายสมุด</span></button>
+      <button class="insb" id="iRec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6z M9 8.5h6 M9 12h6 M9 15.5h3.5"/></svg><b>บันทึกการทดลอง</b><span>หน้าลงวันที่พร้อมหัวข้อ วัตถุประสงค์ สมมติฐาน วิธีทำ ข้อมูลดิบ สิ่งที่สังเกต และข้อสรุป</span></button>
+      <button class="insb" id="iLock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3 M12 14.5v2.5"/></svg><b>ล็อกเป็นบันทึกถาวร</b><span>ของเดิมในหน้าแก้ ลบ หรือย้ายไม่ได้ เขียนเพิ่มได้ มีรหัสตรวจสอบและที่ลงชื่อรับรอง</span></button>
+      <h3 class="insh">สื่อและตกแต่ง</h3>
+      <button class="insb" id="iMedia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13v11H7z M4 15V4h12 M11.5 10.2v4.6l4-2.3z"/></svg><b>สื่อประกอบ รูป GIF และวิดีโอ</b><span>จัดชุดให้อัตโนมัติจากสิ่งที่เขียน ค้นจากเว็บ หรือเลือกจากเครื่องนี้</span></button>
+      <button class="insb" id="iVid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11v12H4z M15 10.5l5-3v9l-5-3"/></svg><b>วิดีโอ</b><span>ไฟล์ MP4 ขนาดไม่เกิน 20 MB</span></button>
+      <button class="insb" id="iStk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.7-5 2.7 1.1-5.5L4 9.7 9.6 9z"/></svg><b>สติกเกอร์และเทปตกแต่ง</b><span>สัตว์ ขนม ท้องฟ้า อุปกรณ์เรียน ป้ายคำ และเทปวาชิ วางแล้วย้ายหรือย่อขยายได้</span></button>
+      <button class="insb" id="iSketch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5z M14 7l3 3"/></svg><b>วาดจากภาพอ้างอิง</b><span>ค้นหาภาพหรือเลือกรูป แล้วสมุดวาดตามทีละเส้น แบบการ์ตูนหรือเหมือนจริง ลงสีได้</span></button>
+      <h3 class="insh">คำนวณและทดลอง</h3>
+      <button class="insb" id="iCalc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z M9 7h6 M9 11.5h.01 M12 11.5h.01 M15 11.5h.01 M9 15.5h.01 M12 15.5h.01 M15 15.5h.01"/></svg><b>เครื่องคิดเลขและแก้สมการ</b><span>คิดพร้อมหน่วย แก้สมการ อนุพันธ์ อินทิเกรต เมทริกซ์ สมการเชิงอนุพันธ์</span></button>
+      <button class="insb" id="iStats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16 M7 20v-6 M12 20V6 M17 20v-9"/></svg><b>สถิติ</b><span>สถิติเชิงพรรณนา ทดสอบสมมติฐาน ถดถอย การแจกแจงความน่าจะเป็น พร้อมแผนภาพ</span></button>
+      <button class="insb" id="iLab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4 M11 4v6L5.5 19.5h13L13 10V4 M8 15.5h8"/></svg><b>การทดลองและตารางผล</b><span>วางแผนตัวแปร บันทึกผล พล็อตกราฟ หาความชันและค่าที่ต้องการพร้อมความไม่แน่นอน</span></button>
+      <button class="insb" id="iMeas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z M12 10v3.5l2.3 1.5 M10 4h4 M12 4v3"/></svg><b>เครื่องมือวัด</b><span>จับเวลาหลายรอบ ความถี่และความดังเสียงจากไมโครโฟน ความเร่งจากเซนเซอร์ในเครื่อง</span></button>
+      <button class="insb" id="iVidLab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M7 16c1-5 3-7 5-7s3.5 2 5 7 M12 9h.01 M8.3 12.2h.01 M15.7 12.2h.01"/></svg><b>วิเคราะห์วิดีโอ</b><span>ถ่ายหรือเลือกวิดีโอ ตั้งมาตราส่วน แตะหรือให้ติดตามวัตถุเอง ได้ตาราง t x y ความเร็ว และกราฟพร้อมความชัน</span></button>
+      <button class="insb" id="iProof"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19L11 5l9 14z M8.8 19a5 5 0 0 0-2.5-4.5"/></svg><b>ตารางพิสูจน์เรขาคณิต</b><span>กำหนดให้ ต้องการพิสูจน์ ข้อความกับเหตุผลทีละขั้น พร้อมเหตุผลที่ใช้บ่อย</span></button>
     </div>
-    <div class="note">มีสมการที่เขียนด้วยมือแล้ว ใช้บ่วงวงสมการนั้น แล้วกด "สร้างกราฟ" ระบบจะอ่านสมการและตั้งแถบเลื่อนให้เอง</div>
+    <div class="note insn1">แตะค้างที่ปุ่ม เพื่อดูว่าใช้ทำอะไร</div>
+    <div class="note insn0">มีสมการที่เขียนด้วยมือแล้ว ใช้บ่วงวงสมการนั้น แล้วกด "สร้างกราฟ" ระบบจะอ่านสมการและตั้งแถบเลื่อนให้เอง</div>
   </div>
 </div>
 
@@ -6333,10 +6349,10 @@ if (window.ResizeObserver) {
 /* iPad has no pointer to hover with: a button of the bar held for a moment tells its name and does nothing. The tabs keep what holding
    them does (moving, side by side) */
 function oneTipOff() { const e = document.getElementById('oneTip'); if (e) e.remove(); }
-function oneTip(b) {
-  oneTipOff(); const w = (/^(bSide|bAcct|bAIChip)$/.test(b.id) && b.title) || b.getAttribute('aria-label') || b.title || b.textContent.trim(); if (!w) return;
+function oneTip(b, text) {
+  oneTipOff(); const w = text || (/^(bSide|bAcct|bAIChip)$/.test(b.id) && b.title) || b.getAttribute('aria-label') || b.title || b.textContent.trim(); if (!w) return;
   const e = document.createElement('div'), r = b.getBoundingClientRect(); e.id = 'oneTip'; e.setAttribute('role', 'tooltip'); e.textContent = w; document.body.appendChild(e);
-  e.style.left = Math.round(clamp(r.left + r.width / 2 - e.offsetWidth / 2, 8, window.innerWidth - e.offsetWidth - 8)) + 'px'; e.style.top = Math.round(r.bottom + 8) + 'px';
+  e.style.left = Math.round(clamp(r.left + r.width / 2 - e.offsetWidth / 2, 8, window.innerWidth - e.offsetWidth - 8)) + 'px'; e.style.top = Math.round(text ? Math.max(8, r.top - e.offsetHeight - 10) /* over the finger */ : r.bottom + 8) + 'px';
 }
 {
   let t = 0, b = null, held = null, x = 0, y = 0, id = 0;
@@ -16369,7 +16385,7 @@ const PLAN_NAMES = { free: 'เริ่มต้น', learner: 'ผู้เร
 const PLAN_RANK = { free: 0, learner: 1, presenter: 2, creator: 3 };
 /* the lowest plan for each thing, and what it is called in the message (PLAN.md step 4, Plans and prices) */
 const PLAN_NEED = {
-  aibook: ['presenter', 'สร้างโจทย์จากหลายหน้าเกิน 4 หน้า'], deckbook: ['presenter', 'สร้างสไลด์จากหลายหน้าเกิน 4 หน้า'], boardread: ['presenter', 'ให้ AI อ่านกระดานเป็นตัวพิมพ์'],
+  aibook: ['presenter', 'สร้างโจทย์จากหลายหน้าเกิน 4 หน้า'], deckbook: ['presenter', 'สร้างสไลด์จากหลายหน้าเกิน 4 หน้า'], /* reading a photograph is open to every plan (owner, 1 Jan 2027): the free calls of the month are the limit */
   hwmore: ['presenter', 'เพิ่มข้อ ขยายเวลารายคน และข้อความถึงนักเรียน'], hwshow: ['presenter', 'ตั้งเวลาที่นักเรียนเห็นงาน'],
   quantum: ['presenter', 'ระดับพลังงานที่แอปคำนวณเอง'], figs: ['presenter', 'รูปจากตัวเลขที่แอปคำนวณเอง'], mols: ['presenter', 'ชื่อสารเป็นโครงสร้างที่แอปวาดเอง'],
   audience: ['presenter', 'จอผู้ชมและจอแสดงผลของห้อง'], exam: ['presenter', 'ชุดโจทย์ แบบฝึก คลังข้อสอบ และตรวจอัตโนมัติ'],
@@ -16386,7 +16402,7 @@ const PLAN_NEED = {
 /* the learner plan (owner 2 Dec 2026, 49 baht a month): everything for learning and imagining in one's own notebooks,
    the tools of a teacher as free. Not one line with the others, so the things it opens are listed here. What a learner
    made with these and sends to others (live room, a shared lecture) is seen as a still picture there (planStill) */
-const PLAN_LEARN = { notebooks: 1, addpage: 1, pages: 1, quantum: 1, figs: 1, mols: 1, boardread: 1, practice: 1,
+const PLAN_LEARN = { notebooks: 1, addpage: 1, pages: 1, quantum: 1, figs: 1, mols: 1, practice: 1,
   scenetext: 1, mediatopic: 1, sims: 1, animals: 1, onpage: 1, pagemove: 1, story: 1, mindmap: 1, solidout: 1, ar: 1 }; /* not proto: programs are of the makers' plan (owner 28 Dec 2026) */
 /* what is seen, not made: open on the learners' side */
 const PLAN_SEE = { onpage: 1, pagemove: 1 };
@@ -29213,7 +29229,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798785904';
+const BUILD = '1798798058';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -29239,7 +29255,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20270101-c4441638';
+const VERSION = '20270101-b541f000';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
 const WN_ID = 184;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
@@ -30080,13 +30096,15 @@ function planPeek() {
 }
 function planEntry() { return flagOn('planrow') && flagOn('planpage') && plansOn() && !S.student && !S.present && !S.show && !isStudentSide() && !(window.claude && window.claude.use); }
 /* on the free plan the line says what a paid plan gives, and its button is the solid one (owner 28 Dec 2026: "หายากจัง"; switch
-   planpitch). No other button, nothing comes up by itself, and those who pay keep the quiet line */
+   planpitch). No other button, nothing comes up by itself. Those who pay had a quiet line until 1 Jan 2027 */
 const PLAN_PITCH = 'แผนที่สูงขึ้นได้\u2060สมุด\u2060ไม่\u2060จำกัด ใช้ได้ถึง\u00a03\u00a0เครื่อง ห้อง\u2060สด\u2060ไม่\u2060จำกัด\u2060เวลา';
-function planPitch(span, btn) { if (planNow() !== 'free' || !flagOn('planpitch')) return; const s = document.createElement('small'); s.textContent = PLAN_PITCH; span.appendChild(s); btn.classList.add('solid'); }
+const PLAN_NOTE = { learner: 'ดูสิ่งที่ได้ หรือเปลี่ยนแผน', presenter: 'แผน\u2060ผู้สร้าง\u2060สื่อได้\u2060แบบ\u2060จำลอง\u2060และ\u2060สัตว์\u2060ไม่\u2060จำกัด', creator: 'ใช้ได้\u2060ครบ\u2060ทุก\u2060ความ\u2060สามารถ ดู\u2060หรือ\u2060จัดการ\u2060แผน\u2060ได้\u2060ที่นี่' };
+const planShow = () => flagOn('planshow') && flagOn('planpitch');
+function planPitch(span, btn) { const p = planNow(); if (p !== 'free' && !planShow()) return; if (!flagOn('planpitch')) return; const s = document.createElement('small'); s.textContent = p === 'free' ? PLAN_PITCH : PLAN_NOTE[p] || ''; span.appendChild(s); btn.classList.add('solid'); }
 function planRow() {
   const m = $('#menuPlan'); if (!m) return; m.hidden = !planEntry(); if (m.hidden) return;
-  const p = planNow(); m.classList.toggle('quiet', p !== 'free');
-  m.innerHTML = '<span></span><button type="button" class="btn" id="bMenuPlan">ดูแผนและราคา</button>';
+  const p = planNow(); m.classList.toggle('quiet', p !== 'free' && !planShow()); m.classList.toggle('show', planShow());
+  m.innerHTML = (planShow() ? '<svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="19" fill="#2F4BB8"/><path d="M9.5 14.5l5 4.5L19 11l4.5 8 5-4.5-2 11.5h-15z" fill="#FFC74A"/></svg>' : '') + '<span></span><button type="button" class="btn" id="bMenuPlan">ดูแผนและราคา</button>';
   const t = document.createElement('b'); t.textContent = 'แผน ' + PLAN_NAMES[p]; m.querySelector('span').appendChild(t); planPitch(m.querySelector('span'), $('#bMenuPlan')); $('#bMenuPlan').onclick = planGo;
 }
 /* the plan of the account in its sheet (task 4.1); buying in the apps (task 4.4) */
@@ -30467,6 +30485,19 @@ $('#cAuto').onclick = () => {
 };
 $('#cDone').onclick = () => setConvMode(false);
 $('#bInsert').onclick = () => { $('#insSheet').hidden = false; };
+/* small buttons with a picture and a name; what each is for shows while it is held, or under the mouse. Held, it does nothing */
+const insNeat = () => { const on = flagOn('insneat'); $('#insSheet').classList.toggle('insn', on); return on; };
+flagsReady().then(insNeat).catch(() => {});
+{
+  const g = $('#insSheet .insgrid'), on = () => $('#insSheet').classList.contains('insn'), of = (e) => (on() && e.target.closest ? e.target.closest('.insb') : null), say = (b) => { const d = b.querySelector('span'); return d ? d.textContent : ''; }; let t = 0, b = null, held = null, x = 0, y = 0;
+  const off = () => { clearTimeout(t); b = null; oneTipOff(); };
+  g.addEventListener('pointerover', (e) => { const q = of(e); if (q && e.pointerType === 'mouse') q.title = say(q); });
+  g.addEventListener('pointerdown', (e) => { off(); held = null; const q = of(e); if (!q || e.pointerType === 'mouse') return; q.removeAttribute('title'); b = q; x = e.clientX; y = e.clientY; t = setTimeout(() => { held = q; oneTip(q, say(q)); }, 420); });
+  g.addEventListener('pointermove', (e) => { if (b && Math.hypot(e.clientX - x, e.clientY - y) > 12) off(); });
+  for (const k of ['pointerup', 'pointercancel']) g.addEventListener(k, () => { clearTimeout(t); b = null; if (held) { setTimeout(() => { held = null; }, 400); setTimeout(() => { if (!b) oneTipOff(); }, 1600); } });
+  g.addEventListener('click', (e) => { if (held && of(e) === held) { held = null; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  g.addEventListener('contextmenu', (e) => { if (of(e) && (b || held)) e.preventDefault(); });
+}
 $('#bInsClose').onclick = closeSheets;
 $('#insSheet').addEventListener('click', (e) => { if (e.target.id === 'insSheet') closeSheets(); });
 $('#graphSheet').addEventListener('click', (e) => { if (e.target.id === 'graphSheet') $('#graphSheet').hidden = true; });
