@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-s8eBGlX/VDx6bnURAi72MhIIjA0mVR1yXDAwmBatBEs=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: 'unsafe-eval' 'sha256-Q5OQ+dKyjOKfpA8e84oCg7CAIliu0pjQ5bxhFIp40/I=' 'sha256-rwEX6ZogHeh01+xeP46l8RDDeOJr9DdDpUTXHE2ENhY=' 'sha256-OGixdF+15zN/ycRKTrB1SALVVpBiD6kLdVRNjdxj4cQ=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' capacitor: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' capacitor: data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src * 'self' capacitor: data: blob:; media-src * 'self' capacitor: data: blob:; connect-src * 'self' capacitor: data: blob: http: https: ws: wss:; worker-src 'self' capacitor: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self' capacitor: blob: https:; child-src 'self' capacitor: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -2662,6 +2662,13 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
           <div class="seg flowseg" id="tinkSeg" role="group" aria-label="ลายมือผู้นำเสนอ"><button type="button" data-v="1">แสดง</button><button type="button" data-v="0">ซ่อน</button></div>
           <button class="btn" id="bTinkCmp" type="button">เทียบลายมือผู้นำเสนอข้างกัน</button>
           </div>
+          <div class="pfrow col" id="pfPe" hidden><span class="label">ผู้เข้าร่วมแก้หน้านี้</span>
+          <div class="seg flowseg" id="peSeg" role="group" aria-label="ผู้เข้าร่วมแก้หน้านี้"><button type="button" data-v="">ตามห้อง</button><button type="button" data-v="1">แก้ได้</button><button type="button" data-v="0">แก้ไม่ได้</button></div>
+          </div>
+          <div class="pfrow col" id="pfPeBack" hidden><span class="label" id="peN"></span>
+          <button class="btn" id="bPeBack" type="button">กลับคืนตามผู้นำเสนอ</button>
+          <button class="btn" id="bPeGone" type="button">คืนเฉพาะชิ้นที่ลบไป</button>
+          </div>
           <button class="btn" id="bReadPage" type="button" hidden>อ่านหน้านี้ออกเสียง</button>
           <button class="btn" id="bLayers" type="button" hidden>เลเยอร์ของหน้านี้</button>
           <button class="btn" id="bHist" type="button">รุ่นก่อนของหน้านี้</button>
@@ -2794,7 +2801,7 @@ body.role-student .scnpill .sbtns button[data-s="back"], body.role-student .scnp
 
       <div class="selbar no-ink" id="selbar" role="toolbar" aria-label="ส่วนที่เลือก" hidden>
         <span class="count" id="selCount"></span>
-        <span class="sg" id="sgInk"><button class="main" id="sRead"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 15c2-3 3-7 4.5-7s.5 5 2 5 2-6 3.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13 4.5h6 M16 4.5v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>เป็นตัวพิมพ์</span></button><button id="sEq"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 8h6 M3.5 12.5h6 M13 6.5l5 7 M18 6.5l-5 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>เป็นสมการ</span></button><button id="sHand"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 16c2.5-1 3.5-9 6-9 1.6 0 .4 6 2.4 6 1.8 0 2.4-4 4.1-4 1.2 0 1 3 2.5 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 19h16" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>ลายมือสวย</span></button><button id="sSay" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 8.5v5h3.2l4.3 3.6V4.9L6.7 8.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 8.2a4 4 0 0 1 0 5.6 M16.6 5.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>อ่านออกเสียง</span></button><button id="sTidy"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 17l4-1 9-9-3-3-9 9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 13.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="currentColor"/></svg><span>วาดใหม่</span></button><button id="sJoin"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16 M3 11h10 M3 16h7 M14 13.5l3 2.5-3 2.5 M10 16h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ต่อบรรทัด</span></button><button id="sOrig" hidden title="เปลี่ยนกลับเป็นลายมือเดิม"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 15c2-4 4-7 6-7s1 6 3 6 3-4 5-6 M6 6L3.5 8.5 6 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ลายมือเดิม</span></button></span><span class="sg" id="sgCalc"><button id="sImMeas" hidden title="วัดความยาว มุม พื้นที่ และนับบนรูปนี้"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 15L15 3l4 4L7 19z M6 12l2 2 M9 9l2 2 M12 6l2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>วัดบนรูป</span></button><button id="sData" hidden title="อ่านตารางหรือกราฟที่เขียนด้วยมือเป็นข้อมูล หาเส้นตรงที่ดีที่สุด"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="4" width="16" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 9h16 M3 13.5h16 M9 4v14 M14 4v14" stroke="currentColor" stroke-width="1.3"/></svg><span>เป็นข้อมูล</span></button><button class="main" id="sAns" hidden title="ผลการคำนวณ แตะเพื่อเขียนต่อท้าย"><span id="sAnsT"></span></button><button id="sSolve" title="แก้สมการ ระบบสมการ อนุพันธ์ อินทิเกรต ลิมิต แยกตัวประกอบ"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 8h6 M4 12h6 M13 6l5 6 M18 6l-5 6 M13 16h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>แก้สมการ</span></button><button id="sUnit" hidden title="ตรวจหน่วย ค่าที่คำนวณ และเลขนัยสำคัญของบรรทัดคำนวณ"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h7 M3 11h7 M3 16h5 M13 12l3 3 5-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ตรวจหน่วย</span></button><button id="sBal" hidden title="ดุลสมการเคมี นับอะตอมและประจุสองข้าง"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v15 M6 18h10 M3.5 7h15 M11 4.5L11 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 7L1.5 12h4z M18.5 7l-2 5h4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>ดุลสมการ</span></button><button id="sProof" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 18h16 M3 18L15 5 M8 18a5 5 0 0 0-1.4-3.5 M10 4.5h8 M14 8.5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>พิสูจน์</span></button><button id="sReport" hidden title="แจ้งผู้พัฒนาเมื่อสิ่งที่ AI สร้างในกล่องนี้ไม่เหมาะสม"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 19V4 M5 4.5h10.5l-2 3.5 2 3.5H5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>แจ้งเนื้อหา AI</span></button></span><span class="sg" id="sgMake"><button id="sCap" hidden title="ใส่คำบรรยายพร้อมเลขรูปหรือเลขตารางที่เรียงตามหน้าให้เอง"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="3" width="16" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 18h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>คำบรรยาย</span></button><button class="main" id="sQuiz"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="3" width="15" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 8h8 M7 11.5h8 M7 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>สร้างโจทย์</span></button><button id="sHide" title="ปิดส่วนนี้ไว้ แล้วทวนทีหลังโดยนึกก่อนเปิดดู"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16 M3 16h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="6" y="8.6" width="13" height="5" rx="1" fill="currentColor"/></svg><span>ปิดไว้ทวน</span></button><button id="sGfit" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 3v15h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 15C8 4 12 4 13.5 9S17 13 19 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>กราฟปรับค่าได้</span></button><button id="sSol3" hidden title="เส้นที่วาดเป็นรูปทรงสามมิติที่หมุนได้"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 12.5l5 5.5 9-3-4.5-5.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="2.2 2"/><path d="M4 6.5l5 5.5 9-3L13.5 3.5z M4 6.5v6l5 5.5v-6 M18 9v6l-9 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>เป็นสามมิติ</span></button><button id="sGraph" title="สร้างรูปจากสมการ: เวกเตอร์ 2 และ 3 มิติ กราฟ เส้นโค้งพาราเมตริกและเชิงขั้ว โครงสร้างโมเลกุล หรือแผนภาพ"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 3.5v14h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5.5 14c3-1 4-8 7-8s3 4 5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>สร้างรูป</span></button><button id="sAnim"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="7" cy="14" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 14h7 M15.5 11.5L18 14l-2.5 2.5 M7 10.5V4 M4.5 6.5L7 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>เคลื่อนที่ได้</span></button><button id="sStory" hidden title="ทำเป็นสตอรี่บอร์ดเป็นช่องตามลำดับ แล้วต่อเป็นแอนิเมชัน"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2.5" y="4" width="7.5" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="12" y="4" width="7.5" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 13.5h7.5 M12 13.5h7.5 M2.5 17h5 M12 17h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>สตอรี่บอร์ด</span></button><button id="sProto" hidden title="เปลี่ยนสิ่งที่เขียนเป็นโปรแกรมที่กดได้ในคลิกเดียว"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 5.5h15v11h-15z M3.5 9h15 M7 12h4 M7 14h2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="13" r="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>สร้างโปรแกรม</span></button><button id="sTrace" title="ให้สมุดวาดตามรูปนี้ทีละเส้น"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 17c3-1 4-6 7-7s4 3 7 1 M15 4l3 3-8 8-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>วาดตาม</span></button><button id="sCut" title="ตัดพื้นหลังของรูป"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="6" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="16" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.2 7.4L18 15 M8.2 14.6L18 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>ตัดพื้นหลัง</span></button><button id="sMedia"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="4.5" width="16" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 15l4.5-4.5 3.5 3.5 2-2 5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>หาสื่อ</span></button><button id="sGen"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3l1.8 4.6 4.7 1.9-4.7 1.9L11 16l-1.8-4.6L4.5 9.5l4.7-1.9z" fill="currentColor"/></svg><span>สร้างโจทย์</span></button></span><span class="sg" id="sgOrder"><button id="sFront"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2" fill="currentColor"/><rect x="3.5" y="3.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/></svg><span>ขึ้นหน้าสุด</span></button><button id="sBack"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="2" fill="currentColor"/><rect x="7" y="7" width="11" height="11" rx="2" fill="var(--chrome)" stroke="currentColor" stroke-width="1.5"/></svg><span>ไปหลังสุด</span></button><button id="sUp" hidden title="ขึ้นหนึ่งชั้น อยู่เหนือชิ้นที่ทับกันชิ้นถัดไป"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="9" width="10" height="9" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16.5 15V5 M13.5 8l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ขึ้นหนึ่งชั้น</span></button><button id="sDown" hidden title="ลงหนึ่งชั้น อยู่ใต้ชิ้นที่ทับกันชิ้นถัดไป"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="4" width="10" height="9" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16.5 7v10 M13.5 14l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ลงหนึ่งชั้น</span></button><button id="sInk" hidden title="เลือกว่าลายมือบนหน้าอยู่บนกล่องนี้หรือกล่องนี้บังลายมือ"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="7" width="12" height="11" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 13c2-4 4 1 6-3s3 0 6-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>ลายมือทับกล่อง</span></button><button id="sLayers" hidden title="ดูและจัดลำดับทุกกล่องของหน้านี้ ซ่อน และล็อก"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3.5l8 4-8 4-8-4z M3 11.5l8 4 8-4 M3 15.5l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>เลเยอร์</span></button><button id="sFrame" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="4.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9h8 M7 13h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>แสดงกรอบ</span></button><button id="sClimb" hidden title="เพื่อนในแอปปีนกล่องนี้ได้หรือไม่"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 18V9h14v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 2.5l5 5 M13.5 2.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>ห้ามปีน</span></button></span><span class="sg" id="sgEnd"><button id="sKey"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2.5 11s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11" cy="11" r="2.6" fill="currentColor"/></svg><span>เฉลย</span></button><button id="sMore" type="button" hidden aria-expanded="false" title="คำสั่งอื่นที่ใช้กับส่วนนี้ได้"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="5" cy="11" r="1.8" fill="currentColor"/><circle cx="11" cy="11" r="1.8" fill="currentColor"/><circle cx="17" cy="11" r="1.8" fill="currentColor"/></svg><span>เพิ่มเติม</span></button><button id="sDup"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 14V5a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>ทำสำเนา</span></button><button id="sDel" class="danger"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 6.5h12 M9 6.5V4.5h4v2 M6.5 6.5l.8 11h7.4l.8-11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ลบ</span></button><button id="sClose"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 11.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>เสร็จ</span></button></span>
+        <span class="sg" id="sgInk"><button class="main" id="sRead"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 15c2-3 3-7 4.5-7s.5 5 2 5 2-6 3.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13 4.5h6 M16 4.5v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>เป็นตัวพิมพ์</span></button><button id="sEq"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 8h6 M3.5 12.5h6 M13 6.5l5 7 M18 6.5l-5 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>เป็นสมการ</span></button><button id="sHand"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 16c2.5-1 3.5-9 6-9 1.6 0 .4 6 2.4 6 1.8 0 2.4-4 4.1-4 1.2 0 1 3 2.5 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 19h16" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>ลายมือสวย</span></button><button id="sSay" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 8.5v5h3.2l4.3 3.6V4.9L6.7 8.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 8.2a4 4 0 0 1 0 5.6 M16.6 5.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>อ่านออกเสียง</span></button><button id="sTidy"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 17l4-1 9-9-3-3-9 9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 13.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="currentColor"/></svg><span>วาดใหม่</span></button><button id="sJoin"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16 M3 11h10 M3 16h7 M14 13.5l3 2.5-3 2.5 M10 16h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ต่อบรรทัด</span></button><button id="sOrig" hidden title="เปลี่ยนกลับเป็นลายมือเดิม"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 15c2-4 4-7 6-7s1 6 3 6 3-4 5-6 M6 6L3.5 8.5 6 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ลายมือเดิม</span></button></span><span class="sg" id="sgCalc"><button id="sImMeas" hidden title="วัดความยาว มุม พื้นที่ และนับบนรูปนี้"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 15L15 3l4 4L7 19z M6 12l2 2 M9 9l2 2 M12 6l2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>วัดบนรูป</span></button><button id="sData" hidden title="อ่านตารางหรือกราฟที่เขียนด้วยมือเป็นข้อมูล หาเส้นตรงที่ดีที่สุด"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="4" width="16" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 9h16 M3 13.5h16 M9 4v14 M14 4v14" stroke="currentColor" stroke-width="1.3"/></svg><span>เป็นข้อมูล</span></button><button class="main" id="sAns" hidden title="ผลการคำนวณ แตะเพื่อเขียนต่อท้าย"><span id="sAnsT"></span></button><button id="sSolve" title="แก้สมการ ระบบสมการ อนุพันธ์ อินทิเกรต ลิมิต แยกตัวประกอบ"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 8h6 M4 12h6 M13 6l5 6 M18 6l-5 6 M13 16h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>แก้สมการ</span></button><button id="sUnit" hidden title="ตรวจหน่วย ค่าที่คำนวณ และเลขนัยสำคัญของบรรทัดคำนวณ"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h7 M3 11h7 M3 16h5 M13 12l3 3 5-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ตรวจหน่วย</span></button><button id="sBal" hidden title="ดุลสมการเคมี นับอะตอมและประจุสองข้าง"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v15 M6 18h10 M3.5 7h15 M11 4.5L11 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 7L1.5 12h4z M18.5 7l-2 5h4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>ดุลสมการ</span></button><button id="sProof" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 18h16 M3 18L15 5 M8 18a5 5 0 0 0-1.4-3.5 M10 4.5h8 M14 8.5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>พิสูจน์</span></button><button id="sReport" hidden title="แจ้งผู้พัฒนาเมื่อสิ่งที่ AI สร้างในกล่องนี้ไม่เหมาะสม"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 19V4 M5 4.5h10.5l-2 3.5 2 3.5H5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>แจ้งเนื้อหา AI</span></button></span><span class="sg" id="sgMake"><button id="sCap" hidden title="ใส่คำบรรยายพร้อมเลขรูปหรือเลขตารางที่เรียงตามหน้าให้เอง"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="3" width="16" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 18h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>คำบรรยาย</span></button><button class="main" id="sQuiz"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="3" width="15" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 8h8 M7 11.5h8 M7 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>สร้างโจทย์</span></button><button id="sHide" title="ปิดส่วนนี้ไว้ แล้วทวนทีหลังโดยนึกก่อนเปิดดู"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16 M3 16h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="6" y="8.6" width="13" height="5" rx="1" fill="currentColor"/></svg><span>ปิดไว้ทวน</span></button><button id="sGfit" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 3v15h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 15C8 4 12 4 13.5 9S17 13 19 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>กราฟปรับค่าได้</span></button><button id="sSol3" hidden title="เส้นที่วาดเป็นรูปทรงสามมิติที่หมุนได้"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 12.5l5 5.5 9-3-4.5-5.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="2.2 2"/><path d="M4 6.5l5 5.5 9-3L13.5 3.5z M4 6.5v6l5 5.5v-6 M18 9v6l-9 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>เป็นสามมิติ</span></button><button id="sGraph" title="สร้างรูปจากสมการ: เวกเตอร์ 2 และ 3 มิติ กราฟ เส้นโค้งพาราเมตริกและเชิงขั้ว โครงสร้างโมเลกุล หรือแผนภาพ"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 3.5v14h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5.5 14c3-1 4-8 7-8s3 4 5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>สร้างรูป</span></button><button id="sAnim"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="7" cy="14" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 14h7 M15.5 11.5L18 14l-2.5 2.5 M7 10.5V4 M4.5 6.5L7 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>เคลื่อนที่ได้</span></button><button id="sStory" hidden title="ทำเป็นสตอรี่บอร์ดเป็นช่องตามลำดับ แล้วต่อเป็นแอนิเมชัน"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2.5" y="4" width="7.5" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="12" y="4" width="7.5" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 13.5h7.5 M12 13.5h7.5 M2.5 17h5 M12 17h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>สตอรี่บอร์ด</span></button><button id="sProto" hidden title="เปลี่ยนสิ่งที่เขียนเป็นโปรแกรมที่กดได้ในคลิกเดียว"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 5.5h15v11h-15z M3.5 9h15 M7 12h4 M7 14h2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="13" r="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>สร้างโปรแกรม</span></button><button id="sTrace" title="ให้สมุดวาดตามรูปนี้ทีละเส้น"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 17c3-1 4-6 7-7s4 3 7 1 M15 4l3 3-8 8-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>วาดตาม</span></button><button id="sCut" title="ตัดพื้นหลังของรูป"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="6" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="16" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.2 7.4L18 15 M8.2 14.6L18 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>ตัดพื้นหลัง</span></button><button id="sMedia"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="4.5" width="16" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 15l4.5-4.5 3.5 3.5 2-2 5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>หาสื่อ</span></button><button id="sGen"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3l1.8 4.6 4.7 1.9-4.7 1.9L11 16l-1.8-4.6L4.5 9.5l4.7-1.9z" fill="currentColor"/></svg><span>สร้างโจทย์</span></button></span><span class="sg" id="sgOrder"><button id="sFront"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2" fill="currentColor"/><rect x="3.5" y="3.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/></svg><span>ขึ้นหน้าสุด</span></button><button id="sBack"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="2" fill="currentColor"/><rect x="7" y="7" width="11" height="11" rx="2" fill="var(--chrome)" stroke="currentColor" stroke-width="1.5"/></svg><span>ไปหลังสุด</span></button><button id="sUp" hidden title="ขึ้นหนึ่งชั้น อยู่เหนือชิ้นที่ทับกันชิ้นถัดไป"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="9" width="10" height="9" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16.5 15V5 M13.5 8l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ขึ้นหนึ่งชั้น</span></button><button id="sDown" hidden title="ลงหนึ่งชั้น อยู่ใต้ชิ้นที่ทับกันชิ้นถัดไป"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="4" width="10" height="9" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16.5 7v10 M13.5 14l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ลงหนึ่งชั้น</span></button><button id="sInk" hidden title="เลือกว่าลายมือบนหน้าอยู่บนกล่องนี้หรือกล่องนี้บังลายมือ"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="7" width="12" height="11" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 13c2-4 4 1 6-3s3 0 6-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>ลายมือทับกล่อง</span></button><button id="sLayers" hidden title="ดูและจัดลำดับทุกกล่องของหน้านี้ ซ่อน และล็อก"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3.5l8 4-8 4-8-4z M3 11.5l8 4 8-4 M3 15.5l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>เลเยอร์</span></button><button id="sFrame" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="3.5" y="4.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9h8 M7 13h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>แสดงกรอบ</span></button><button id="sPeBack" hidden title="เอาสิ่งที่คุณแก้ออก ได้ฉบับล่าสุดของผู้นำเสนอ"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.8 8h8.7a5 5 0 0 1 0 10H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>กลับคืนตามผู้นำเสนอ</span></button><button id="sPart" hidden title="ให้ผู้เข้าร่วมแก้ชิ้นนี้ในสำเนาของเขาได้หรือไม่"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="8" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 18c.4-3.6 2.6-5.4 5.5-5.4 1 0 1.900.2 2.700.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12.500 18.500l.6-2.500 5-5 1.900 1.900-5 5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>ไม่ให้ผู้เข้าร่วมแก้</span></button><button id="sClimb" hidden title="เพื่อนในแอปปีนกล่องนี้ได้หรือไม่"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 18V9h14v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 2.5l5 5 M13.5 2.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>ห้ามปีน</span></button></span><span class="sg" id="sgEnd"><button id="sKey"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2.5 11s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11" cy="11" r="2.6" fill="currentColor"/></svg><span>เฉลย</span></button><button id="sMore" type="button" hidden aria-expanded="false" title="คำสั่งอื่นที่ใช้กับส่วนนี้ได้"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="5" cy="11" r="1.8" fill="currentColor"/><circle cx="11" cy="11" r="1.8" fill="currentColor"/><circle cx="17" cy="11" r="1.8" fill="currentColor"/></svg><span>เพิ่มเติม</span></button><button id="sDup"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 14V5a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>ทำสำเนา</span></button><button id="sDel" class="danger"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 6.5h12 M9 6.5V4.5h4v2 M6.5 6.5l.8 11h7.4l.8-11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ลบ</span></button><button id="sClose"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 11.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>เสร็จ</span></button></span>
         <button id="sBig" hidden>ขยาย</button><button id="sSmall" hidden>ย่อ</button>
       </div>
       <div class="convbar no-ink" id="convbar" hidden>
@@ -4098,7 +4105,7 @@ function devBlocked() { need('account').then(() => devFullOpen()).catch(() => to
    what only one side changed is kept, pages and items added on either side stay, pages and items removed on one side go
    unless the other side changed them, and an item both changed is kept twice (the other device's beside it), so nothing
    written is lost. Lines are safe already: each device writes layers of its own ----- */
-const CF_KEYS = /^(notebooks|pages)\/[^/]+$/;
+const CF_KEYS = /^(?:(?:notebooks|pages)\/[^/]+|settings\/pal-habit)$/;
 var CF = { merged: 0, copies: 0, told: 0 };
 function cfOn() { return flagOn('conflict'); }
 function syncDiff() { return flagOn('syncdiff'); }
@@ -4133,8 +4140,17 @@ function cfItems(b, o, t, hasBase) {
   for (const x of t || []) if (x && key(x) == null && !(o || []).some((y) => cfSame(x, y))) out.push(x);
   return out;
 }
+/* how a person likes things (settings/pal-habit, app/palhabit.js): the rows of two devices put together. Days are bits, so nothing is
+   lost and nothing counted twice, whichever comes first; what was told outright goes by its time; after a deletion the older row is nothing */
+function habUp(x, y) { if (!x || !y) return x || y; const d = Math.max(x[0], y[0]), s = (q, i) => (d - q[0] > 29 ? 0 : ((q[i] | 0) << (d - q[0])) & 0x3fffffff), r = [d, s(x, 1) | s(y, 1)], two = s(x, 2) | s(y, 2); if (two) r.push(two); return r; }
+function habJoin(a, b) {
+  if (!a || !b) return a || b; const g = (+b.g || 0) - (+a.g || 0), w = (+b.onAt || 0) - (+a.onAt || 0), R = Object.assign({}, g > 0 ? b : a, { on: w ? (w > 0 ? b : a).on !== false : a.on !== false && b.on !== false, onAt: Math.max(+a.onAt || 0, +b.onAt || 0), at: Math.max(+a.at || 0, +b.at || 0) }); if (g) return R;
+  R.h = Object.assign({}, a.h); for (const k in b.h || {}) R.h[k] = habUp(R.h[k], b.h[k]);
+  for (const f of ['t', 'w']) { const A = (R[f] = Object.assign({}, a[f])), B = b[f] || {}; for (const k in B) if (!A[k] || (B[k][1] - A[k][1] || B[k][0] - A[k][0]) > 0) A[k] = B[k]; }
+  return R;
+}
 function cfMerge(k, b, o, t) {
-  if (o == null) return t; if (t == null) return o;
+  if (o == null) return t; if (t == null) return o; if (k === 'settings/pal-habit') return habJoin(o, t);
   const hasBase = b != null; b = b || {};
   const out = {};
   for (const f of new Set(Object.keys(o).concat(Object.keys(t)))) {
@@ -4221,7 +4237,7 @@ async function makeCloudStore(sb, user) {
             stamp[k] = Math.max(now(), t + 1); bases[k] = r.data; pending[k].bt = t; snap[k].bt = t;
             IDB.put('docs', BK + k, r.data).catch(() => {});
           }
-          savePending(); notify(part); cfTell();
+          savePending(); notify(part); if (moved.some((k) => !/^settings/.test(k))) cfTell();
         }
         sets = sets.filter((k) => pending[k]);
       }
@@ -5968,7 +5984,7 @@ function flowHold(pid, o0) {
   if (!flowSmooth()) return false; /* every page change, not only the continuous view: page buttons, the page list, a link */
   try {
     const doc = S.store && S.store.peek ? S.store.peek('pages/' + pid) : null;
-    if (doc && (doc.orient || '') === (o0 || '')) { S.page = { nb: doc.nb, paper: doc.paper || 'grid', orient: doc.orient, items: clone(doc.items || []) }; if (doc.lock) S.page.lock = doc.lock; FLOW.pre = { pid, sig: JSON.stringify(doc.items || []) }; }
+    if (doc && (doc.orient || '') === (o0 || '')) { S.page = peLoad({ nb: doc.nb, paper: doc.paper || 'grid', orient: doc.orient, items: clone(doc.items || []) }, doc, pid); if (doc.lock) S.page.lock = doc.lock; FLOW.pre = { pid, sig: JSON.stringify(doc.items || []) }; }
     const pk = PEEKS.get(pid);
     if (!pk || !pk.nodes || !pk.dims || pk.dims[0] !== W || pk.dims[1] !== H || !cInk.width || !FLOW.pre) return false;
     /* a page with a page picture (PDF) holds only its lines (the picture is a box of its own); the others the whole picture */
@@ -6026,7 +6042,7 @@ function nbsGo(f) {
 /* at rest at the page's own size, the ink canvas and the zoom canvas are shown pixel for pixel (no smoothing): a line edge
    stays one screen pixel sharp wherever the page sits; while the zoom changes they are smoothed as usual */
 function pxSync() { try { pageEl.classList.toggle('px1', !!S.inkExact && Math.abs((S.zoom || 1) - 1) < 1e-4); pageEl.classList.toggle('pxs', !!S.sharpExact && S.sharpZoom === S.zoom); } catch (e) { /* not ready */ } }
-function applyT() { if (plainSoon.on) plainSoon(); if (PAN && PAN.raf) { cancelAnimationFrame(PAN.raf); PAN.raf = 0; } if (typeof PALM !== 'undefined' && PALM.v) palmView(); if (FLOW.on && !(PAN && PAN.in)) flowCheckLater(); zaddSync(); const zn = document.getElementById('zNum'); if (zn) { const pc = Math.round(S.zoom * 100); if (!panSmoothOn() || zn.__pc !== pc) { zn.__pc = pc; zn.classList.toggle('off', Math.abs(pc - 100) > 1); zn.title = pc === 100 ? 'พอดีหน้า' : 'ตอนนี้ ' + pc + '% แตะเพื่อกลับมาพอดีหน้า'; zn.setAttribute('aria-label', zn.title); } } /* written only when the zoom changed (switch pansmooth): every frame of a scroll wrote the same name again */ { const hk = (1 / ((S.base || 1) * (S.zoom || 1))).toFixed(3); if (hk !== S.hk) { S.hk = hk; itemsEl.style.setProperty('--hk', hk); itemsEl.classList.toggle('phz', phSmall()); } } /* set only when the zoom changed: setting it restyled every box on the page each frame */ wrapEl.style.willChange = 'transform'; S.lastT = performance.now(); if (typeof JK !== 'undefined' && !JK.raf && panMoving()) jkStart(); /* var: applyT runs before that line */ pxSync(); if (!(typeof GLIDE !== 'undefined' && GLIDE.ca && caSync())) { const dpr = window.devicePixelRatio || 1, rx = Math.round((S.tx + (PAN ? PAN.ox : 0)) * dpr) / dpr, ry = Math.round((S.ty + (PAN ? PAN.oy : 0) + rubber(S.pull || 0) + (BNC ? BNC.y : 0)) * dpr) / dpr; wrapEl.style.transform = 'translate(' + rx + 'px,' + ry + 'px) scale(' + S.zoom + ')'; } if ((S.watchers || liveDisplays()) && !S.present && !(PF && PF.mv)) emitView(); /* throttled inside, with a last update when the movement stops: the audience screen follows while the teacher is still scrolling, not only after */ sharpLater(); if (NBS.on) nbsSync(); if (PALH && PALH.view) PALH.view(); }
+function applyT() { if (plainSoon.on) plainSoon(); if (PAN && PAN.raf) { cancelAnimationFrame(PAN.raf); PAN.raf = 0; } if (typeof PALM !== 'undefined' && PALM.v) palmView(); if (FLOW.on && !(PAN && PAN.in)) flowCheckLater(); zaddSync(); const zn = document.getElementById('zNum'); if (zn) { const pc = Math.round(S.zoom * 100); if (!panSmoothOn() || zn.__pc !== pc) { zn.__pc = pc; zn.classList.toggle('off', Math.abs(pc - 100) > 1); zn.title = pc === 100 ? 'พอดีหน้า' : 'ตอนนี้ ' + pc + '% แตะเพื่อกลับมาพอดีหน้า'; zn.setAttribute('aria-label', zn.title); } } /* written only when the zoom changed (switch pansmooth): every frame of a scroll wrote the same name again */ { const hk = (1 / ((S.base || 1) * (S.zoom || 1))).toFixed(3); if (hk !== S.hk) { S.hk = hk; itemsEl.style.setProperty('--hk', hk); itemsEl.classList.toggle('phz', phSmall()); } } /* set only when the zoom changed: setting it restyled every box on the page each frame */ wrapEl.style.willChange = 'transform'; S.lastT = performance.now(); if (typeof JK !== 'undefined' && !JK.raf && panMoving()) jkStart(); /* var: applyT runs before that line */ pxSync(); if (!(typeof GLIDE !== 'undefined' && GLIDE.ca && caSync())) { const dpr = window.devicePixelRatio || 1, rx = Math.round((S.tx + (PAN ? PAN.ox : 0)) * dpr) / dpr, ry = Math.round((S.ty + (PAN ? PAN.oy : 0) + rubber(S.pull || 0) + (BNC ? BNC.y : 0)) * dpr) / dpr; wrapEl.style.transform = 'translate(' + rx + 'px,' + ry + 'px) scale(' + S.zoom + ')'; } if ((S.watchers || liveDisplays()) && !S.present && !(PF && PF.mv)) emitView(); /* throttled inside, with a last update when the movement stops: the audience screen follows while the teacher is still scrolling, not only after */ sharpLater(); if (NBS.on) nbsSync(); if (PALH && PALH.view) PALH.view(); if (PALH && PALH.guest) PALH.guest(); }
 /* ---------- the page under a finger, lean (owner 23 Dec 2026: "sliding is still not smooth", switch panlean) ----------
    While the finger is down the page is moved by the app. Measured on a slowed processor, what was left in the way:
    (1) every move event wrote the page's place and then asked for the size of the page area, so the browser had to work
@@ -6652,7 +6668,7 @@ function pdfVecLater(vecs, vkey, bw, bh, k, ox, oy) {
     } catch (e) { PDFV.task = null; /* the stored picture stays */ } finally { if (cv && pdfFreeOn() && !(PDFV.last && PDFV.last.cv === cv)) cv.width = cv.height = 0; } /* given up half way: its memory back at once */
   }, 60);
 }
-function redrawLiveBoxes() { try { if (bvRedraw) bvRedraw(); if (mnRedraw) mnRedraw(); if (MCH.redraw) MCH.redraw(); if (hbRedraw) hbRedraw(); if (lfRedraw) lfRedraw(); if (nwRedraw) nwRedraw(); if (slRedraw) slRedraw(); if (typeof SCN !== 'undefined') for (const [id, r] of SCN) { const it = findItem(id); if (it && r.cv && r.cv.isConnected) scRender(it, r); } for (const el of itemsEl.querySelectorAll('.item.sim')) { const it = findItem(el.dataset.id), cv = el.querySelector('canvas.simcv:not(.scncv)'); if (it && it.type === 'sim' && cv) simRender(it, cv, el.querySelector('.sro')); } } catch (e) { /* not ready yet */ } }
+function redrawLiveBoxes() { try { if (bvRedraw) bvRedraw(); if (mnRedraw) mnRedraw(); if (MCH.redraw) MCH.redraw(); if (HSH.redraw) HSH.redraw(); if (hbRedraw) hbRedraw(); if (lfRedraw) lfRedraw(); if (nwRedraw) nwRedraw(); if (slRedraw) slRedraw(); if (typeof SCN !== 'undefined') for (const [id, r] of SCN) { const it = findItem(id); if (it && r.cv && r.cv.isConnected) scRender(it, r); } for (const el of itemsEl.querySelectorAll('.item.sim')) { const it = findItem(el.dataset.id), cv = el.querySelector('canvas.simcv:not(.scncv)'); if (it && it.type === 'sim' && cv) simRender(it, cv, el.querySelector('.sro')); } } catch (e) { /* not ready yet */ } }
 /* new lines on top of the sharp layer straight away, without painting the whole visible page again */
 /* zoomed in on an iPad, the words of the notebook's replies (and plain typed notes) are painted into the sharp layer from
    their exact place on the page, and the same words in the box itself are made see-through: Safari enlarges box text as a
@@ -7057,12 +7073,18 @@ function penW(s, pr) { return s.w * (0.42 + 1.15 * pr / 100); }
 /* a question box of the teacher moved down on this learner's copy of the page (task 2.10, switch "qspace"): the teacher's
    lines written on that box (s.on) are drawn moved with it. Only at drawing time: the stored line stays exactly as the
    teacher sent it, so the live room's summary of the page still matches. The learner's own lines on it (s.qyo) stay put */
-const QY = new Map();
-function qyNote(items) { for (const it of items || []) if (it && it.by === 'teacher' && typeof it.id === 'string') { if (it.qy) QY.set(it.id, it.qy); else if (QY.size) QY.delete(it.id); } }
+const QY = new Map(), QX = new Map(); /* down, and to the side when the participant moved the box (switch partedit) */
+function qyNote(items) {
+  for (const it of items || []) if (it && typeof it.id === 'string' && (it.by === 'teacher' || it.by === 'tfree')) {
+    const b = it.pb || (it.by === 'tfree' && S.page && items === S.page.items ? PE.base.get(it.id) : null), dx = b ? it.x - b.x : 0, dy = b && !peRoams(it) ? it.y - b.y : it.qy || 0;
+    if (dy) QY.set(it.id, dy); else if (QY.size) QY.delete(it.id);
+    if (dx && !peRoams(it)) QX.set(it.id, dx); else if (QX.size) QX.delete(it.id);
+  }
+}
 function drawStroke(c, s) {
-  const dy = s.on && !s.qyo && QY.size ? QY.get(s.on) : 0;
-  if (!dy) { drawStroke0(c, s); return; }
-  c.save(); c.translate(0, dy); try { drawStroke0(c, s); } finally { c.restore(); }
+  const dy = s.on && !s.qyo && QY.size ? QY.get(s.on) || 0 : 0, dx = s.on && !s.qyo && QX.size ? QX.get(s.on) || 0 : 0;
+  if (!dy && !dx) { drawStroke0(c, s); return; }
+  c.save(); c.translate(dx, dy); try { drawStroke0(c, s); } finally { c.restore(); }
 }
 function drawStroke0(c, s) {
   const p = s.p; const n = Math.floor(p.length / 3); if (!n) return;
@@ -7140,9 +7162,202 @@ function linesAdded(before, after) {
   }
   return out.length ? out : null;
 }
+/* >>> partedit: a participant changes what the presenter sent (task 1.4-ก, switch "partedit"; docs/partedit.md) >>>
+   What the presenter sent is never changed: a box of the presenter in memory is by 'tfree' when it may be changed (every
+   tool then takes it as one's own), and what is saved is the difference (peOut): a box left alone goes back to by
+   'teacher', a changed one keeps the presenter's copy in pb, one taken away stays as a hidden record. The presenter's
+   lines stay exactly as sent (the room compares them); a line that is changed is a copy among one's own lines (pe: its
+   id) and the line it came from is not drawn. Nothing of it is ever sent. Rights: the piece (ed), then the page, then
+   the room. What is tapped rarely (going back, the presenter's switches, the orders) is the part m/partedit.js */
+const PE = { pid: null, base: new Map(), chg: new Set(), hid: new Set(), cp: new Set(), per: null, pend: [], back: true, told: 0, relT: 0 };
+const PE_TECH = new Set(['id', 'by', 'pe', 'pb', 'qy', 'x', 'y', 'ed', 'tfit', 'gbv', 'tb', 'url', 'asset', 'poster', 'pics', 'still']);
+function peFlag() { return typeof flagOn !== 'function' || flagOn('partedit'); }
+function peOn() { return peFlag() && isStudentSide() && !S.present && !S.show; }
+const peFrom = (it) => !!it && (it.by === 'teacher' || it.by === 'tfree');
+/* the room's own switch: only while in the room and on its notebook; a presenter's app that never says so leaves it shut, as before */
+function peRoom() { return !(LIVE.role === 'student' && LIVE.ch && !LIVE.tpEnd && LIVE.nid && LIVE.nid === S.nid && LIVE.gotPage) || LIVE.peR === 1; }
+function peCan(it, per) { if (!peOn() || !it || it.lock || it.zlock || it.teacher) return false; if (it.ed === 1 || it.ed === 0) return !!it.ed; if (per && (per.p === 1 || per.p === 0)) return !!per.p; return peRoom(); }
+function peInkMay(s) { if (!peOn() || tinkHid() || isLockedRef(s.id)) return false; const r = PE.per; if (r && r.n && r.n.includes(s.id)) return false; if (r && r.a && r.a.includes(s.id)) return true; if (r && (r.p === 1 || r.p === 0)) return !!r.p; return peRoom(); }
+/* is a line of the presenter's out of sight: taken away, or shown as one's own changed copy (po: the line a piece was rubbed out of) */
+function peHid(s) { return (PE.hid.size > 0 || PE.cp.size > 0) && (PE.hid.has(s.id) || PE.cp.has(s.id) || (!!s.po && (PE.hid.has(s.po) || PE.cp.has(s.po)))); }
+function peEq(a, b) { return a === b || (a != null && b != null && typeof a === 'object' && typeof b === 'object' && JSON.stringify(a) === JSON.stringify(b)); }
+const peMedia = (a, b) => { const k = (q) => q.asset || tcopyAsset(q) || tcopyKey(q.url); return k(a) === k(b); };
+const peRoams = (it) => it.type === 'life' || !!(it.spec && (it.spec.bare || (it.spec.animal && it.spec.clean && !it.spec.stay)));
+const peMoved = (m, b) => !peRoams(m) && (m.x !== b.x || m.y - (m.qy || 0) !== b.y);
+/* b is the presenter's box as sent, m the box on this page */
+function peSame(m, b) {
+  if (!m || !b) return false; if (peMoved(m, b)) return false;
+  if ((m.type === 'img' || m.type === 'video') && !peMedia(m, b)) return false;
+  for (const k of new Set(Object.keys(m).concat(Object.keys(b)))) if (!PE_TECH.has(k) && !peEq(m[k], b[k])) return false;
+  return true;
+}
+/* the presenter sent the box again (t) after it was changed here (m, from b): what was changed here stays, the rest is new */
+function peMerge(b, m, t) {
+  const out = clone(t), mv = peMoved(m, b);
+  for (const k of new Set(Object.keys(m).concat(Object.keys(b)))) if (!PE_TECH.has(k) && !peEq(m[k], b[k])) { if (m[k] === undefined) delete out[k]; else out[k] = m[k]; }
+  if ((m.type === 'img' || m.type === 'video') && !peMedia(m, b)) for (const k of ['asset', 'url', 'poster']) { if (m[k] === undefined) delete out[k]; else out[k] = m[k]; }
+  if (mv) { out.x = m.x; out.y = m.y; } else if (m.qy) { out.y = t.y + m.qy; out.qy = m.qy; }
+  return out;
+}
+const peRaw = (it) => { const o = Object.assign({}, it); if (o.qy) { o.y -= o.qy; delete o.qy; } o.by = 'teacher'; return o; };
+/* a saved page: { items } as the tools see them, { base } the presenter's own, { chg } the boxes changed here (a box that is shut may
+   still be played with, a slider; that is not kept) */
+function peIn(items, per) {
+  const base = new Map(), chg = new Set(), out = [];
+  for (const it of items || []) {
+    if (!it || !(it.pe === 1 || it.pe === 2 || it.by === 'teacher')) { out.push(it); continue; }
+    if (it.pe) { if (it.pb) base.set(it.id, it.pb); if (it.pe === 2) continue; chg.add(it.id); const o = Object.assign({}, it); delete o.pe; delete o.pb; o.by = peCan(it.pb || it, per) ? 'tfree' : 'teacher'; out.push(o); continue; }
+    base.set(it.id, peRaw(clone(it))); /* a slider changes the spec in place */ out.push(peCan(it, per) ? Object.assign({}, it, { by: 'tfree' }) : it);
+  }
+  return { items: out, base, chg };
+}
+function peChg(it, base, chg) { const b = base.get(it.id); return !!b && peFrom(it) && (it.by === 'tfree' || chg.has(it.id)) && !peSame(it, b); }
+function peOut(items, base, chg) {
+  if (!base || !base.size) return (items || []).some((it) => it && it.by === 'tfree') ? items.map((it) => (it && it.by === 'tfree' ? Object.assign({}, it, { by: DEV }) : it)) : items || [];
+  const have = new Set(), out = (items || []).map((it) => {
+    if (!peFrom(it)) return it; const b = base.get(it.id); if (!b) return it.by === 'tfree' ? Object.assign({}, it, { by: DEV }) : it;
+    have.add(it.id); if (peChg(it, base, chg)) { chg.add(it.id); return Object.assign({}, it, { by: 'tfree', pe: 1, pb: b }); }
+    chg.delete(it.id); return it.by === 'teacher' ? it : Object.assign({}, it, { by: 'teacher' });
+  });
+  for (const [id, b] of base) if (!have.has(id)) out.push({ id, type: b.type, x: b.x, y: b.y, w: b.w, by: 'tfree', zhide: 1, pe: 2, pb: b });
+  return out;
+}
+/* the page opened from what was saved */
+function peLoad(page, doc, pid) {
+  if (doc.ped === 1 || doc.ped === 0) page.ped = doc.ped;
+  const it = page.items; PE.per = doc.per || null; PE.pid = pid; PE.hid = new Set(Array.isArray(doc.peh) ? doc.peh : []); for (const q of PE.pend) PE.hid.add(q.id);
+  if (!it.some((x) => x && (x.by === 'teacher' || x.pe))) { PE.base = new Map(); PE.chg = new Set(); return page; }
+  const r = peIn(it, PE.per); page.items = r.items; PE.base = r.base; PE.chg = r.chg; return page;
+}
+function peBody(body) {
+  if (S.page.ped === 1 || S.page.ped === 0) body.ped = S.page.ped;
+  if (PE.pid !== S.pid) return body;
+  body.items = peOut(body.items, PE.base, PE.chg); if (PE.per) body.per = PE.per;
+  const h = peHidden(); if (h.length) body.peh = h; return body;
+}
+/* a line only picked is not hidden for good: its copy may not have been saved */
+function peHidden() { if (!PE.hid.size) return []; const p = new Set(PE.pend.map((q) => q.id)); return [...PE.hid].filter((id) => !p.has(id)); }
+/* lines of the presenter picked by a tool become copies among one's own lines, at the place they are seen; refs come back with the copies */
+function peTake(refs) {
+  if (!refs.some((r) => r.layer === 'teacher')) return refs;
+  const by = new Map((S.others.teacher || []).map((s) => [s.id, s])), out = [];
+  for (const r of refs) {
+    if (r.layer !== 'teacher') { out.push(r); continue; }
+    const s = by.get(r.id); if (!s || !peInkMay(s)) continue;
+    const c = clone(s), dx = s.on ? QX.get(s.on) || 0 : 0, dy = s.on ? QY.get(s.on) || 0 : 0; delete c.ck; delete c.po; c.id = 's' + uid(); c.pe = s.id; if (c.on) c.qyo = 1;
+    if (dx || dy) for (let i = 0; i < c.p.length; i += 3) { c.p[i] += Math.round(dx * 10); c.p[i + 1] += Math.round(dy * 10); }
+    S.mine.push(c); PE.cp.add(s.id); PE.hid.add(s.id); PE.pend.push({ id: s.id, s: clone(c) }); out.push({ layer: DEV, id: c.id });
+  }
+  return out;
+}
+function peAsWas(q) { const s = S.mine.find((x) => x.id === q.s.id); if (!s || s.p.length !== q.s.p.length) return false; for (const k of ['c', 'w', 'k', 't', 'o', 'on', 'g', 'nm']) if (s[k] !== q.s[k]) return false; for (let i = 0; i < s.p.length; i++) if (s.p[i] !== q.s.p[i]) return false; return true; }
+/* picked and left as it was: the presenter's own line is back */
+function peRelease() {
+  clearTimeout(PE.relT); if (!PE.pend.length) return; const held = new Set(((S.sel && S.sel.strokes) || []).map((r) => r.id)), go = PE.pend.filter((q) => !held.has(q.s.id) && peAsWas(q)); if (!go.length) return;
+  const ids = new Set(go.map((q) => q.s.id)); S.mine = S.mine.filter((s) => !ids.has(s.id)); for (const q of go) { PE.hid.delete(q.id); PE.cp.delete(q.id); } PE.pend = PE.pend.filter((q) => !ids.has(q.s.id));
+}
+function peLater() { if (!PE.pend.length) return; clearTimeout(PE.relT); PE.relT = setTimeout(() => { if (P.size || S.sel) { peLater(); return; } peRelease(); }, 90e3); }
+/* an act done on such copies takes them with it: one undo gives the presenter's lines back */
+function peOp(op) {
+  const at = (o) => { if (o.t === 'combo') (o.ops || []).forEach(at); else if (o.t === 'items' || o.t === 'move') o.peb = PE.base; };
+  if (PE.base.size) at(op);
+  if (!PE.pend.length) return; const go = PE.pend.filter((q) => !peAsWas(q)); if (!go.length) return;
+  PE.pend = PE.pend.filter((q) => !go.includes(q)); op.pre = { t: 'pe', take: go }; savePage();
+}
+function peApply(op, dir) {
+  if (op.t === 'pe') { const ids = new Set(op.take.map((q) => q.s.id)); S.mine = S.mine.filter((s) => !ids.has(s.id)); for (const q of op.take) { if (dir > 0) { S.mine.push(clone(q.s)); PE.hid.add(q.id); } else PE.hid.delete(q.id); } }
+  else PE.hid = new Set(dir < 0 ? op.before : op.after); /* peh */
+  savePage(); saveMine();
+}
+/* boxes brought back by an undo or a redo: a box of the presenter this act did not touch is as it is now, one that was the
+   presenter's own then is the presenter's own of today */
+function peUndoItems(op, dir) {
+  const to = clone(dir < 0 ? op.before : op.after); if (!PE.base.size && !op.peb) return to;
+  const B = new Map((op.before || []).map((x) => [x.id, x])), A = new Map((op.after || []).map((x) => [x.id, x])), C = new Map((S.page.items || []).map((x) => [x.id, x])), out = [], b0 = op.peb || new Map();
+  for (const t of to) {
+    if (!peFrom(t)) { out.push(t); continue; }
+    const b = B.get(t.id), a = A.get(t.id), now0 = PE.base.get(t.id);
+    if (a && b && peSame(Object.assign({}, a, { qy: 0 }), Object.assign({}, b, { qy: 0 }))) { if (C.has(t.id)) out.push(C.get(t.id)); continue; }
+    if (b0.get(t.id) && peSame(t, b0.get(t.id))) { if (now0) { const q = clone(now0); if (t.qy) { q.y += t.qy; q.qy = t.qy; } q.by = peCan(now0, PE.per) ? 'tfree' : 'teacher'; out.push(q); } continue; }
+    t.by = peCan(now0 || t, PE.per) ? 'tfree' : 'teacher'; out.push(t);
+  }
+  const ids = new Set(out.map((x) => x.id)); let at = 0; out.forEach((x, i) => { if (peFrom(x)) at = i + 1; });
+  out.splice(at, 0, ...(S.page.items || []).filter((x) => peFrom(x) && !ids.has(x.id) && !B.has(x.id) && !A.has(x.id)));
+  return out;
+}
+/* a box moved back to where the presenter had it goes to where the presenter has it now */
+function peUndoMove(op) { if (!op.peb || op.peb === PE.base) return; for (const id of (op.refs.items || [])) { const it = findItem(id), b0 = op.peb.get(id), b = PE.base.get(id); if (it && b0 && b && !peMoved(it, b0) && peMoved(it, b)) { it.x = b.x; it.y = b.y + (it.qy || 0); } } }
+/* the eraser: one's own ink first. A rub that meets one's own line leaves the presenter's alone; one that starts where only the presenter wrote takes it */
+function peErase(x, y, r, pt) {
+  if (pt.mode !== 'erase' || !peOn() || pt.peE === 'own') return; const T = S.others.teacher; if (!T || !T.length) return;
+  const at = (s, dx, dy) => { const rr = r + Math.max(s.w / 2, inkReach(s)), b = sbox(s), X = x - dx, Y = y - dy; return !(X < b[0] - rr || X > b[2] + rr || Y < b[1] - rr || Y > b[3] + rr) && (segNear(s.p, X, Y, rr) || (s.p.length === 3 && Math.hypot(X - b[0], Y - b[1]) < rr)); };
+  if (!pt.peE) { if (S.mine.some((s) => !s.pe && s.k !== 'n' && at(s, 0, 0))) { pt.peE = 'own'; return; } }
+  const hit = T.filter((s) => !peHid(s) && s.k !== 'n' && at(s, s.on ? QX.get(s.on) || 0 : 0, s.on ? QY.get(s.on) || 0 : 0)); if (!hit.length) return;
+  const may = hit.filter(peInkMay); if (!may.length) { if (!tinkHid()) peTell(); return; }
+  pt.peE = 'all'; peTake(may.map((s) => ({ layer: 'teacher', id: s.id })));
+}
+/* the presenter's lines written on boxes that are picked go with them */
+function peRide(ids) { if (!peOn() || !ids.length) return []; const set = new Set(ids); return peTake((S.others.teacher || []).filter((s) => s.on && set.has(s.on) && !peHid(s) && peInkMay(s)).map((s) => ({ layer: 'teacher', id: s.id }))); }
+/* a finger that reads and a pen that writes do not pick up the presenter's things by a tap or a moment's rest: a finger held on
+   one, the lasso and the text tool do. One already changed here is like one's own */
+const peTheirsIt = (it) => peOn() && peFrom(it) && !peChg(it, PE.base, PE.chg), peMine = (refs) => (refs && refs.length && refs[0].layer === 'teacher' ? null : refs);
+function peTell() { if (now() - PE.told < 15e3) return; PE.told = now(); toast('ผู้นำเสนอปิดการแก้ไขส่วนนี้ไว้ เขียนเพิ่มได้ตามปกติ', 2600); }
+/* a box of the presenter's under a point that may not be changed: said once in a while, only on the try */
+function peShut(x, y) { if (!peOn()) return; const it = visibleItems().slice().reverse().find((q) => { const b = itemBox(q); return x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]; }); if (it && it.by === 'teacher' && !isBgItem(it)) peTell(); }
+/* the rights changed: the open page follows when the hand is off it, so a drag or a word being typed is finished first */
+function peRemap() {
+  if (!S.page || PE.pid !== S.pid || !PE.base.size) return; if (P.size || editing) { clearTimeout(PE.mapT); PE.mapT = setTimeout(peRemap, 400); return; }
+  let ch = false; const items = S.page.items.map((it) => { if (!peFrom(it)) return it; if (peChg(it, PE.base, PE.chg)) PE.chg.add(it.id); const by = peCan(PE.base.get(it.id) || it, PE.per) ? 'tfree' : 'teacher'; if (by === it.by) return it; ch = true; return Object.assign({}, it, { by }); });
+  if (!ch) return; S.page = Object.assign({}, S.page, { items }); if (S.sel && S.sel.items.some((id) => (findItem(id) || {}).by === 'teacher')) clearSel(); renderItems();
+}
+function peGotRoom(d) { const r = d.pe && typeof d.pe === 'object' ? (d.pe.r ? 1 : 0) : 0; if (LIVE.peR !== r) { LIVE.peR = r; setTimeout(peRemap, 0); } }
+const peList = (a) => (Array.isArray(a) && a.length ? a.filter((x) => typeof x === 'string').slice(0, 3000) : undefined);
+function pePer(d) { const q = d && d.pe; if (!q || typeof q !== 'object') return undefined; const o = {}; if (q.p === 1 || q.p === 0) o.p = q.p; const a = peList(q.a), n = peList(q.n); if (a) o.a = a; if (n) o.n = n; return Object.keys(o).length ? o : undefined; }
+/* the presenter: what goes with a page */
+function peRoomIs() { const on = LIVE.role === 'teacher', c = on && LIVE.clsId && CLS.list.find((x) => x.id === LIVE.clsId), nb = nbOf((on && LIVE.nbId) || S.nid); return (c ? c.pe : nb && nb.pe) !== 0; }
+function peWire(pg, strokes) { if (!peFlag()) return {}; const o = { r: peRoomIs() ? 1 : 0 }, a = [], n = []; if (pg && (pg.ped === 1 || pg.ped === 0)) o.p = pg.ped; for (const s of strokes || []) if (s.ed === 1) a.push(s.id); else if (s.ed === 0) n.push(s.id); if (a.length) o.a = a; if (n.length) o.n = n; return { pe: o }; }
+/* a page drawn from what was saved, somewhere else than on the page: is this line seen; its boxes as the presenter sent them */
+const peSeen = (page) => { const h = page && Array.isArray(page.peh) && page.peh.length ? new Set(page.peh) : null; return (lid, s) => !(h && tinkLayer(lid) && (h.has(s.id) || (s.po && h.has(s.po)))); };
+const peTheirs = (page) => ((page && page.items) || []).filter((it) => it.by === 'teacher' || it.pb).map((it) => it.pb || it);
+/* a copy of the page of one's own: as it looks, with nothing left to go back to */
+const pePlain = (items) => (items || []).filter((it) => !(it && it.pe === 2)).map((it) => { if (!it || !(it.pe || it.by === 'tfree')) return it; const o = Object.assign({}, it, { by: DEV }); delete o.pe; delete o.pb; return o; });
+let PEX = null; /* the part */
+const peDo = (n) => (...a) => need('partedit').then(() => PEX[n](...a)).catch((e) => { if (!(e && e.off)) toast('โหลดส่วนนี้ไม่สำเร็จ ลองอีกครั้ง', 2200); });
+/* words that may be about this: for the companion, before the part is there (peSaid loads it for the next time) */
+const peMaybe = (t) => peFlag() && !S.present && !S.show && /แก้|ล็อก|ล็อค|กลับคืน|คืน|ผู้นำเสนอ|\bedit|\bchange|\block|presenter/i.test(String(t || ''));
+const peSaid = (t) => { if (!peMaybe(t)) return false; if (!PEX) { need('partedit').catch(() => {}); return false; } return !!PEX.hear(t); };
+/* the bars: the command for what is picked, and the rows of the page */
+function peSelbar(m, n) {
+  const back = $('#sPeBack'), sh = $('#sPart'); if (!back) return; back.hidden = true; sh.hidden = true; if (!peFlag() || S.present || S.show) return;
+  if (isStudentSide()) { back.hidden = !(PE.pid === S.pid && (S.sel.items.some((id) => { const it = findItem(id); return it && (peChg(it, PE.base, PE.chg) || it.pe === 3); }) || S.sel.strokes.some((r) => { const s = findStroke(r); return s && s.pe && !PE.pend.some((q) => q.s.id === s.id && peAsWas(q)); }))); back.querySelector('span').textContent = innerWidth <= 620 ? 'กลับคืน' : 'กลับคืนตามผู้นำเสนอ'; return; }
+  if (CLOUD.state !== 'on' && !liveOn()) return; const L = peSelAll(); if (!L.length) return; sh.hidden = false; const on = L.every(peMay); sh.querySelector('span').textContent = on ? 'ไม่ให้ผู้เข้าร่วมแก้' : 'ให้ผู้เข้าร่วมแก้ได้'; if (L.some((q) => q.ed === 0 || q.ed === 1)) $('#selCount').textContent += on ? ' ผู้เข้าร่วมแก้ได้' : ' ผู้เข้าร่วมแก้ไม่ได้';
+}
+const peDef = () => (S.page && (S.page.ped === 1 || S.page.ped === 0) ? !!S.page.ped : peRoomIs()), peMay = (q) => (q.ed === 1 || q.ed === 0 ? !!q.ed : peDef());
+function peSelAll() { return S.sel ? S.sel.items.map(findItem).concat(S.sel.strokes.map(findStroke)).filter((q) => q && !q.lock && !q.zlock) : []; }
+function peCount() {
+  if (PE.pid !== S.pid) return { n: 0, gone: 0 }; let n = 0, gone = 0; const have = new Set(), cp = new Set(), pend = new Set(PE.pend.filter(peAsWas).map((q) => q.id)), T = new Set((S.others.teacher || []).map((s) => s.id));
+  for (const it of (S.page && S.page.items) || []) { if (it.pe === 3) n++; if (!PE.base.has(it.id) || !peFrom(it)) continue; have.add(it.id); if (peChg(it, PE.base, PE.chg)) n++; }
+  for (const id of PE.base.keys()) if (!have.has(id)) gone++;
+  for (const L of [S.mine, ...Object.entries(S.others).filter(([l]) => l !== 'teacher').map((e) => e[1])]) for (const s of L) if (s.pe && !pend.has(s.pe)) cp.add(s.pe);
+  for (const id of PE.hid) if (!pend.has(id) && !cp.has(id) && T.has(id)) gone++;
+  return { n: n + cp.size, gone };
+}
+/* full: whatever is open; else only while the page's bar can be seen (asked at every build of the page) */
+function peSync(full) {
+  if (!full && ($('#pages').hidden || $('#pfMore').hidden)) return;
+  const a = $('#pfPe'), b = $('#pfPeBack'); if (!a) return; const on = peFlag() && !S.present && !S.show && !!S.page, st = isStudentSide();
+  a.hidden = !(on && !st && (CLOUD.state === 'on' || liveOn())); if (!a.hidden) a.querySelectorAll('button').forEach((q) => q.setAttribute('aria-pressed', q.dataset.v === (S.page.ped === 1 || S.page.ped === 0 ? String(S.page.ped) : '') ? 'true' : 'false'));
+  const c = on && st ? peCount() : { n: 0, gone: 0 }; b.hidden = !(c.n + c.gone); if (b.hidden) return;
+  $('#peN').textContent = (c.n ? 'แก้ไว้\u00a0' + c.n + '\u00a0ชิ้น' : '') + (c.n && c.gone ? ' ' : '') + (c.gone ? 'ลบไว้\u00a0' + c.gone + '\u00a0ชิ้น' : ''); $('#bPeGone').hidden = !(c.gone && c.n);
+}
+/* <<< partedit <<< */
 function allStrokes() {
-  const out = S.mine.map((s) => ({ s, layer: DEV }));
-  for (const [lid, arr] of Object.entries(S.others)) for (const s of arr) out.push({ s, layer: lid });
+  const out = []; let c = null;
+  for (const lid of [DEV, ...Object.keys(S.others)]) { if (lid === 'teacher') continue; for (const s of lid === DEV ? S.mine : S.others[lid]) if (s.pe) (c || (c = new Set())).add(s.pe); }
+  if (c || PE.cp.size) PE.cp = c || new Set(); /* the presenter's lines changed or taken away here (switch partedit) */
+  for (const s of S.mine) out.push({ s, layer: DEV });
+  const h = PE.hid.size > 0 || PE.cp.size > 0;
+  for (const [lid, arr] of Object.entries(S.others)) for (const s of arr) if (!h || lid !== 'teacher' || !peHid(s)) out.push({ s, layer: lid });
   return out;
 }
 /* the learner hides the teacher's handwriting (task 2.15, owner 29 พ.ย. 2569, switch "tink"): the teacher's lines (layer
@@ -7216,7 +7431,7 @@ const LIVE_TYPES = ['graph', 'video', 'sim', 'lab', 'scene', 'life'];
 function inkSplitItems(items, list) {
   qyNote(items);
   if (!boxInkOn()) return [list, []];
-  const m = new Map(); for (const it of items || []) if (!isUnderItem(it)) m.set(it.id, LIVE_TYPES.includes(it.type) || !!it.vec3 || !!it.circ || !!(it.mag && flagOn('magnet')) || !!(it.mec && flagOn('mech')) || !!(it.body && flagOn('body')) || !!(it.flo && flagOn('lassomodel')) || !!(it.nmd && flagOn('named')) || !!(it.solid && flagOn('solid')) || relIs(it) || !!(it.maker && flagOn('maker')));
+  const m = new Map(); for (const it of items || []) if (!isUnderItem(it)) m.set(it.id, LIVE_TYPES.includes(it.type) || !!it.vec3 || !!it.circ || !!(it.mag && flagOn('magnet')) || !!(it.mec && flagOn('mech')) || !!(it.house && flagOn('house')) || !!(it.body && flagOn('body')) || !!(it.flo && flagOn('lassomodel')) || !!(it.nmd && flagOn('named')) || !!(it.solid && flagOn('solid')) || relIs(it) || !!(it.maker && flagOn('maker')));
   if (!m.size) return [list, []];
   const a = [], b = []; for (const r of list) (r.s.on && m.has(r.s.on) && (r.s.k !== 'h' || m.get(r.s.on)) ? b : a).push(r); return [a, b];
 }
@@ -7230,7 +7445,7 @@ function inkTopCanvas(list, pw, ph, k, css) {
 function topSync() { if (!cTop) return; if (zoSig() !== TOPSIG.z) { if (boxInkOn() && [...topIds().keys()].join() !== TOPSIG.v && allStrokes().some((r) => r.s.on)) drawInk(); else topDraw(); return; } if (!boxInkOn()) return; if ([...topIds().keys()].join() !== TOPSIG.v && allStrokes().some((r) => r.s.on)) drawInk(); }
 /* the lines of these boxes, to carry along when the boxes are picked */
 function boxRide(ids) { if (!boxInkOn() || !ids.length) return []; const set = new Set(ids); return allStrokes().filter((r) => r.layer !== 'teacher' && r.s.on && set.has(r.s.on)).map((r) => ({ layer: r.layer, id: r.s.id })); }
-function selAddRide(sel) { const extra = boxRide(sel.items).filter((r) => !sel.strokes.some((q) => q.id === r.id)); if (!extra.length) return; sel.ride = new Set(extra.map((r) => r.id)); sel.strokes = sel.strokes.concat(extra); }
+function selAddRide(sel) { const extra = boxRide(sel.items).concat(peRide(sel.items)).filter((r) => !sel.strokes.some((q) => q.id === r.id)); if (!extra.length) return; sel.ride = new Set(extra.map((r) => r.id)); sel.strokes = sel.strokes.concat(extra); }
 function drawInkSoon() {
   topDraw();
   const list = inkSplit(shownStrokes())[0];
@@ -7379,7 +7594,7 @@ const svgFitLater = debounce(() => {
       if (it.type !== 'svg' || it.vec3 || it.tfit) continue;
       const d = itemsEl.querySelector('[data-id="' + it.id + '"]'), sv = d && d.querySelector('svg'); if (!sv) continue;
       const ch = svgFitText(sv);
-      if (S.present || (isStudentSide() && it.by === 'teacher')) continue;
+      if (S.present || (isStudentSide() && peFrom(it))) continue;
       items = items || S.page.items.map((x) => x);
       const i = items.indexOf(it); items[i] = Object.assign({}, it, { tfit: 1 }, ch ? { svg: cleanSvg(sv.outerHTML) || it.svg } : {});
     }
@@ -7393,7 +7608,7 @@ const edgeCheckLater = debounce(() => {
   if (!S.page || S.present || editing || penBusy() || S.sel) return;
   const items = S.page.items || []; let moved = false;
   for (const it of items) {
-    if (it.lock || it.type === 'life' || (it.spec && it.spec.bare) || (isStudentSide() && it.by === 'teacher')) continue;
+    if (it.lock || it.type === 'life' || (it.spec && it.spec.bare) || (isStudentSide() && peFrom(it))) continue;
     const d = itemsEl.querySelector('[data-id="' + it.id + '"]'); if (!d) continue;
     const h = d.offsetHeight, w = it.w || 600;
     if (it.x >= 0 && it.y >= 0 && it.x + w <= W + 1 && it.y + h <= H + 1) continue;
@@ -7443,6 +7658,7 @@ function renderItems0() {
    the room, and the note on a teacher's page while hidden */
 function tinkHas() { return tinkOn() && !!(S.nb && (S.nb.pages || []).some((x) => /^T/.test(x))); }
 function tinkSync() {
+  peSync(); /* switch partedit */
   const has = tinkHas(), hid = has && !!S.nid && store_ls.get('tp-tink-' + S.nid) === '0'; /* the learner's choice (the window beside the page leaves it as it is) */
   const row = $('#pfTInk'); if (row) { row.hidden = !has; row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.v === '0') === hid ? 'true' : 'false')); }
   const lp = $('#lpTInk'); if (lp) { lp.hidden = !has; lp.setAttribute('aria-pressed', hid ? 'false' : 'true'); lp.textContent = !has ? '' : hid ? 'ลายมือผู้นำเสนอ: ซ่อน' : 'ลายมือผู้นำเสนอ'; } /* no words while hidden: the pill's text stays as before */
@@ -7513,7 +7729,7 @@ function buildItemEl(it, forExport) {
   if (it.tp && !it.lock && flagOn('tpl')) { d.classList.add('tptx'); if (okHex(it.ink) && (lum(it.ink) > 0.4) === !!darkBg(curBg())) d.style.color = it.ink; } /* the printed words of a page template (task 8.4) */
   d.dataset.id = it.id;
   if (llIs(it) && !forExport) { d.className = 'item livat'; d.style.pointerEvents = 'none'; d.style.display = 'none'; return d; } /* it is in the layer under the ink (imgUnderSync) */
-  if (it.type === 'svg') { if (it.vec3) buildVecFig(d, it, forExport); else if (it.fluid && flagOn('fluid') && !it.still) flHold(d, it, forExport); else if (it.solid && !forExport && !it.still && flagOn('solid')) { if (MODOK.solid) slBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'solid'); } } else if (it.maker && !forExport && !it.still && flagOn('maker')) { if (MODOK.maker) bvBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'maker'); } } else if (it.nmd && !forExport && !it.still && flagOn('named')) { if (MODOK.named) nwBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'named'); } } else if (it.flo && !forExport && !it.still && flagOn('lassomodel')) { if (MODOK.lassomodel) lfBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'lassomodel'); } } else if (it.mec && !forExport && !it.still && flagOn('mech')) { if (MODOK.mech) MCH.build(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'mech'); } } else if (it.mag && !forExport && !it.still && flagOn('magnet')) { if (MODOK.magnet) mnBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'magnet'); } } else if (it.body && !forExport && !it.still && flagOn('body')) { if (MODOK.body) hbBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'body'); } } else { d.innerHTML = cleanSvg(it.svg) || ''; if (!forExport && !it.still) svGo(d); }
+  if (it.type === 'svg') { if (it.vec3) buildVecFig(d, it, forExport); else if (it.fluid && flagOn('fluid') && !it.still) flHold(d, it, forExport); else if (it.solid && !forExport && !it.still && flagOn('solid')) { if (MODOK.solid) slBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'solid'); } } else if (it.maker && !forExport && !it.still && flagOn('maker')) { if (MODOK.maker) bvBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'maker'); } } else if (it.nmd && !forExport && !it.still && flagOn('named')) { if (MODOK.named) nwBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'named'); } } else if (it.flo && !forExport && !it.still && flagOn('lassomodel')) { if (MODOK.lassomodel) lfBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'lassomodel'); } } else if (it.mec && !forExport && !it.still && flagOn('mech')) { if (MODOK.mech) MCH.build(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'mech'); } } else if (it.house && !forExport && !it.still && flagOn('house')) { if (MODOK.house) HSH.build(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'house'); } } else if (it.mag && !forExport && !it.still && flagOn('magnet')) { if (MODOK.magnet) mnBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'magnet'); } } else if (it.body && !forExport && !it.still && flagOn('body')) { if (MODOK.body) hbBuild(d, it); else { d.innerHTML = cleanSvg(it.svg) || ''; modLate(d, it, 'body'); } } else { d.innerHTML = cleanSvg(it.svg) || ''; if (!forExport && !it.still) svGo(d); }
     /* a passage as a moving picture (task 8.14, m/moving.js): its still is there at once and stays when the part is off */
     if (movIs(it) && !forExport && !it.still) { if (MODOK.moving) mgBuild(d, it, forExport); else need('moving').then(() => { const e = itemElOf(it.id); if (e) { e._sig = null; renderItems(); } }).catch(() => {}); } if (it.circ && !forExport && !it.still && flagOn('circuit')) { if (MODOK.circuit) ckBuild(d, it); else need('circuit').then(() => { if (d.isConnected) ckBuild(d, findItem(it.id) || it); }, () => {}); } }
   else if (it.type === 'img') {
@@ -7534,7 +7750,7 @@ function buildItemEl(it, forExport) {
   if (!forExport && phKind(d, it)) phBox(d, it);
   if (!forExport && !it.lock && !zoPin(it) && it.by !== 'teacher' && (['graph', 'sim', 'scene', 'lab', 'video', 'svg'].includes(it.type) || it.diary)) { const z = document.createElement('button'); z.type = 'button'; z.className = it.diary ? 'tsize br' : 'tsize'; z.setAttribute('aria-label', 'ลากเพื่อย่อหรือขยายกล่อง'); z.title = 'ลากเพื่อย่อหรือขยาย'; z.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4h8v8 M16 4L4 16 M4 8v8h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; d.appendChild(z); }
   if (!forExport && !it.lock && !zoPin(it) && it.by !== 'teacher' && (!it.type || it.type === 'text' || it.type === 'img' || it.type === 'svg' || ['graph', 'sim', 'scene', 'lab', 'video'].includes(it.type))) { const g = document.createElement('button'); g.type = 'button'; g.className = 'tgrab'; g.setAttribute('aria-label', 'จับเพื่อเลือก ย้าย หรือลบ'); g.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v15 M2.5 10h15 M10 2.5l-2.2 2.2 M10 2.5l2.2 2.2 M10 17.5l-2.2-2.2 M10 17.5l2.2-2.2 M2.5 10l2.2-2.2 M2.5 10l2.2 2.2 M17.5 10l-2.2-2.2 M17.5 10l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'; d.appendChild(g); }
-  if (!forExport && it.qref && (!isStudentSide() || it.by !== 'teacher')) {
+  if (!forExport && it.qref && (!isStudentSide() || !peFrom(it))) { /* never the key of a question the presenter sent */
     if (isStudentSide()) d.classList.add('mineq'); /* a learner's own practice question: the key is theirs to open */
     const kb = document.createElement('button'); kb.type = 'button'; kb.className = 'qkey no-ink'; kb.textContent = 'เฉลย'; kb.title = 'ดูเฉลยข้อนี้ เห็นเฉพาะเครื่องนี้ ผู้เข้าร่วมและจอฉายไม่เห็น';
     kb.addEventListener('pointerdown', (e) => { e.stopPropagation(); }, true); kb.addEventListener('pointerup', (e) => e.stopPropagation());
@@ -7654,6 +7870,7 @@ const savePage = debounce(() => {
   if (!S.page || !S.pid) return;
   histPoke();
   const body = { nb: S.page.nb || S.nid, paper: S.page.paper || 'grid', items: S.page.items || [], rev: now() }; if (S.page.orient === 'land') body.orient = 'land'; if (S.page.lock) body.lock = S.page.lock; /* a record page stays locked */
+  peBody(body);
   setSync(S.store.kind === 'local' ? 'local' : 'saving');
   Promise.resolve(S.store.set('pages/' + S.pid, body)).then(() => setSync(S.store.kind === 'local' ? 'local' : 'saved')).catch(onStoreError);
   if (LIVE.role === 'teacher') liveSendPage();
@@ -8617,7 +8834,7 @@ function chunkDocs(lid, arr) {
   }
   const out = {}; for (const [k, v] of g) out[k ? lid + '~' + k : lid] = v; return out;
 }
-function chunkSig(arr) { let a = arr.length, b = 0, c = 0; for (const s of arr) { b += s.p.length; c += (s.p[0] | 0) + (s.p[1] | 0) * 3 + (s.p[s.p.length - 2] | 0); } return a + ':' + b + ':' + c + ':' + (arr[0] ? arr[0].id : '') + ':' + (arr.length ? arr[arr.length - 1].id : '') + ':' + arr.map((s) => (s.c || '') + (s.g || '')).join('').length; }
+function chunkSig(arr) { let a = arr.length, b = 0, c = 0; for (const s of arr) { b += s.p.length; c += (s.p[0] | 0) + (s.p[1] | 0) * 3 + (s.p[s.p.length - 2] | 0); } return a + ':' + b + ':' + c + ':' + (arr[0] ? arr[0].id : '') + ':' + (arr.length ? arr[arr.length - 1].id : '') + ':' + arr.map((s) => (s.c || '') + (s.g || '') + (s.ed === 1 ? '++' : s.ed === 0 ? '-' : '')).join('').length; }
 const CHUNKS = { sig: new Map(), docs: new Map() };
 async function saveChunks(pid, lid, arr, rev) {
   const docs = chunkDocs(lid, arr), known = CHUNKS.docs.get(pid + '/' + lid) || new Set([lid]);
@@ -8662,11 +8879,12 @@ function touchNb() {
 function saveLayers(lids) { for (const l of lids) { if (l === DEV) saveMine(); else saveOther(l); } }
 
 /* ---------- undo ---------- */
-function pushUndo(op) { op.pid = S.pid; S.undo.push(op); if (S.undo.length > 120) S.undo.shift(); S.redo = []; updUndo(); }
+function pushUndo(op) { peOp(op); op.pid = S.pid; S.undo.push(op); if (S.undo.length > 120) S.undo.shift(); S.redo = []; updUndo(); }
 function updUndo() { $('#bUndo').disabled = $('#fqUndo').disabled = !S.undo.length; $('#bRedo').disabled = $('#fqRedo').disabled = !S.redo.length; }
 function layerArr(lid) { if (lid === DEV) return S.mine; if (!S.others[lid]) S.others[lid] = []; return S.others[lid]; }
 function applyOp(op, dir) {
   if (op.pid !== S.pid) return;
+  if (op.pre) { const q = Object.assign({}, op), pre = Object.assign({ pid: op.pid }, op.pre); delete q.pre; if (dir < 0) { applyOp(q, dir); applyOp(pre, dir); } else { applyOp(pre, dir); applyOp(q, dir); } return; } /* the presenter's lines the act took (switch partedit) */
   if (op.t === 'mind') { mmUndo(op, dir); return; } /* pages made from other pages (task 8.11) */
   if (op.t === 'tpl') { tplUndo(op, dir); return; } /* pages made from a template (task 8.4) */
   if (op.t === 'combo') { for (const o of (dir < 0 ? op.ops.slice().reverse() : op.ops)) applyOp(Object.assign({}, o, { pid: op.pid }), dir); return; }
@@ -8686,10 +8904,11 @@ function applyOp(op, dir) {
       if (lid === DEV) S.mine = v; else S.others[lid] = v;
       touched.add(lid);
     }
+  } else if (op.t === 'pe' || op.t === 'peh') { peApply(op, dir);
   } else if (op.t === 'move') {
-    moveRefs(op.refs, dir * op.dx, dir * op.dy, touched);
+    moveRefs(op.refs, dir * op.dx, dir * op.dy, touched); peUndoMove(op);
   } else if (op.t === 'items') {
-    S.page = Object.assign({}, S.page, { items: clone(dir < 0 ? op.before : op.after) });
+    S.page = Object.assign({}, S.page, { items: peUndoItems(op, dir) });
     savePage(); renderItems();
   }
   saveLayers(touched);
@@ -9031,9 +9250,9 @@ function onDown(e) {
       pt.mode = 'pan';
       const hit0 = itemAt(x, y), hit = hit0 && !hit0.lock && !(isStudentSide() && hit0.by === 'teacher') ? hit0 : null;
       const grp = hit ? null : (() => { const r0 = strokeAt(x, y); return r0 && r0.length && (findStroke(r0[0]) || {}).g ? r0 : null; })();
-      if (grp) pt.tapStrokes = grp;
+      if (grp) pt.tapStrokes = peMine(grp);
       if (hit || grp) {
-        pt.tapItem = hit;
+        pt.tapItem = hit && !peTheirsIt(hit) ? hit : null;
         pt.itemT = setTimeout(() => {
           if (P.get(pt.id) !== pt || pt.mode !== 'pan' || pt.moved > 10) return;
           if (hit) selectItem(hit); else selectStrokes(grp); pt.mode = 'move'; pt.last = [x, y]; pt.dx = 0; pt.dy = 0;
@@ -9233,7 +9452,7 @@ function beginTool(pt, e) {
      answers go in the space around it). Pen and finger still write on it as before */
   if ((S.tool === 'pen' || S.tool === 'hl') && e.pointerType === 'mouse' && !(e.target && e.target.closest && e.target.closest('button, a, input, textarea, .no-ink')) && !(GEOT.on && GEOT.near(x, y, 'mouse'))) {
     const h0 = itemAt(x, y);
-    if (h0 && isExItem(h0) && !h0.lock && !(isStudentSide() && h0.by === 'teacher')) { if (S.sel) clearSel(); selectItem(h0); pt.mode = 'move'; pt.last = [x, y]; pt.dx = 0; pt.dy = 0; return; }
+    if (h0 && isExItem(h0) && !h0.lock && !peTheirsIt(h0) && !(isStudentSide() && h0.by === 'teacher')) { if (S.sel) clearSel(); selectItem(h0); pt.mode = 'move'; pt.last = [x, y]; pt.dx = 0; pt.dy = 0; return; }
   }
   if (S.tool === 'pen' || S.tool === 'hl') {
     if (S.sel) clearSel();
@@ -9248,8 +9467,8 @@ function beginTool(pt, e) {
     armHold(pt, x, y);
     /* press and hold on a picture, graph or text box (without moving) to pick it up;
        the notebook's own replies are written on, not picked up: they move only by their handle */
-    const hit0 = itemAt(x, y), hit = hit0 && !hit0.diary && !isExItem(hit0) ? hit0 : null;
-    const shp = hit0 ? null : (() => { const r = strokeAt(x, y), f = r && r.length && findStroke(r[0]); return f && f.g && f.k !== 'n' ? r : null; })();
+    const hit0 = itemAt(x, y), hit = hit0 && !hit0.diary && !isExItem(hit0) && !peTheirsIt(hit0) ? hit0 : null;
+    const shp = hit0 ? null : (() => { const r = peMine(strokeAt(x, y)), f = r && r.length && findStroke(r[0]); return f && f.g && f.k !== 'n' ? r : null; })();
     if (hit || shp) pt.itemT = setTimeout(() => {
       if (P.get(pt.id) !== pt || pt.mode !== 'draw' || pt.moved > 10) return;
       clearTimeout(pt.holdT); clearLive();
@@ -9278,7 +9497,7 @@ function beginTool(pt, e) {
     if (S.sel && nearHandle(S.sel.box, x, y) >= 0) { startScale(pt, nearHandle(S.sel.box, x, y)); return; }
     if (S.sel && inBox(S.sel.box, x, y)) { pt.mode = 'move'; pt.last = [x, y]; pt.dx = 0; pt.dy = 0; return; }
     S.shapePtr = pt.type;
-    const hit = /^ck:/.test(S.shapeKind || '') || chemDrawsHere(S.shapeKind, [x, y]) ? null : strokeAt(x, y); /* a bond started on an atom joins it instead of picking it up (task 8.18) */
+    const hit = /^ck:/.test(S.shapeKind || '') || chemDrawsHere(S.shapeKind, [x, y]) ? null : peMine(strokeAt(x, y)); /* a bond started on an atom joins it instead of picking it up (task 8.18) */
     if (hit) { selectStrokes(hit); pt.mode = 'move'; pt.last = [x, y]; pt.dx = 0; pt.dy = 0; return; }
     if (S.sel) clearSel();
     pt.mode = 'shape'; pt.a = [x, y]; pt.b = [x, y];
@@ -9481,7 +9700,7 @@ function onUp(e) {
   if (pt.mode === 'draw') {
     if (S.watchers || S.peersAny || liveOn()) emitInkDone(pt);
     /* a snapped shape keeps all its points: thinned to its corners, the smooth pen would round them off */
-    if (pt.box && findItem(pt.box)) { pt.stroke.on = pt.box; if (QY.has(pt.box)) pt.stroke.qyo = 1; }
+    if (pt.box && findItem(pt.box)) { pt.stroke.on = pt.box; if (QY.has(pt.box) || PE.base.has(pt.box)) pt.stroke.qyo = 1; }
     if (!pt.snapped) inkSimplify(pt.stroke); S.mine.push(pt.stroke); clearLive();
     /* only the finished line is added to the page picture: redrawing the whole page after every stroke was the main delay */
     if (pt.stroke.on && inkSplit([{ s: pt.stroke }])[1].length) { topDraw(); S.inkSigDrawn = inkSig(); if (typeof refreshCurThumb === 'function') refreshCurThumb(); }
@@ -9656,6 +9875,7 @@ function eraseAt(x, y, r, pt) {
   const touched = new Set(), last = pt.eLast, steps = last ? Math.min(60, Math.ceil(Math.hypot(x - last[0], y - last[1]) / Math.max(2, r * 0.5))) : 1;
   for (let k = 1; k <= steps; k++) {
     const t = k / steps, ex = last ? last[0] + (x - last[0]) * t : x, ey = last ? last[1] + (y - last[1]) * t : y;
+    peErase(ex, ey, r, pt);
     if (pt.mode === 'erase' && S.eraseMode === 'part') erasePart(ex, ey, r, pt, touched); else eraseWhole(ex, ey, r, pt, touched);
   }
   pt.eLast = [x, y];
@@ -9788,7 +10008,7 @@ function erasePart(x, y, r, pt, touched) {
       if (cur.length >= 6) pieces.push(cur);
       /* paintfix: the pieces left keep the tip, the opacity and the box the line was written on (a watercolour rubbed in
          the middle became two ballpoint lines, and ink written on a box came off it) */
-      arr.splice(i, 1, ...pieces.map((p) => paintFix() ? Object.assign({}, s, { id: 's' + uid(), p }) : ({ id: 's' + uid(), k: s.k, c: s.c, w: s.w, p }))); (pt.rdGone || (pt.rdGone = [])).push(s);
+      arr.splice(i, 1, ...pieces.map((p) => paintFix() ? Object.assign({}, s, { id: 's' + uid(), p }, peFlag() && !isStudentSide() && S.nb && S.nb.rooms ? { po: s.po || s.id } : {}) : ({ id: 's' + uid(), k: s.k, c: s.c, w: s.w, p }))); (pt.rdGone || (pt.rdGone = [])).push(s);
       hit = true; touched.add(lid);
     }
   }
@@ -10186,14 +10406,15 @@ function tryScribble(stroke) {
   if (safe) { path = [p[0]]; for (let i = 1; i < p.length; i++) { const a = p[i - 1], c = p[i], n = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 2); for (let k = 1; k <= n; k++) path.push([a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n]); } }
   const touches = (s) => { const t = (stroke.w + s.w) / 2 + 3, t2 = t * t, sp = densify(s.p, 2); for (let j = 0; j < sp.length; j += 3) { const x = sp[j] / 10, y = sp[j + 1] / 10; for (const q of path) { const dx = q[0] - x, dy = q[1] - y; if (dx * dx + dy * dy < t2) return true; } } return false; };
   const removed = [], touched = new Set();
-  for (const [lid, arr] of [[DEV, S.mine], ...Object.entries(S.others)]) { if (lid === 'teacher') continue;
+  for (const [lid, arr] of [[DEV, S.mine], ...Object.entries(S.others).filter((e) => e[0] !== 'teacher'), ['teacher', S.others.teacher || []]]) { if (lid === 'teacher' && (!peOn() || removed.length)) continue; /* one's own first (switch partedit) */
     for (let i = arr.length - 1; i >= 0; i--) {
-      const s = arr[i], b = sbox(s); if (s.k === 'n' || isLockedRef(s.id)) continue;
+      const s = arr[i], b = sbox(s); if (s.k === 'n' || isLockedRef(s.id) || (lid === 'teacher' && (peHid(s) || !peInkMay(s)))) continue;
       if (b[2] < x0 - R || b[0] > x1 + R || b[3] < y0 - R || b[1] > y1 + R) continue;
       let cov = 0, tot = 0;
       const sp = sparseInk(s.p), js = sp === s.p ? 6 : 3;
       for (let j = 0; j < sp.length; j += js) { tot++; if (near(sp[j] / 10, sp[j + 1] / 10)) cov++; }
-      if (tot && cov / tot >= 0.55 && (!safe || touches(s))) { removed.push({ layer: lid, stroke: s }); arr.splice(i, 1); touched.add(lid); }
+      if (tot && cov / tot >= 0.55 && (!safe || touches(s)) && lid === 'teacher') { const id = peTake([{ layer: lid, id: s.id }])[0].id, k = S.mine.findIndex((q) => q.id === id); removed.push({ layer: DEV, stroke: S.mine[k] }); S.mine.splice(k, 1); touched.add(DEV); }
+      else if (tot && cov / tot >= 0.55 && (!safe || touches(s))) { removed.push({ layer: lid, stroke: s }); arr.splice(i, 1); touched.add(lid); }
     }
   }
   const before = clone((S.page && S.page.items) || []);
@@ -10204,6 +10425,7 @@ function tryScribble(stroke) {
     const ox = Math.max(0, Math.min(b[2], x1) - Math.max(b[0], x0)), oy = Math.max(0, Math.min(b[3], y1) - Math.max(b[1], y0));
     if (iw > 0 && ih > 0 && ox * oy >= 0.5 * iw * ih) gone.push(it.id);
   }
+  if (gone.some((id) => (findItem(id) || {}).by === 'tfree') && (removed.some((r) => !r.stroke.pe) || gone.some((id) => (findItem(id) || {}).by !== 'tfree'))) for (let i = gone.length - 1; i >= 0; i--) if (findItem(gone[i]).by === 'tfree') gone.splice(i, 1);
   if (!removed.length && !gone.length) return false;
   const ops = [];
   if (removed.length) { ops.push({ t: 'erase', removed }); saveLayers(touched); drawInk(); }
@@ -10420,7 +10642,7 @@ function commitShape(pt) {
 function strokeAt(x, y) {
   const tol = 10 / ((S.base || 1) * (S.zoom || 1));
   let best = null, bd = 1e9;
-  for (const r of allStrokes()) { if (r.layer === 'teacher') continue;
+  for (const r of allStrokes()) { if (r.layer === 'teacher' && !peInkMay(r.s)) continue;
     const b = sbox(r.s), pad = tol + r.s.w;
     if (x < b[0] - pad || x > b[2] + pad || y < b[1] - pad || y > b[3] + pad) continue;
     if (r.s.k === 'n') { if (!best || bd > 0.5) { bd = 0.5; best = r; } continue; } /* a note is picked anywhere on it; a line over it still wins */
@@ -10438,6 +10660,7 @@ function strokeAt(x, y) {
 }
 function selDraw() { selEl.innerHTML = ''; }
 function selectStrokes(refs) {
+  refs = peTake(refs);
   S.sel = { strokes: refs, items: [], box: null };
   S.sel.box = selBox(S.sel); drawInk(); drawSelBox(); showSelbar();
 }
@@ -10577,20 +10800,21 @@ function tightItemBox(it) {
 function finishLasso(poly) {
   const rect = rectFromDrag(poly);
   if (rect) poly = rect;
-  else if (poly.length < 4) { selEl.innerHTML = ''; return; }
+  else if (poly.length < 4) { selEl.innerHTML = ''; peShut(poly[0][0], poly[0][1]); return; }
   { let q = [1e9, 1e9, -1e9, -1e9]; for (const v of poly) q = [Math.min(q[0], v[0]), Math.min(q[1], v[1]), Math.max(q[2], v[0]), Math.max(q[3], v[1])]; S.loopAt = { pid: S.pid, at: Date.now(), b: q }; } /* where was circled last: a place on a thing in 3D can be meant by it (palfill.js) */
   /* a moving drawing circled while it stands at its own place turns back into ink, so it can be circled and given a new motion */
   { const back = visibleItems().filter((it) => !it.lock && it.by !== 'teacher' && (it.type === 'life' || (it.type === 'scene' && it.spec && it.spec.bare))).filter((it) => { const rt = it.type === 'life' && typeof LIFE !== 'undefined' ? LIFE.get(it.id) : null, B = it.type === 'life' && it.B ? (rt ? lifeBox(it, rt) : it.B) : itemBox(it); return inPoly(poly, (B[0] + B[2]) / 2, (B[1] + B[3]) / 2); });
     for (const it of back) { try { if (typeof LIFE !== 'undefined') LIFE.delete(it.id); restoreInk(findItem(it.id)); } catch (e) { /* leave it */ } } }
-  const strokes = [];
-  for (const r of allStrokes()) { if (r.layer === 'teacher') continue;
+  let strokes = [], shut = false;
+  for (const r of allStrokes()) { const no = r.layer === 'teacher' && !peInkMay(r.s); if (no && !peOn()) continue;
     const p = sparseInk(r.s.p), js = p === r.s.p ? 9 : 3; let inside = 0, n = 0;
     for (let i = 0; i < p.length; i += js) { n++; if (inPoly(poly, p[i] / 10, p[i + 1] / 10)) inside++; }
-    if (n && inside / n >= 0.55) strokes.push({ layer: r.layer, id: r.s.id });
+    if (n && inside / n >= 0.55) { if (no) shut = true; else strokes.push({ layer: r.layer, id: r.s.id }); }
   }
+  strokes = peTake(strokes);
   const items = [];
   for (const it of visibleItems()) { if (it.lock || zoPin(it) || it.by === 'teacher' || (it.spec && it.spec.bare) || it.type === 'life') continue; const b = itemBox(it); if (!inPoly(poly, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2)) continue; if (isExItem(it) && strokes.length && ![[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].every(([x, y]) => inPoly(poly, x, y))) continue; items.push(it.id); } /* circling a drawing in the space between questions picks up the drawing, not the question beside it */
-  if (!strokes.length && !items.length) { selEl.innerHTML = ''; toast('ไม่พบลายมือในบริเวณที่วง', 1600); return; }
+  if (!strokes.length && !items.length) { selEl.innerHTML = ''; if (peOn() && !tinkHid() && (shut || visibleItems().some((it) => { const b = itemBox(it); return it.by === 'teacher' && !isBgItem(it) && inPoly(poly, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2); }))) { PE.told = 0; peTell(); return; } toast('ไม่พบลายมือในบริเวณที่วง', 1600); return; }
   S.sel = { strokes, items, box: null }; selAddRide(S.sel);
   S.sel.box = selBox(S.sel);
   drawInk(); drawSelBox(); showSelbar();
@@ -10767,7 +10991,7 @@ function zoOpenPanel() { if (!zoOn() || !S.page) return; need('zorder').then(() 
 /* a frame for any box, or none (owner 22 พ.ย. 2569, switch "frames"): a model that can stand on the paper by itself (3D,
    animals, orbitals) uses its own clean look; every other box keeps it.fr only when it differs from the usual look */
 function frameOn() { return typeof flagOn !== 'function' || flagOn('frames'); }
-const FRAMED = ['sim', 'scene', 'lab'], framedKind = (it) => FRAMED.includes(it.type) || (it.type === 'svg' && flagOn('lassomodel') && !!(it.mag || it.mov || it.fluid)) || (it.type === 'svg' && !!it.mec);
+const FRAMED = ['sim', 'scene', 'lab'], framedKind = (it) => FRAMED.includes(it.type) || (it.type === 'svg' && flagOn('lassomodel') && !!(it.mag || it.mov || it.fluid)) || (it.type === 'svg' && !!(it.mec || it.house));
 function frameClean(it) { const sp = it.type === 'scene' && it.spec; return !!(sp && sp.dim === 3 && (sp.domain === 'math' || sp.animal || sp.mark === 'orb')); }
 function frameHas(it) { if (frameClean(it)) return !it.spec.clean; if (it.fr != null) return !!it.fr; return framedKind(it); }
 function frameItems() { return ((S.sel && S.sel.items) || []).map(findItem).filter((it) => it && !it.lock && !(isStudentSide() && it.by === 'teacher') && it.type !== 'life' && !(it.spec && it.spec.bare)); }
@@ -10788,7 +11012,7 @@ function frameToggle() {
    elsewhere or when the pen writes. One helper for all of them (scenes, the older simulations, magnets, moving pictures, the
    stream in three dimensions); boxes made before keep their frame, and the frame button puts one on ---------- */
 const PLB = new Map(), plainOn = () => flagOn('lassomodel') && frameOn();
-const plainKind = (it) => (it.type === 'scene' ? !!it.spec && !it.spec.clean && !it.spec.bare && !it.spec.animal : it.type === 'sim' || it.type === 'lab' || (it.type === 'svg' && !!(it.mag || it.mec || it.mov || it.flo || it.nmd || (it.fluid && it.fluid.d === 3))));
+const plainKind = (it) => (it.type === 'scene' ? !!it.spec && !it.spec.clean && !it.spec.bare && !it.spec.animal : it.type === 'sim' || it.type === 'lab' || (it.type === 'svg' && !!(it.mag || it.mec || it.house || it.mov || it.flo || it.nmd || (it.fluid && it.fluid.d === 3))));
 const plainIt = (it) => it.fr === 0 && plainOn() && plainKind(it);
 /* a picture made for light paper keeps its card on a dark one */
 const plainBare = (it) => plainIt(it) && !$('#page').classList.contains('darkpaper');
@@ -10809,7 +11033,7 @@ function plainCss() {
 }
 /* called when the box is built: everything but its head and its picture goes into the floating panel */
 function plainBox(d, it) {
-  if (!plainIt(it) || d.querySelector('.plpan') || d.classList.contains('modwait')) return; plainCss(); d.classList.add('plb'); if (it.mag || it.mec || it.flo || it.nmd) d.classList.add('plown'); /* they know a dark paper themselves */ if (it.type === 'lab') return;
+  if (!plainIt(it) || d.querySelector('.plpan') || d.classList.contains('modwait')) return; plainCss(); d.classList.add('plb'); if (it.mag || it.mec || it.house || it.flo || it.nmd) d.classList.add('plown'); /* they know a dark paper themselves */ if (it.type === 'lab') return;
   const pic = [...d.children].filter((e) => e.matches('canvas,.anbox,.mgpic,.gh')); if (!pic.some((e) => !e.matches('.gh'))) { d.classList.remove('plb'); return; }
   const pan = document.createElement('div'); pan.className = 'plpan no-ink'; for (const e of [...d.children]) if (!pic.includes(e)) pan.appendChild(e); d.appendChild(pan);
   for (const n of ['pointerdown', 'pointerup']) pan.addEventListener(n, (e) => e.stopPropagation());
@@ -10963,6 +11187,7 @@ function showSelbar() {
   $('#sProto').hidden = !((n || textSel) && protoSee()); /* task 3.11 */ if (!$('#sProto').hidden && AI.src('gen') === 'burin') baiRoom(); /* known before the tap */
   $('#sFront').hidden = $('#sBack').hidden = !(m && (S.page.items || []).length > 1);
   zoSelbar(m, n); /* task 2.31 */
+  peSelbar(m, n); /* switch partedit */
   { const pi = palItems(); $('#sClimb').hidden = !pi.length; if (pi.length) $('#sClimb').querySelector('span').textContent = pi.some(palMayClimb) ? 'ห้ามปีน' : 'ให้ปีนได้'; }
   { const fi = frameOn() ? frameItems() : []; $('#sFrame').hidden = !fi.length; if (fi.length) { const has = fi.every(frameHas); $('#sFrame').querySelector('span').textContent = has ? 'ไม่มีกรอบ' : 'แสดงกรอบ'; $('#sFrame').title = has ? 'เอากรอบของกล่องออก' : 'ใส่กรอบให้กล่อง'; } }
   $('#sBig').hidden = $('#sSmall').hidden = true;
@@ -10992,7 +11217,7 @@ const SEL_GRP = [
   ['sgbConv', 'แปลง', ['sRead', 'sEq', 'sData', 'sQuiz', 'sHide', 'sHand', 'sSay', 'sOrig'], '<path d="M3 5h7v7H3z M12 10h7v7h-7z M14 5.5h2.5a2 2 0 0 1 2 2V8 M8 16.5H5.5a2 2 0 0 1-2-2V14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'],
   ['sgbSee', 'เห็นภาพ', ['sGraph', 'sGfit', 'sSol3', 'sAnim', 'sStory', 'sProto', 'sTrace', 'sMedia'], '<path d="M2.5 11s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11" cy="11" r="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/>'],
   ['sgbCheck', 'ตรวจและแก้', ['sSolve', 'sUnit', 'sBal', 'sProof', 'sImMeas', 'sReport'], '<circle cx="11" cy="11" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 11.2l2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'],
-  ['sgbArr', 'จัดวาง', ['sTidy', 'sJoin', 'sCut', 'sCap', 'sFrame', 'sFront', 'sBack', 'sUp', 'sDown', 'sInk', 'sLayers', 'sClimb'], '<rect x="3" y="4" width="16" height="4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="10.5" width="10" height="4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 18h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>']
+  ['sgbArr', 'จัดวาง', ['sTidy', 'sJoin', 'sCut', 'sCap', 'sFrame', 'sFront', 'sBack', 'sUp', 'sDown', 'sInk', 'sLayers', 'sPeBack', 'sPart', 'sClimb'], '<rect x="3" y="4" width="16" height="4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="10.5" width="10" height="4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 18h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>']
 ];
 const SEL_FRONT = 3;
 const SG = { marks: {}, open: null };
@@ -11044,8 +11269,8 @@ function sgFold() {
   /* "เคลื่อนที่ได้" (make it move) is what learners love most (the owner, 20 Nov 2026): first whenever it can be used, in the
      same look as the other commands.
      The result of a calculation and "ลายมือเดิม" (undo a conversion) belong to this selection only: always in front */
-  const first = ['sAnim', 'sAns', 'sOrig'].map(vis).filter(Boolean);
-  const pick = selFrontIds().map(vis).filter((b) => b && first.indexOf(b) < 0).slice(0, SEL_FRONT + (selProg() ? 1 : 0) - (first.indexOf($('#sAnim')) >= 0 && innerWidth <= 620 ? 1 : 0)); /* a phone keeps two rows */
+  const first = ['sAnim', 'sAns', 'sOrig', 'sPeBack'].concat(liveOn() ? ['sPart'] : []).map(vis).filter(Boolean);
+  const pick = selFrontIds().map(vis).filter((b) => b && first.indexOf(b) < 0).slice(0, Math.max(0, SEL_FRONT + (selProg() ? 1 : 0) - (innerWidth <= 620 ? first.filter((b) => /^(sAnim|sPeBack|sPart)$/.test(b.id)).length + (first.some((b) => b.id === 'sPeBack') ? 1 : 0) : 0))); /* a phone keeps two rows */
   for (const b of first.concat(pick)) { sgPark(b); b.classList.remove('sgin'); front.appendChild(b); }
   const placed = new Set(first.concat(pick));
   for (const [gid, , ids] of SEL_GRP) {
@@ -11099,7 +11324,7 @@ function dupSel() {
   S.sel = { strokes: newStrokes, items: newItems, box: null }; { const rd = new Set(newStrokes.filter((r) => (findStroke(r) || {}).on).map((r) => r.id)); if (rd.size) S.sel.ride = rd; } S.sel.box = selBox(S.sel); drawInk(); drawSelBox(); showSelbar();
   toast('ทำสำเนาแล้ว ลากไปวางที่ต้องการ', 1600);
 }
-function clearSel() { S.sel = null; drawSelBox(); $('#selbar').hidden = true; drawInk(); }
+function clearSel() { S.sel = null; peLater(); drawSelBox(); $('#selbar').hidden = true; drawInk(); }
 function resizeSel(f) {
   if (!S.sel || !S.sel.items.length || !S.page) return;
   const before = clone(S.page.items || []);
@@ -11250,6 +11475,7 @@ function openPage(pid) {
   /* a line still being written when the page changes (another finger on the page buttons, a link or a timer; task 2.21,
      switch inkend) ends on the page it was written on: it used to be kept on the new page when the pen lifted */
   if (flagOn('inkend')) for (const q of [...P.values()]) if (/^(draw|erase|palm|lasso|shape|move|scale)$/.test(q.mode)) ptLost(q);
+  S.sel = S.sel && PE.pend.length ? null : S.sel; peRelease(); PE.pend = [];
   saveMine.flush(); savePage.flush();
   if (editing) commitEdit();
   if (KB.dy) { S.ty += KB.dy; KB.dy = 0; }
@@ -11261,7 +11487,7 @@ function openPage(pid) {
   if (!S.present) publishLiveLater();
   PV.ink = {}; PV.laser = null; if (cRemote.width > 2) drawPresentLive(); /* clears only where live lines were (making the page-size layer again on every page cost a stutter) */
   const o0 = S.page && S.page.orient;
-  S.mine = []; S.others = {}; S.ownLoaded = false; S.myRev = 0; S.page = { nb: S.nid, paper: 'grid', items: [] };
+  S.mine = []; S.others = {}; S.ownLoaded = false; S.myRev = 0; S.page = { nb: S.nid, paper: 'grid', items: [] }; PE.pid = null; PE.base = new Map(); PE.chg = new Set(); PE.hid = new Set(); PE.cp = new Set(); PE.per = null;
   S.undo = []; S.redo = []; updUndo(); clearSel();
   if (S.unsub.page) S.unsub.page();
   if (S.unsub.layers) S.unsub.layers();
@@ -11277,7 +11503,7 @@ function openPage(pid) {
       if (pre && pre.sig === JSON.stringify(doc.items || []) && (doc.paper || 'grid') === S.page.paper && (doc.orient || '') === (S.page.orient || '') && !!doc.lock === !!S.page.lock) { if (S.pageLoaded !== pid) { S.pageLoaded = pid; renderPaperChips(); } try { tinkSync(); boardBar(); animSync(); lockBanSync(); } catch (e) { /* the bars follow on the next build */ } return; } /* the small bars a build keeps in step (the notebook may have changed meanwhile) */
       FLOW.pre = null; }
     const paperChanged = !S.page || doc.paper !== S.page.paper || (doc.orient || '') !== (S.page.orient || '');
-    S.page = { nb: doc.nb, paper: doc.paper || 'grid', orient: doc.orient, items: clone(doc.items || []) }; if (doc.lock) S.page.lock = doc.lock;
+    S.page = peLoad({ nb: doc.nb, paper: doc.paper || 'grid', orient: doc.orient, items: clone(doc.items || []) }, doc, pid); if (doc.lock) S.page.lock = doc.lock;
     S.pageLoaded = pid;
     applyOrient(S.page);
     if (paperChanged) drawBg();
@@ -11316,7 +11542,7 @@ function openPage(pid) {
        app and in a window of the same browser) that grew is painted the same way (switch "screen2") */
     const mineToo = S.present && S.mine !== mine0 && roomNearOk() && Array.isArray(mine0);
     const added = upToDate && (S.mine === mine0 || mineToo) && !S.sel ? (tinkHid() ? linesAdded(Object.assign({}, others0, { teacher: [] }), Object.assign({}, S.others, { teacher: [] })) : mineToo ? linesAdded(Object.assign({}, others0, { ['#me']: mine0 }), Object.assign({}, S.others, { ['#me']: S.mine })) : linesAdded(others0, S.others)) : null;
-    if (added) { const c = cInk.getContext('2d'); c.setTransform(S.res, 0, 0, S.res, 0, 0); for (const st of added) drawStroke(c, st); S.inkSigDrawn = isig; if (typeof refreshCurThumb === 'function') refreshCurThumb(); sharpAdd(added); zoNewInk(); if (PVH.ids.size) pvHoldNow(); return; }
+    if (added) { const c = cInk.getContext('2d'); c.setTransform(S.res, 0, 0, S.res, 0, 0); for (const st of added) if (!peHid(st)) drawStroke(c, st); S.inkSigDrawn = isig; if (typeof refreshCurThumb === 'function') refreshCurThumb(); sharpAdd(added); zoNewInk(); if (PVH.ids.size) pvHoldNow(); return; }
     if (!S.inkRaf) S.inkRaf = requestAnimationFrame(() => { S.inkRaf = 0; drawInkSoon(); });
   }, flowSmooth(), true); /* switch flowsmooth: the saved lines and boxes arrive before the new page is first shown, not a frame or two later. The saved lines themselves (switch storequiet): what is taken from them is copied above */
   histPoke('open');
@@ -13179,7 +13405,7 @@ function gfLook(n) {
    else (no button). A graph goes first */
 const sk3On = () => flagOn('sketch3') && flagOn('solid') && !S.present && !S.show;
 /* a picture, or a drawing the reader makes nothing of: the same button has the AI build it (pmkLiftSel in m/pal.js; the owner, 27 Dec 2026) */
-function liftSel(n) { if (!sk3On() || !flagOn('palmake') || isStudentSide() && nbFromTeacher(S.nb)) return false; const L = (S.sel.items || []).map(findItem); return L.length ? L.length === 1 && !!L[0] && ((L[0].type === 'img' && !(L[0].rel && L[0].rel.lm)) || (L[0].type === 'svg' && (!L[0].solid || !!L[0].lo) && !L[0].tp)) : !!n && S.sel.lift === 1 && AI.ready('read'); }
+function liftSel(n) { if (!sk3On() || !flagOn('palmake') || isStudentSide() && nbFromTeacher(S.nb)) return false; const L = (S.sel.items || []).map(findItem); if (L.length > 1 && flagOn('manylift') && flagOn('relief') && AI.ready('read') && L.filter((x) => x && x.type === 'img' && !isPicBg(x)).length > 1) return true; /* several pictures: manylift.js */ return L.length ? L.length === 1 && !!L[0] && ((L[0].type === 'img' && !(L[0].rel && L[0].rel.lm && !L[0].rel.ml)) || (L[0].type === 'svg' && (!L[0].solid || !!L[0].lo) && !L[0].tp)) : !!n && S.sel.lift === 1 && AI.ready('read'); }
 function s3Look(n) {
   const sel = S.sel; if (!sel || sel.s3 != null || !sk3On()) return; sel.s3 = 0; if (!n || n > 40 || sel.items.length) return; const st = sel.strokes.map(findStroke).filter(Boolean); if (st.some((s) => s.cm || s.k === 'h' || !s.p || s.p.length < 6)) return; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const s of st) for (let i = 0; i < s.p.length; i += 3) { a = Math.min(a, s.p[i]); c = Math.max(c, s.p[i]); b = Math.min(b, s.p[i + 1]); d = Math.max(d, s.p[i + 1]); } if (Math.max(c - a, d - b) < 620) return; /* as small as writing */
   if (flagOn('lassomodel')) need('lassomodel').catch(() => {}); /* so the sheet เคลื่อนที่ได้ need not wait for it */
@@ -13513,7 +13739,7 @@ async function exportPdf() {
       const page = pid === S.pid ? S.page : await S.store.get('pages/' + pid);
       let strokes;
       if (pid === S.pid) strokes = shownStrokes();
-      else { const ls = await S.store.list('pages/' + pid + '/layers'), hid = tinkHid(); strokes = []; for (const l of ls) if (!(hid && tinkLayer(l.id))) for (const s of (l.strokes || [])) strokes.push({ s }); }
+      else { const ls = await S.store.list('pages/' + pid + '/layers'), hid = tinkHid(), ok = peSeen(page); strokes = []; for (const l of ls) if (!(hid && tinkLayer(l.id))) for (const s of (l.strokes || [])) if (ok(l.id, s)) strokes.push({ s }); }
       const [pw, ph] = pageDims(page), keep = [W, H];
       const pg = document.createElement('div');
       pg.style.cssText = 'position:relative;width:' + pw + 'px;height:' + ph + 'px;background:#FFFFFF;overflow:hidden';
@@ -13858,7 +14084,7 @@ async function pageData(pid) {
   const page = await S.store.get('pages/' + pid).catch(() => null);
   /* the lines are only drawn or looked at: not copied (switch storequiet; two pages were copied at every page crossed) */
   const lp = 'pages/' + pid + '/layers', ls = S.store.look && storeQuiet() ? S.store.look(lp) : await S.store.list(lp).catch(() => []), hid = tinkHid();
-  const strokes = []; for (const l of ls) if (!(hid && tinkLayer(l.id))) for (const s of (l.strokes || [])) strokes.push({ s });
+  const strokes = [], ok = peSeen(page); for (const l of ls) if (!(hid && tinkLayer(l.id))) for (const s of (l.strokes || [])) if (ok(l.id, s)) strokes.push({ s });
   return { page, strokes };
 }
 const thumbImgs = new Map();
@@ -13897,7 +14123,7 @@ async function thumbPaint(c, page, strokes, w, pw, ph, dpr, pic) {
     const x = it.x || 0, y = it.y || 0, iw = it.w || 600;
     if (it.type === 'img' || it.type === 'video' || it.type === 'graph' || it.type === 'svg' || it.type === 'sim' || it.type === 'lab') {
       const ih = it.fluid ? svgAr(it, iw) : it.type === 'graph' ? 440 : it.type === 'sim' ? 560 : it.type === 'lab' ? 900 : iw * (it.ar || 0.62);
-      let p = it.type === 'img' ? pic(it) : it.proto && it.type === 'svg' && flagOn('proto') ? { p: svgPic(it.svg) } : isBgItem(it) || (it.type === 'svg' && (it.liv || (it.mind && flagOn('mindmap')) || (it.circ && flagOn('circuit')) || it.fluid || it.solid || it.maker || (it.mag && flagOn('magnet')) || (it.mec && flagOn('mech')) || (it.body && flagOn('body')) || it.flo || it.nmd)) ? { p: svgPic(it.svg), blank: 1 } : null; if (p && p.then) p = { p }; /* pic gives a picture to come, or { p, alpha, blank } */
+      let p = it.type === 'img' ? pic(it) : it.proto && it.type === 'svg' && flagOn('proto') ? { p: svgPic(it.svg) } : isBgItem(it) || (it.type === 'svg' && (it.liv || (it.mind && flagOn('mindmap')) || (it.circ && flagOn('circuit')) || it.fluid || it.solid || it.maker || (it.mag && flagOn('magnet')) || (it.mec && flagOn('mech')) || (it.house && flagOn('house')) || (it.body && flagOn('body')) || it.flo || it.nmd)) ? { p: svgPic(it.svg), blank: 1 } : null; if (p && p.then) p = { p }; /* pic gives a picture to come, or { p, alpha, blank } */
       c.fillStyle = it.type === 'video' ? '#2A313C' : '#E8ECF2'; if (!(p && p.blank)) c.fillRect(x, y, iw, ih);
       if (p && p.p) { const im = await p.p; if (im) { try { c.globalAlpha = p.alpha || 1; c.drawImage(im, x, y, iw, ih); } catch (e) { /* skip */ } c.globalAlpha = 1; } }
       if (it.type === 'graph') { c.strokeStyle = '#2F4BB8'; c.lineWidth = 6; c.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; c.lineTo(x + 30 + t * (iw - 60), y + ih / 2 - Math.sin(t * Math.PI * 2) * ih * 0.3); } c.stroke(); }
@@ -14283,10 +14509,10 @@ async function dupPages(pick) {
   try {
     for (const pid of pick) {
       const src = pid === S.pid ? Object.assign({}, S.page, { nb: S.nid }) : await S.store.get('pages/' + pid); if (!src) continue;
-      const np = 'p' + uid(), body = { nb: S.nid, paper: src.paper || 'grid', items: clone(src.items || []).map((it) => Object.assign(it, { id: 'i' + uid() })), rev: now() }; if (src.orient === 'land') body.orient = 'land';
+      const np = 'p' + uid(), body = { nb: S.nid, paper: src.paper || 'grid', items: clone(pePlain(src.items)).map((it) => Object.assign(it, { id: 'i' + uid() })), rev: now() }; if (src.orient === 'land') body.orient = 'land';
       await S.store.set('pages/' + np, body);
-      const ls = pid === S.pid ? allStrokes().reduce((m, r) => { (m[r.layer] = m[r.layer] || []).push(r.s); return m; }, {}) : (await S.store.list('pages/' + pid + '/layers')).reduce((m, l) => { m[l.id] = l.strokes || []; return m; }, {});
-      for (const [lid, arr] of Object.entries(ls)) { if (!arr.length) continue; const parts = pid === S.pid ? chunkDocs(lid, clone(arr)) : { [lid]: clone(arr) }; for (const [id, part] of Object.entries(parts)) await S.store.set('pages/' + np + '/layers/' + id, { strokes: part, rev: now(), dev: lid.split('~')[0] }); }
+      const ls = pid === S.pid ? allStrokes().reduce((m, r) => { (m[r.layer] = m[r.layer] || []).push(r.s); return m; }, {}) : (await S.store.list('pages/' + pid + '/layers')).reduce((m, l) => { m[l.id] = l.strokes || []; return m; }, {}), ok = peSeen(src);
+      for (const [lid, arr0] of Object.entries(ls)) { const arr = arr0.filter((s) => ok(lid, s)).map((s) => { if (!s.pe) return s; const q = Object.assign({}, s); delete q.pe; return q; }); if (!arr.length) continue; const parts = pid === S.pid ? chunkDocs(lid, clone(arr)) : { [lid]: clone(arr) }; for (const [id, part] of Object.entries(parts)) await S.store.set('pages/' + np + '/layers/' + id, { strokes: part, rev: now(), dev: lid.split('~')[0] }); }
       pages.splice(pages.indexOf(pid) + 1, 0, np); made++; dupPages.made.push(np);
     }
     await S.store.update('notebooks/' + S.nid, { pages, updatedAt: now() }); S.nb = Object.assign({}, S.nb, { pages }); tpOrderSent();
@@ -14315,7 +14541,7 @@ $('#bPselDel').onclick = () => { const n = pselList().length; $('#pselConfirmT')
 $('#bPselDelNo').onclick = () => { $('#pselConfirm').hidden = true; };
 $('#bPselDelYes').onclick = () => { $('#pselConfirm').hidden = true; pselDel(); };
 /* page settings fold away under the thumbnails; open only when needed */
-function pfSet(open) { $('#pfMore').hidden = !open; $('#bPfToggle').setAttribute('aria-expanded', open ? 'true' : 'false'); store_ls.set('tp-pfoot', open ? '1' : '0'); }
+function pfSet(open) { $('#pfMore').hidden = !open; $('#bPfToggle').setAttribute('aria-expanded', open ? 'true' : 'false'); store_ls.set('tp-pfoot', open ? '1' : '0'); peSync(); }
 $('#bPfToggle').onclick = () => pfSet($('#pfMore').hidden);
 pfSet(store_ls.get('tp-pfoot') === '1');
 /* a resting palm must never start a text selection on the page: iOS tints everything blue */
@@ -14542,11 +14768,11 @@ function renderPeek(page, layers) {
   const cv = document.createElement('canvas'); cv.width = Math.round(w * dpr); cv.height = Math.round(H * k * dpr); cv.style.width = w + 'px'; cv.style.height = Math.round(H * k) + 'px';
   const c = cv.getContext('2d'); c.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
   c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H); paper(c, (page && page.paper) || 'grid');
-  const hid = !tc && tinkHid(), strokes = []; for (const l of layers) if (tc ? tinkLayer(l.id) : !(hid && tinkLayer(l.id))) for (const s of (l.strokes || [])) strokes.push({ s });
+  const hid = !tc && tinkHid(), strokes = [], ok = tc ? () => true : peSeen(page); for (const l of layers) if (tc ? tinkLayer(l.id) : !(hid && tinkLayer(l.id))) for (const s of (l.strokes || [])) if (ok(l.id, s)) strokes.push({ s });
   drawInto(c, strokes, null);
   pg.appendChild(cv);
   const its = document.createElement('div'); its.className = 'pitems'; its.style.transform = 'scale(' + k + ')';
-  for (const it of ((page && page.items) || [])) if (!tc || it.by === 'teacher') its.appendChild(buildItemEl(it, true));
+  for (const it of tc ? peTheirs(page) : ((page && page.items) || [])) its.appendChild(buildItemEl(it, true));
   pg.appendChild(its);
   const top = body.scrollTop;
   body.innerHTML = ''; body.appendChild(pg); body.scrollTop = top;
@@ -16359,7 +16585,7 @@ function researchTemplate() {
 /* parts that are not needed to open a notebook and write are loaded the first time they are used (moving models,
    the equation solver, drawing from a reference, statistics), so the app opens fast and stays fast however much is added.
    Each part is kept for offline use by the service worker */
-const MODS = { invlog: 'm/invlog.js', inkorder: 'm/inkorder.js', naming: 'm/naming.js', named: 'm/named.js', livelay: 'm/livelay.js', maker: 'm/maker.js', lassomodel: 'm/lassomodel.js', solid: 'm/solid.js', sketch3: 'm/sketch3.js', relief: 'm/relief.js', solidout: 'm/solidout.js', magnet: 'm/magnet.js', mech: 'm/mech.js', body: 'm/body.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', poster: 'm/poster.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
+const MODS = { partedit: 'm/partedit.js', palvisit: 'm/palvisit.js', invlog: 'm/invlog.js', inkorder: 'm/inkorder.js', naming: 'm/naming.js', named: 'm/named.js', livelay: 'm/livelay.js', maker: 'm/maker.js', lassomodel: 'm/lassomodel.js', solid: 'm/solid.js', sketch3: 'm/sketch3.js', relief: 'm/relief.js', solidout: 'm/solidout.js', magnet: 'm/magnet.js', mech: 'm/mech.js', house: 'm/house.js', body: 'm/body.js', fluid: 'm/fluid.js', circuit: 'm/circuit.js', mindmap: 'm/mindmap.js', poster: 'm/poster.js', recall: 'm/recall.js', moving: 'm/moving.js', geo: 'm/geo.js', speak: 'm/speak.js', finder: 'm/finder.js', gfit: 'm/gfit.js', tour: 'm/tour.js', whatsnew: 'm/whatsnew.js', loupe: 'm/loupe.js', scene: 'm/scene.js', cas: 'm/cas.js', sketch: 'm/sketch.js', stats: 'm/stats.js', video: 'm/video.js', data: 'm/data.js', measure: 'm/measure.js', imgmeas: 'm/imgmeas.js', cite: 'm/cite.js', work: 'm/work.js', search: 'm/search.js', toc: 'm/toc.js', keep: 'm/keep.js', trash: 'm/trash.js', export: 'm/export.js', history: 'm/history.js', aipages: 'm/aipages.js', cmds: 'm/cmds.js', clean: 'm/clean.js', ar: 'm/ar.js', typed: 'm/typed.js', aicheck: 'm/aicheck.js', account: 'm/account.js', cloudset: 'm/cloudset.js', quantum: 'm/quantum.js', figs: 'm/figs.js', mols: 'm/mols.js', animals: 'm/animals.js', board: 'm/board.js', tpl: 'm/tpl.js', story: 'm/story.js', proto: 'm/proto.js', consent: 'm/consent.js', openin: 'm/openin.js', usage: 'm/usage.js', adopt: 'm/adopt.js', aireport: 'm/aireport.js', buy: 'm/buy.js', report: 'm/report.js', sample: 'm/sample.js', zorder: 'm/zorder.js', imgen: 'm/imgen.js', recipe: 'm/recipe.js', voice: 'm/voice.js', pal: 'm/pal.js', liveask: 'm/liveask.js' }, MODP = {}, MODOK = {}, MODEV = {};
 /* switches to turn a part of the app off without putting a new release up: flags.json next to index.html,
    for example {"off": ["video"]}. Read once when the app opens; when it cannot be read, everything stays on */
 const FLAGS = { off: {}, told: {} };
@@ -16547,6 +16773,8 @@ const acGo = (f) => acWarm().then((ok) => (ok ? f() : null)).catch(() => {});
 let NM = null, NWH = null, nwBuild, nwRedraw, laPut, laOffer, laFirst, laWords, lfBuild, lfRedraw, lfAt, lfSayOf, ckDrawn;
 /* machines that move (task 1.4, m/mech.js, switch "mech"): what the page needs of them, filled when the part is there */
 const MCH = {};
+/* houses one can walk through (task 9.16, m/house.js, switch "house") */
+const HSH = {};
 /* the log of an invention (task 1.4, m/invlog.js, switch "invlog"): the versions of a made thing. IV is filled when the part is there; ivMay: may
    these words be about versions (asked before the part is loaded); ivMade: a test, a drawing or a file was made of the box, which may offer once, quietly */
 const IV = {}, ivOn = () => flagOn('invlog') && !!S.nb && !S.present && !S.show, ivOpen = (id) => withMod('invlog', () => IV.open(id))(), ivMade = (id, light) => { if (ivOn()) need('invlog').then(() => IV.made(id, light)).catch(() => {}); };
@@ -16566,6 +16794,10 @@ let rfShow, gtOpen, gtGot, gtClose, lpOpen, lpGot, trStart, trBoot, trShow, trHi
 let paFromSel, paOpen, paWanted, pnFromBox, pmGot;
 let ckBuild, ckKick, ckPreview, ckCommit, ckShapes, ckPick, ckText, ckBeside, ckFromAI, CK_ASK, CK_ASK2, CK_COUNT;
 let lqPanel, lqGot, lqHear, lqRoom, lqHand, lqAsk, lqPill;
+/* the presenter's companion on a participant's device (task 9.18, m/palvisit.js, switch "palvisit"): the part is loaded when one comes ('on');
+   what follows waits for it, in order */
+let PVX = null;
+function pvHear(w, d) { if (S.show || S.present || !flagOn('palvisit') || (w !== 'on' && !MODP.palvisit)) return; need('palvisit').then(() => { if (w === 'end' || LIVE.role === 'student') PVX.hear(w, d); }).catch(() => {}); }
 let mmOpen, mmEdit, mmUndo, apHost;
 let ppAIPrice, ppAIBuy, ppDoc, tplOpen, tplUndo, igCardOffer, igPinOffer, igMake, igLayout, igPrice, igSource, igModel, zoOpen, zoRefresh, zoMark, uzRun, uzFlush, uzAsk, uzBox, adOpen, adOffer, adLearnPull, adIdentKept, inRun, inDrop, arpOpen, arpFlush, rpOpen, rpFlush, ugOpen, smMake, smOpen, buyStart, buySync, buyCard, planPageOpen, planWarn, buyManage, pdDoc, pdSignAsk, pdLoginAsk, pdAIAsk, sbFromSel, sbPlay, sbEdit, bdOpen, bdRead, bdView, qnFigure, qnParse, fgFigure, mlParse, mlSmiles, AN_LIST, anDraw, anTick, anTap, anSpec, anThumb, anPage, anVis;
 let SCENE_TPL, SCN, LIFE, renderScenePicker, scClean, scRender, restoreInk, openMotionPick, insertScene, buildScene, buildLife, sceneDomainFor, lifeBox, animKick, scReset, orb3Mark, ipActors, pwTap;
@@ -16623,6 +16855,14 @@ const BODY_LIST = [
   ['reflex', 'รีเฟล็กซ์เข่า', 'เคาะเอ็นสะบ้า กระแสประสาทไปไขสันหลังแล้วกลับมาที่กล้ามเนื้อ', 'รีเฟล็กซ์ ประสาท ไขสันหลัง reflex knee jerk', { work: 'reflex' }]
 ];
 /* machines that move: [key, name, line, other words] (app/mechsay.js has what each is made of) */
+/* houses to start from (house.js): [plan, name, what it is, words] */
+const HOUSE_LIST = [
+  ['home2', 'บ้านสองห้องนอน', 'ห้องนั่งเล่น ครัว ห้องน้ำ และเฉลียง เดินชมข้างในได้', 'บ้าน บ้านจำลอง บ้านชั้นเดียว แบบบ้าน ผังบ้าน ออกแบบบ้าน ที่อยู่อาศัย house home two bedroom floor plan architecture'],
+  ['home1', 'บ้านหนึ่งห้องนอน', 'บ้านไม้หลังเล็ก ครัวกับห้องนั่งเล่นต่อถึงกัน', 'บ้าน บ้านเล็ก บ้านไม้ ผังบ้าน small house one bedroom wooden'],
+  ['studio', 'ห้องพักห้องเดียว', 'ที่นอน โต๊ะทำงาน ครัวเล็ก และห้องน้ำ', 'บ้าน ห้อง หอพัก คอนโด สตูดิโอ ห้องเช่า studio room dormitory condo'],
+  ['class', 'ห้องเรียนจำลอง', 'โต๊ะเรียน กระดาน และระเบียงหน้าห้อง จัดที่นั่งได้หลายแบบ', 'สถานที่ โรงเรียน อาคารเรียน ผังห้องเรียน จัดโต๊ะ classroom school seating'],
+  ['shop', 'ร้านค้าเล็ก', 'ชั้นวางของ ตู้แช่ เคาน์เตอร์ และห้องเก็บของ', 'สถานที่ ร้าน ร้านค้า ร้านขายของ ธุรกิจ ผังร้าน shop store retail business']
+];
 const MECH_LIST = [
   ['gears', 'เฟืองสองตัว', 'ฟันจริงขบกัน เห็นความเร็ว ทิศ อัตราทด และแรงบิด', 'กลไก เฟืองตรง เฟืองทด อัตราทด gear gears spur ratio'],
   ['train', 'ชุดเฟือง', 'เฟืองต่อกันหลายตัว ตัวกลางเปลี่ยนทิศแต่ไม่เปลี่ยนอัตราทด', 'กลไก เฟืองคั่น ขบวนเฟือง gear train idler'],
@@ -16673,7 +16913,7 @@ const MOD_EXPORTS = {
   maker: ['bvBuild', 'bvPick', 'bvNew', 'bvRedraw', 'mkrOps'],
   solid: ['slOps', 'slBuild', 'slSheet', 'slAdd', 'slText', 'slPut', 'slMake', 'slFromText', 'slCommit', 'slRedraw', 'slFromSel', 'slLog'],
   naming: ['NM'], named: ['NWH', 'nwBuild', 'nwRedraw'], lassomodel: ['laPut', 'laOffer', 'laFirst', 'laWords', 'lfBuild', 'lfRedraw', 'lfAt', 'lfSayOf'], magnet: ['mnBuild', 'mnPick', 'mnAdd', 'mnText', 'mnAll', 'mnRedraw', 'mnRe', 'mnFrom'], body: ['hbBuild', 'hbPick', 'hbAdd', 'hbRedraw', 'BODY'],
-  mech: ['MCH_X'], invlog: ['IV_X'],
+  mech: ['MCH_X'], house: ['HSH_X'], invlog: ['IV_X'],
   loupe: ['lpOpen', 'lpGot'],
   fluid: ['flLog'],
   liveask: ['lqPanel', 'lqGot', 'lqHear', 'lqRoom', 'lqHand', 'lqAsk', 'lqPill'],
@@ -16682,6 +16922,8 @@ const MOD_EXPORTS = {
   recall: ['rlOpen', 'rlCover', 'rlFromSel', 'rlForExam', 'rlShow', 'rlRate'],
   gfit: ['gfFromSel', 'gfSeen', 'gfOpen', 'gfPicSeen'], sketch3: ['srRead', 'srKeep', 'srBackL'], relief: ['lfStart', 'lfGo', 'rfShow', 'rfBuild', 'rfPlace', 'rfGhost', 'rfSheet', 'rfFill', 'rfPaint', 'rfAr', 'rfPose'], solidout: ['sxOpen'],
   zorder: ['zoOpen', 'zoRefresh', 'zoMark'],
+  partedit: ['PEX_X'],
+  palvisit: ['PVX_X'],
   board: ['bdOpen', 'bdRead', 'bdView', 'snAgain', 'snAuto', 'snLook', 'snSolve', 'snQs', 'snItem'], story: ['sbFromSel', 'sbPlay', 'sbEdit'], consent: ['pdDoc', 'pdSignAsk', 'pdLoginAsk', 'pdAIAsk'], openin: ['inRun', 'inDrop'], usage: ['uzRun', 'uzFlush', 'uzAsk', 'uzBox'], adopt: ['adOpen', 'adOffer', 'adLearnPull', 'adIdentKept', 'adMove', 'adPlan'], aireport: ['arpOpen', 'arpFlush'], report: ['rpOpen', 'rpFlush', 'ugOpen'], sample: ['smMake', 'smOpen'], buy: ['buyStart', 'buySync', 'buyCard', 'planPageOpen', 'planWarn', 'buyManage', 'ppAIPrice', 'ppAIBuy', 'ppDoc'],
   scene: ['SCENE_TPL', 'SCN', 'LIFE', 'renderScenePicker', 'scClean', 'scRender', 'restoreInk', 'openMotionPick', 'insertScene', 'buildScene', 'buildLife', 'sceneDomainFor', 'lifeBox', 'animKick', 'scReset', 'orb3Mark', 'ipActors', 'pwTap'],
   cas: ['texToCas', 'casVars', 'casWithUnits', 'casRun', 'casRowTex', 'casReady', 'solveSelection'],
@@ -16721,12 +16963,14 @@ function modSet(name, x) {
   else if (name === 'named') { NWH = x.NWH; nwBuild = x.nwBuild; nwRedraw = x.nwRedraw; }
   else if (name === 'lassomodel') { laPut = x.laPut; laOffer = x.laOffer; laFirst = x.laFirst; laWords = x.laWords; lfBuild = x.lfBuild; lfRedraw = x.lfRedraw; lfAt = x.lfAt; lfSayOf = x.lfSayOf; }
   else if (name === 'body') { hbBuild = x.hbBuild; hbPick = x.hbPick; hbAdd = x.hbAdd; hbRedraw = x.hbRedraw; BODY = x.BODY; }
-  else if (name === 'mech') Object.assign(MCH, x.MCH_X);
+  else if (name === 'mech') Object.assign(MCH, x.MCH_X); else if (name === 'house') Object.assign(HSH, x.HSH_X);
   else if (name === 'invlog') Object.assign(IV, x.IV_X);
   else if (name === 'magnet') { mnBuild = x.mnBuild; mnPick = x.mnPick; mnAdd = x.mnAdd; mnText = x.mnText; mnAll = x.mnAll; mnRedraw = x.mnRedraw; mnRe = x.mnRe; mnFrom = x.mnFrom; }
   else if (name === 'geo') { gtOpen = x.gtOpen; gtGot = x.gtGot; gtClose = x.gtClose; }
   else if (name === 'circuit') { ckBuild = x.ckBuild; ckKick = x.ckKick; ckPreview = x.ckPreview; ckCommit = x.ckCommit; ckShapes = x.ckShapes; ckPick = x.ckPick; ckText = x.ckText; ckBeside = x.ckBeside; ckFromAI = x.ckFromAI; CK_ASK = x.CK_ASK; CK_ASK2 = x.CK_ASK2; CK_COUNT = x.CK_COUNT; ckDrawn = x.ckDrawn; }
   else if (name === 'loupe') { lpOpen = x.lpOpen; lpGot = x.lpGot; }
+  else if (name === 'partedit') PEX = x.PEX_X;
+  else if (name === 'palvisit') PVX = x.PVX_X;
   else if (name === 'zorder') { zoOpen = x.zoOpen; zoRefresh = x.zoRefresh; zoMark = x.zoMark; }
   else if (name === 'imgen') { igCardOffer = x.igCardOffer; igPinOffer = x.igPinOffer; igMake = x.igMake; igLayout = x.igLayout; igPrice = x.igPrice; igSource = x.igSource; igModel = x.igModel; }
   else if (name === 'buy') { buyStart = x.buyStart; buySync = x.buySync; buyCard = x.buyCard; planPageOpen = x.planPageOpen; planWarn = x.planWarn; buyManage = x.buyManage; ppAIPrice = x.ppAIPrice; ppAIBuy = x.ppAIBuy; ppDoc = x.ppDoc; }
@@ -18225,7 +18469,7 @@ const siPick = (q, v) => (q.c || []).indexOf(siPat(v));
 function siGot(q, a) { const yn = siYn(q); if (!yn || !Array.isArray(a)) return null; if (Array.isArray(a[2])) return yn.map((s, i) => (a[2][i] === 1 ? true : a[2][i] === 0 ? false : null)); return a[0] >= 0 && q.c && q.c[a[0]] ? siVals(q.c[a[0]]) : null; }
 const siNum = (x) => String(+(+x).toFixed(2));
 /* ----- Thai in the narrow panels: a word the browser would cut in the middle stays whole ----- */
-const SI_WORDS = 'ปลากระสูบ|น้ำแข็ง|น้ำเชื่อม|ความหนาแน่น|แรงโน้มถ่วง|ไอน้ำ|คาร์บอนมอนอกไซด์|คลอโรฟิลล์|แท็งก์|ตั้งแคมป์|ธาลัสซีเมีย|เมนเดล|ตกกระทบ|กระทบ|กระดาษ|ตะปู|เมื่อวาน|น้ำผึ้ง|ปลาซิว|ปลาชะโด|จันทร์เพ็ญ|หม้อหุงข้าว|หม้อทอด|กาไฟฟ้า|ปลั๊กพ่วง|แผงไข่|ความจุ|ไฟทาง|เจ้าหน้าที่|ห้องปฏิบัติการ|กลายพันธุ์|สะท้อนแสง|โฟตอน|เทอร์มอมิเตอร์|เมทิลออเรนจ์|ฟีนอล์ฟทาลีน|วิตามินซี|ไบโอดีเซล|เมทานอล|เอทานอล|เฮกเซน|พอลิเอสเทอร์|สารโพลาร์|อินดิเคเตอร์|น้ำอัดลม|ความดันย่อย|สติกเกอร์|พาวเวอร์แบงก์|โฟโตอิเล็กทริก|เกรตติง|เดซิเบล|ฟลักซ์|เหนี่ยวนำ|รถเข็น|ประกายไฟ|ความต่างศักย์|ครึ่งชีวิต|ดีเทอร์มิแนนต์|เมทริกซ์|แอมพลิจูด|ส่วนเบี่ยงเบน|กวดวิชา|ใบเสร็จ|น้ำจิ้ม|ลูกชิ้น|ปูนขาว|หมากฝรั่ง|ถั่วเหลือง|น้ำมันปาล์ม|พหุนาม|ขดลวด|แท่นชาร์จ|ไร้สาย|รอบต่อนาที|เม็ดฟู่|เพลาล้อ|สายหมอก|ก้อนเมฆ|กลางวัน|กลางคืน|คำอ้าง|คำถาม|คำตอบ|อัตราเร็ว|ช่วงเวลา|ดวงอาทิตย์|ซีกโลก|แกนโลก|แรงเสียดทาน|เสียดทาน|ถ่ายโอน|ตัดสินใจ|หลักฐาน|น้ำหนัก|ผลต่าง|ความร้อน|ความสว่าง|ความคลาดเคลื่อน|เปรียบเทียบ|ใกล้เคียง|น่าเชื่อถือ|หน้าต่าง|ย่อยสลาย|ผู้ย่อยสลาย|สารอาหาร|ชาวบ้าน|นักเรียน|ห้องเรียน|ค่าไฟฟ้า|กำลังไฟฟ้า|พลังงานไฟฟ้า|กิโลวัตต์|กิโลเมตร|กิโลกรัม|เซนติเมตร|มิลลิเมตร|มิลลิกรัม|มิลลิลิตร|ลูเมน|ไนเทรต|ฟอสเฟต|คาร์บอนไดออกไซด์|ออกซิเจน|ไนโตรเจน|เปอร์เซ็นต์|อินเทอร์เน็ต|คอมพิวเตอร์|กลับกัน|กลับ|เท่ากัน|ต่างกัน|เหมือนกัน|เส้นเลือด|หลอดเลือด|กล้ามเนื้อ|แปลงผัก|กิ่งไม้|ทั้งหมด|ทั้งสอง|อย่างไร|ข้อใด|เท่าใด|เพราะเหตุใด|เหตุผล|ออสโมซิส|อะดีโนซีน|ไกลโคไลซิส|ไกลโคเจน|ไมโทคอนเดรีย|ไมโทซิส|ไมโอซิส|ไพรูเวต|กรดแล็กติก|แล็กเทต|มิลลิโมล|กิโลแคลอรี|อุณหภูมิ|เคลวิน|ฟิวชัน|ปฏิกิริยา|ซูเปอร์โนวา|ฮีโมโกลบิน|อินซูลิน|กระพุ้งแก้ม|กระดูกสันหลัง|ไพรเมอร์|บะซอลต์|แกรนิต|หินชนวน|หินทราย|วงปีนอกสุด|เอลนีโญ|น้ำพุร้อน|ลักซ์|กลุ่มแชต|แพลงก์ตอนพืช|แพลงก์ตอน|ฟีโนไทป์|จีโนไทป์|แอลลีล|โครโมโซม|อิเล็กตรอน|กราฟ|ฮับเบิล|แลกเปลี่ยน|เครื่องบิน|อินฟราเรด|กาแล็กซี|พิมดื่ม|พิมบอก|พิมลอง|สีหนึ่ง|โซเดียม|สัดส่วน|สมดุล|เป็นกรด|กรดซิตริก|ความเป็นกรด|จอรับภาพ|คาเฟอีน|ออกซิน|กลูโคส|ดีเอ็นเอ|คาร์บอน|เอนไซม์|อาสาสมัคร|เหตุใด|สารสกัด|วันที่|จุดที่|ชนิดที่|ใช่หรือไม่|สุริยุปราคา|ทางช้างเผือก|กระดูกงู|เครื่องปรุง|น้ำค้าง|จุดน้ำค้าง|น้ำบาดาล|แผ่นดินไหว|รอยเลื่อน|เส้นตรง|คาดเคลื่อน|คลาดเคลื่อน|บาดเจ็บ|หิ่งห้อย|ลำพู|สตรอว์เบอร์รี|รีสอร์ต|ฉับพลัน|ไฮโดรเจน|ความดันเลือด|ตับอ่อน|มะพร้าว|แมลงสาบ|จิ้งหรีด|ไมโครเมตร|ความกดอากาศ|เซลล์สุริยะ|โทรศัพท์|ดาวเทียม|นาฬิกา|เป็นกลาง|มองเห็น|ตามองเห็น|ไฟป่า|ร้อยละ|ต่ำสุด|สูงสุด|นักท่องเที่ยว|ข้างเคียง|หอยนางรม|เรือนกระจก|ทางเลือก|ลู่วิ่ง|เดินทาง|ลมฟ้าอากาศ|ภูมิอากาศ|ทิศตะวันตก|ทิศตะวันออก|ตะวันตก|ตะวันออก|วงปีนอก|ไขมัน|วิ่งเหยาะ|หรี่ตามอง|ตาเห็น|จุดความร้อน|จุดภาพ|ผลต่างกัน';
+const SI_WORDS = 'แม่เหล็ก|ส่งออก|สนามแม่เหล็ก|ปลากระสูบ|น้ำแข็ง|น้ำเชื่อม|ความหนาแน่น|แรงโน้มถ่วง|ไอน้ำ|คาร์บอนมอนอกไซด์|คลอโรฟิลล์|แท็งก์|ตั้งแคมป์|ธาลัสซีเมีย|เมนเดล|ตกกระทบ|กระทบ|กระดาษ|ตะปู|เมื่อวาน|น้ำผึ้ง|ปลาซิว|ปลาชะโด|จันทร์เพ็ญ|หม้อหุงข้าว|หม้อทอด|กาไฟฟ้า|ปลั๊กพ่วง|แผงไข่|ความจุ|ไฟทาง|เจ้าหน้าที่|ห้องปฏิบัติการ|กลายพันธุ์|สะท้อนแสง|โฟตอน|เทอร์มอมิเตอร์|เมทิลออเรนจ์|ฟีนอล์ฟทาลีน|วิตามินซี|ไบโอดีเซล|เมทานอล|เอทานอล|เฮกเซน|พอลิเอสเทอร์|สารโพลาร์|อินดิเคเตอร์|น้ำอัดลม|ความดันย่อย|สติกเกอร์|พาวเวอร์แบงก์|โฟโตอิเล็กทริก|เกรตติง|เดซิเบล|ฟลักซ์|เหนี่ยวนำ|รถเข็น|ประกายไฟ|ความต่างศักย์|ครึ่งชีวิต|ดีเทอร์มิแนนต์|เมทริกซ์|แอมพลิจูด|ส่วนเบี่ยงเบน|กวดวิชา|ใบเสร็จ|น้ำจิ้ม|ลูกชิ้น|ปูนขาว|หมากฝรั่ง|ถั่วเหลือง|น้ำมันปาล์ม|พหุนาม|ขดลวด|แท่นชาร์จ|ไร้สาย|รอบต่อนาที|เม็ดฟู่|เพลาล้อ|สายหมอก|ก้อนเมฆ|กลางวัน|กลางคืน|คำอ้าง|คำถาม|คำตอบ|อัตราเร็ว|ช่วงเวลา|ดวงอาทิตย์|ซีกโลก|แกนโลก|แรงเสียดทาน|เสียดทาน|ถ่ายโอน|ตัดสินใจ|หลักฐาน|น้ำหนัก|ผลต่าง|ความร้อน|ความสว่าง|ความคลาดเคลื่อน|เปรียบเทียบ|ใกล้เคียง|น่าเชื่อถือ|หน้าต่าง|ย่อยสลาย|ผู้ย่อยสลาย|สารอาหาร|ชาวบ้าน|นักเรียน|ห้องเรียน|ค่าไฟฟ้า|กำลังไฟฟ้า|พลังงานไฟฟ้า|กิโลวัตต์|กิโลเมตร|กิโลกรัม|เซนติเมตร|มิลลิเมตร|มิลลิกรัม|มิลลิลิตร|ลูเมน|ไนเทรต|ฟอสเฟต|คาร์บอนไดออกไซด์|ออกซิเจน|ไนโตรเจน|เปอร์เซ็นต์|อินเทอร์เน็ต|คอมพิวเตอร์|กลับกัน|กลับ|เท่ากัน|ต่างกัน|เหมือนกัน|เส้นเลือด|หลอดเลือด|กล้ามเนื้อ|แปลงผัก|กิ่งไม้|ทั้งหมด|ทั้งสอง|อย่างไร|ข้อใด|เท่าใด|เพราะเหตุใด|เหตุผล|ออสโมซิส|อะดีโนซีน|ไกลโคไลซิส|ไกลโคเจน|ไมโทคอนเดรีย|ไมโทซิส|ไมโอซิส|ไพรูเวต|กรดแล็กติก|แล็กเทต|มิลลิโมล|กิโลแคลอรี|อุณหภูมิ|เคลวิน|ฟิวชัน|ปฏิกิริยา|ซูเปอร์โนวา|ฮีโมโกลบิน|อินซูลิน|กระพุ้งแก้ม|กระดูกสันหลัง|ไพรเมอร์|บะซอลต์|แกรนิต|หินชนวน|หินทราย|วงปีนอกสุด|เอลนีโญ|น้ำพุร้อน|ลักซ์|กลุ่มแชต|แพลงก์ตอนพืช|แพลงก์ตอน|ฟีโนไทป์|จีโนไทป์|แอลลีล|โครโมโซม|อิเล็กตรอน|กราฟ|ฮับเบิล|แลกเปลี่ยน|เครื่องบิน|อินฟราเรด|กาแล็กซี|พิมดื่ม|พิมบอก|พิมลอง|สีหนึ่ง|โซเดียม|สัดส่วน|สมดุล|เป็นกรด|กรดซิตริก|ความเป็นกรด|จอรับภาพ|คาเฟอีน|ออกซิน|กลูโคส|ดีเอ็นเอ|คาร์บอน|เอนไซม์|อาสาสมัคร|เหตุใด|สารสกัด|วันที่|จุดที่|ชนิดที่|ใช่หรือไม่|สุริยุปราคา|ทางช้างเผือก|กระดูกงู|เครื่องปรุง|น้ำค้าง|จุดน้ำค้าง|น้ำบาดาล|แผ่นดินไหว|รอยเลื่อน|เส้นตรง|คาดเคลื่อน|คลาดเคลื่อน|บาดเจ็บ|หิ่งห้อย|ลำพู|สตรอว์เบอร์รี|รีสอร์ต|ฉับพลัน|ไฮโดรเจน|ความดันเลือด|ตับอ่อน|มะพร้าว|แมลงสาบ|จิ้งหรีด|ไมโครเมตร|ความกดอากาศ|เซลล์สุริยะ|โทรศัพท์|ดาวเทียม|นาฬิกา|เป็นกลาง|มองเห็น|ตามองเห็น|ไฟป่า|ร้อยละ|ต่ำสุด|สูงสุด|นักท่องเที่ยว|ข้างเคียง|หอยนางรม|เรือนกระจก|ทางเลือก|ลู่วิ่ง|เดินทาง|ลมฟ้าอากาศ|ภูมิอากาศ|ทิศตะวันตก|ทิศตะวันออก|ตะวันตก|ตะวันออก|วงปีนอก|ไขมัน|วิ่งเหยาะ|หรี่ตามอง|ตาเห็น|จุดความร้อน|จุดภาพ|ผลต่างกัน';
 const SI_RE = new RegExp('<[^>]*>|\\$[^$]*\\$|' + SI_WORDS.split('|').sort((a, b) => b.length - a.length).join('|'), 'g');
 const siG = (h) => String(h).replace(SI_RE, (m) => (m[0] === '<' || m[0] === '$' ? m : '<span class="siw">' + m + '</span>'));
 const siMd = (t) => siG(mdToHtml(t));
@@ -24218,7 +24462,7 @@ $('#jCodeIn').addEventListener('input', () => { const v = $('#jCodeIn').value.to
 function leaveClass() {
   store_ls.del('tp-live-join'); roomSeatLeave(); rwStop();
   if (LIVE.ch && LIVE.role === 'student') { try { CLOUD.client.removeChannel(LIVE.ch); } catch (e) { /* closed */ } }
-  LIVE.ch = null; LIVE.ready = false; if (LIVE.role === 'student') LIVE.role = null; $('#livePill').hidden = true; LIVE.lead = null; LIVE.skew = null; if (MODOK.liveask) lqRoom('off');
+  LIVE.ch = null; LIVE.ready = false; if (LIVE.role === 'student') LIVE.role = null; $('#livePill').hidden = true; LIVE.lead = null; LIVE.skew = null; if (MODOK.liveask) lqRoom('off'); setTimeout(peRemap, 0);
   toast('ออกจากห้องแล้ว สมุดที่จดยังอยู่ครบ', 2000);
 }
 /* teacher: send every page of the lecture when a student asks for it */
@@ -24230,7 +24474,7 @@ async function liveSendAll() {
     const pg = await S.store.get('pages/' + pid); if (!pg) continue;
     const ls = await S.store.list('pages/' + pid + '/layers').catch(() => []); const strokes = []; for (const l of ls) for (const st of l.strokes || []) strokes.push(st);
     const items = await shareItems(pg.items, 86400), parts = liveV2() ? chunkStrokes(strokes, 90000).map((q) => q.map(stEnc)) : chunkStrokes(strokes, 90000), rev = now();
-    liveSend('page', { tpid: pid, idx: i, n: pages.length, tnid: S.nid, order: pages.slice(0, 400), nb: S.nb.title || '', level: S.nb.level || 'mp', subject: S.nb.subject || 'phys', subjectName: S.nb.subjectName || null, orient: pg.orient || null, paper: pg.paper || 'grid', items, rev, parts: parts.length, bg: true });
+    liveSend('page', { tpid: pid, idx: i, n: pages.length, tnid: S.nid, order: pages.slice(0, 400), nb: S.nb.title || '', level: S.nb.level || 'mp', subject: S.nb.subject || 'phys', subjectName: S.nb.subjectName || null, orient: pg.orient || null, paper: pg.paper || 'grid', items, rev, parts: parts.length, bg: true, ...peWire(pg, strokes) });
     for (let k = 0; k < parts.length; k++) { await new Promise((r) => setTimeout(r, 60)); liveSend('strokes', { tpid: pid, rev, part: k, strokes: parts[k] }); }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -24418,7 +24662,7 @@ function teacherStrokesNow() { return S.mine.concat(...Object.values(S.others));
 function liveDigest() {
   if (LIVE.role !== 'teacher' || !LIVE.ready || !S.pid || !liveV2()) return;
   const keys = teacherStrokesNow().map(stKey);
-  liveSend('dig', { tpid: S.pid, h: keysHash(keys), mr: V2.mrev.get(S.pid) || 0 });
+  liveSend('dig', { tpid: S.pid, h: keysHash(keys), mr: V2.mrev.get(S.pid) || 0, ...(LIVE.pv && now() - LIVE.pvAt < 10000 ? { pv: LIVE.pv } : {}) }); /* pv: the companion is still with the participants (palvisit.js) */
 }
 /* teacher: learners whose copy differs send their list; within a short moment all such lists are answered together */
 function liveGotNeed(d) {
@@ -24450,7 +24694,7 @@ function liveSendDiff(tpid, add, del) {
 }
 /* the live room belongs to one notebook: while the teacher has another notebook open, nothing of it goes to the learners
    (its pages, writing, laser or view); they keep the shared notebook, and get it again the moment the teacher returns to it */
-const LIVE_CONTENT = new Set(['page', 'strokes', 'ink', 'inkb', 'laser', 'sadd', 'sdel', 'dig', 'view', 'lead', 'loupe', 'prog', 'geo']);
+const LIVE_CONTENT = new Set(['page', 'strokes', 'ink', 'inkb', 'laser', 'sadd', 'sdel', 'dig', 'view', 'lead', 'loupe', 'prog', 'geo', 'palv']);
 const liveOffNb = () => LIVE.role === 'teacher' && !!LIVE.nbId && S.nid !== LIVE.nbId;
 /* one live room, one notebook on the big screen too (owner 17 Dec 2026, switch audroom): while the teacher's live room
    is open and the teacher opens another notebook, the audience screen of the device (a TV on a cable or AirPlay, a
@@ -24490,7 +24734,7 @@ async function signedUrl(asset, secs) {
 function planStillOn() { return flagOn('learner') && plansOn() && !PLAN.none && planNow() === 'learner'; }
 function planStill(o, many) {
   if (o.type === 'scene' && o.spec) { if (o.spec.animal ? !PLAN_FREE_ANIMALS.includes(o.spec.animal) : (o.spec.mark !== 'orb' && many)) o.still = 1; }
-  else if (o.type === 'svg' && (o.story || o.proto || ((o.liv || o.mov || o.maker || o.circ || o.fluid || o.mag || o.mec || o.body || (o.solid && !o.solid.mark)) && many))) o.still = 1;
+  else if (o.type === 'svg' && (o.story || o.proto || ((o.liv || o.mov || o.maker || o.circ || o.fluid || o.mag || o.mec || o.house || o.body || (o.solid && !o.solid.mark)) && many))) o.still = 1;
 }
 async function shareItems(items, secs, sims) {
   const out = [], still = planStillOn(), many = still && (sims != null ? sims : planSimCount()) > PLAN_FREE_SIMS;
@@ -24598,7 +24842,7 @@ function liveChannel(sb) {
   ch.on('broadcast', { event: 'web' }, rwAsked);
   ch.on('broadcast', { event: 'pullall' }, () => { clearTimeout(LIVE.pullT); LIVE.pullT = setTimeout(liveSendAll, 400); });
   ch.on('broadcast', { event: 'need' }, (m) => liveGotNeed(rkStrip(m.payload)));
-  ch.on('broadcast', { event: 'join' }, (m) => { rkJoin(m.payload); m = { payload: rkStrip(m.payload) }; liveSendRoster(m.payload); LIVE.forceFull = true; liveSendPage(); liveSendHw(); { const al = m.payload && liveNames()[m.payload.sid]; if (al && al !== m.payload.name) liveSend('rename', { sid: m.payload.sid, name: al }); } if (LIVE.set) liveSend('quiz', liveQuizPayload()); if (LIVE.revealed) liveSend('reveal', liveRevealPayload()); if (MODOK.liveask) lqRoom('join'); });
+  ch.on('broadcast', { event: 'join' }, (m) => { rkJoin(m.payload); m = { payload: rkStrip(m.payload) }; liveSendRoster(m.payload); LIVE.forceFull = true; liveSendPage(); liveSendHw(); { const al = m.payload && liveNames()[m.payload.sid]; if (al && al !== m.payload.name) liveSend('rename', { sid: m.payload.sid, name: al }); } if (LIVE.set) liveSend('quiz', liveQuizPayload()); if (LIVE.revealed) liveSend('reveal', liveRevealPayload()); if (MODOK.liveask) lqRoom('join'); if (LIVE.pv) MODEV.pal('pvsJoined')(); });
   ch.on('broadcast', { event: 'ans' }, (m) => { const p = m.payload; RK.vq = RK.vq.then(() => rkSoon(rkAnswer(p).catch(() => null), 2500, null)).then((r) => { if (r) liveGotAnswer(r.p); }).catch(() => {}); });
   ch.on('presence', { event: 'sync' }, () => { const st = ch.presenceState(); const seen = LIVE.seen || (LIVE.seen = new Set()); let fresh = false; for (const k in st) if (!k.startsWith('teacher-') && !seen.has(k)) { seen.add(k); fresh = true; } if (fresh) { LIVE.forceFull = true; liveSendPage(); } LIVE.displays = 0; let dOld = 0; for (const k in st) { const m0 = (st[k] || []).slice(-1)[0] || {}; if (m0.role === 'display') { LIVE.displays++; if (!m0.ib) dOld++; } } if (LIVE.displays && !LIVE.dispWas) setTimeout(() => { lastView = 0; emitView(); }, 400); LIVE.dispWas = LIVE.displays; LIVE.peers = []; for (const k in st) { const m = (st[k] || []).slice(-1)[0] || {}; if (m.role === 'student') { const al = liveNames()[k]; LIVE.peers.push({ sid: k, name: al || m.name || 'ไม่ระบุชื่อ', orig: m.name || '', no: m.no || null, stu: m.stu || null, v: m.v === 2 ? 2 : 1, tp: m.tp ? 1 : 0, pg: typeof m.pg === 'string' ? m.pg : null, ib: m.ib ? 1 : 0, qa: m.qa ? 1 : 0 }); } } LIVE.ib = !dOld && LIVE.peers.every((p) => p.ib); LIVE.peers.sort((x, y) => (x.no || 999) - (y.no || 999)); liveRender(); });
   ch.subscribe((s) => { if (s === 'SUBSCRIBED') { LIVE.ready = true; ch.track(lqOn('raisehand') ? { role: 'teacher', qa: 1 } : { role: 'teacher' }); lqDo(() => lqRoom('on')); LIVE.forceFull = true; liveSendPage(); liveSendRoster(); liveSendHw(true); liveRender(); } });
@@ -24660,12 +24904,12 @@ function rwAsked() { if (!rwOn()) return; RW.till = now() + 75000; if (!RW.t) { 
 async function rwKeep() {
   if (LIVE.role !== 'teacher' || now() > RW.till) { clearInterval(RW.t); RW.t = null; return; }
   if (RW.busy || now() < RW.next || liveOffNb() || !S.page || !S.pid || !S.nb || CLOUD.state !== 'on') return;
-  const strokes = teacherStrokesNow(), code = LIVE.code, sig = [S.pid, liveSig(), S.page.paper || '', (S.nb.pages || []).length, keysHash((S.page.items || []).map((i) => JSON.stringify(i))), keysHash(strokes.map(stKey)), LIVE.set ? LIVE.set.id : '', LIVE.revealed ? 1 : 0, (LIVE.hw || []).length].join('|');
+  const strokes = teacherStrokesNow(), code = LIVE.code, sig = [S.pid, liveSig(), S.page.paper || '', (S.nb.pages || []).length, keysHash((S.page.items || []).map((i) => JSON.stringify(i))), keysHash(strokes.map(stKey)), JSON.stringify(peWire(S.page, strokes)), LIVE.set ? LIVE.set.id : '', LIVE.revealed ? 1 : 0, (LIVE.hw || []).length].join('|');
   if (sig === RW.sig) return;
   RW.busy = true;
   try {
     const pages = S.nb.pages || [], rev = now(), tpid = S.pid, m = [];
-    const page = { tpid, idx: pages.indexOf(tpid), n: pages.length, tnid: S.nid, order: pages.slice(0, 400), nb: S.nb.title || '', level: S.nb.level || 'mp', subject: S.nb.subject || 'phys', subjectName: S.nb.subjectName || null, orient: S.page.orient || null, paper: S.page.paper || 'grid', items: await shareItems(S.page.items, 86400), rev, parts: 1 };
+    const page = { tpid, idx: pages.indexOf(tpid), n: pages.length, tnid: S.nid, order: pages.slice(0, 400), nb: S.nb.title || '', level: S.nb.level || 'mp', subject: S.nb.subject || 'phys', subjectName: S.nb.subjectName || null, orient: S.page.orient || null, paper: S.page.paper || 'grid', items: await shareItems(S.page.items, 86400), rev, parts: 1, ...peWire(S.page, strokes) };
     m.push(['page', await rwSign('page', page)], ['strokes', await rwSign('strokes', { tpid, rev, part: 0, strokes: strokes.map(stEnc) })]);
     if ((LIVE.hw || []).length) m.push(['hw', await rwSign('hw', { list: LIVE.hw })]);
     if (LIVE.set) { m.push(['quiz', await rwSign('quiz', liveQuizPayload())]); if (LIVE.revealed) m.push(['reveal', await rwSign('reveal', liveRevealPayload())]); }
@@ -24741,7 +24985,7 @@ function liveClose(o) {
   if (LIVE.ch) { if (!(o && o.quiet)) liveSend('end', {}); try { CLOUD.client.removeChannel(LIVE.ch); } catch (e) { /* closed */ } }
   clearInterval(V2.digT); V2.sent.clear(); V2.full = null;
   store_ls.del('tp-live-on'); store_ls.del('tp-live-cls'); store_ls.del('tp-live-nb'); LIVE.seen = null; LIVE.nbId = null; LIVE.hw = null;
-  LIVE.ch = null; LIVE.ready = false; LIVE.role = null; LIVE.peers = []; LIVE.clsId = null; LIVE.set = null; LIVE.pool = null; LIVE.ans = {}; LIVE.revealed = false; if (MODOK.liveask) lqRoom('off');
+  LIVE.ch = null; LIVE.ready = false; LIVE.role = null; LIVE.pv = null; LIVE.peers = []; LIVE.clsId = null; LIVE.set = null; LIVE.pool = null; LIVE.ans = {}; LIVE.revealed = false; if (MODOK.liveask) lqRoom('off');
   $('#bLive').classList.remove('on'); $('#bLiveN').textContent = ''; liveRender();
 }
 /* ----- a live room nobody uses closes itself (switch: liveauto) -----
@@ -24838,7 +25082,7 @@ async function liveSendPageNow(full) {
   const items = await shareItems(S.page.items, 86400);
   const strokes = teacherStrokesNow();
   V2.mrev.set(tpid, rev);
-  const meta = { tpid, idx: pages.indexOf(tpid), n: pages.length, tnid: S.nid, order: pages.slice(0, 400), nb: S.nb.title || '', level: S.nb.level || 'mp', subject: S.nb.subject || 'phys', subjectName: S.nb.subjectName || null, orient: S.page.orient || null, paper: S.page.paper || 'grid', items, rev };
+  const meta = { tpid, idx: pages.indexOf(tpid), n: pages.length, tnid: S.nid, order: pages.slice(0, 400), nb: S.nb.title || '', level: S.nb.level || 'mp', subject: S.nb.subject || 'phys', subjectName: S.nb.subjectName || null, orient: S.page.orient || null, paper: S.page.paper || 'grid', items, rev, ...peWire(S.page, strokes) };
   /* the same page again (a box moved, a line rubbed out): only what changed, when every learner understands that */
   if (v2 && !full && !LIVE.forceFull && V2.full === tpid && V2.sent.has(tpid)) {
     liveSend('page', Object.assign(meta, { parts: -1 }));
@@ -24907,6 +25151,9 @@ function liveRender() {
     if (S.nb && S.nb.rooms && S.nb.rooms['-']) box.appendChild(exEl('div', 'note small', 'สมุดนี้ใช้รหัสห้อง <b>' + esc(S.nb.rooms['-']) + '</b> ประจำ ผู้เข้าร่วมใช้รหัสเดิมเข้าได้ทุกครั้ง' + (Object.keys(S.nb.rooms).length > 1 ? ' (ถ้าเลือกห้องเรียน แต่ละห้องมีรหัสของตัวเอง)' : '')));
   } else {
     const link = classLink(LIVE.code);
+    if (peFlag()) { /* the first thing in the panel: may the participants change what is sent (task 1.4-ก) */
+      const on = peRoomIs(), sw = exEl('div', 'switch', '<span><b>ผู้เข้าร่วมแก้ได้</b><small>ย้าย ลบ หรือแก้สำเนาในเครื่องของเขาเอง หน้าของคุณไม่เปลี่ยน</small></span>'), t = exEl('button', 'tg', '<i></i>'); t.id = 'tgPeRoom'; t.type = 'button'; t.setAttribute('role', 'switch'); t.setAttribute('aria-checked', on ? 'true' : 'false'); t.setAttribute('aria-label', 'ผู้เข้าร่วมแก้ได้'); t.onclick = () => { t.setAttribute('aria-checked', peRoomIs() ? 'false' : 'true'); peDo('room')(!peRoomIs()); }; sw.appendChild(t); box.appendChild(sw);
+    }
     const top = exEl('div', 'livetop', '<div class="qr" id="liveQR"></div><div class="lcode"><span>รหัสห้องของ' + esc(liveWhose()) + '</span><b>' + LIVE.code + '</b><small>' + esc(link) + '</small></div>');
     box.appendChild(top);
     /* the teacher opened another notebook: say plainly what the learners still see, and the way back (fix 25 Nov 2026) */
@@ -25000,7 +25247,7 @@ async function shareLecture(out, nbIn) {
     for (const [pid, pg] of got) {
       const ls = await S.store.list('pages/' + pid + '/layers').catch(() => []);
       const strokes = []; for (const l of ls) for (const s of l.strokes || []) strokes.push(s);
-      pages.push({ paper: (pg && pg.paper) || 'grid', items: await shareItems(pg && pg.items, 31536000, sims), strokes });
+      pages.push({ paper: (pg && pg.paper) || 'grid', items: await shareItems(pg && pg.items, 31536000, sims), strokes, ...peWire(pg, strokes) });
     }
     const id = (NB.shareId) || Array.from({ length: 10 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('').toLowerCase();
     const { error } = await CLOUD.client.from('shares').upsert({ id, owner: CLOUD.user.id, title: NB.title || 'เลคเชอร์', data: { title: NB.title || 'เลคเชอร์', level: NB.level || 'mp', pages, at: now() } });
@@ -25146,32 +25393,41 @@ function qyBar(lpid, id) {
     need('search').then(() => findGo(nid, lpid, id)).catch(() => { if (S.pid !== lpid) openPage(lpid); });
   });
 }
-async function studentPutPage(nid, lpid, idx, d, strokes) {
+async function studentPutPage(nid, lpid, idx, d, strokes, tries) {
   const old = await S.store.get('pages/' + lpid);
   /* the learner's own boxes on this page: as they are on screen when the page is open (one just added may not be saved yet);
      a page just opened whose saved copy has not come in yet shows nothing, so the saved copy is used (task 2.26: the
      learner's boxes were left out and the questions moved down before came back onto the learner's writing) */
   const live = S.pid === lpid && S.page && (S.pageLoaded === lpid || savePage.pending() || !old || !flagOn('qspace'));
-  const mine = ((live && S.page.items) || (old && old.items) || []).filter((it) => it.by !== 'teacher');
-  let tItems = tcopyApply((d.items || []).map((it) => Object.assign({}, it, { by: 'teacher' })));
+  /* what was changed or taken away here (switch partedit): the boxes left alone are the presenter's as before */
+  const src = live && S.page.items, per = pePer(d), st = live && PE.pid === lpid ? { items: S.page.items || [], base: PE.base, chg: PE.chg } : peIn((live && S.page.items) || (old && old.items) || [], per);
+  const chg = new Map(st.items.filter((it) => peChg(it, st.base, st.chg)).map((it) => [it.id, it])), have = new Set(st.items.map((it) => it.id));
+  const mine = st.items.filter((it) => !peFrom(it)), sent = tcopyApply((d.items || []).map((it) => Object.assign({}, it, { by: 'teacher' }))), base = new Map(sent.map((it) => [it.id, it]));
+  let tItems = sent.filter((it) => !chg.has(it.id) && !(st.base.has(it.id) && !have.has(it.id)));
   if (qyOn()) {
     /* a question moved down earlier keeps its place on this device; a new one that lands on the learner's writing moves now */
-    const cur = (live && S.page.items) || (old && old.items) || [];
-    const before = new Map(cur.filter((it) => it.by === 'teacher' && it.qy).map((it) => [it.id, it.qy]));
+    const cur = st.items.filter((it) => !chg.has(it.id));
+    const before = new Map(cur.filter((it) => peFrom(it) && it.qy).map((it) => [it.id, it.qy]));
     /* task 2.26: a question the teacher has since dragged, resized or rewritten is placed again from where the teacher put it */
-    const again = new Set(), was = new Map(cur.filter((it) => it.by === 'teacher').map((it) => [it.id, it]));
+    const again = new Set(), was = new Map(cur.filter(peFrom).map((it) => [it.id, it]));
     for (const it of tItems) { const o = was.get(it.id); if (o && qyIsQ(it) && (o.x !== it.x || o.y - (o.qy || 0) !== it.y || (o.w || 0) !== (it.w || 0) || (o.md || '') !== (it.md || ''))) { again.add(it.id); before.delete(it.id); } }
-    const plan = old || S.pid === lpid ? await qyPlace(lpid, cur, tItems, mine, d.orient, before, again).catch(() => null) : null;
+    const plan = old || S.pid === lpid ? await qyPlace(lpid, cur, tItems, mine.concat(...chg.values()), d.orient, before, again).catch(() => null) : null;
     const dyOf = (id) => before.get(id) || (plan && plan.dy && plan.dy.get(id)) || 0;
     tItems = tItems.map((it) => { const dy = dyOf(it.id); return dy ? Object.assign({}, it, { y: it.y + dy, qy: dy }) : it; });
     qyNote(tItems);
     if (plan && plan.blocked) qyBar(lpid, plan.blocked);
     if (plan && plan.dy && plan.dy.size && S.pid === lpid) setTimeout(() => { if (S.pid === lpid) drawInk(); }, 0); /* the teacher's lines on a moved box */
   }
-  const items = tItems.concat(mine);
+  if (chg.size) {
+    const T = new Map(tItems.map((it) => [it.id, it])); tItems = [];
+    for (const it of sent) { const m = chg.get(it.id); if (m) tItems.push(Object.assign(peMerge(st.base.get(it.id), m, it), { by: m.by })); else if (T.has(it.id)) tItems.push(T.get(it.id)); }
+    for (const [id, m] of chg) if (!base.has(id)) tItems.push(Object.assign({}, m, { by: DEV, pe: 3 })); /* the presenter took it away: what was changed here stays, as one's own */
+  }
+  if (live && S.pid === lpid && S.page.items !== src && (tries || 0) < 3) return studentPutPage(nid, lpid, idx, d, strokes, (tries || 0) + 1); /* changed here while the places were worked out */
+  const seen = tItems.concat(mine), chg2 = new Set([...chg.keys()].filter((id) => base.has(id))), items = peOut(seen, base, chg2), peh = live && PE.pid === lpid ? peHidden() : (old && old.peh) || [];
   /* the learner's own change to this page is still waiting to be saved: it is saved with the teacher's boxes in it, not over them */
-  if (S.pid === lpid && S.page && savePage.pending()) { S.page = Object.assign({}, S.page, { items: clone(items), paper: d.paper || 'grid' }); renderItems(); }
-  await S.store.set('pages/' + lpid, { nb: nid, paper: d.paper || 'grid', orient: d.orient === 'land' ? 'land' : undefined, items, rev: now(), tidx: idx });
+  if (S.pid === lpid && S.page && savePage.pending()) { const kept = [...PE.hid], P2 = { items: clone(items), paper: d.paper || 'grid' }; peLoad(P2, { per, peh: kept }, lpid); S.page = Object.assign({}, S.page, P2); renderItems(); }
+  await S.store.set('pages/' + lpid, Object.assign({ nb: nid, paper: d.paper || 'grid', orient: d.orient === 'land' ? 'land' : undefined, items, rev: now(), tidx: idx }, per ? { per } : {}, peh.length ? { peh } : {}));
   setTimeout(() => tcopyFetch(lpid, d.items), 50);
   if (strokes) { const rev = now(); if (S.pid === lpid) { S.others.teacher = strokes.slice(); LIVE.tRev = { pid: lpid, rev }; } await S.store.set('pages/' + lpid + '/layers/teacher', { strokes, rev, dev: 'teacher' }); }
   const nb = await S.store.get('notebooks/' + nid); if (!nb) return; const pages = (nb.pages || []).slice();
@@ -25324,7 +25580,8 @@ function stuChannel(sb, code, again) {
   /* additions and rub-outs change the same list: one after another, never at the same time */
   rkOnTeacher(ch, 'sadd', (m) => { LIVE.sq = (LIVE.sq || Promise.resolve()).then(() => stuAdd(m.payload)).catch(() => {}); });
   rkOnTeacher(ch, 'sdel', (m) => { LIVE.sq = (LIVE.sq || Promise.resolve()).then(() => stuDel(m.payload)).catch(() => {}); });
-  rkOnTeacher(ch, 'dig', (m) => stuDigest(m.payload));
+  rkOnTeacher(ch, 'dig', (m) => { stuDigest(m.payload); if (m.payload.pv) pvHear('beat', m.payload); });
+  rkOnTeacher(ch, 'palv', (m) => pvHear('on', m.payload)); rkOnTeacher(ch, 'palvend', (m) => pvHear('end', m.payload)); /* task 9.18 */
   rkOnTeacher(ch, 'ink', (m) => studentInk(m.payload));
   rkOnTeacher(ch, 'inkb', (m) => { const a = m.payload && m.payload.a; if (Array.isArray(a)) a.slice(0, 80).forEach((d) => studentInk(d)); });
   rkOnTeacher(ch, 'laser', (m) => studentLaser(m.payload));
@@ -25343,7 +25600,7 @@ function stuChannel(sb, code, again) {
   rkOnTeacher(ch, 'rename', (m) => { const d = m.payload; if (!d || d.sid !== LIVE.sid || typeof d.name !== 'string' || LIVE.stu) return; LIVE.name = d.name.slice(0, 60); store_ls.set('tp-sname', LIVE.name); try { ch.track(stuMeta(Object.assign({}, LIVE.meta || {}, { role: 'student', name: LIVE.name, v: 2 }))); } catch (e) { /* offline */ } toast('ผู้นำเสนอตั้งชื่อของคุณในห้องนี้เป็น ' + LIVE.name, 3000); });
   rkOnTeacher(ch, 'hw', (m) => stuHwList(m.payload));
   rkOnTeacher(ch, 'end', () => {
-    LIVE.tpEnd = true; if (MODOK.liveask) lqRoom('end'); tpPillSync(); /* task 2.19: no teacher's page to go to */
+    LIVE.tpEnd = true; setTimeout(peRemap, 0); /* the page is one's own again */ if (MODOK.liveask) lqRoom('end'); tpPillSync(); /* task 2.19: no teacher's page to go to */
     setTimeout(() => hwPoll(true), 8000); /* work held until the room closed opens now */
     /* homework does not close with the room: tell how much can still be handed in, and where */
     let n = 0; if (flagOn('liveauto')) { try { const sent = JSON.parse(store_ls.get('tp-sent') || '[]'), t = now(); n = (LIVE.hwList || []).filter((a) => !sent.includes(a.id) && (!a.due || Date.parse(a.due) > t)).length; } catch (e) { n = 0; } }
@@ -25485,7 +25742,7 @@ async function stuTeacherLines(lpid) {
 }
 async function stuSetTeacherLines(lpid, arr, added) {
   if (S.pid === lpid) {
-    S.others.teacher = arr;
+    S.others.teacher = arr; if (added && added.length) added = added.filter((s) => !peHid(s));
     /* lines only added: just those are painted; anything replaced or rubbed out redraws the page once */
     if ((added && !added.length || tinkHid()) && !S.inkRaf) S.inkSigDrawn = inkSig(); /* only thinned copies of lines already on the page; or the teacher's lines are hidden (task 2.15) */
     else if (added && added.length && !S.inkRaf) { const c = cInk.getContext('2d'); c.setTransform(S.res, 0, 0, S.res, 0, 0); for (const st of added) if (st.k !== 'h') drawStroke(c, st); if (added.some((st) => st.k === 'h')) drawInk(); else { S.inkSigDrawn = inkSig(); sharpAdd(added); zoNewInk(); } }
@@ -25556,16 +25813,17 @@ async function studentGotPage(d) {
      so a lead older than 30 s is known whatever the clocks say (task 2.19) */
   if (isFinite(d.rev) && !d.bg) { const sk = Date.now() - d.rev; if (LIVE.skew == null || sk < LIVE.skew) LIVE.skew = sk; }
   if (LIVE.tpEnd) { LIVE.tpEnd = false; tpPillSync(); }
+  peGotRoom(d);
   /* only the page's boxes and paper changed: its lines stay as they are */
   (LIVE.mrev || (LIVE.mrev = {}))[d.tpid] = d.rev;
   if (d.parts === -1) {
-    const lpid = lpidOf(d.tpid), sig = JSON.stringify([d.items, d.paper, d.orient, d.idx, d.order]);
+    const lpid = lpidOf(d.tpid), sig = JSON.stringify([d.items, d.paper, d.orient, d.idx, d.order, pePer(d)]);
     /* the same boxes again (sent after every save of the teacher's page): nothing is redrawn, so nothing flickers */
     if ((LIVE.metaSig || {})[lpid] !== sig) { (LIVE.metaSig || (LIVE.metaSig = {}))[lpid] = sig; await studentNbFor(d); await studentPutPage(LIVE.nid, lpid, d.idx, d, null); }
     if (!d.bg) stuFollow(lpid);
     return;
   }
-  (LIVE.metaSig || (LIVE.metaSig = {}))[lpidOf(d.tpid)] = JSON.stringify([d.items, d.paper, d.orient, d.idx, d.order]);
+  (LIVE.metaSig || (LIVE.metaSig = {}))[lpidOf(d.tpid)] = JSON.stringify([d.items, d.paper, d.orient, d.idx, d.order, pePer(d)]);
   laNewSeen(d);
   const P = LIVE.parts[d.tpid] = { d, rev: d.rev, need: d.parts || 1, got: [] };
   if (P.need === 0) studentApply(d.tpid); else stuPartsLater(d.tpid);
@@ -27400,7 +27658,7 @@ async function pageContent(pid) {
   const text = ((pg && pg.items) || []).filter((it) => !it.type || it.type === 'text').map((it) => it.md).join('\n');
   let strokes = [];
   if (pid === S.pid) strokes = allStrokes().map((r) => r.s);
-  else { const ls = await S.store.list('pages/' + pid + '/layers').catch(() => []); for (const l of ls) for (const s of l.strokes || []) strokes.push(s); }
+  else { const ls = await S.store.list('pages/' + pid + '/layers').catch(() => []); const ok = peSeen(pg); for (const l of ls) for (const s of l.strokes || []) if (ok(l.id, s)) strokes.push(s); }
   return { text, strokes: strokes.filter((s) => s.k !== 'h') };
 }
 function openQuizMaker() {
@@ -29229,7 +29487,7 @@ async function deckExportPptx() {
 }
 
 /* ---------- new version notice (own website only) ---------- */
-const BUILD = '1798798058';
+const BUILD = '1798854397';
 let updShown = false;
 async function checkUpdate() {
   if (BUILD.startsWith('__') || (window.claude && window.claude.use) || updShown || !navigator.onLine) return;
@@ -29255,9 +29513,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkUpdate, 30 * 60 * 1000); setTimeout(checkUpdate, 8000);
 
 /* ---------- version and what is new ---------- */
-const VERSION = '20270101-b541f000';
+const VERSION = '20270102-dea580e4';
 /* what is new (app/whatsnew.json, m/whatsnew.js): the page only knows the number of this release's list */
-const WN_ID = 184;
+const WN_ID = 185;
 function renderVersion() { const el = $('#verNote'); if (el) el.innerHTML = 'เวอร์ชัน <span class="nowrap">' + esc(VERSION.startsWith('__') ? 'ในเครื่อง (ยังไม่ได้ประกอบ)' : VERSION) + '</span>'; }
 /* after an update (switch "whatsnew"): nothing is loaded unless this device has been told less than this release has */
 function newsCheck() {
@@ -29406,7 +29664,7 @@ function vxSetShow() {
 /* task 9.12: the companion that lives in the app (the part m/pal.js, docs/pal.md). It is on a layer of its own outside the
    page's data, so nothing that is sent, saved or exported has it. Here: who may have one, the way in from the settings,
    and the mark on a box that it must not climb. PALH is what the part and the app tell each other (var: applyT asks early) */
-var PALH = { ok: false, on: false, mirror: false, view: null, poke: null, felt: null };
+var PALH = { ok: false, on: false, mirror: false, view: null, poke: null, felt: null, guest: null };
 /* everyone may have one (the owner, 23 Dec 2026), a learner too; it comes only when it is taken in the settings, and never on
    the audience screen or the room's display */
 function palAsk() { return ((window.claude && window.claude.use) || S.present || S.show ? Promise.resolve(false) : flagsReady().then(() => flagOn('pal'))).then((ok) => { PALH.ok = ok; return ok; }); }
@@ -30002,7 +30260,7 @@ async function acctSwitch(email) {
   if (email !== null) store_ls.set('tp-auth-next', email); location.reload();
 }
 /* models in this notebook: the free plan makes PLAN_FREE_SIMS (animals and orbitals are not counted), and five kinds of animal */
-const planIsSim = (it) => !!(it && ((it.type === 'img' && it.rel) || (it.fluid) || (it.type === 'svg' && (it.flo || it.nmd)) || (it.type === 'svg' && it.maker) || !!(it.type === 'svg' && it.solid && !it.solid.mark) /* drawn with the pen tool it is a drawing, as an orbital is */ || !!(it && it.circ && it.type === 'svg') || !!(it && it.type === 'svg' && (it.mov || it.liv)) || !!(it && it.type === 'scene' && it.spec && !it.spec.animal && it.spec.mark !== 'orb') || (it.type === 'svg' && it.mag) || (it.type === 'svg' && it.mec) || (it.type === 'svg' && it.body)));
+const planIsSim = (it) => !!(it && ((it.type === 'img' && it.rel) || (it.fluid) || (it.type === 'svg' && (it.flo || it.nmd)) || (it.type === 'svg' && it.maker) || !!(it.type === 'svg' && it.solid && !it.solid.mark) /* drawn with the pen tool it is a drawing, as an orbital is */ || !!(it && it.circ && it.type === 'svg') || !!(it && it.type === 'svg' && (it.mov || it.liv)) || !!(it && it.type === 'scene' && it.spec && !it.spec.animal && it.spec.mark !== 'orb') || (it.type === 'svg' && it.mag) || (it.type === 'svg' && it.mec) || (it.type === 'svg' && it.house) || (it.type === 'svg' && it.body)));
 function planSimCount() {
   const pages = (S.nb && S.nb.pages) || []; let n = 0;
   for (const pid of pages.includes(S.pid) ? pages : pages.concat(S.pid ? [S.pid] : [])) {
@@ -30277,7 +30535,7 @@ function syncToggles() {
   set('#tgFlip', flipOn());
 }
 function hideLoading() { $('#loading').hidden = true; }
-function togglePages(v) { const el = $('#pages'); el.hidden = v === undefined ? !el.hidden : !v; $('#bPages').setAttribute('aria-pressed', el.hidden ? 'false' : 'true'); setTimeout(fit, 0); if (!el.hidden && PTAB.v === 'toc') pagesTabSync(); }
+function togglePages(v) { const el = $('#pages'); el.hidden = v === undefined ? !el.hidden : !v; $('#bPages').setAttribute('aria-pressed', el.hidden ? 'false' : 'true'); setTimeout(fit, 0); if (!el.hidden && PTAB.v === 'toc') pagesTabSync(); peSync(); }
 function closeSheets() { { const p = document.getElementById('poSheet'); if (p) p.hidden = true; } $('#acctSheet').hidden = true; $('#acctPop').hidden = true; $('#shareSheet').hidden = true; $('#startSheet').hidden = true; $('#deckSheet').hidden = true; $('#hwSheet').hidden = true; $('#hoSheet').hidden = true; $('#pdfSheet').hidden = true; $('#qmSheet').hidden = true; $('#liveSheet').hidden = true; $('#sqSheet').hidden = true; $('#handSheet').hidden = true; $('#examSheet').hidden = true; $('#aiSetup').hidden = true; $('#labSheet').hidden = true; $('#simSheet').hidden = true; $('#mediaSheet').hidden = true; $('#menu').hidden = true; $('#exportSheet').hidden = true; $('#insSheet').hidden = true; if ($('#stkSheet')) $('#stkSheet').hidden = true; if ($('#newsSheet')) $('#newsSheet').hidden = true; if ($('#histSheet')) $('#histSheet').hidden = true; if ($('#sbSheet')) $('#sbSheet').hidden = true; if ($('#adSheet')) $('#adSheet').hidden = true; }
 
 /* task 2.25 (switch sheethead): a sheet's title row with its close button stays at the top of the sheet while it scrolls,
@@ -31824,6 +32082,8 @@ flagsReady().then(() => {
   if (store_ls.get('tp-arp-q') && !S.show && !S.present) setTimeout(() => { need('aireport').then(() => arpFlush()).catch(() => {}); }, 6000);
 }).catch(() => {});
 $('#sUp').onclick = () => restackStep(true); $('#sDown').onclick = () => restackStep(false); $('#sInk').onclick = () => zoInkToggle(); $('#sLayers').onclick = () => zoOpenPanel(); $('#bLayers').onclick = () => zoOpenPanel();
+$('#sPeBack').onclick = () => peDo('backSel')(); $('#sPart').onclick = () => peDo('piece')(); $('#bPeBack').onclick = () => peDo('backPage')(); $('#bPeGone').onclick = () => peDo('backGone')();
+$('#peSeg').onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) peDo('page')(b.dataset.v === '' ? null : +b.dataset.v); };
 $('#sClimb').onclick = () => palClimbToggle(); $('#sFrame').onclick = () => frameToggle(); $('#sFront').onclick = () => restackSel(true); $('#sBack').onclick = () => restackSel(false);
 $('#sDup').onclick = dupSel; $('#sMore').onclick = selMore;
 $('#sKey').onclick = () => showPeek();
@@ -32015,7 +32275,7 @@ function keysDown(e) {
 /* everything on the page a lasso round it would take */
 function selAll() {
   if (!S.page || !S.pid) return;
-  const strokes = allStrokes().filter((r) => r.layer !== 'teacher').map((r) => ({ layer: r.layer, id: r.s.id }));
+  const strokes = peTake(allStrokes().filter((r) => r.layer !== 'teacher' || peInkMay(r.s)).map((r) => ({ layer: r.layer, id: r.s.id })));
   const items = visibleItems().filter((it) => !(it.lock || zoPin(it) || it.by === 'teacher' || (it.spec && it.spec.bare) || it.type === 'life')).map((it) => it.id);
   if (!strokes.length && !items.length) { toast('หน้านี้ยังว่าง', 1400); return; }
   if (S.tool !== 'lasso') setTool('lasso');
